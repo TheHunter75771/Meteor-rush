@@ -114,6 +114,38 @@ Config.Map = {
 	MeteorZoneRadius = 70, -- meteors land inside this circle, away from plots
 }
 
+-- Map decoration ---------------------------------------------------------------
+
+Config.Decor = {
+	Seed = 42, -- same number = same rock layout every server
+	RockCount = 40, -- rocks scattered between the crater and the plots
+	CrystalChance = 0.35, -- chance (0 to 1) that a rock has a glowing crystal
+}
+
+-- Effects (visual and sound polish; lower these if phones lag) -----------------
+
+Config.Effects = {
+	CameraShakeRange = 70, -- studs: players closer than this feel a meteor land
+	CameraShakeStrength = 0.8, -- studs of camera wobble at the impact point
+	CameraShakeTime = 0.5, -- seconds
+	DebrisPerImpact = 8, -- rock chunks thrown out when a meteor lands
+	ChunksPerHit = 3, -- ore chunks that fly to you on each hit
+	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- Sounds -----------------------------------------------------------------------
+-- These are sounds built into the Roblox client, so they are always licensed.
+-- To use nicer ones, find Roblox-made audio in the Creator Store and paste its
+-- id here as "rbxassetid://123456".
+
+Config.Sounds = {
+	MeteorImpact = "rbxasset://sounds/impact_explosion_03.mp3",
+	MineHit = "rbxasset://sounds/action_jump_land.mp3",
+	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
+	Deposit = "rbxasset://sounds/volume_slider.ogg",
+	Purchase = "rbxasset://sounds/volume_slider.ogg",
+}
+
 -- Data -----------------------------------------------------------------------
 
 Config.Data = {

@@ -68,6 +68,85 @@ local function billboard(adornee: BasePart, name: string, text: string, offsetY:
 	return label
 end
 
+-- Rocks and glowing crystals scattered between the crater and the plots.
+-- Uses a fixed seed so every server looks the same.
+local function buildDecor(map: Folder)
+	local folder = Instance.new("Folder")
+	folder.Name = "Decor"
+	folder.Parent = map
+
+	local random = Random.new(Config.Decor.Seed)
+	local inner = Config.Map.MeteorZoneRadius + 6
+	local outer = Config.Map.ArenaRadius - 6
+	local plotAngles = {}
+	for i = 1, Config.Map.PlotCount do
+		plotAngles[i] = (i - 1) / Config.Map.PlotCount * math.pi * 2
+	end
+	-- Angle (radians) around each plot to keep clear, so plots and paths stay open.
+	local keepClear = math.atan((Config.Map.PlotSize * 0.8) / Config.Map.PlotRingRadius)
+
+	local placed = 0
+	local attempts = 0
+	while placed < Config.Decor.RockCount and attempts < Config.Decor.RockCount * 10 do
+		attempts += 1
+		local angle = random:NextNumber() * math.pi * 2
+		local distance = random:NextNumber(inner, outer)
+
+		local blocked = false
+		for _, plotAngle in plotAngles do
+			local diff = math.abs((angle - plotAngle + math.pi) % (math.pi * 2) - math.pi)
+			if diff < keepClear and distance > Config.Map.PlotRingRadius - Config.Map.PlotSize then
+				blocked = true
+				break
+			end
+		end
+		if blocked then
+			continue
+		end
+
+		placed += 1
+		local scale = random:NextNumber(2, 6)
+		local position = Vector3.new(math.cos(angle) * distance, GROUND_TOP + scale * 0.3, math.sin(angle) * distance)
+		local rock = part({
+			Name = "Rock",
+			Size = Vector3.new(scale * random:NextNumber(0.8, 1.4), scale, scale * random:NextNumber(0.8, 1.4)),
+			CFrame = CFrame.new(position) * CFrame.Angles(
+				random:NextNumber(-0.3, 0.3),
+				random:NextNumber(0, math.pi * 2),
+				random:NextNumber(-0.3, 0.3)
+			),
+			Color = Color3.fromRGB(random:NextInteger(70, 95), random:NextInteger(60, 75), random:NextInteger(85, 105)),
+			Material = Enum.Material.Slate,
+			Parent = folder,
+		})
+
+		if random:NextNumber() < Config.Decor.CrystalChance then
+			local hue = random:NextNumber(0.5, 0.85) -- blues to pinks
+			local crystalColor = Color3.fromHSV(hue, 0.7, 1)
+			for _ = 1, random:NextInteger(1, 3) do
+				local height = random:NextNumber(1.5, 3.5)
+				part({
+					Name = "Crystal",
+					Size = Vector3.new(height * 0.35, height, height * 0.35),
+					CFrame = rock.CFrame * CFrame.new(
+						random:NextNumber(-0.5, 0.5) * scale * 0.5,
+						scale * 0.5,
+						random:NextNumber(-0.5, 0.5) * scale * 0.5
+					) * CFrame.Angles(
+						random:NextNumber(-0.5, 0.5),
+						random:NextNumber(0, math.pi),
+						random:NextNumber(-0.5, 0.5)
+					),
+					Color = crystalColor,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+					Parent = folder,
+				})
+			end
+		end
+	end
+end
+
 local function buildPlot(index: number, plotsFolder: Folder)
 	local angle = (index - 1) / Config.Map.PlotCount * math.pi * 2
 	local center = Vector3.new(math.cos(angle), 0, math.sin(angle)) * Config.Map.PlotRingRadius
@@ -99,7 +178,7 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		Material = Enum.Material.Metal,
 		Parent = plot,
 	})
-	part({
+	local chimney = part({
 		Name = "Chimney",
 		Size = Vector3.new(3, 8, 3),
 		CFrame = refinery.CFrame * CFrame.new(4, 10, 0),
@@ -107,6 +186,78 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		Material = Enum.Material.Metal,
 		Parent = plot,
 	})
+	-- Turned on by RefineryService while ore is being refined.
+	local smoke = Instance.new("Smoke")
+	smoke.Name = "Smoke"
+	smoke.Color = Color3.fromRGB(200, 190, 210)
+	smoke.Opacity = 0.25
+	smoke.RiseVelocity = 6
+	smoke.Size = 3
+	smoke.Enabled = false
+	smoke.Parent = chimney
+
+	-- Glowing window strip that lights up with the smoke.
+	part({
+		Name = "Window",
+		Size = Vector3.new(10, 1.2, 0.2),
+		CFrame = refinery.CFrame * CFrame.new(0, 2, -5.05),
+		Color = Color3.fromRGB(90, 70, 60),
+		Material = Enum.Material.Glass,
+		CanCollide = false,
+		Parent = plot,
+	})
+
+	-- Low border around the plot, trimmed in the plot's color.
+	local trimColor = Color3.fromHSV((index - 1) / Config.Map.PlotCount, 0.6, 1)
+	plot:SetAttribute("TrimColor", trimColor)
+	for _, edge in { { 0, size / 2 }, { size / 2, 0 }, { -size / 2, 0 } } do
+		local x, z = edge[1], edge[2]
+		local alongX = z ~= 0
+		part({
+			Name = "Border",
+			Size = if alongX then Vector3.new(size, 1.2, 1) else Vector3.new(1, 1.2, size),
+			CFrame = facing * CFrame.new(x, GROUND_TOP + 1.6, z),
+			Color = Color3.fromRGB(55, 58, 70),
+			Material = Enum.Material.Concrete,
+			Parent = plot,
+		})
+		part({
+			Name = "Trim",
+			Size = if alongX then Vector3.new(size, 0.2, 1.05) else Vector3.new(1.05, 0.2, size),
+			CFrame = facing * CFrame.new(x, GROUND_TOP + 2.3, z),
+			Color = trimColor,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = plot,
+		})
+	end
+
+	-- Two lamp posts at the open (front) side of the plot.
+	for _, side in { -1, 1 } do
+		local post = part({
+			Name = "LampPost",
+			Size = Vector3.new(0.6, 9, 0.6),
+			CFrame = facing * CFrame.new(side * (size / 2 - 1.5), GROUND_TOP + 5, -size / 2 + 1.5),
+			Color = Color3.fromRGB(50, 50, 60),
+			Material = Enum.Material.Metal,
+			Parent = plot,
+		})
+		local bulb = part({
+			Name = "Lamp",
+			Size = Vector3.new(1.4, 1.4, 1.4),
+			CFrame = post.CFrame * CFrame.new(0, 5, 0),
+			Color = trimColor,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			Parent = plot,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = trimColor
+		light.Range = 16
+		light.Brightness = 1.2
+		light.Parent = bulb
+	end
 	billboard(refinery, "Status", "Refinery", 10, UDim2.fromOffset(220, 60))
 
 	-- Deposit pad in front of the refinery. Step on it to unload ore.
@@ -222,12 +373,34 @@ function MapService.init()
 	meteors.Name = "Meteors"
 	meteors.Parent = map
 
+	buildDecor(map)
+
 	map.Parent = Workspace
 
-	-- Space-y evening sky.
+	-- Space-y evening sky with stars, a light haze and soft glow on neon.
 	Lighting.ClockTime = 19.5
 	Lighting.Brightness = 2
 	Lighting.OutdoorAmbient = Color3.fromRGB(120, 110, 150)
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("BloomEffect") then
+			child:Destroy()
+		end
+	end
+	local sky = Instance.new("Sky")
+	sky.StarCount = 3000
+	sky.Parent = Lighting
+	local atmosphere = Instance.new("Atmosphere")
+	atmosphere.Density = 0.3
+	atmosphere.Color = Color3.fromRGB(150, 120, 190)
+	atmosphere.Decay = Color3.fromRGB(80, 60, 120)
+	atmosphere.Glare = 0.2
+	atmosphere.Haze = 1.5
+	atmosphere.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Intensity = 0.6
+	bloom.Size = 24
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
 end
 
 function MapService.getPlots(): { Model }

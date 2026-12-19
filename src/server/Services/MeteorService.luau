@@ -23,6 +23,7 @@ export type Meteor = {
 	MaxHealth: number,
 	Radius: number,
 	Landed: boolean,
+	Crater: Part?,
 }
 
 local MeteorService = {}
@@ -112,6 +113,14 @@ local function removeMeteor(meteor: Meteor, broken: boolean)
 	meteors[meteor.Id] = nil
 	local part = meteor.Part
 	part:SetAttribute("Health", 0)
+	local crater = meteor.Crater
+	if crater then
+		local fade = TweenService:Create(crater, TweenInfo.new(3), { Transparency = 1 })
+		fade:Play()
+		fade.Completed:Once(function()
+			crater:Destroy()
+		end)
+	end
 	local tween =
 		TweenService:Create(part, TweenInfo.new(broken and 0.3 or 1.5), { Size = Vector3.one * 0.5, Transparency = 1 })
 	tween:Play()
@@ -183,6 +192,22 @@ local function spawnMeteor()
 		if bar and bar:IsA("BillboardGui") then
 			bar.Enabled = true
 		end
+
+		-- Scorched crater under the meteor (removed when the meteor goes).
+		local crater = Instance.new("Part")
+		crater.Name = "Crater"
+		crater.Shape = Enum.PartType.Cylinder
+		crater.Anchored = true
+		crater.CanCollide = false
+		crater.CanQuery = false
+		crater.Material = Enum.Material.CrackedLava
+		crater.Color = Color3.fromRGB(40, 25, 25)
+		crater.Size = Vector3.new(0.2, size * 2.2, size * 2.2)
+		crater.CFrame = CFrame.new(landing.X, 0.15, landing.Z) * CFrame.Angles(0, 0, math.rad(90))
+		crater.Parent = MapService.getMeteorFolder()
+		meteor.Crater = crater
+
+		Remotes.get().MeteorLanded:FireAllClients(landing, size)
 	end)
 
 	task.delay(Config.Meteor.Lifetime, function()

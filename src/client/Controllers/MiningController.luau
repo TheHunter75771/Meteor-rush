@@ -4,7 +4,6 @@
 
 	- Big MINE button (hold it to keep swinging). Mines the nearest meteor.
 	- Tap or click a meteor to mine that one.
-	- "+N" pop-ups when a hit lands.
 	- A guide beam: points to the nearest meteor, or to your base when your
 	  backpack is full.
 
@@ -15,7 +14,6 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -136,34 +134,6 @@ local function meteorAtScreenPoint(screenPoint: Vector2): string?
 		end
 	end
 	return nil
-end
-
-local function showHitPopup(meteorId: string, amount: number)
-	for _, meteor in landedMeteors() do
-		if meteor:GetAttribute("MeteorId") == meteorId then
-			local gui = Instance.new("BillboardGui")
-			gui.Size = UDim2.fromOffset(90, 40)
-			gui.StudsOffset = Vector3.new(math.random(-2, 2), meteor.Size.X / 2 + 3, 0)
-			gui.AlwaysOnTop = true
-			gui.Adornee = meteor
-			gui.Parent = player:WaitForChild("PlayerGui")
-			local label = Ui.label({
-				Name = "Amount",
-				Text = `+{amount} ore`,
-				Size = UDim2.fromScale(1, 1),
-				Color = Color3.fromRGB(220, 170, 255),
-				Parent = gui,
-			})
-			label.TextStrokeTransparency = 0.2
-			TweenService:Create(gui, TweenInfo.new(0.8), { StudsOffset = gui.StudsOffset + Vector3.new(0, 4, 0) })
-				:Play()
-			TweenService:Create(label, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-			task.delay(0.85, function()
-				gui:Destroy()
-			end)
-			return
-		end
-	end
 end
 
 local function buildMineButton()
@@ -307,12 +277,6 @@ function MiningController.init()
 			if id then
 				requestMine(id)
 			end
-		end
-	end)
-
-	Remotes.get().MineHit.OnClientEvent:Connect(function(meteorId: unknown, amount: unknown)
-		if typeof(meteorId) == "string" and typeof(amount) == "number" then
-			showHitPopup(meteorId, amount)
 		end
 	end)
 end

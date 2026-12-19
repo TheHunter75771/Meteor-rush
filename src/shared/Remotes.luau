@@ -13,7 +13,8 @@
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
-		MineHit (RemoteEvent)       (meteorId: string, oreGained: number)
+		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
+		MeteorLanded (RemoteEvent)  (position: Vector3, size: number) -- sent to everyone, for impact effects
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,10 +27,11 @@ export type Remotes = {
 	BuyPickaxe: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	Notify: RemoteEvent,
-	MineHit: RemoteEvent,
+	MeteorHit: RemoteEvent,
+	MeteorLanded: RemoteEvent,
 }
 
-local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MineHit" }
+local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorLanded" }
 local FUNCTIONS = { "BuyPickaxe" }
 
 local cached: Remotes? = nil
@@ -40,7 +42,8 @@ local function build(folder: Instance): Remotes
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
-		MineHit = folder:WaitForChild("MineHit") :: RemoteEvent,
+		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
+		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 	}
 end
 

@@ -1,0 +1,462 @@
+--!strict
+--[[
+	EffectsController: visual and sound polish. Nothing here changes game
+	state; it only reacts to what the server already decided.
+
+	- Meteor lands: shockwave ring, flying rocks, dust, camera shake, boom.
+	- Meteor hit: sparks, white flash, small "punch", thud. Your own hits
+	  also show "+N ore" and ore chunks flying into you.
+	- Meteor breaks: big burst.
+	- Pickaxe swing: every client animates every player's arm.
+	- Refinery: "+Coins" pop-ups over your refinery, deposit sound.
+
+	All effects are created on this device only and cleaned up quickly, so
+	they cost nothing on the server. Amounts are tuned in Config.Effects.
+]]
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Ui = require(script.Parent.Parent.Ui)
+
+local player = Players.LocalPlayer
+
+local SPARK_TEXTURE = "rbxasset://textures/particles/fire_sparks_main.dds"
+local DUST_TEXTURE = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+local ORE_COLOR = Color3.fromRGB(190, 120, 255)
+
+local EffectsController = {}
+
+local effectsFolder: Folder
+
+-- Sounds -------------------------------------------------------------------
+
+local function playAt(soundId: string, position: Vector3, volume: number, speed: number?)
+	local attachment = Instance.new("Attachment")
+	attachment.WorldPosition = position
+	attachment.Parent = Workspace.Terrain
+	local sound = Instance.new("Sound")
+	sound.SoundId = soundId
+	sound.Volume = volume
+	sound.PlaybackSpeed = speed or 1
+	sound.RollOffMaxDistance = 200
+	sound.RollOffMinDistance = 10
+	sound.Parent = attachment
+	sound:Play()
+	Debris:AddItem(attachment, 4)
+end
+
+local uiSounds: { [string]: Sound } = {}
+local function playUi(soundId: string, speed: number?)
+	local sound = uiSounds[soundId]
+	if sound == nil then
+		local s = Instance.new("Sound")
+		s.SoundId = soundId
+		s.Volume = 0.5
+		s.Parent = SoundService
+		uiSounds[soundId] = s
+		sound = s
+	end
+	assert(sound, "sound")
+	sound.PlaybackSpeed = speed or 1
+	SoundService:PlayLocalSound(sound)
+end
+
+-- Helpers ------------------------------------------------------------------
+
+local function burst(position: Vector3, texture: string?, color: Color3, count: number, speed: number, size: number)
+	local attachment = Instance.new("Attachment")
+	attachment.WorldPosition = position
+	attachment.Parent = Workspace.Terrain
+	local emitter = Instance.new("ParticleEmitter")
+	if texture then
+		emitter.Texture = texture
+	end
+	emitter.Color = ColorSequence.new(color)
+	emitter.LightEmission = 0.6
+	emitter.Lifetime = NumberRange.new(0.3, 0.8)
+	emitter.Speed = NumberRange.new(speed * 0.5, speed)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Size = NumberSequence.new(size, 0)
+	emitter.Transparency = NumberSequence.new(0, 1)
+	emitter.Acceleration = Vector3.new(0, -20, 0)
+	emitter.Rate = 0
+	emitter.Parent = attachment
+	emitter:Emit(count)
+	Debris:AddItem(attachment, 2)
+end
+
+local function findMeteor(meteorId: string): BasePart?
+	local map = Workspace:FindFirstChild("Map")
+	local folder = map and map:FindFirstChild("Meteors")
+	if folder == nil then
+		return nil
+	end
+	for _, child in folder:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("MeteorId") == meteorId then
+			return child
+		end
+	end
+	return nil
+end
+
+local function getRoot(character: Model?): BasePart?
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- Camera shake ---------------------------------------------------------------
+
+local shakeUntil = 0
+local shakeStrength = 0
+
+local function shakeCamera(strength: number)
+	shakeStrength = math.max(shakeStrength, strength)
+	shakeUntil = os.clock() + Config.Effects.CameraShakeTime
+	task.spawn(function()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid == nil then
+			return
+		end
+		while os.clock() < shakeUntil do
+			local fade = (shakeUntil - os.clock()) / Config.Effects.CameraShakeTime
+			local s = shakeStrength * fade
+			humanoid.CameraOffset = Vector3.new(math.random() * 2 - 1, math.random() * 2 - 1, 0) * s
+			task.wait()
+		end
+		humanoid.CameraOffset = Vector3.zero
+		shakeStrength = 0
+	end)
+end
+
+-- Meteor landing ---------------------------------------------------------------
+
+local function onMeteorLanded(position: Vector3, size: number)
+	local ground = Vector3.new(position.X, 0.3, position.Z)
+
+	-- Expanding shockwave ring.
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(255, 150, 60)
+	ring.Transparency = 0.2
+	ring.Size = Vector3.new(0.3, size, size)
+	ring.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = effectsFolder
+	TweenService:Create(ring, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.3, size * 6, size * 6),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 0.7)
+
+	-- Rocks thrown out of the impact.
+	for _ = 1, Config.Effects.DebrisPerImpact do
+		local rock = Instance.new("Part")
+		local s = math.random() * 1.2 + 0.5
+		rock.Size = Vector3.new(s, s, s)
+		rock.Material = Enum.Material.Basalt
+		rock.Color = Color3.fromRGB(70, 50, 45)
+		rock.CanQuery = false
+		rock.CanTouch = false
+		rock.CFrame = CFrame.new(ground + Vector3.new(0, size * 0.5, 0))
+		local angle = math.random() * math.pi * 2
+		rock.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * 30, 35 + math.random() * 25, math.sin(angle) * 30)
+		rock.AssemblyAngularVelocity = Vector3.new(math.random() * 10, math.random() * 10, math.random() * 10)
+		rock.Parent = effectsFolder
+		Debris:AddItem(rock, 2.5)
+	end
+
+	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
+	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 25, 40, 1.2)
+	playAt(Config.Sounds.MeteorImpact, ground, 1.2)
+
+	local root = getRoot(player.Character)
+	if root then
+		local distance = (root.Position - ground).Magnitude
+		if distance < Config.Effects.CameraShakeRange then
+			shakeCamera(Config.Effects.CameraShakeStrength * (1 - distance / Config.Effects.CameraShakeRange))
+		end
+	end
+end
+
+-- Meteor hits ------------------------------------------------------------------
+
+local function showOrePopup(meteor: BasePart, amount: number)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(90, 40)
+	gui.StudsOffset = Vector3.new(math.random(-2, 2), meteor.Size.X / 2 + 3, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = meteor
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local label = Ui.label({
+		Name = "Amount",
+		Text = `+{amount} ore`,
+		Size = UDim2.fromScale(1, 1),
+		Color = Color3.fromRGB(220, 170, 255),
+		Parent = gui,
+	})
+	label.TextStrokeTransparency = 0.2
+	TweenService:Create(gui, TweenInfo.new(0.8), { StudsOffset = gui.StudsOffset + Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(label, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(gui, 0.85)
+end
+
+local function flyChunksToPlayer(from: Vector3)
+	local root = getRoot(player.Character)
+	if root == nil then
+		return
+	end
+	for i = 1, Config.Effects.ChunksPerHit do
+		local chunk = Instance.new("Part")
+		chunk.Size = Vector3.new(0.5, 0.5, 0.5)
+		chunk.Shape = Enum.PartType.Ball
+		chunk.Material = Enum.Material.Neon
+		chunk.Color = ORE_COLOR
+		chunk.Anchored = true
+		chunk.CanCollide = false
+		chunk.CanQuery = false
+		chunk.CFrame = CFrame.new(from + Vector3.new(math.random() * 2 - 1, math.random() * 2, math.random() * 2 - 1))
+		chunk.Parent = effectsFolder
+		task.delay(i * 0.04, function()
+			local target = root.Position
+			local tween = TweenService:Create(
+				chunk,
+				TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ CFrame = CFrame.new(target), Size = Vector3.new(0.2, 0.2, 0.2) }
+			)
+			tween:Play()
+			tween.Completed:Once(function()
+				chunk:Destroy()
+			end)
+		end)
+	end
+end
+
+local function onMeteorHit(meteorId: string, minerUserId: number, amount: number, broken: boolean, position: Vector3)
+	local meteor = findMeteor(meteorId)
+	local miner = Players:GetPlayerByUserId(minerUserId)
+	local minerRoot = getRoot(miner and miner.Character)
+
+	-- Point on the meteor's surface facing the miner.
+	local radius = if meteor then meteor.Size.X / 2 else 3
+	local toward = if minerRoot then (minerRoot.Position - position).Unit else Vector3.yAxis
+	local hitPoint = position + toward * radius
+
+	burst(hitPoint, SPARK_TEXTURE, Color3.fromRGB(255, 200, 120), 8, 18, 0.6)
+	burst(hitPoint, nil, ORE_COLOR, 4, 10, 0.5)
+	playAt(Config.Sounds.MineHit, hitPoint, 0.8, 0.9 + math.random() * 0.3)
+
+	if meteor and not broken then
+		-- Quick white flash and a little squash.
+		local highlight = Instance.new("Highlight")
+		highlight.FillColor = Color3.new(1, 1, 1)
+		highlight.FillTransparency = 0.4
+		highlight.OutlineTransparency = 1
+		highlight.Parent = meteor
+		Debris:AddItem(highlight, 0.08)
+		local original = meteor.Size
+		meteor.Size = original * 0.92
+		TweenService:Create(meteor, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Size = original }):Play()
+	end
+
+	if broken then
+		burst(position, SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 40, 45, 1.5)
+		burst(position, nil, ORE_COLOR, 30, 30, 1)
+		burst(position, DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 15, 20, radius)
+		playAt(Config.Sounds.MeteorBreak, position, 1, 1.3)
+	end
+
+	if minerUserId == player.UserId and amount > 0 then
+		if meteor then
+			showOrePopup(meteor, amount)
+		end
+		flyChunksToPlayer(hitPoint)
+	end
+end
+
+-- Pickaxe swings ---------------------------------------------------------------
+
+local swinging: { [Model]: boolean } = {}
+
+local function getShoulder(character: Model): Motor6D?
+	local upperArm = character:FindFirstChild("RightUpperArm")
+	local motor = upperArm and upperArm:FindFirstChild("RightShoulder")
+	if motor == nil then
+		local torso = character:FindFirstChild("Torso")
+		motor = torso and torso:FindFirstChild("Right Shoulder")
+	end
+	return if motor and motor:IsA("Motor6D") then motor else nil
+end
+
+local function playSwing(character: Model)
+	if swinging[character] then
+		return
+	end
+	local shoulder = getShoulder(character)
+	if shoulder == nil then
+		return
+	end
+	swinging[character] = true
+	local base = shoulder.C0
+	local raise = TweenService:Create(shoulder, TweenInfo.new(0.08), { C0 = base * CFrame.Angles(math.rad(150), 0, 0) })
+	local strike = TweenService:Create(
+		shoulder,
+		TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ C0 = base * CFrame.Angles(math.rad(40), 0, 0) }
+	)
+	local settle = TweenService:Create(shoulder, TweenInfo.new(0.15), { C0 = base })
+	raise:Play()
+	raise.Completed:Wait()
+	strike:Play()
+	strike.Completed:Wait()
+	settle:Play()
+	settle.Completed:Wait()
+	swinging[character] = nil
+end
+
+local function watchCharacter(character: Model)
+	character:GetAttributeChangedSignal("Swings"):Connect(function()
+		task.spawn(playSwing, character)
+	end)
+	character.Destroying:Connect(function()
+		swinging[character] = nil
+	end)
+end
+
+local function watchPlayer(other: Player)
+	other.CharacterAdded:Connect(watchCharacter)
+	if other.Character then
+		watchCharacter(other.Character)
+	end
+end
+
+-- Refinery and deposits -----------------------------------------------------------
+
+local function myPlot(): Model?
+	local index = player:GetAttribute("PlotIndex")
+	local map = Workspace:FindFirstChild("Map")
+	local plots = map and map:FindFirstChild("Plots")
+	local plot = plots and typeof(index) == "number" and plots:FindFirstChild("Plot" .. index)
+	return if plot and plot:IsA("Model") then plot else nil
+end
+
+local function coinPop(amount: number)
+	local plot = myPlot()
+	local refinery = plot and plot:FindFirstChild("Refinery")
+	if refinery == nil or not refinery:IsA("BasePart") then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(120, 44)
+	gui.StudsOffset = Vector3.new(math.random(-2, 2), 7, 0)
+	gui.MaxDistance = 120
+	gui.Adornee = refinery
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local label = Ui.label({
+		Name = "Coins",
+		Text = `+{Ui.formatNumber(amount)} Coins`,
+		Size = UDim2.fromScale(1, 1),
+		Color = Ui.Colors.Accent,
+		Parent = gui,
+	})
+	label.TextStrokeTransparency = 0.2
+	TweenService:Create(gui, TweenInfo.new(1), { StudsOffset = gui.StudsOffset + Vector3.new(0, 5, 0) }):Play()
+	TweenService:Create(label, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(gui, 1.05)
+end
+
+local function watchEconomy()
+	local function num(name: string): number
+		local v = player:GetAttribute(name)
+		return if typeof(v) == "number" then v else 0
+	end
+
+	local lastCoins = num("Coins")
+	local lastOre = num("Ore")
+	local pendingCoins = 0
+	local lastPop = 0
+
+	player:GetAttributeChangedSignal("Coins"):Connect(function()
+		local coins = num("Coins")
+		if coins > lastCoins then
+			pendingCoins += coins - lastCoins
+		end
+		lastCoins = coins
+	end)
+
+	player:GetAttributeChangedSignal("Ore"):Connect(function()
+		local ore = num("Ore")
+		if ore < lastOre then
+			-- Ore only goes down when you deposit it.
+			playUi(Config.Sounds.Deposit, 1.2)
+			local plot = myPlot()
+			local pad = plot and plot:FindFirstChild("DepositPad")
+			if pad and pad:IsA("BasePart") then
+				burst(pad.Position + Vector3.new(0, 1, 0), nil, ORE_COLOR, 25, 15, 0.8)
+			end
+		end
+		lastOre = ore
+	end)
+
+	player:GetAttributeChangedSignal("OwnedPickaxes"):Connect(function()
+		playUi(Config.Sounds.Purchase, 0.8)
+	end)
+
+	-- Batch refinery income into one pop-up every so often.
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			if pendingCoins > 0 and os.clock() - lastPop >= Config.Effects.CoinPopMinInterval then
+				coinPop(pendingCoins)
+				pendingCoins = 0
+				lastPop = os.clock()
+			end
+		end
+	end)
+end
+
+function EffectsController.init()
+	local folder = Instance.new("Folder")
+	folder.Name = "LocalEffects"
+	folder.Parent = Workspace
+	effectsFolder = folder
+
+	local remotes = Remotes.get()
+	remotes.MeteorLanded.OnClientEvent:Connect(function(position: unknown, size: unknown)
+		if typeof(position) == "Vector3" and typeof(size) == "number" then
+			onMeteorLanded(position, size)
+		end
+	end)
+	remotes.MeteorHit.OnClientEvent:Connect(
+		function(meteorId: unknown, minerUserId: unknown, amount: unknown, broken: unknown, position: unknown)
+			if
+				typeof(meteorId) == "string"
+				and typeof(minerUserId) == "number"
+				and typeof(amount) == "number"
+				and typeof(broken) == "boolean"
+				and typeof(position) == "Vector3"
+			then
+				onMeteorHit(meteorId, minerUserId, amount, broken, position)
+			end
+		end
+	)
+
+	for _, other in Players:GetPlayers() do
+		watchPlayer(other)
+	end
+	Players.PlayerAdded:Connect(watchPlayer)
+
+	watchEconomy()
+end
+
+return EffectsController
