@@ -6,17 +6,19 @@ All the code lives in this repo. **Rojo** copies it into Roblox Studio while you
 
 ## Quick start (Windows): double-click `start.cmd`
 
-After you install Roblox Studio and clone the repo (steps 1 and 2 below), double-click **`start.cmd`** in the repo folder. It does steps 3 and 4 for you, builds `MeteorRush.rbxl` the first time, opens it in Studio and starts Rojo. It's safe to run every time.
+After you install Roblox Studio and clone the repo (steps 1 and 2 below), double-click **`start.cmd`** in the repo folder. It's safe to run every time. It does the following:
 
-You still do two things by hand:
-- **Every time:** in Studio, click *Plugins > Rojo > Connect*, then press Play. Rojo can't connect for you.
-- **First time only:** the publish, API access and Max Players settings from step 5. The script prints these steps.
+- checks you're on `main` with the latest code, and offers to switch and pull for you;
+- installs the tools and packages (steps 3 and 4);
+- on the **first run only**, builds `MeteorRush.rbxl` and opens it so you can publish it (step 5);
+- **after that**, opens Studio. You then open your **published** Meteor Rush from *Recent* or *My Games*. Don't open the `.rbxl` again: local place files can't use DataStores, so saves wouldn't work there;
+- starts Rojo. Keep the black window open.
 
-Keep the black window open while you work. Close it when you're done.
+**Every time, click *Plugins > Rojo > Connect* in Studio.** Until Rojo says *Connected*, Studio runs whatever old code the place had, so the game looks out of date.
 
 ## One-time setup (Windows), by hand
 
-You only do this once per computer. `start.cmd` does steps 3 to 5.1 for you.
+You only do this once per computer. `start.cmd` does steps 3 and 4 for you, and builds the place for step 5.
 
 1. **Install the apps**
    - [Roblox Studio](https://create.roblox.com/)
@@ -50,7 +52,7 @@ You only do this once per computer. `start.cmd` does steps 3 to 5.1 for you.
 
 ## Every time you work on the game
 
-1. In GitHub Desktop, switch to the branch you want to test (for a pull request, use *Branch > Fetch*, then pick its branch).
+1. In GitHub Desktop, switch to the branch you want to test (`main`, or a pull request's branch), then click *Pull origin*.
 2. In PowerShell, in the repo folder, run:
 
    ```powershell
@@ -59,7 +61,7 @@ You only do this once per computer. `start.cmd` does steps 3 to 5.1 for you.
    ```
 
    Leave this window open. It shows `Rojo server listening`.
-3. In Studio, open the **Plugins** tab and click **Rojo**, then **Connect**. The code appears under `ServerScriptService`, `ReplicatedStorage` and `StarterPlayer`.
+3. In Studio, open your **published** Meteor Rush (not a local `.rbxl` file). Then open the **Plugins** tab and click **Rojo**, then **Connect**. The code appears under `ServerScriptService`, `ReplicatedStorage` and `StarterPlayer`.
 4. Press **Play** (F5). To test with more than one player, use *Test > Clients and Servers > 2 Players > Start*.
 
 When you edit a file in `src/` and save it, Rojo updates Studio right away. Stop and start Play again to see the change.
@@ -105,6 +107,7 @@ selene src          # find common mistakes
 ## Troubleshooting
 
 - **`rojo serve` says ServerPackages not found:** run `wally install` first.
-- **Output says `Roblox API services unavailable - data will not be saved`:** the place isn't published, or *Enable Studio Access to API Services* is off. Do step 5 of the setup again.
+- **Output says `Roblox API services unavailable - data will not be saved`:** you opened a local `.rbxl` file instead of the published game, or *Enable Studio Access to API Services* is off.
+- **The game looks like an older version:** Rojo isn't connected (click *Plugins > Rojo > Connect*), or you're not on the latest `main` (run `start.cmd`, which checks for you).
 - **Rojo button won't connect:** make sure the `rojo serve` window is still open, and that Studio and PowerShell are on the same computer.
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
