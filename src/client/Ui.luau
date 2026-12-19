@@ -3,6 +3,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
 
 local Ui = {}
 
@@ -85,6 +86,28 @@ function Ui.button(props: {
 	padding.PaddingLeft = UDim.new(0.08, 0)
 	padding.PaddingRight = UDim.new(0.08, 0)
 	padding.Parent = b
+
+	-- Squish a little when pressed, so taps feel responsive on touch screens.
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
+	local pressInfo = TweenInfo.new(0.07)
+	local releaseInfo = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	b.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			TweenService:Create(scale, pressInfo, { Scale = 0.9 }):Play()
+		end
+	end)
+	b.InputEnded:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			TweenService:Create(scale, releaseInfo, { Scale = 1 }):Play()
+		end
+	end)
 	return b
 end
 

@@ -143,14 +143,49 @@ function HudController.init()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = toastFrame
 
+	-- Coins count up smoothly instead of jumping.
+	local shownCoins = Instance.new("NumberValue")
+	shownCoins.Value = attrNumber("Coins")
+	shownCoins.Changed:Connect(function(value)
+		coinsLabel.Text = `Coins: {Ui.formatNumber(value)}`
+	end)
+	coinsLabel.Text = `Coins: {Ui.formatNumber(shownCoins.Value)}`
+	local coinsScale = Instance.new("UIScale")
+	coinsScale.Parent = coinsBox
+
+	-- The backpack bar pulses while it is full.
+	local bagScale = Instance.new("UIScale")
+	bagScale.Parent = bagBox
+	local pulse = TweenService:Create(
+		bagScale,
+		TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Scale = 1.08 }
+	)
+	local wasFull = false
+
 	-- Live updates --------------------------------------------------------
+	local lastCoins = attrNumber("Coins")
 	local function refresh()
 		local coins = attrNumber("Coins")
 		local ore = attrNumber("Ore")
 		local capacity = math.max(1, attrNumber("Capacity"))
 		local queue = attrNumber("RefineryQueue")
 
-		coinsLabel.Text = `Coins: {Ui.formatNumber(coins)}`
+		TweenService:Create(shownCoins, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { Value = coins }):Play()
+		if coins > lastCoins then
+			coinsScale.Scale = 1.12
+			TweenService:Create(coinsScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+		lastCoins = coins
+
+		local full = ore >= capacity
+		if full and not wasFull then
+			pulse:Play()
+		elseif not full and wasFull then
+			pulse:Cancel()
+			bagScale.Scale = 1
+		end
+		wasFull = full
 		bagLabel.Text = if ore >= capacity then `FULL {ore}/{capacity}` else `Ore {ore}/{capacity}`
 		bagFill.BackgroundColor3 = if ore >= capacity then Ui.Colors.Bad else Color3.fromRGB(150, 90, 200)
 		TweenService:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(ore / capacity, 1) }):Play()

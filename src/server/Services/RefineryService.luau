@@ -35,17 +35,33 @@ local function setRefineryText(plot: Model, text: string)
 	end
 end
 
+-- Smoke from the chimney and a glowing window while the refinery works.
+function RefineryService.setWorking(plot: Model, working: boolean)
+	local chimney = plot:FindFirstChild("Chimney")
+	local smoke = chimney and chimney:FindFirstChild("Smoke")
+	if smoke and smoke:IsA("Smoke") then
+		smoke.Enabled = working
+	end
+	local window = plot:FindFirstChild("Window")
+	if window and window:IsA("BasePart") then
+		window.Material = if working then Enum.Material.Neon else Enum.Material.Glass
+		window.Color = if working then Color3.fromRGB(255, 160, 60) else Color3.fromRGB(90, 70, 60)
+	end
+end
+
 local function updateRefineryLabel(player: Player)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
 	if plot == nil or data == nil then
 		return
 	end
-	if data.RefineryQueue > 0 then
+	local working = data.RefineryQueue > 0
+	if working then
 		setRefineryText(plot, `Refining {data.RefineryQueue} ore`)
 	else
 		setRefineryText(plot, "Refinery (idle)")
 	end
+	RefineryService.setWorking(plot, working)
 end
 
 local function deposit(player: Player)

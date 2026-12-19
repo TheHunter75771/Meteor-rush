@@ -15,3 +15,4 @@ end
 require(Controllers.HudController).init()
 require(Controllers.MiningController).init()
 require(Controllers.ShopController).init()
+require(Controllers.EffectsController).init()

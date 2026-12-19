@@ -101,7 +101,14 @@ local function onMine(player: Player, meteorId: unknown)
 	end
 	DataService.sync(player)
 
-	Remotes.get().MineHit:FireClient(player, meteor.Id, dealt)
+	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, dealt, broken, meteor.Part.Position)
+
+	-- Bump a counter on the character; every client plays the swing when it changes.
+	local character = player.Character
+	if character then
+		local swings = character:GetAttribute("Swings")
+		character:SetAttribute("Swings", (if typeof(swings) == "number" then swings else 0) + 1)
+	end
 	if data.Ore >= Config.Player.BackpackCapacity then
 		warnFull(player)
 	end

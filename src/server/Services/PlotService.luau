@@ -90,6 +90,16 @@ local function onPlayerRemoving(player: Player)
 		if label and label:IsA("TextLabel") then
 			label.Text = "Refinery"
 		end
+		local chimney = plot:FindFirstChild("Chimney")
+		local smoke = chimney and chimney:FindFirstChild("Smoke")
+		if smoke and smoke:IsA("Smoke") then
+			smoke.Enabled = false
+		end
+		local window = plot:FindFirstChild("Window")
+		if window and window:IsA("BasePart") then
+			window.Material = Enum.Material.Glass
+			window.Color = Color3.fromRGB(90, 70, 60)
+		end
 	end
 	playerPlots[player] = nil
 end
