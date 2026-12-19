@@ -4,9 +4,19 @@ A Roblox mining simulator with a small base. Meteors fall into the crater. You m
 
 All the code lives in this repo. **Rojo** copies it into Roblox Studio while you work, so you never edit scripts inside Studio.
 
-## One-time setup (Windows)
+## Quick start (Windows): double-click `start.cmd`
 
-You only do this once per computer.
+After you install Roblox Studio and clone the repo (steps 1 and 2 below), double-click **`start.cmd`** in the repo folder. It does steps 3 and 4 for you, builds `MeteorRush.rbxl` the first time, opens it in Studio and starts Rojo. It's safe to run every time.
+
+You still do two things by hand:
+- **Every time:** in Studio, click *Plugins > Rojo > Connect*, then press Play. Rojo can't connect for you.
+- **First time only:** the publish, API access and Max Players settings from step 5. The script prints these steps.
+
+Keep the black window open while you work. Close it when you're done.
+
+## One-time setup (Windows), by hand
+
+You only do this once per computer. `start.cmd` does steps 3 to 5.1 for you.
 
 1. **Install the apps**
    - [Roblox Studio](https://create.roblox.com/)
