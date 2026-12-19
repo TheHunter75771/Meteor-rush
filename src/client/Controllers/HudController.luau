@@ -78,7 +78,7 @@ function HudController.init()
 
 	local coinsBox = Instance.new("Frame")
 	coinsBox.Name = "Coins"
-	coinsBox.Size = UDim2.new(0.42, 0, 1, 0)
+	coinsBox.Size = UDim2.fromScale(0.42, 1)
 	coinsBox.BackgroundColor3 = Ui.Colors.Panel
 	coinsBox.BackgroundTransparency = 0.1
 	coinsBox.Parent = top
@@ -88,7 +88,7 @@ function HudController.init()
 		Name = "Value",
 		Text = "Coins: 0",
 		Size = UDim2.new(1, -16, 0.7, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = Ui.Colors.Accent,
 		Parent = coinsBox,
@@ -98,7 +98,7 @@ function HudController.init()
 	bagBox.Name = "Backpack"
 	bagBox.AnchorPoint = Vector2.new(1, 0)
 	bagBox.Position = UDim2.fromScale(1, 0)
-	bagBox.Size = UDim2.new(0.55, 0, 1, 0)
+	bagBox.Size = UDim2.fromScale(0.55, 1)
 	bagBox.BackgroundColor3 = Ui.Colors.Panel
 	bagBox.BackgroundTransparency = 0.1
 	bagBox.ClipsDescendants = true
@@ -116,7 +116,7 @@ function HudController.init()
 		Name = "Value",
 		Text = "Ore 0/0",
 		Size = UDim2.new(1, -16, 0.7, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = bagBox,
 	})
