@@ -1,0 +1,84 @@
+--!strict
+--[[
+	Remotes: the only ways the client and server talk.
+
+	The server creates these on startup. The client waits for them.
+	Every client-to-server remote is validated on the server: the client
+	only *asks*, the server decides.
+
+	Client -> Server
+		Mine (RemoteEvent)          (meteorId: string?) -- nil means "nearest meteor in range"
+		BuyPickaxe (RemoteFunction) (pickaxeId: string) -> (ok: boolean, message: string)
+		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
+
+	Server -> Client
+		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
+		MineHit (RemoteEvent)       (meteorId: string, oreGained: number)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+export type Remotes = {
+	Mine: RemoteEvent,
+	BuyPickaxe: RemoteFunction,
+	EquipPickaxe: RemoteEvent,
+	Notify: RemoteEvent,
+	MineHit: RemoteEvent,
+}
+
+local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MineHit" }
+local FUNCTIONS = { "BuyPickaxe" }
+
+local cached: Remotes? = nil
+
+local function build(folder: Instance): Remotes
+	return {
+		Mine = folder:WaitForChild("Mine") :: RemoteEvent,
+		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
+		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
+		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
+		MineHit = folder:WaitForChild("MineHit") :: RemoteEvent,
+	}
+end
+
+local function get(): Remotes
+	if cached then
+		return cached
+	end
+
+	local folder: Instance
+	if RunService:IsServer() then
+		local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+		if existing then
+			folder = existing
+		else
+			local newFolder = Instance.new("Folder")
+			newFolder.Name = FOLDER_NAME
+			for _, name in EVENTS do
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = newFolder
+			end
+			for _, name in FUNCTIONS do
+				local remote = Instance.new("RemoteFunction")
+				remote.Name = name
+				remote.Parent = newFolder
+			end
+			newFolder.Parent = ReplicatedStorage
+			folder = newFolder
+		end
+	else
+		folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
+	end
+
+	local remotes = build(folder)
+	cached = remotes
+	return remotes
+end
+
+return {
+	get = get,
+}

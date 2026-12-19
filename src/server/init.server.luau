@@ -1,0 +1,20 @@
+--!strict
+-- Server entry point. Starts every service in order.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Services = script.Services
+
+-- Create the remotes before anything else so clients never wait on them.
+Remotes.get()
+
+require(Services.MapService).init() -- builds the world first
+require(Services.DataService).init()
+require(Services.PlotService).init()
+require(Services.RefineryService).init()
+require(Services.MeteorService).init()
+require(Services.MiningService).init()
+require(Services.ShopService).init()
+
+print("[Meteor Rush] Server ready")

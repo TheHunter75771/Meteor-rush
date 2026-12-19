@@ -1,0 +1,206 @@
+--!strict
+--[[
+	DataService: loads and saves player data with ProfileStore.
+
+	ProfileStore auto-saves every few minutes and saves again when the player
+	leaves or the server shuts down. It also "session locks" each save, so two
+	servers can never write the same player's data at once (no lost or duplicated
+	progress when a player hops servers).
+
+	Other services read and change data like this:
+		local data = DataService.getData(player)
+		if data then
+			data.Coins += 10
+			DataService.sync(player)
+		end
+
+	sync() copies the saved values onto the player as Attributes so the client
+	UI can show them. The client can read Attributes but cannot change the
+	server's copy, so the server stays in charge of all currency.
+]]
+
+local Players = game:GetService("Players")
+local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Config = require(ReplicatedStorage.Shared.Config)
+
+export type PlayerData = {
+	Coins: number,
+	Ore: number, -- carried in the backpack
+	RefineryQueue: number, -- ore waiting in the player's refinery
+	OwnedPickaxes: { [string]: boolean },
+	EquippedPickaxe: string,
+	Stats: {
+		OreMined: number,
+		MeteorsBroken: number,
+		CoinsEarned: number,
+	},
+}
+
+local TEMPLATE: PlayerData = {
+	Coins = Config.Player.StartingCoins,
+	Ore = 0,
+	RefineryQueue = 0,
+	OwnedPickaxes = { [Config.StarterPickaxe] = true },
+	EquippedPickaxe = Config.StarterPickaxe,
+	Stats = {
+		OreMined = 0,
+		MeteorsBroken = 0,
+		CoinsEarned = 0,
+	},
+}
+
+-- The parts of a ProfileStore profile this game uses. (Declared here so the
+-- type checker does not depend on how Wally re-exports ProfileStore's types.)
+type Profile = {
+	Data: PlayerData,
+	IsActive: (self: Profile) -> boolean,
+	Reconcile: (self: Profile) -> (),
+	EndSession: (self: Profile) -> (),
+	AddUserId: (self: Profile, userId: number) -> (),
+	OnSessionEnd: { Connect: (self: any, listener: () -> ()) -> any },
+}
+
+local PlayerStore = ProfileStore.New(Config.Data.StoreName, TEMPLATE :: any)
+
+local profiles: { [Player]: Profile } = {}
+local loadedCallbacks: { (Player) -> () } = {}
+
+local DataService = {}
+
+function DataService.getData(player: Player): PlayerData?
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return nil
+	end
+	return profile.Data
+end
+
+-- Runs `callback(player)` once each player's data has loaded.
+function DataService.onLoaded(callback: (Player) -> ())
+	table.insert(loadedCallbacks, callback)
+	for player in profiles do
+		task.spawn(callback, player)
+	end
+end
+
+local function getLeaderstatsCoins(player: Player): IntValue
+	local leaderstats = player:FindFirstChild("leaderstats")
+	if leaderstats == nil then
+		local folder = Instance.new("Folder")
+		folder.Name = "leaderstats"
+		folder.Parent = player
+		leaderstats = folder
+	end
+	assert(leaderstats, "leaderstats missing")
+
+	local coins = leaderstats:FindFirstChild("Coins")
+	if coins == nil then
+		local value = Instance.new("IntValue")
+		value.Name = "Coins"
+		value.Parent = leaderstats
+		coins = value
+	end
+	return coins :: IntValue
+end
+
+local function ownedList(data: PlayerData): string
+	local ids = {}
+	for id, owned in data.OwnedPickaxes do
+		if owned then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, ",")
+end
+
+-- Copies saved values onto the player so the client UI can show them.
+function DataService.sync(player: Player)
+	local data = DataService.getData(player)
+	if data == nil then
+		return
+	end
+
+	player:SetAttribute("Coins", data.Coins)
+	player:SetAttribute("Ore", data.Ore)
+	player:SetAttribute("Capacity", Config.Player.BackpackCapacity)
+	player:SetAttribute("RefineryQueue", data.RefineryQueue)
+	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
+	player:SetAttribute("OwnedPickaxes", ownedList(data))
+	player:SetAttribute("DataLoaded", true)
+
+	getLeaderstatsCoins(player).Value = data.Coins
+end
+
+-- Fixes data that is missing or broken (for example after a config change
+-- removes a pickaxe), so the rest of the game can trust it.
+local function sanitize(data: PlayerData)
+	if Config.Pickaxes[data.EquippedPickaxe] == nil or not data.OwnedPickaxes[data.EquippedPickaxe] then
+		data.EquippedPickaxe = Config.StarterPickaxe
+	end
+	data.OwnedPickaxes[Config.StarterPickaxe] = true
+	data.Ore = math.clamp(data.Ore, 0, Config.Player.BackpackCapacity)
+	data.Coins = math.max(0, data.Coins)
+	data.RefineryQueue = math.max(0, data.RefineryQueue)
+end
+
+local function onPlayerAdded(player: Player)
+	local profile: Profile? = PlayerStore:StartSessionAsync(
+		tostring(player.UserId),
+		{
+			Cancel = function()
+				return player.Parent ~= Players
+			end,
+		} :: any
+	) :: any
+
+	if profile == nil then
+		-- Roblox servers or DataStores are having trouble. Kicking is safer than
+		-- letting the player play on data that will not save.
+		player:Kick("Your save could not be loaded. Please rejoin in a moment.")
+		return
+	end
+
+	profile:AddUserId(player.UserId) -- GDPR compliance
+	profile:Reconcile() -- fills in any fields added to TEMPLATE since the last save
+
+	profile.OnSessionEnd:Connect(function()
+		profiles[player] = nil
+		player:Kick("Your save was opened on another server. Please rejoin.")
+	end)
+
+	if player.Parent ~= Players then
+		-- The player left while their data was loading.
+		profile:EndSession()
+		return
+	end
+
+	profiles[player] = profile
+	sanitize(profile.Data)
+	DataService.sync(player)
+
+	for _, callback in loadedCallbacks do
+		task.spawn(callback, player)
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local profile = profiles[player]
+	if profile then
+		profile:EndSession() -- saves and releases the lock
+	end
+	profiles[player] = nil
+end
+
+function DataService.init()
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+end
+
+return DataService

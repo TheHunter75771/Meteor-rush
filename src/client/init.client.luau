@@ -1,0 +1,17 @@
+--!strict
+-- Client entry point. Builds the HUD and input handling.
+
+local Players = game:GetService("Players")
+
+local Controllers = script.Controllers
+
+-- Wait until the server has loaded this player's save, so the HUD never
+-- shows placeholder numbers.
+local player = Players.LocalPlayer
+while player:GetAttribute("DataLoaded") ~= true do
+	player:GetAttributeChangedSignal("DataLoaded"):Wait()
+end
+
+require(Controllers.HudController).init()
+require(Controllers.MiningController).init()
+require(Controllers.ShopController).init()

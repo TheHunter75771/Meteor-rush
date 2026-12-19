@@ -1,0 +1,16 @@
+# Wally downloads these. Run `wally install` to get them.
+/Packages
+/ServerPackages
+/DevPackages
+
+# Generated
+sourcemap.json
+globalTypes.d.luau
+
+# Studio place files (the code lives in src/, the place is rebuilt by Rojo)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx

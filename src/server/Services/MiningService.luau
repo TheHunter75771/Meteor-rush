@@ -1,0 +1,118 @@
+--!strict
+--[[
+	MiningService: handles the "Mine" remote.
+
+	The client only *asks* to mine. Before giving any ore the server checks:
+	  - the argument is a string id or nil (anything else is ignored),
+	  - the player's data is loaded and their character is alive,
+	  - the swing cooldown of their equipped pickaxe has passed,
+	  - they have backpack space,
+	  - the meteor exists, has landed, and is within Config.Mining.Range.
+	Ore gained = damage dealt, so a meteor with 60 Health gives 60 ore total.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(script.Parent.DataService)
+local MeteorService = require(script.Parent.MeteorService)
+
+local MiningService = {}
+
+local MAX_ID_LENGTH = 16
+
+local lastSwing: { [Player]: number } = {}
+local lastFullWarning: { [Player]: number } = {}
+
+local function getRootPart(player: Player): BasePart?
+	local character = player.Character
+	if character == nil then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		return nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function warnFull(player: Player)
+	local now = os.clock()
+	if now - (lastFullWarning[player] or 0) > 2 then
+		lastFullWarning[player] = now
+		Remotes.get().Notify:FireClient(player, "Backpack full! Take your ore to your base.", "bad")
+	end
+end
+
+local function onMine(player: Player, meteorId: unknown)
+	-- 1. Validate the argument type before using it.
+	if meteorId ~= nil and (typeof(meteorId) ~= "string" or #(meteorId :: string) > MAX_ID_LENGTH) then
+		return
+	end
+
+	local data = DataService.getData(player)
+	local root = getRootPart(player)
+	if data == nil or root == nil then
+		return
+	end
+
+	-- 2. Swing cooldown from the equipped pickaxe.
+	local pickaxe = Config.Pickaxes[data.EquippedPickaxe] or Config.Pickaxes[Config.StarterPickaxe]
+	local now = os.clock()
+	if now - (lastSwing[player] or 0) < pickaxe.SwingCooldown - Config.Mining.CooldownTolerance then
+		return
+	end
+
+	-- 3. Backpack space.
+	local space = Config.Player.BackpackCapacity - data.Ore
+	if space <= 0 then
+		warnFull(player)
+		return
+	end
+
+	-- 4. Find the meteor and check range.
+	local meteor
+	if meteorId == nil then
+		meteor = MeteorService.findNearest(root.Position, Config.Mining.Range)
+	else
+		meteor = MeteorService.get(meteorId :: string)
+		if meteor and MeteorService.distanceTo(meteor, root.Position) > Config.Mining.Range then
+			meteor = nil
+		end
+	end
+	if meteor == nil then
+		return
+	end
+
+	lastSwing[player] = now
+
+	-- 5. Apply: ore gained is capped by backpack space.
+	local dealt, broken = MeteorService.damage(meteor, math.min(pickaxe.Damage, space))
+	data.Ore += dealt
+	data.Stats.OreMined += dealt
+	if broken then
+		data.Stats.MeteorsBroken += 1
+	end
+	DataService.sync(player)
+
+	Remotes.get().MineHit:FireClient(player, meteor.Id, dealt)
+	if data.Ore >= Config.Player.BackpackCapacity then
+		warnFull(player)
+	end
+end
+
+function MiningService.init()
+	Remotes.get().Mine.OnServerEvent:Connect(onMine)
+	Players.PlayerRemoving:Connect(function(player)
+		lastSwing[player] = nil
+		lastFullWarning[player] = nil
+	end)
+end
+
+return MiningService
