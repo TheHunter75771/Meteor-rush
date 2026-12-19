@@ -130,6 +130,10 @@ Config.Effects = {
 	CameraShakeTime = 0.5, -- seconds
 	DebrisPerImpact = 8, -- rock chunks thrown out when a meteor lands
 	ChunksPerHit = 3, -- ore chunks that fly to you on each hit
+	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
+	MaxCracksPerMeteor = 8, -- glowing crack marks left on a meteor
+	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
+	HitDelay = 0.16, -- seconds: hit effects wait for the pickaxe to land
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
 }
 

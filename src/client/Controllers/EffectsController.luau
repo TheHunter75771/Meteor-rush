@@ -70,10 +70,25 @@ end
 
 -- Helpers ------------------------------------------------------------------
 
-local function burst(position: Vector3, texture: string?, color: Color3, count: number, speed: number, size: number)
+-- Emits a one-off burst of particles. With `direction`, the burst sprays out
+-- in a cone around that direction instead of in every direction.
+local function burst(
+	position: Vector3,
+	texture: string?,
+	color: Color3,
+	count: number,
+	speed: number,
+	size: number,
+	direction: Vector3?
+)
 	local attachment = Instance.new("Attachment")
-	attachment.WorldPosition = position
 	attachment.Parent = Workspace.Terrain
+	if direction then
+		-- An emitter sprays along the attachment's up (+Y) axis by default.
+		attachment.WorldCFrame = CFrame.lookAt(position, position + direction) * CFrame.Angles(math.rad(-90), 0, 0)
+	else
+		attachment.WorldPosition = position
+	end
 	local emitter = Instance.new("ParticleEmitter")
 	if texture then
 		emitter.Texture = texture
@@ -82,7 +97,7 @@ local function burst(position: Vector3, texture: string?, color: Color3, count: 
 	emitter.LightEmission = 0.6
 	emitter.Lifetime = NumberRange.new(0.3, 0.8)
 	emitter.Speed = NumberRange.new(speed * 0.5, speed)
-	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.SpreadAngle = if direction then Vector2.new(35, 35) else Vector2.new(180, 180)
 	emitter.Size = NumberSequence.new(size, 0)
 	emitter.Transparency = NumberSequence.new(0, 1)
 	emitter.Acceleration = Vector3.new(0, -20, 0)
@@ -115,24 +130,39 @@ end
 
 local shakeUntil = 0
 local shakeStrength = 0
+local shakeDuration = 1
+local shaking = false
 
-local function shakeCamera(strength: number)
-	shakeStrength = math.max(shakeStrength, strength)
-	shakeUntil = os.clock() + Config.Effects.CameraShakeTime
+-- Wobbles the camera. Overlapping shakes merge into one (strongest wins).
+local function shakeCamera(strength: number, duration: number?)
+	local length = duration or Config.Effects.CameraShakeTime
+	if strength >= shakeStrength * math.max(0, (shakeUntil - os.clock()) / shakeDuration) then
+		shakeStrength = strength
+		shakeDuration = length
+		shakeUntil = os.clock() + length
+	end
+	if shaking then
+		return
+	end
+	shaking = true
 	task.spawn(function()
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid == nil then
-			return
-		end
 		while os.clock() < shakeUntil do
-			local fade = (shakeUntil - os.clock()) / Config.Effects.CameraShakeTime
-			local s = shakeStrength * fade
-			humanoid.CameraOffset = Vector3.new(math.random() * 2 - 1, math.random() * 2 - 1, 0) * s
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				local fade = (shakeUntil - os.clock()) / shakeDuration
+				local s = shakeStrength * fade
+				humanoid.CameraOffset = Vector3.new(math.random() * 2 - 1, math.random() * 2 - 1, 0) * s
+			end
 			task.wait()
 		end
-		humanoid.CameraOffset = Vector3.zero
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.CameraOffset = Vector3.zero
+		end
 		shakeStrength = 0
+		shaking = false
 	end)
 end
 
@@ -242,45 +272,136 @@ local function flyChunksToPlayer(from: Vector3)
 	end
 end
 
+local cracksPerMeteor: { [BasePart]: number } = {}
+
+-- Glowing crack mark on the meteor's surface where it was hit.
+local function addCrack(meteor: BasePart, point: Vector3, normal: Vector3)
+	local count = cracksPerMeteor[meteor] or 0
+	if count >= Config.Effects.MaxCracksPerMeteor then
+		return
+	end
+	cracksPerMeteor[meteor] = count + 1
+	if count == 0 then
+		meteor.Destroying:Once(function()
+			cracksPerMeteor[meteor] = nil
+		end)
+	end
+
+	local crack = Instance.new("Part")
+	crack.Name = "Crack"
+	crack.Shape = Enum.PartType.Cylinder
+	crack.Anchored = true
+	crack.CanCollide = false
+	crack.CanQuery = false
+	crack.CanTouch = false
+	crack.Material = Enum.Material.Neon
+	crack.Color = Color3.fromRGB(255, 120, 40)
+	local width = 0.8 + math.random() * 0.8
+	crack.Size = Vector3.new(0.15, width, width * (1.5 + math.random()))
+	-- Lay the flat disc on the surface (cylinder axis = surface normal).
+	crack.CFrame = CFrame.lookAt(point - normal * 0.05, point + normal)
+		* CFrame.Angles(0, math.rad(90), 0)
+		* CFrame.Angles(math.random() * math.pi, 0, 0)
+	crack.Parent = meteor
+	local glow = TweenService:Create(crack, TweenInfo.new(1.5), { Color = Color3.fromRGB(150, 50, 20) })
+	glow:Play()
+end
+
+-- Rock shards that spray out of the hit spot and bounce off the ground.
+local function sprayShards(point: Vector3, normal: Vector3, color: Color3)
+	for _ = 1, Config.Effects.ShardsPerHit do
+		local shard = Instance.new("WedgePart")
+		local s = 0.25 + math.random() * 0.45
+		shard.Size = Vector3.new(s, s * (0.6 + math.random()), s * (0.8 + math.random()))
+		shard.Material = Enum.Material.Basalt
+		shard.Color = color:Lerp(Color3.fromRGB(255, 140, 60), math.random() * 0.3)
+		shard.CanQuery = false
+		shard.CanTouch = false
+		shard.CFrame = CFrame.new(point + normal * 0.3)
+			* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+		local spread = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5) * 18
+		shard.AssemblyLinearVelocity = normal * (14 + math.random() * 12) + spread + Vector3.new(0, 10, 0)
+		shard.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 30
+		shard.Parent = effectsFolder
+		Debris:AddItem(shard, 1.6)
+	end
+end
+
+local function kickCamera(strength: number)
+	if strength > 0 then
+		shakeCamera(strength, 0.12)
+	end
+end
+
 local function onMeteorHit(meteorId: string, minerUserId: number, amount: number, broken: boolean, position: Vector3)
 	local meteor = findMeteor(meteorId)
 	local miner = Players:GetPlayerByUserId(minerUserId)
-	local minerRoot = getRoot(miner and miner.Character)
-
-	-- Point on the meteor's surface facing the miner.
+	local minerCharacter = miner and miner.Character
+	local minerRoot = getRoot(minerCharacter)
 	local radius = if meteor then meteor.Size.X / 2 else 3
-	local toward = if minerRoot then (minerRoot.Position - position).Unit else Vector3.yAxis
-	local hitPoint = position + toward * radius
+	local isMe = minerUserId == player.UserId
 
-	burst(hitPoint, SPARK_TEXTURE, Color3.fromRGB(255, 200, 120), 8, 18, 0.6)
-	burst(hitPoint, nil, ORE_COLOR, 4, 10, 0.5)
-	playAt(Config.Sounds.MineHit, hitPoint, 0.8, 0.9 + math.random() * 0.3)
+	-- Wait for the pickaxe to come down so the hit lines up with the swing.
+	task.wait(Config.Effects.HitDelay)
+
+	-- Where the pickaxe actually strikes: aim from the meteor's center toward
+	-- the pickaxe head (or the miner), and take the point on the surface.
+	local aimFrom: Vector3? = nil
+	local pickaxe = minerCharacter and minerCharacter:FindFirstChild("PickaxeModel")
+	local head = pickaxe and pickaxe:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		aimFrom = head.Position
+	elseif minerRoot then
+		aimFrom = minerRoot.Position
+	end
+	local normal = if aimFrom and (aimFrom - position).Magnitude > 0.01
+		then (aimFrom - position).Unit
+		else Vector3.yAxis
+	-- Small jitter so repeated hits don't land on the exact same spot.
+	normal = (normal + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.35).Unit
+	local hitPoint = position + normal * radius
+	local rockColor = if meteor then meteor.Color else Color3.fromRGB(80, 60, 55)
+
+	sprayShards(hitPoint, normal, rockColor)
+	burst(hitPoint, SPARK_TEXTURE, Color3.fromRGB(255, 200, 120), 14, 30, 0.8, normal)
+	burst(hitPoint, DUST_TEXTURE, Color3.fromRGB(150, 120, 110), 6, 8, 1.6, normal)
+	burst(hitPoint, nil, ORE_COLOR, 6, 12, 0.6, normal)
+	playAt(Config.Sounds.MineHit, hitPoint, 0.9, 0.85 + math.random() * 0.35)
 
 	if meteor and not broken then
+		addCrack(meteor, hitPoint, normal)
 		-- Quick white flash and a little squash.
 		local highlight = Instance.new("Highlight")
 		highlight.FillColor = Color3.new(1, 1, 1)
-		highlight.FillTransparency = 0.4
+		highlight.FillTransparency = 0.5
 		highlight.OutlineTransparency = 1
 		highlight.Parent = meteor
-		Debris:AddItem(highlight, 0.08)
+		Debris:AddItem(highlight, 0.07)
 		local original = meteor.Size
-		meteor.Size = original * 0.92
-		TweenService:Create(meteor, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Size = original }):Play()
+		meteor.Size = original * 0.93
+		TweenService:Create(meteor, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = original }):Play()
 	end
 
 	if broken then
-		burst(position, SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 40, 45, 1.5)
-		burst(position, nil, ORE_COLOR, 30, 30, 1)
-		burst(position, DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 15, 20, radius)
+		for _ = 1, 3 do
+			local dir = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5).Unit
+			sprayShards(position + dir * radius * 0.5, dir, rockColor)
+		end
+		burst(position, SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 45, 50, 1.6)
+		burst(position, nil, ORE_COLOR, 35, 32, 1)
+		burst(position, DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 18, 22, radius)
 		playAt(Config.Sounds.MeteorBreak, position, 1, 1.3)
+		if isMe then
+			kickCamera(Config.Effects.HitShake * 3)
+		end
 	end
 
-	if minerUserId == player.UserId and amount > 0 then
+	if isMe and amount > 0 then
 		if meteor then
 			showOrePopup(meteor, amount)
 		end
 		flyChunksToPlayer(hitPoint)
+		kickCamera(Config.Effects.HitShake)
 	end
 end
 
@@ -288,39 +409,91 @@ end
 
 local swinging: { [Model]: boolean } = {}
 
-local function getShoulder(character: Model): Motor6D?
+-- Roblox characters now use either a Motor6D (older rigs) or an
+-- AnimationConstraint (the "Avatar Joint Upgrade") for the shoulder. Both
+-- are handled: Motor6D by turning C0, AnimationConstraint by turning the
+-- torso-side attachment.
+type ArmJoint = { get: () -> CFrame, set: (CFrame) -> () }
+
+local function getShoulder(character: Model): ArmJoint?
 	local upperArm = character:FindFirstChild("RightUpperArm")
-	local motor = upperArm and upperArm:FindFirstChild("RightShoulder")
-	if motor == nil then
+	local joint = upperArm and upperArm:FindFirstChild("RightShoulder")
+	if joint == nil then
 		local torso = character:FindFirstChild("Torso")
-		motor = torso and torso:FindFirstChild("Right Shoulder")
+		joint = torso and torso:FindFirstChild("Right Shoulder")
 	end
-	return if motor and motor:IsA("Motor6D") then motor else nil
+	if joint and joint:IsA("Motor6D") then
+		local motor = joint
+		return {
+			get = function()
+				return motor.C0
+			end,
+			set = function(cf)
+				motor.C0 = cf
+			end,
+		}
+	elseif joint and joint:IsA("AnimationConstraint") and joint.Attachment0 then
+		local attachment = joint.Attachment0 :: Attachment
+		return {
+			get = function()
+				return attachment.CFrame
+			end,
+			set = function(cf)
+				attachment.CFrame = cf
+			end,
+		}
+	end
+	return nil
+end
+
+-- Plays `keyframes` (angle in degrees, duration) by rotating around X.
+local function animate(joint: ArmJoint, base: CFrame, keyframes: { { number } }, preRotate: boolean)
+	local value = Instance.new("NumberValue")
+	value.Value = 0
+	value.Changed:Connect(function(angle)
+		local rotation = CFrame.Angles(math.rad(angle), 0, 0)
+		joint.set(if preRotate then rotation * base else base * rotation)
+	end)
+	for _, frame in keyframes do
+		local tween = TweenService:Create(value, TweenInfo.new(frame[2], Enum.EasingStyle.Quad), { Value = frame[1] })
+		tween:Play()
+		tween.Completed:Wait()
+	end
+	joint.set(base)
+	value:Destroy()
 end
 
 local function playSwing(character: Model)
 	if swinging[character] then
 		return
 	end
-	local shoulder = getShoulder(character)
-	if shoulder == nil then
-		return
-	end
 	swinging[character] = true
-	local base = shoulder.C0
-	local raise = TweenService:Create(shoulder, TweenInfo.new(0.08), { C0 = base * CFrame.Angles(math.rad(150), 0, 0) })
-	local strike = TweenService:Create(
-		shoulder,
-		TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ C0 = base * CFrame.Angles(math.rad(40), 0, 0) }
-	)
-	local settle = TweenService:Create(shoulder, TweenInfo.new(0.15), { C0 = base })
-	raise:Play()
-	raise.Completed:Wait()
-	strike:Play()
-	strike.Completed:Wait()
-	settle:Play()
-	settle.Completed:Wait()
+
+	-- 1. The pickaxe chops in the hand (always works: it's our own weld).
+	local pickaxe = character:FindFirstChild("PickaxeModel")
+	local handle = pickaxe and pickaxe:FindFirstChild("Handle")
+	local grip = handle and handle:FindFirstChild("Grip")
+	if grip and grip:IsA("Weld") then
+		local weld = grip
+		local gripJoint: ArmJoint = {
+			get = function()
+				return weld.C0
+			end,
+			set = function(cf)
+				weld.C0 = cf
+			end,
+		}
+		task.spawn(animate, gripJoint, weld.C0, { { 75, 0.08 }, { -55, 0.09 }, { 0, 0.14 } }, true)
+	end
+
+	-- 2. The arm swings with it.
+	local shoulder = getShoulder(character)
+	if shoulder then
+		animate(shoulder, shoulder.get(), { { 150, 0.08 }, { 40, 0.09 }, { 0, 0.14 } }, false)
+	else
+		task.wait(0.31)
+	end
+
 	swinging[character] = nil
 end
 
