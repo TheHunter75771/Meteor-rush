@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    name: Format, lint and type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same versions as rokit.toml. Keep the two in sync.
+      - name: Install tools
+        env:
+          ROJO: 7.8.1
+          WALLY: 0.3.2
+          STYLUA: 2.7.0
+          SELENE: 0.33.0
+          LUAU_LSP: 1.71.0
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/tools" && cd "$HOME/tools"
+          get() { curl -fsSL -o t.zip "$1" && unzip -oq t.zip && rm t.zip; }
+          get "https://github.com/rojo-rbx/rojo/releases/download/v$ROJO/rojo-$ROJO-linux-x86_64.zip"
+          get "https://github.com/UpliftGames/wally/releases/download/v$WALLY/wally-v$WALLY-linux.zip"
+          get "https://github.com/JohnnyMorganz/StyLua/releases/download/v$STYLUA/stylua-linux-x86_64.zip"
+          get "https://github.com/Kampfkarren/selene/releases/download/$SELENE/selene-$SELENE-linux.zip"
+          get "https://github.com/JohnnyMorganz/luau-lsp/releases/download/$LUAU_LSP/luau-lsp-linux-x86_64.zip"
+          chmod +x ./*
+          echo "$HOME/tools" >> "$GITHUB_PATH"
+
+      - name: StyLua (formatting)
+        run: stylua --check src
+
+      - name: Selene (lint)
+        run: selene src
+
+      - name: Install Wally packages
+        run: wally install
+
+      - name: Luau type check (strict)
+        run: |
+          curl -fsSL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau
+          rojo sourcemap default.project.json -o sourcemap.json
+          luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json \
+            --ignore="Packages/**" --ignore="ServerPackages/**" src
+
+      - name: Rojo build
+        run: rojo build default.project.json -o meteor-rush.rbxl
