@@ -127,7 +127,7 @@ local function worldLabel(props: {
 end
 
 -- A screen printed on a face of a part (like a monitor or a painted sign).
-local function surfaceScreen(part: BasePart, name: string, face: Enum.NormalId): SurfaceGui
+local function surfaceScreen(host: BasePart, name: string, face: Enum.NormalId): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = name
 	gui.Face = face
@@ -135,7 +135,7 @@ local function surfaceScreen(part: BasePart, name: string, face: Enum.NormalId):
 	gui.PixelsPerStud = 40
 	gui.LightInfluence = 0
 	gui.MaxDistance = 150
-	gui.Parent = part
+	gui.Parent = host
 	return gui
 end
 
