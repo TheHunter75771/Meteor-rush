@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MeshAssets = require(script.Parent.MeshAssets)
 
 local PickaxeService = {}
 
@@ -342,7 +343,38 @@ local function scaleModel(model: Model, factor: number)
 	end
 end
 
+-- Builds a pickaxe from Noah's uploaded mesh, if one is set in
+-- Config.Meshes.Pickaxes. The Handle and Head stay as invisible parts so the
+-- grip and the hit effects work the same as the part-built pickaxes.
+local function buildMeshPickaxe(pickaxe: Config.PickaxeConfig): Model?
+	local entry = Config.Meshes.Pickaxes[pickaxe.Id]
+	if entry == nil or entry.MeshId == "" then
+		return nil
+	end
+	local mesh = MeshAssets.make(entry, Config.Meshes.PickaxeLength)
+	if mesh == nil then
+		return nil
+	end
+	local b = newBuilder(pickaxe, WOOD, Enum.Material.Wood)
+	b.handle.Transparency = 1
+	b.head.Transparency = 1
+	mesh.Name = "Mesh"
+	mesh.CanQuery = false
+	mesh.Parent = b.model
+	-- Stand the mesh on the bottom of the handle.
+	local rotation = entry.Rotation or Vector3.zero
+	local turn = CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+	local height = (turn:VectorToWorldSpace(mesh.Size)).Y
+	weld(b.handle, mesh, CFrame.new(0, -b.handle.Size.Y / 2 + math.abs(height) / 2, 0) * turn)
+	return b.model
+end
+
 local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
+	local meshModel = buildMeshPickaxe(pickaxe)
+	if meshModel then
+		scaleModel(meshModel, Config.PickaxeScale)
+		return meshModel
+	end
 	local builder = BUILDERS[pickaxe.Id]
 	if builder then
 		local model = builder(pickaxe)

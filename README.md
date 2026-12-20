@@ -125,3 +125,33 @@ selene src          # find common mistakes
 - **Shift doesn't toggle shift lock:** on purpose. Shift is the sprint key, so shift lock is turned off in `default.project.json`.
 - **Rojo button won't connect:** make sure the `rojo serve` window is still open, and that Studio and PowerShell are on the same computer.
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
+
+## Adding 3D meshes (meteors and pickaxes)
+
+Meteors and pickaxes use part-built models until you paste mesh ids into
+`Config.Meshes` in `src/shared/Config.luau`. Any id left as `""` keeps the
+part-built look, and an id that fails to load also falls back to it.
+
+1. **Make the model in Meshy.** Use text to 3D with a stylized, low poly look.
+   Turn **PBR off** so you get one plain color texture. Keep it under about
+   5,000 triangles so it runs well on phones. Export as **FBX**.
+   - Meteors (make 3): a rough, craggy meteor rock in dark charcoal stone
+     with glowing orange lava cracks. Try a round one, a long one and a chunky one.
+   - Pickaxes (one each): a stylized cartoon pickaxe **standing upright,
+     handle pointing down**.
+     - Rusty Pick: worn wood handle, chipped rusty head.
+     - Iron Pick: leather-wrapped handle, clean steel head.
+     - Crystal Pick: dark handle, glowing blue crystal head.
+     - Plasma Pick: dark metal handle, glowing purple energy core in the head.
+2. **Import it in Studio.** Open the place, then File > Import 3D, pick the
+   FBX and click Import. It uploads to your account and drops into Workspace.
+3. **Copy the ids.** Click the new MeshPart, and in Properties copy the number
+   from **MeshId** and from **TextureID**. Paste them into the matching entry
+   in `Config.Meshes`, or send them to Claude. Then delete the imported copy from
+   Workspace.
+4. **If a pickaxe comes in sideways,** set its `Rotation` in `Config.Meshes`
+   (for example `Vector3.new(0, 0, 90)`).
+
+On Meshy's free plan the models are CC BY 4.0, so add "3D models created with
+Meshy" to the game description. On a paid plan you own them and no credit is
+needed.

@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MapService = require(script.Parent.MapService)
+local MeshAssets = require(script.Parent.MeshAssets)
 
 export type MeteorKind = "Normal" | "Shower" | "Golden"
 
@@ -98,8 +99,12 @@ local function updateHealthBar(meteor: Meteor)
 	if value and value:IsA("TextLabel") then
 		value.Text = `{meteor.Health} / {meteor.MaxHealth}`
 	end
-	-- Open up hidden cracks as the meteor loses health.
+	-- Open up hidden cracks as the meteor loses health, and glow hotter.
 	local lost = 1 - meteor.Health / meteor.MaxHealth
+	local light = meteor.Part:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Brightness = 2 + lost * 4
+	end
 	for _, child in meteor.Part:GetChildren() do
 		local revealAt = child:GetAttribute("RevealAt")
 		if typeof(revealAt) == "number" and revealAt <= lost and child:IsA("BasePart") and child.Transparency > 0 then
@@ -392,8 +397,76 @@ end
 -- Jagged chunks, scorch marks, branching glowing cracks and embers, so the
 -- meteor reads as a cracked, burning rock instead of a plain ball. Some cracks
 -- start hidden and open up as the meteor is mined (see updateHealthBar).
-local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, material: Enum.Material, glow: Color3 })
+local function addEmbers(part: Part, glow: Color3)
+	-- Embers drifting up off the hot rock.
+	local embers = Instance.new("ParticleEmitter")
+	embers.Name = "Embers"
+	embers.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	embers.Color = ColorSequence.new(glow, Color3.fromRGB(255, 80, 30))
+	embers.LightEmission = 1
+	embers.Size = NumberSequence.new(0.25, 0)
+	embers.Lifetime = NumberRange.new(1, 2)
+	embers.Rate = 6
+	embers.Speed = NumberRange.new(1, 3)
+	embers.SpreadAngle = Vector2.new(60, 60)
+	embers.Acceleration = Vector3.new(0, 3, 0)
+	embers.EmissionDirection = Enum.NormalId.Top
+	embers.Parent = part
+end
+
+-- Puts one of Noah's meteor meshes on the meteor, if any are set in
+-- Config.Meshes.Meteors. The ball stays as an invisible hitbox.
+local function addMeteorMesh(
+	part: Part,
+	size: number,
+	kind: MeteorKind,
+	look: { rock: Color3, material: Enum.Material }
+): boolean
+	local entries: { Config.MeshEntry } = {}
+	for _, entry in Config.Meshes.Meteors do
+		if entry.MeshId ~= "" then
+			table.insert(entries, entry)
+		end
+	end
+	if #entries == 0 then
+		return false
+	end
+	local mesh = MeshAssets.make(entries[random:NextInteger(1, #entries)], size * 1.1)
+	if mesh == nil then
+		return false
+	end
+	mesh.Name = "Rock"
+	mesh.CastShadow = true
+	if kind == "Golden" then
+		-- Golden meteors swap the painted rock for shiny gold.
+		mesh.TextureID = ""
+		mesh.Color = look.rock
+		mesh.Material = look.material
+	end
+	-- Tapping the rock counts as tapping the meteor.
+	mesh:SetAttribute("MeteorId", part:GetAttribute("MeteorId"))
+	mesh.CFrame = part.CFrame
+		* CFrame.Angles(random:NextNumber(0, 6.28), random:NextNumber(0, 6.28), random:NextNumber(0, 6.28))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = part
+	weld.Part1 = mesh
+	weld.Parent = mesh
+	mesh.Parent = part
+	part.Transparency = 1
+	return true
+end
+
+local function decorateMeteor(
+	part: Part,
+	radius: number,
+	look: { rock: Color3, material: Enum.Material, glow: Color3 },
+	meshed: boolean
+)
 	local center = part.CFrame
+	if meshed then
+		addEmbers(part, look.glow)
+		return
+	end
 
 	-- Angular chunks pushing out of the surface give a jagged outline.
 	for _ = 1, random:NextInteger(10, 14) do
@@ -460,20 +533,7 @@ local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, 
 		crack(dir, randomHeading(dir), random:NextInteger(7, 12), 0.1, i / (Config.Meteor.HiddenCracks + 1))
 	end
 
-	-- Embers drifting up off the hot rock.
-	local embers = Instance.new("ParticleEmitter")
-	embers.Name = "Embers"
-	embers.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
-	embers.Color = ColorSequence.new(look.glow, Color3.fromRGB(255, 80, 30))
-	embers.LightEmission = 1
-	embers.Size = NumberSequence.new(0.25, 0)
-	embers.Lifetime = NumberRange.new(1, 2)
-	embers.Rate = 6
-	embers.Speed = NumberRange.new(1, 3)
-	embers.SpreadAngle = Vector2.new(60, 60)
-	embers.Acceleration = Vector3.new(0, 3, 0)
-	embers.EmissionDirection = Enum.NormalId.Top
-	embers.Parent = part
+	addEmbers(part, look.glow)
 end
 
 local function makeSmokeTrail(part: Part, size: number): ParticleEmitter
@@ -519,7 +579,6 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 		else 1
 
 	local ground = pickLandingSpot(radius, near == true)
-	-- Sits down in the bottom of its crater.
 	-- Sits down in its hole (see digCrater).
 	local landing = ground - Vector3.new(0, radius * 0.3, 0)
 	-- Fall at an angle from a random direction, so it streaks across the sky.
@@ -576,7 +635,7 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 	end
 
 	makeHealthBar(part, radius, look.glow)
-	decorateMeteor(part, radius, look)
+	decorateMeteor(part, radius, look, addMeteorMesh(part, size, kind, look))
 	local smoke = makeSmokeTrail(part, size)
 	part.Parent = MapService.getMeteorFolder()
 
