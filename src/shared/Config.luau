@@ -24,6 +24,8 @@ local Config = {}
 Config.Player = {
 	StartingCoins = 0,
 	BackpackCapacity = 25, -- max ore a player can carry at once
+	WalkSpeed = 22, -- Roblox default is 16
+	SprintSpeed = 34, -- while holding Shift / the SPRINT button (no stamina limit)
 }
 
 -- Meteors --------------------------------------------------------------------
@@ -31,9 +33,9 @@ Config.Player = {
 Config.Meteor = {
 	SpawnInterval = 30, -- seconds between meteor spawns
 	FirstSpawnDelay = 3, -- seconds after the server starts before the first meteor
-	PerWave = 1, -- meteors in each spawn wave
+	PerWave = 2, -- meteors in each spawn wave
 	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
-	MaxActive = 6, -- no new meteors spawn while this many are on the map
+	MaxActive = 10, -- no new meteors spawn while this many are on the map (outside showers)
 	MinHealth = 40,
 	MaxHealth = 80,
 	Lifetime = 180, -- seconds before an unmined meteor fades away
@@ -107,19 +109,40 @@ Config.StarterPickaxe = "Starter"
 -- Map ------------------------------------------------------------------------
 
 Config.Map = {
-	ArenaRadius = 140, -- studs from the center to the edge of the ground
+	ArenaRadius = 400, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
-	PlotRingRadius = 110, -- studs from the center to each plot
-	PlotSize = 36, -- studs (square)
-	MeteorZoneRadius = 70, -- meteors land inside this circle, away from plots
+	PlotRingRadius = 125, -- studs from the center to each plot (the hub)
+	PlotSize = 80, -- studs (square); lots of room for future base items
+	HubRadius = 190, -- no meteors, hills or rocks inside this circle
+	BeaconCount = 4, -- deposit beacons spread around the wilds
+	BeaconRingRadius = 300, -- studs from the center to each beacon
 }
 
--- Map decoration ---------------------------------------------------------------
+-- Terrain and decoration ---------------------------------------------------------
 
 Config.Decor = {
-	Seed = 42, -- same number = same rock layout every server
-	RockCount = 40, -- rocks scattered between the crater and the plots
-	CrystalChance = 0.35, -- chance (0 to 1) that a rock has a glowing crystal
+	Seed = 42, -- same number = same world layout every server
+	HillCount = 70, -- rolling hills outside the hub
+	HillMinRadius = 18,
+	HillMaxRadius = 55,
+	OutcropCount = 45, -- rock outcrops
+	CrystalClusterCount = 40, -- glowing crystal clusters
+	MushroomCount = 35, -- glowing space mushrooms
+}
+
+-- Meteor shower ----------------------------------------------------------------
+
+Config.Shower = {
+	Interval = 15 * 60, -- seconds between showers (15 minutes)
+	StudioInterval = 120, -- shorter wait when testing in Studio, so you can see it
+	WarningTime = 30, -- seconds of warning before it starts
+	Duration = 60, -- seconds the shower lasts
+	SpawnEvery = 2, -- seconds between meteors during the shower
+	MaxActive = 30, -- cap on meteors on the map during a shower
+	ShowerOreMultiplier = 2, -- shower meteors give this much more ore
+	GoldenChance = 0.1, -- chance a shower meteor is Golden
+	GoldenOreMultiplier = 5,
+	GoldenHealthMultiplier = 2.5, -- Golden meteors are tougher
 }
 
 -- Effects (visual and sound polish; lower these if phones lag) -----------------

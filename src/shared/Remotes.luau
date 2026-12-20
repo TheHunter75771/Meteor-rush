@@ -14,7 +14,8 @@
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
 		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
-		MeteorLanded (RemoteEvent)  (position: Vector3, size: number) -- sent to everyone, for impact effects
+		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
+		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

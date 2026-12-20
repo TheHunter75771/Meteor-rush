@@ -2,7 +2,8 @@
 --[[
 	RefineryService: the base half of the loop.
 
-	1. A player steps on the DepositPad of *their own* plot.
+	1. A player steps on the DepositPad of *their own* plot, or on any of the
+	   deposit beacons out in the wilds (they send the ore home).
 	2. All ore in their backpack moves into their refinery queue.
 	3. Every second the refinery turns Config.Refinery.OrePerSecond ore into
 	   Coins (Config.Refinery.CoinsPerOre each), even while the player is away
@@ -64,7 +65,7 @@ local function updateRefineryLabel(player: Player)
 	RefineryService.setWorking(plot, working)
 end
 
-local function deposit(player: Player)
+local function deposit(player: Player, viaBeacon: boolean)
 	local now = os.clock()
 	if now - (lastDeposit[player] or 0) < DEPOSIT_DEBOUNCE then
 		return
@@ -87,7 +88,8 @@ local function deposit(player: Player)
 	data.RefineryQueue += amount
 	DataService.sync(player)
 	updateRefineryLabel(player)
-	Remotes.get().Notify:FireClient(player, `Deposited {amount} ore`, "good")
+	local message = if viaBeacon then `Beamed {amount} ore home to your refinery` else `Deposited {amount} ore`
+	Remotes.get().Notify:FireClient(player, message, "good")
 end
 
 local function connectPad(plot: Model)
@@ -100,7 +102,18 @@ local function connectPad(plot: Model)
 		local player = character and Players:GetPlayerFromCharacter(character)
 		-- Only the plot's owner can deposit here.
 		if player and PlotService.getOwner(plot) == player then
-			deposit(player)
+			deposit(player, false)
+		end
+	end)
+end
+
+-- Beacons work for everyone: the ore goes to the depositor's own refinery.
+local function connectBeacon(pad: BasePart)
+	pad.Touched:Connect(function(hit)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local player = character and Players:GetPlayerFromCharacter(character)
+		if player and PlotService.getPlot(player) then
+			deposit(player, true)
 		end
 	end)
 end
@@ -130,6 +143,10 @@ function RefineryService.init()
 	for _, plot in MapService.getPlots() do
 		connectPad(plot)
 		setRefineryText(plot, "Refinery")
+	end
+
+	for _, pad in MapService.getBeaconPads() do
+		connectBeacon(pad)
 	end
 
 	DataService.onLoaded(updateRefineryLabel)

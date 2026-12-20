@@ -168,8 +168,17 @@ end
 
 -- Meteor landing ---------------------------------------------------------------
 
-local function onMeteorLanded(position: Vector3, size: number)
-	local ground = Vector3.new(position.X, 0.3, position.Z)
+-- Glow color of the impact for each kind of meteor.
+local IMPACT_COLORS: { [string]: Color3 } = {
+	Normal = Color3.fromRGB(255, 150, 60),
+	Shower = Color3.fromRGB(80, 170, 255),
+	Golden = Color3.fromRGB(255, 210, 60),
+}
+
+-- `position` is the point on the ground where the meteor hit.
+local function onMeteorLanded(position: Vector3, size: number, kind: string)
+	local ground = position + Vector3.new(0, 0.3, 0)
+	local glow = IMPACT_COLORS[kind] or IMPACT_COLORS.Normal
 
 	-- Expanding shockwave ring.
 	local ring = Instance.new("Part")
@@ -178,7 +187,7 @@ local function onMeteorLanded(position: Vector3, size: number)
 	ring.CanCollide = false
 	ring.CanQuery = false
 	ring.Material = Enum.Material.Neon
-	ring.Color = Color3.fromRGB(255, 150, 60)
+	ring.Color = glow
 	ring.Transparency = 0.2
 	ring.Size = Vector3.new(0.3, size, size)
 	ring.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
@@ -207,8 +216,8 @@ local function onMeteorLanded(position: Vector3, size: number)
 	end
 
 	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
-	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 25, 40, 1.2)
-	playAt(Config.Sounds.MeteorImpact, ground, 1.2)
+	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, glow, if kind == "Golden" then 45 else 25, 40, 1.2)
+	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Golden" then 0.85 else 1.2)
 
 	local root = getRoot(player.Character)
 	if root then
@@ -605,9 +614,9 @@ function EffectsController.init()
 	effectsFolder = folder
 
 	local remotes = Remotes.get()
-	remotes.MeteorLanded.OnClientEvent:Connect(function(position: unknown, size: unknown)
+	remotes.MeteorLanded.OnClientEvent:Connect(function(position: unknown, size: unknown, kind: unknown)
 		if typeof(position) == "Vector3" and typeof(size) == "number" then
-			onMeteorLanded(position, size)
+			onMeteorLanded(position, size, if typeof(kind) == "string" then kind else "Normal")
 		end
 	end)
 	remotes.MeteorHit.OnClientEvent:Connect(

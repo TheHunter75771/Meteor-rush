@@ -8,7 +8,8 @@
 	  - the swing cooldown of their equipped pickaxe has passed,
 	  - they have backpack space,
 	  - the meteor exists, has landed, and is within Config.Mining.Range.
-	Ore gained = damage dealt, so a meteor with 60 Health gives 60 ore total.
+	Ore gained = damage dealt x the meteor's ore multiplier (1 normally,
+	2 for Shower meteors, 5 for Golden ones).
 ]]
 
 local Players = game:GetService("Players")
@@ -93,15 +94,18 @@ local function onMine(player: Player, meteorId: unknown)
 	lastSwing[player] = now
 
 	-- 5. Apply: ore gained is capped by backpack space.
-	local dealt, broken = MeteorService.damage(meteor, math.min(pickaxe.Damage, space))
-	data.Ore += dealt
-	data.Stats.OreMined += dealt
+	-- Shower and Golden meteors give extra ore per point of damage.
+	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / meteor.OreMultiplier))
+	local dealt, broken = MeteorService.damage(meteor, maxDamage)
+	local ore = math.min(dealt * meteor.OreMultiplier, space)
+	data.Ore += ore
+	data.Stats.OreMined += ore
 	if broken then
 		data.Stats.MeteorsBroken += 1
 	end
 	DataService.sync(player)
 
-	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, dealt, broken, meteor.Part.Position)
+	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)
 
 	-- Bump a counter on the character; every client plays the swing when it changes.
 	local character = player.Character

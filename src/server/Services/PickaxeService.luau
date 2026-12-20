@@ -2,8 +2,10 @@
 --[[
 	PickaxeService: puts the equipped pickaxe in the character's right hand.
 
-	The pickaxe is a small model made of parts (no free models), colored from
-	Config.Pickaxes. It is welded to the hand, so it never shows up in the
+	The pickaxe is a model built from parts (no free models), colored from
+	Config.Pickaxes. Each tier has its own design: Rusty is chipped and patched,
+	Iron has a wrapped grip and collar, Crystal grows glowing spikes, and Plasma
+	has a glowing core that throws sparks. It is welded to the hand, so it never shows up in the
 	backpack hotbar and can't be dropped. It is rebuilt when the player
 	respawns or equips a different pickaxe.
 
@@ -47,35 +49,277 @@ local function weld(a: BasePart, b: BasePart, c0: CFrame): Weld
 	return w
 end
 
-local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
+-- Every part of the pickaxe is welded to the handle. Offsets are in the
+-- handle's space: the handle runs along Y, and the head sits on top running
+-- along Z, so the two picks point forward and back.
+type Builder = {
+	model: Model,
+	handle: Part,
+	head: Part,
+	add: (
+		name: string,
+		size: Vector3,
+		color: Color3,
+		material: Enum.Material,
+		offset: CFrame,
+		shape: Enum.PartType?
+	) -> Part,
+}
+
+local WOOD = Color3.fromRGB(110, 75, 45)
+local DARK_WOOD = Color3.fromRGB(70, 45, 28)
+local LEATHER = Color3.fromRGB(75, 50, 35)
+local STEEL = Color3.fromRGB(85, 88, 96)
+
+local function newBuilder(pickaxe: Config.PickaxeConfig, handleColor: Color3, handleMaterial: Enum.Material): Builder
 	local model = Instance.new("Model")
 	model.Name = MODEL_NAME
 	model:SetAttribute("PickaxeId", pickaxe.Id)
 
-	local handle =
-		makePart("Handle", Vector3.new(0.3, 3.2, 0.3), Color3.fromRGB(110, 75, 45), Enum.Material.Wood, model)
+	local handle = makePart("Handle", Vector3.new(0.3, 3.2, 0.3), handleColor, handleMaterial, model)
 	model.PrimaryPart = handle
 
-	-- Head: a bar across the top with two pointed tips.
-	-- The head runs along the handle's Z axis, which points up when held.
-	local head = makePart("Head", Vector3.new(0.45, 0.45, 2.4), pickaxe.Color, Enum.Material.Metal, model)
-	weld(handle, head, CFrame.new(0, 1.5, 0))
+	local function add(
+		name: string,
+		size: Vector3,
+		color: Color3,
+		material: Enum.Material,
+		offset: CFrame,
+		shape: Enum.PartType?
+	): Part
+		local p = makePart(name, size, color, material, model)
+		if shape then
+			p.Shape = shape
+		end
+		weld(handle, p, offset)
+		return p
+	end
+
+	-- The "Head" part must exist: clients aim hit effects from it.
+	local head = add("Head", Vector3.new(0.45, 0.45, 2.4), pickaxe.Color, Enum.Material.Metal, CFrame.new(0, 1.5, 0))
+	return { model = model, handle = handle, head = head, add = add }
+end
+
+-- Two curved picks, each made of `segments` pieces that bend down and taper.
+local function addPicks(b: Builder, color: Color3, material: Enum.Material, segments: number, thickness: number)
 	for _, side in { -1, 1 } do
-		local tip = makePart("Tip", Vector3.new(0.35, 0.35, 0.6), pickaxe.Color, Enum.Material.Metal, model)
-		weld(head, tip, CFrame.new(0, -0.15, side * 1.4) * CFrame.Angles(math.rad(side * 25), 0, 0))
+		local z = side * 1.2
+		local y = 1.5
+		local angle = 0
+		for i = 1, segments do
+			local t = i / segments
+			local size = thickness * (1 - t * 0.55)
+			local length = 0.5
+			angle += math.rad(14)
+			z += side * math.cos(angle) * length * 0.8
+			y -= math.sin(angle) * length * 0.8
+			b.add(
+				"Tip",
+				Vector3.new(size, size, length),
+				color,
+				material,
+				CFrame.new(0, y, z) * CFrame.Angles(side * angle, 0, 0)
+			)
+		end
 	end
+end
 
-	-- Better pickaxes glow.
-	if pickaxe.Order >= 3 then
-		head.Material = Enum.Material.Neon
-		local light = Instance.new("PointLight")
-		light.Color = pickaxe.Color
-		light.Range = 6
-		light.Brightness = 1.5
-		light.Parent = head
+-- Rusty: chipped, patched, nails sticking out, a split handle.
+local function buildRusty(pickaxe: Config.PickaxeConfig): Model
+	local b = newBuilder(pickaxe, WOOD, Enum.Material.Wood)
+	b.head.Material = Enum.Material.CorrodedMetal
+	addPicks(b, pickaxe.Color, Enum.Material.CorrodedMetal, 3, 0.4)
+	-- Chips knocked out of the head: darker wedges on the edges.
+	local rust = Color3.fromRGB(120, 70, 40)
+	for i, z in { -0.7, 0.2, 0.9 } do
+		b.add(
+			"Chip",
+			Vector3.new(0.47, 0.12, 0.25),
+			rust,
+			Enum.Material.CorrodedMetal,
+			CFrame.new(0, 1.5 + (if i % 2 == 0 then 0.18 else -0.18), z) * CFrame.Angles(0, 0, math.rad(20 * i))
+		)
 	end
+	-- A rope lashing where the head meets the handle.
+	for i = 0, 2 do
+		b.add(
+			"Rope",
+			Vector3.new(0.36, 0.08, 0.36),
+			Color3.fromRGB(180, 150, 100),
+			Enum.Material.Fabric,
+			CFrame.new(0, 1.15 - i * 0.12, 0) * CFrame.Angles(0, math.rad(25 * i), 0)
+		)
+	end
+	-- A crack in the handle, patched with a nail.
+	b.add("Crack", Vector3.new(0.05, 0.7, 0.31), DARK_WOOD, Enum.Material.Wood, CFrame.new(0.06, 0.2, 0))
+	b.add(
+		"Nail",
+		Vector3.new(0.06, 0.45, 0.06),
+		STEEL,
+		Enum.Material.Metal,
+		CFrame.new(0, 0.3, 0.12) * CFrame.Angles(math.rad(80), 0, 0)
+	)
+	return b.model
+end
 
-	return model
+-- Iron: clean steel head, a wrapped leather grip and a metal collar.
+local function buildIron(pickaxe: Config.PickaxeConfig): Model
+	local b = newBuilder(pickaxe, DARK_WOOD, Enum.Material.Wood)
+	b.head.Size = Vector3.new(0.5, 0.5, 2.4)
+	addPicks(b, pickaxe.Color, Enum.Material.Metal, 4, 0.45)
+	-- Collar: a steel block hugging the handle under the head, with rivets.
+	b.add("Collar", Vector3.new(0.5, 0.55, 0.62), STEEL, Enum.Material.DiamondPlate, CFrame.new(0, 1.2, 0))
+	for _, x in { -0.26, 0.26 } do
+		for _, z in { -0.2, 0.2 } do
+			b.add(
+				"Rivet",
+				Vector3.new(0.1, 0.1, 0.1),
+				Color3.fromRGB(210, 210, 215),
+				Enum.Material.Metal,
+				CFrame.new(x, 1.2, z),
+				Enum.PartType.Ball
+			)
+		end
+	end
+	-- Leather wrap: angled bands down the lower half of the handle.
+	for i = 0, 6 do
+		b.add(
+			"Wrap",
+			Vector3.new(0.35, 0.1, 0.35),
+			if i % 2 == 0 then LEATHER else Color3.fromRGB(95, 65, 45),
+			Enum.Material.Leather,
+			CFrame.new(0, -0.5 - i * 0.15, 0) * CFrame.Angles(math.rad(12), math.rad(45), 0)
+		)
+	end
+	b.add("Pommel", Vector3.new(0.42, 0.2, 0.42), STEEL, Enum.Material.Metal, CFrame.new(0, -1.62, 0))
+	return b.model
+end
+
+-- Crystal: a dark grip, the head grown from crystal spikes that glow.
+local function buildCrystal(pickaxe: Config.PickaxeConfig): Model
+	local b = newBuilder(pickaxe, Color3.fromRGB(40, 45, 70), Enum.Material.Slate)
+	b.head.Material = Enum.Material.Glass
+	b.head.Transparency = 0.15
+	b.head.Reflectance = 0.2
+	addPicks(b, pickaxe.Color, Enum.Material.Glass, 4, 0.45)
+	-- Spikes jutting up and out of the head.
+	local random = Random.new(7)
+	for i = 1, 7 do
+		local z = -1.0 + (i - 1) * (2.0 / 6)
+		local height = random:NextNumber(0.4, 0.9)
+		local spike = b.add(
+			"Spike",
+			Vector3.new(0.18, height, 0.18),
+			pickaxe.Color:Lerp(Color3.new(1, 1, 1), random:NextNumber(0, 0.4)),
+			Enum.Material.Neon,
+			CFrame.new(0, 1.7 + height / 2 - 0.1, z)
+				* CFrame.Angles(random:NextNumber(-0.5, 0.5), 0, random:NextNumber(-0.4, 0.4))
+		)
+		spike.Transparency = 0.1
+	end
+	-- Crystal shards set into the handle.
+	for i = 0, 2 do
+		b.add(
+			"Shard",
+			Vector3.new(0.12, 0.3, 0.12),
+			pickaxe.Color,
+			Enum.Material.Neon,
+			CFrame.new(0.17, 0.6 - i * 0.6, 0) * CFrame.Angles(0, 0, math.rad(25))
+		)
+	end
+	b.add(
+		"Gem",
+		Vector3.new(0.4, 0.4, 0.4),
+		pickaxe.Color,
+		Enum.Material.Neon,
+		CFrame.new(0, -1.7, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45))
+	)
+	local light = Instance.new("PointLight")
+	light.Color = pickaxe.Color
+	light.Range = 7
+	light.Brightness = 1.5
+	light.Parent = b.head
+	return b.model
+end
+
+-- Plasma: a metal frame around a glowing core, with sparks and energy rings.
+local function buildPlasma(pickaxe: Config.PickaxeConfig): Model
+	local b = newBuilder(pickaxe, Color3.fromRGB(30, 30, 38), Enum.Material.Metal)
+	b.head.Material = Enum.Material.Neon
+	b.head.Size = Vector3.new(0.3, 0.3, 2.3)
+	-- Frame rails above and below the glowing core.
+	for _, y in { 0.24, -0.24 } do
+		b.add("Rail", Vector3.new(0.4, 0.12, 2.5), STEEL, Enum.Material.Metal, CFrame.new(0, 1.5 + y, 0))
+	end
+	addPicks(b, Color3.fromRGB(60, 60, 75), Enum.Material.Metal, 4, 0.42)
+	-- Neon edges on the picks.
+	for _, side in { -1, 1 } do
+		b.add(
+			"Edge",
+			Vector3.new(0.12, 0.12, 0.8),
+			pickaxe.Color,
+			Enum.Material.Neon,
+			CFrame.new(0, 1.15, side * 1.85) * CFrame.Angles(side * math.rad(40), 0, 0)
+		)
+	end
+	-- The core: a glowing ball in the middle of the head.
+	local core = b.add(
+		"Core",
+		Vector3.new(0.55, 0.55, 0.55),
+		pickaxe.Color:Lerp(Color3.new(1, 1, 1), 0.35),
+		Enum.Material.Neon,
+		CFrame.new(0, 1.5, 0),
+		Enum.PartType.Ball
+	)
+	-- Energy rings down the handle.
+	for i = 0, 3 do
+		b.add(
+			"Ring",
+			Vector3.new(0.1, 0.42, 0.42),
+			pickaxe.Color,
+			Enum.Material.Neon,
+			CFrame.new(0, 0.6 - i * 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Enum.PartType.Cylinder
+		)
+	end
+	b.add("Pommel", Vector3.new(0.45, 0.3, 0.45), STEEL, Enum.Material.DiamondPlate, CFrame.new(0, -1.7, 0))
+
+	local light = Instance.new("PointLight")
+	light.Color = pickaxe.Color
+	light.Range = 9
+	light.Brightness = 2
+	light.Parent = core
+
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	sparks.Color = ColorSequence.new(pickaxe.Color, Color3.new(1, 1, 1))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.25, 0)
+	sparks.Lifetime = NumberRange.new(0.2, 0.45)
+	sparks.Rate = 18
+	sparks.Speed = NumberRange.new(2, 5)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Parent = core
+	return b.model
+end
+
+local BUILDERS: { [string]: (Config.PickaxeConfig) -> Model } = {
+	Starter = buildRusty,
+	Iron = buildIron,
+	Crystal = buildCrystal,
+	Plasma = buildPlasma,
+}
+
+local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
+	local builder = BUILDERS[pickaxe.Id]
+	if builder then
+		return builder(pickaxe)
+	end
+	-- Fallback for any future pickaxe without its own design yet.
+	local b = newBuilder(pickaxe, WOOD, Enum.Material.Wood)
+	addPicks(b, pickaxe.Color, Enum.Material.Metal, 3, 0.4)
+	return b.model
 end
 
 local function getHand(character: Model): BasePart?

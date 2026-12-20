@@ -4,8 +4,8 @@
 
 	- Big MINE button (hold it to keep swinging). Mines the nearest meteor.
 	- Tap or click a meteor to mine that one.
-	- A guide beam: points to the nearest meteor, or to your base when your
-	  backpack is full.
+	- A guide beam: points to the nearest meteor, or, when your backpack is
+	  full, to whichever is closer: your base or a deposit beacon.
 
 	The client only sends requests. The server checks range, cooldown and
 	backpack space (MiningService) and decides how much ore you get.
@@ -95,7 +95,7 @@ local function requestMine(meteorId: string?)
 	end
 
 	if isFull() then
-		hint("Backpack full! Follow the beam to your base.")
+		hint("Backpack full! Follow the beam to your base or a beacon.")
 		return
 	end
 
@@ -217,6 +217,30 @@ local function buildGuideBeam()
 		return if pad and pad:IsA("BasePart") then pad else nil
 	end
 
+	-- Closest place to drop ore: your own pad or any beacon.
+	local function nearestDropOff(from: Vector3): Vector3?
+		local best: Vector3? = nil
+		local bestDistance = math.huge
+		local function consider(part: Instance?)
+			if part and part:IsA("BasePart") then
+				local distance = (part.Position - from).Magnitude
+				if distance < bestDistance then
+					best = part.Position
+					bestDistance = distance
+				end
+			end
+		end
+		consider(myPad())
+		local map = Workspace:FindFirstChild("Map")
+		local beacons = map and map:FindFirstChild("Beacons")
+		if beacons then
+			for _, beacon in beacons:GetChildren() do
+				consider(beacon:FindFirstChild("Pad"))
+			end
+		end
+		return best
+	end
+
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
@@ -230,8 +254,7 @@ local function buildGuideBeam()
 
 			local target: Vector3? = nil
 			if isFull() then
-				local pad = myPad()
-				target = pad and pad.Position
+				target = nearestDropOff(root.Position)
 				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			else
 				local best: BasePart? = nil

@@ -77,6 +77,12 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Let players carry more | `Config.Player.BackpackCapacity` |
 | Make the base earn faster | `Config.Refinery.OrePerSecond` or `CoinsPerOre` |
 | Change pickaxe prices or power | `Config.Pickaxes` |
+| Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
+| Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
+| Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
+| Change walk or sprint speed | `Config.Player.WalkSpeed` / `SprintSpeed` |
+| Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` |
+| Add more hills, rocks or crystals | `Config.Decor` |
 
 ## How the code is laid out
 
@@ -86,9 +92,9 @@ src/
     Config.luau    every tunable number
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
-    Services/      Map, Data (saves), Plots, Meteors, Mining, Refinery, Shop
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe
   client/        Runs on each player's device (StarterPlayerScripts.Client)
-    Controllers/   HUD, Mining input, Shop screen
+    Controllers/   HUD, Mining input, Sprint, Shower timer, Shop screen, Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
@@ -109,5 +115,6 @@ selene src          # find common mistakes
 - **`rojo serve` says ServerPackages not found:** run `wally install` first.
 - **Output says `Roblox API services unavailable - data will not be saved`:** you opened a local `.rbxl` file instead of the published game, or *Enable Studio Access to API Services* is off.
 - **The game looks like an older version:** Rojo isn't connected (click *Plugins > Rojo > Connect*), or you're not on the latest `main` (run `start.cmd`, which checks for you).
+- **Shift doesn't toggle shift lock:** on purpose. Shift is the sprint key, so shift lock is turned off in `default.project.json`.
 - **Rojo button won't connect:** make sure the `rojo serve` window is still open, and that Studio and PowerShell are on the same computer.
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
