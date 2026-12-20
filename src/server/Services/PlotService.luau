@@ -35,6 +35,12 @@ local function setSign(plot: Model, text: string)
 end
 
 local function spawnOnPlot(player: Player, character: Model)
+	-- Base walk speed (the client raises it while sprinting).
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.WalkSpeed = Config.Player.WalkSpeed
+	end
+
 	local plot = playerPlots[player]
 	if plot == nil then
 		return

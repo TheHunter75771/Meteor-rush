@@ -14,5 +14,7 @@ end
 
 require(Controllers.HudController).init()
 require(Controllers.MiningController).init()
+require(Controllers.SprintController).init()
 require(Controllers.ShopController).init()
 require(Controllers.EffectsController).init()
+require(Controllers.ShowerController).init()

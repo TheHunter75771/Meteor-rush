@@ -1,0 +1,158 @@
+--!strict
+--[[
+	SprintController: run faster, with no stamina limit.
+
+	- Keyboard: hold Shift.
+	- Gamepad: click the left stick (L3) to toggle.
+	- Touch: tap the SPRINT button to toggle (it lights up while on).
+
+	Sprinting sets the Humanoid's WalkSpeed to Config.Player.SprintSpeed; the
+	rest of the time it is Config.Player.WalkSpeed. While sprinting the camera
+	widens a little and the character kicks up wind streaks.
+
+	Movement is client-owned in Roblox, so this lives on the client. Speed
+	never touches currency or data, so there is nothing for the server to
+	guard here.
+]]
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Ui = require(script.Parent.Parent.Ui)
+
+local player = Players.LocalPlayer
+
+local SprintController = {}
+
+local NORMAL_FOV = 70
+local SPRINT_FOV = 78
+local OFF_COLOR = Color3.fromRGB(60, 110, 200)
+local ON_COLOR = Color3.fromRGB(60, 200, 255)
+
+local shiftHeld = false
+local toggled = false -- gamepad / touch toggle
+local button: TextButton? = nil
+
+local function isSprinting(): boolean
+	return shiftHeld or toggled
+end
+
+local function getHumanoid(): Humanoid?
+	local character = player.Character
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function setWind(on: boolean)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root == nil then
+		return
+	end
+	local wind = root:FindFirstChild("SprintWind")
+	if wind == nil then
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "SprintWind"
+		emitter.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+		emitter.Color = ColorSequence.new(Color3.fromRGB(230, 240, 255))
+		emitter.Transparency = NumberSequence.new(0.7, 1)
+		emitter.Size = NumberSequence.new(0.6, 1.4)
+		emitter.Lifetime = NumberRange.new(0.25, 0.4)
+		emitter.Rate = 0
+		emitter.Speed = NumberRange.new(0, 1)
+		emitter.LockedToPart = false
+		emitter.EmissionDirection = Enum.NormalId.Back
+		emitter.Parent = root
+		wind = emitter
+	end
+	if wind and wind:IsA("ParticleEmitter") then
+		wind.Rate = if on then 20 else 0
+	end
+end
+
+local function apply()
+	local sprinting = isSprinting()
+	local humanoid = getHumanoid()
+	if humanoid then
+		humanoid.WalkSpeed = if sprinting then Config.Player.SprintSpeed else Config.Player.WalkSpeed
+	end
+	local camera = Workspace.CurrentCamera
+	if camera then
+		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = if sprinting then SPRINT_FOV else NORMAL_FOV })
+			:Play()
+	end
+	setWind(sprinting)
+	if button then
+		button.BackgroundColor3 = if sprinting then ON_COLOR else OFF_COLOR
+		button.Text = if toggled then "SPRINT ON" else "SPRINT"
+	end
+end
+
+local function buildButton()
+	local screen = Ui.getScreen()
+	-- Left of the MINE button, so the right thumb can reach both.
+	local b = Ui.button({
+		Name = "SprintButton",
+		Text = "SPRINT",
+		Size = UDim2.fromOffset(84, 84),
+		Position = UDim2.new(1, -168, 1, -170),
+		AnchorPoint = Vector2.new(1, 1),
+		Color = OFF_COLOR,
+		Parent = screen,
+	})
+	Ui.corner(b, 42)
+	b.Activated:Connect(function()
+		toggled = not toggled
+		apply()
+	end)
+	-- Keyboard players have Shift; only show the button on touch screens.
+	b.Visible = UserInputService.TouchEnabled
+	UserInputService.LastInputTypeChanged:Connect(function(inputType)
+		if inputType == Enum.UserInputType.Touch then
+			b.Visible = true
+		end
+	end)
+	button = b
+end
+
+function SprintController.init()
+	buildButton()
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			if not processed then
+				shiftHeld = true
+				apply()
+			end
+		elseif input.KeyCode == Enum.KeyCode.ButtonL3 then
+			toggled = not toggled
+			apply()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			shiftHeld = false
+			apply()
+		end
+	end)
+
+	-- Losing window focus would otherwise leave Shift "stuck" down.
+	UserInputService.WindowFocusReleased:Connect(function()
+		shiftHeld = false
+		apply()
+	end)
+
+	-- Keep the speed right after respawning.
+	player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("Humanoid")
+		apply()
+	end)
+	if player.Character then
+		apply()
+	end
+end
+
+return SprintController
