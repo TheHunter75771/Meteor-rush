@@ -325,14 +325,34 @@ local BUILDERS: { [string]: (Config.PickaxeConfig) -> Model } = {
 	Plasma = buildPlasma,
 }
 
+-- Shrinks a finished pickaxe so it fits the character. Every part is welded
+-- to the handle, so scaling sizes and weld offsets scales the whole design.
+local function scaleModel(model: Model, factor: number)
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Size *= factor
+		elseif item:IsA("Weld") then
+			item.C0 = CFrame.new(item.C0.Position * factor) * item.C0.Rotation
+			item.C1 = CFrame.new(item.C1.Position * factor) * item.C1.Rotation
+		elseif item:IsA("PointLight") then
+			item.Range *= factor
+		elseif item:IsA("ParticleEmitter") then
+			item.Speed = NumberRange.new(item.Speed.Min * factor, item.Speed.Max * factor)
+		end
+	end
+end
+
 local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
 	local builder = BUILDERS[pickaxe.Id]
 	if builder then
-		return builder(pickaxe)
+		local model = builder(pickaxe)
+		scaleModel(model, Config.PickaxeScale)
+		return model
 	end
 	-- Fallback for any future pickaxe without its own design yet.
 	local b = newBuilder(pickaxe, WOOD, Enum.Material.Wood)
 	addPicks(b, pickaxe.Color, Enum.Material.Metal, 3, 0.4)
+	scaleModel(b.model, Config.PickaxeScale)
 	return b.model
 end
 
@@ -368,7 +388,9 @@ local function equipVisual(player: Player)
 	local handle = model.PrimaryPart :: BasePart
 	-- Held upright in the fist, head forward. The weld is named "Grip" so
 	-- clients can find it to play the swing.
-	local grip = weld(hand, handle, CFrame.new(0, -0.3, -0.9) * CFrame.Angles(math.rad(-90), 0, 0))
+	-- The offset shrinks with the pickaxe so the fist still holds the grip.
+	local gripOffset = Vector3.new(0, -0.3, -0.9 * Config.PickaxeScale)
+	local grip = weld(hand, handle, CFrame.new(gripOffset) * CFrame.Angles(math.rad(-90), 0, 0))
 	grip.Name = "Grip"
 	model.Parent = character
 end

@@ -21,6 +21,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
+local BeaconController = require(script.Parent.BeaconController)
 
 local player = Players.LocalPlayer
 
@@ -235,7 +236,11 @@ local function buildGuideBeam()
 		local beacons = map and map:FindFirstChild("Beacons")
 		if beacons then
 			for _, beacon in beacons:GetChildren() do
-				consider(beacon:FindFirstChild("Pad"))
+				local pad = beacon:FindFirstChild("Pad")
+				-- Only beacons you've unlocked count.
+				if pad and pad:IsA("BasePart") and BeaconController.isUnlocked(pad) then
+					consider(pad)
+				end
 			end
 		end
 		return best

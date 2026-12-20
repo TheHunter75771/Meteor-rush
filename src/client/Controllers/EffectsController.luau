@@ -700,6 +700,43 @@ local function markMyPad()
 	end)
 end
 
+-- Makes meteor cracks pulse with light, and keeps cracks that haven't opened
+-- yet hidden (the server reveals them as the meteor loses health).
+local function pulseCracks()
+	local baseColors: { [BasePart]: Color3 } = {}
+	setmetatable(baseColors :: any, { __mode = "k" })
+	local t = 0
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		elapsed += dt
+		if elapsed < 0.07 then
+			return
+		end
+		elapsed = 0
+		local map = Workspace:FindFirstChild("Map")
+		local folder = map and map:FindFirstChild("Meteors")
+		if folder == nil then
+			return
+		end
+		for _, meteor in folder:GetChildren() do
+			local id = meteor:GetAttribute("MeteorId")
+			local seed = if typeof(id) == "string" then #id + (tonumber(id:sub(2)) or 0) else 0
+			local glow = 0.5 + 0.5 * math.sin(t * 3 + seed)
+			for _, child in meteor:GetChildren() do
+				if child.Name == "Vein" and child:IsA("BasePart") and child.Transparency < 1 then
+					local base = baseColors[child]
+					if base == nil then
+						base = child.Color
+						baseColors[child] = base
+					end
+					child.Color = base:Lerp(Color3.new(0, 0, 0), 0.4 * glow)
+				end
+			end
+		end
+	end)
+end
+
 function EffectsController.init()
 	local folder = Instance.new("Folder")
 	folder.Name = "LocalEffects"
@@ -708,6 +745,7 @@ function EffectsController.init()
 
 	spinBeaconRings()
 	markMyPad()
+	pulseCracks()
 
 	local remotes = Remotes.get()
 	remotes.MeteorLanded.OnClientEvent:Connect(function(position: unknown, size: unknown, kind: unknown)
