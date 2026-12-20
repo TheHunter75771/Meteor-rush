@@ -143,7 +143,7 @@ local lastWrongPadHint: { [Player]: number } = {}
 
 -- Checked a few times a second on the server instead of using Touched:
 -- Touched can miss a player who walks on slowly or is already standing there.
-local function checkDeposits(plots: { Model }, beaconPads: { BasePart })
+local function checkDeposits(plots: { Model }, beaconPads: { BasePart }, beaconPositions: { Vector3 })
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
 		local character = player.Character
@@ -153,16 +153,24 @@ local function checkDeposits(plots: { Model }, beaconPads: { BasePart })
 		end
 		local position = root.Position
 
-		local onBeacon = false
+		local beacon: BasePart? = nil
 		for _, pad in beaconPads do
 			if isOnPad(pad, position) then
-				onBeacon = true
+				beacon = pad
 				break
 			end
 		end
-		if onBeacon then
-			if PlotService.getPlot(player) then
-				deposit(player, true)
+		if beacon then
+			local plot = PlotService.getPlot(player)
+			local floor = plot and plot:FindFirstChild("Floor")
+			if floor and floor:IsA("BasePart") then
+				if Upgrades.isBeaconUnlocked(data.Upgrades, floor.Position, beacon.Position, beaconPositions) then
+					deposit(player, true)
+				elseif os.clock() - (lastWrongPadHint[player] or 0) > 3 then
+					lastWrongPadHint[player] = os.clock()
+					Remotes.get().Notify
+						:FireClient(player, "This beacon is locked. Unlock it in Upgrades (Ore Beacons)!", "bad")
+				end
 			end
 			continue
 		end
@@ -213,6 +221,10 @@ end
 function RefineryService.init()
 	local plots = MapService.getPlots()
 	local beaconPads = MapService.getBeaconPads()
+	local beaconPositions: { Vector3 } = {}
+	for _, pad in beaconPads do
+		table.insert(beaconPositions, pad.Position)
+	end
 	for _, plot in plots do
 		updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
 		-- Reset the screen and smoke when the owner leaves.
@@ -244,7 +256,7 @@ function RefineryService.init()
 		depositTimer += dt
 		if depositTimer >= 0.15 then
 			depositTimer = 0
-			checkDeposits(plots, beaconPads)
+			checkDeposits(plots, beaconPads, beaconPositions)
 		end
 	end)
 end

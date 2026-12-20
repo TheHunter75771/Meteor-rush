@@ -13,6 +13,7 @@ while player:GetAttribute("DataLoaded") ~= true do
 end
 
 require(Controllers.HudController).init()
+require(Controllers.BeaconController).init()
 require(Controllers.MiningController).init()
 require(Controllers.SprintController).init()
 require(Controllers.ShopController).init()

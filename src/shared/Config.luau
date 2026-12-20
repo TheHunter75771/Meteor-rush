@@ -35,17 +35,20 @@ Config.Meteor = {
 	PerWave = 2, -- meteors in each spawn wave
 	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
 	MaxActive = 10, -- no new meteors spawn while this many are on the map (outside showers)
-	MinHealth = 40,
-	MaxHealth = 80,
+	MinHealth = 40, -- weakest meteor (also the smallest)
+	MaxHealth = 120, -- toughest meteor (also the biggest)
 	Lifetime = 180, -- seconds before an unmined meteor fades away
 	FallTime = 1.5, -- seconds for the meteor to drop from the sky
 	FallHeight = 120, -- studs above the ground where the meteor appears
-	MinSize = 6, -- studs (diameter)
-	MaxSize = 10,
+	MinSize = 5, -- studs (diameter) of a MinHealth meteor
+	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
+	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
 	NearMinimum = 2, -- waves top up meteors near the hub until at least this many are there
 	NearZoneWidth = 45,
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near) -- "near" meteors land within this many studs outside the hub edge
-	CraterHealDelay = 8, -- seconds after a meteor is gone before its crater fills back in
+	HiddenCracks = 4, -- extra cracks that open up as a meteor is mined
+	CraterHealDelay = 3, -- seconds after a meteor is gone before its hole starts filling in
+	CraterFillTime = 3, -- seconds the hole takes to fill back in
 }
 
 -- Mining ---------------------------------------------------------------------
@@ -134,7 +137,25 @@ Config.Upgrades = {
 			{ Value = 4500, Price = 22000 },
 		},
 	},
+	Beacons = {
+		Id = "Beacons",
+		DisplayName = "Ore Beacons",
+		Description = "Unlock beacons that send ore home, nearest first",
+		Unit = "beacons",
+		Order = 4,
+		Color = Color3.fromRGB(120, 220, 255),
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 1, Price = 200 },
+			{ Value = 2, Price = 1200 },
+			{ Value = 3, Price = 4000 },
+			{ Value = 4, Price = 12000 },
+		},
+	},
 } :: { [string]: UpgradeConfig }
+
+-- How big pickaxes look on the character (1 = the original design size).
+Config.PickaxeScale = 0.6
 
 -- Pickaxes -------------------------------------------------------------------
 -- The first pickaxe is free and every player owns it from the start.

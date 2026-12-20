@@ -37,6 +37,30 @@ function Upgrades.value(levels: Levels, id: string): number
 	return upgrade.Levels[Upgrades.levelOf(levels, id)].Value
 end
 
+-- Beacons unlock nearest-first from the player's own plot. Returns true if
+-- the beacon at `beaconPosition` is one of the `unlocked` closest to `plotPosition`.
+function Upgrades.isBeaconUnlocked(
+	levels: Levels,
+	plotPosition: Vector3,
+	beaconPosition: Vector3,
+	allBeacons: { Vector3 }
+): boolean
+	local unlocked = Upgrades.value(levels, "Beacons")
+	if unlocked <= 0 then
+		return false
+	end
+	local mine = (beaconPosition - plotPosition).Magnitude
+	local closer = 0
+	for _, other in allBeacons do
+		local distance = (other - plotPosition).Magnitude
+		-- Ties broken by X so every beacon gets a distinct rank.
+		if distance < mine - 0.01 or (math.abs(distance - mine) <= 0.01 and other.X < beaconPosition.X) then
+			closer += 1
+		end
+	end
+	return closer < unlocked
+end
+
 -- Upgrades sorted for display.
 function Upgrades.sorted(): { Config.UpgradeConfig }
 	local list: { Config.UpgradeConfig } = {}

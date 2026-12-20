@@ -86,7 +86,10 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Add more hills, trees, bushes, flowers, lakes, rocks or crystals | `Config.Decor` |
 | Look at the space (Moon) map in Studio | set `Config.Map.World = "Moon"` (players start on `"Earth"`) |
 | Change the sky, time of day or clouds for a world | `Config.Worlds` |
-| Make craters heal faster or slower | `Config.Meteor.CraterHealDelay` |
+| Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
+| Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
+| Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
 
