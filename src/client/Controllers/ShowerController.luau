@@ -38,9 +38,9 @@ local SKY_LOOKS: { [string]: SkyLook } = {
 		Tint = Color3.new(1, 1, 1),
 		Saturation = 0,
 		Contrast = 0,
-		AtmosphereColor = Color3.fromRGB(150, 120, 190),
-		AtmosphereDecay = Color3.fromRGB(80, 60, 120),
-		Density = 0.32,
+		AtmosphereColor = Config.Worlds[Config.Map.World].AtmosphereColor,
+		AtmosphereDecay = Config.Worlds[Config.Map.World].AtmosphereDecay,
+		Density = Config.Worlds[Config.Map.World].AtmosphereDensity,
 	},
 	Warning = {
 		Tint = Color3.fromRGB(255, 190, 180),

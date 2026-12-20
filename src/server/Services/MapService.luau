@@ -180,7 +180,7 @@ end
 
 -- Terrain ------------------------------------------------------------------------
 
-local function buildTerrain(random: Random)
+local function buildMoonTerrain(random: Random)
 	terrain:Clear()
 
 	-- Alien colors for the built-in terrain materials.
@@ -250,6 +250,17 @@ end
 -- Wilds decoration ----------------------------------------------------------------
 
 local beaconSpots: { Vector3 } = {}
+local lakes: { { center: Vector3, radius: number } } = {}
+
+local function inLake(position: Vector3, margin: number): boolean
+	for _, lake in lakes do
+		local flat = Vector3.new(position.X - lake.center.X, 0, position.Z - lake.center.Z)
+		if flat.Magnitude < lake.radius + margin then
+			return true
+		end
+	end
+	return false
+end
 
 local function nearBeacon(position: Vector3, distance: number): boolean
 	for _, spot in beaconSpots do
@@ -264,14 +275,33 @@ local function randomWildSpot(random: Random, margin: number): Vector3
 	for _ = 1, 20 do
 		local distance = random:NextNumber(Config.Map.HubRadius + margin, Config.Map.ArenaRadius - margin)
 		local spot = polar(random:NextNumber() * math.pi * 2, distance)
-		if not nearBeacon(spot, 25) then
+		if not nearBeacon(spot, 25) and not inLake(spot, 6) then
 			return spot
 		end
 	end
 	return polar(random:NextNumber() * math.pi * 2, Config.Map.ArenaRadius - margin)
 end
 
-local function buildWilds(map: Folder, random: Random)
+-- Invisible wall just inside the rocky rim, so nobody walks off the world.
+local function buildWalls(folder: Instance)
+	local radius = Config.Map.ArenaRadius
+	local wallCount = 96
+	for i = 1, wallCount do
+		local angle = (i - 1) / wallCount * math.pi * 2
+		local pos = polar(angle, radius + 1)
+		local length = 2 * math.pi * radius / wallCount + 2
+		part({
+			Name = "Wall",
+			Size = Vector3.new(length, 120, 2),
+			CFrame = CFrame.lookAt(pos, Vector3.zero) * CFrame.new(0, 50, 0),
+			Color = Color3.new(0, 0, 0),
+			Transparency = 1,
+			Parent = folder,
+		})
+	end
+end
+
+local function buildMoonWilds(map: Folder, random: Random)
 	local folder = Instance.new("Folder")
 	folder.Name = "Decor"
 	folder.Parent = map
@@ -380,22 +410,7 @@ local function buildWilds(map: Folder, random: Random)
 		end
 	end
 
-	-- Invisible wall just inside the rocky rim.
-	local radius = Config.Map.ArenaRadius
-	local wallCount = 96
-	for i = 1, wallCount do
-		local angle = (i - 1) / wallCount * math.pi * 2
-		local pos = polar(angle, radius + 1)
-		local length = 2 * math.pi * radius / wallCount + 2
-		part({
-			Name = "Wall",
-			Size = Vector3.new(length, 120, 2),
-			CFrame = CFrame.lookAt(pos, Vector3.zero) * CFrame.new(0, 50, 0),
-			Color = Color3.new(0, 0, 0),
-			Transparency = 1,
-			Parent = folder,
-		})
-	end
+	buildWalls(folder)
 	-- Asteroids floating in the sky, so it feels like space.
 	local sky = Instance.new("Folder")
 	sky.Name = "Asteroids"
@@ -433,6 +448,345 @@ local function buildWilds(map: Folder, random: Random)
 			lump.CastShadow = false
 		end
 	end
+end
+
+-- Earth --------------------------------------------------------------------------
+
+local function buildEarthTerrain(random: Random)
+	terrain:Clear()
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(96, 150, 70))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(80, 135, 60))
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(120, 95, 70))
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(120, 118, 115))
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 198, 150))
+	terrain:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(60, 35, 35))
+	terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(150, 148, 140))
+
+	local radius = Config.Map.ArenaRadius
+	local hub = Config.Map.HubRadius
+
+	-- Grassy ground for the whole world, top at GROUND_TOP.
+	terrain:FillCylinder(CFrame.new(0, GROUND_TOP - 8, 0), 16, radius + 40, Enum.Material.Grass)
+
+	-- Rolling green hills.
+	for _ = 1, Config.Decor.HillCount do
+		local r = random:NextNumber(Config.Decor.HillMinRadius, Config.Decor.HillMaxRadius)
+		local distance = random:NextNumber(hub + r * 0.6, radius - 10)
+		local center = polar(random:NextNumber() * math.pi * 2, distance)
+		local height = random:NextNumber(0.2, 0.5)
+		local roll = random:NextNumber()
+		local material = if roll < 0.6
+			then Enum.Material.Grass
+			elseif roll < 0.85 then Enum.Material.LeafyGrass
+			else Enum.Material.Ground
+		terrain:FillBall(center + Vector3.new(0, GROUND_TOP - r * (1 - height), 0), r, material)
+	end
+
+	-- Mountains around the edge of the world, rocky with grassy feet.
+	local rimCount = 60
+	for i = 1, rimCount do
+		local angle = (i - 1) / rimCount * math.pi * 2
+		local r = random:NextNumber(30, 48)
+		local center = polar(angle, radius + random:NextNumber(12, 28))
+		terrain:FillBall(center + Vector3.new(0, GROUND_TOP + random:NextNumber(-6, 14), 0), r, Enum.Material.Rock)
+		terrain:FillBall(center * 0.97 + Vector3.new(0, GROUND_TOP - r * 0.6, 0), r * 0.9, Enum.Material.Grass)
+	end
+
+	-- Lakes with sandy beaches.
+	for _ = 1, Config.Decor.LakeCount do
+		local r = random:NextNumber(16, 28)
+		local center = Vector3.zero
+		for _ = 1, 20 do
+			center = polar(random:NextNumber() * math.pi * 2, random:NextNumber(hub + r + 20, radius - r - 30))
+			if not inLake(center, r + 20) then
+				break
+			end
+		end
+		table.insert(lakes, { center = center, radius = r })
+		-- Clear any hill, lay a beach, dig the bowl, then fill it with water.
+		terrain:FillCylinder(CFrame.new(center + Vector3.new(0, GROUND_TOP + 20, 0)), 40, r + 8, Enum.Material.Air)
+		terrain:FillCylinder(CFrame.new(center + Vector3.new(0, GROUND_TOP - 2, 0)), 4, r + 8, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(center + Vector3.new(0, GROUND_TOP - 3, 0)), 10, r, Enum.Material.Air)
+		terrain:FillBall(center + Vector3.new(0, GROUND_TOP - r * 0.9, 0), r * 0.7, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(center + Vector3.new(0, GROUND_TOP - 4.5, 0)), 7, r, Enum.Material.Water)
+	end
+
+	-- Keep the hub perfectly flat.
+	terrain:FillCylinder(CFrame.new(0, GROUND_TOP + 30, 0), 60, hub, Enum.Material.Air)
+	terrain:FillCylinder(CFrame.new(0, GROUND_TOP - 2, 0), 4, hub, Enum.Material.Grass)
+end
+
+local function buildTree(folder: Instance, random: Random, ground: Vector3)
+	local height = random:NextNumber(10, 20)
+	local pine = random:NextNumber() < 0.35
+	local trunk = part({
+		Name = "Trunk",
+		Size = Vector3.new(height, height * 0.09, height * 0.09),
+		CFrame = CFrame.new(ground + Vector3.new(0, height / 2 - 0.5, 0))
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), math.rad(90) + random:NextNumber(-0.08, 0.08)),
+		Color = Color3.fromRGB(105, 75, 50),
+		Material = Enum.Material.Wood,
+		Shape = Enum.PartType.Cylinder,
+		Parent = folder,
+	})
+	local top = trunk.Position + Vector3.new(0, height / 2, 0)
+	if pine then
+		-- Pine: stacked, shrinking layers.
+		local green = Color3.fromRGB(45, random:NextInteger(95, 115), 55)
+		for k = 0, 3 do
+			local size = height * (0.75 - k * 0.15)
+			part({
+				Name = "Leaves",
+				Size = Vector3.new(size, height * 0.18, size),
+				CFrame = CFrame.new(top + Vector3.new(0, -height * 0.25 + k * height * 0.17, 0))
+					* CFrame.Angles(0, random:NextNumber(0, 6.28), 0),
+				Color = green:Lerp(Color3.new(0, 0, 0), k * 0.04),
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				Parent = folder,
+			})
+		end
+	else
+		-- Leafy tree: a cluster of overlapping balls, sometimes autumn colored.
+		local autumn = random:NextNumber() < 0.15
+		local base = if autumn
+			then Color3.fromRGB(210, random:NextInteger(110, 150), 50)
+			else Color3.fromRGB(random:NextInteger(60, 90), random:NextInteger(130, 160), 60)
+		for _ = 1, random:NextInteger(3, 5) do
+			local size = height * random:NextNumber(0.4, 0.6)
+			part({
+				Name = "Leaves",
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(top + random:NextUnitVector() * height * 0.18 + Vector3.new(0, height * 0.05, 0)),
+				Color = base:Lerp(Color3.new(0, 0, 0), random:NextNumber(0, 0.15)),
+				Material = Enum.Material.Grass,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				Parent = folder,
+			})
+		end
+	end
+end
+
+local function buildEarthWilds(map: Folder, random: Random)
+	local folder = Instance.new("Folder")
+	folder.Name = "Decor"
+	folder.Parent = map
+
+	for _ = 1, Config.Decor.TreeCount do
+		local spot = randomWildSpot(random, 12)
+		buildTree(folder, random, (MapService.groundAt(spot.X, spot.Z)))
+	end
+
+	-- Bushes: low clumps of leaves.
+	for _ = 1, Config.Decor.BushCount do
+		local spot = randomWildSpot(random, 8)
+		local ground = MapService.groundAt(spot.X, spot.Z)
+		local green = Color3.fromRGB(random:NextInteger(55, 85), random:NextInteger(120, 150), 55)
+		for _ = 1, random:NextInteger(2, 4) do
+			local size = random:NextNumber(2.5, 4.5)
+			part({
+				Name = "Bush",
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(
+					ground + Vector3.new(random:NextNumber(-2, 2), size * 0.3, random:NextNumber(-2, 2))
+				),
+				Color = green,
+				Material = Enum.Material.Grass,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				Parent = folder,
+			})
+		end
+	end
+
+	-- Flower patches: little colored dots in the grass.
+	local flowerColors = {
+		Color3.fromRGB(255, 220, 70),
+		Color3.fromRGB(255, 120, 160),
+		Color3.fromRGB(240, 240, 255),
+		Color3.fromRGB(170, 120, 255),
+	}
+	for _ = 1, Config.Decor.FlowerPatchCount do
+		local spot = randomWildSpot(random, 6)
+		local color = flowerColors[random:NextInteger(1, #flowerColors)]
+		-- Floating pollen and little bugs drifting above the patch.
+		local pollenGround = MapService.groundAt(spot.X, spot.Z)
+		local pollen = part({
+			Name = "PollenSource",
+			Size = Vector3.new(8, 1, 8),
+			CFrame = CFrame.new(pollenGround + Vector3.new(0, 1.5, 0)),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			Parent = folder,
+		})
+		pollen.CanQuery = false
+		local motes = Instance.new("ParticleEmitter")
+		motes.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		motes.Color = ColorSequence.new(color)
+		motes.Size = NumberSequence.new(0.25)
+		motes.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.2),
+			NumberSequenceKeypoint.new(0.8, 0.2),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		motes.Lifetime = NumberRange.new(4, 7)
+		motes.Rate = 1.5
+		motes.Speed = NumberRange.new(0.5, 1.5)
+		motes.SpreadAngle = Vector2.new(180, 180)
+		motes.Acceleration = Vector3.new(0, 0.1, 0)
+		motes.Parent = pollen
+		for _ = 1, random:NextInteger(6, 12) do
+			local offset = Vector3.new(random:NextNumber(-5, 5), 0, random:NextNumber(-5, 5))
+			local ground = MapService.groundAt(spot.X + offset.X, spot.Z + offset.Z)
+			local flower = part({
+				Name = "Flower",
+				Size = Vector3.new(0.6, 0.6, 0.6),
+				CFrame = CFrame.new(ground + Vector3.new(0, 0.6, 0)),
+				Color = color,
+				Material = Enum.Material.SmoothPlastic,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				Parent = folder,
+			})
+			flower.CanQuery = false
+			flower.CastShadow = false
+		end
+	end
+
+	-- Lake details: lily pads, reeds around the shore and a little wooden dock.
+	for _, lake in lakes do
+		local waterY = GROUND_TOP - 0.9
+		for _ = 1, math.floor(lake.radius / 3) do
+			local at = lake.center + polar(random:NextNumber() * math.pi * 2, random:NextNumber(2, lake.radius - 3))
+			local pad = part({
+				Name = "LilyPad",
+				Size = Vector3.new(0.15, random:NextNumber(1.8, 3), random:NextNumber(1.8, 3)),
+				CFrame = CFrame.new(at.X, waterY, at.Z) * CFrame.Angles(0, random:NextNumber(0, 6.28), math.rad(90)),
+				Color = Color3.fromRGB(70, 140, 60),
+				Material = Enum.Material.SmoothPlastic,
+				Shape = Enum.PartType.Cylinder,
+				CanCollide = false,
+				Parent = folder,
+			})
+			pad.CanQuery = false
+			if random:NextNumber() < 0.3 then
+				local bloom = part({
+					Name = "LilyFlower",
+					Size = Vector3.one * 0.7,
+					CFrame = CFrame.new(pad.Position + Vector3.new(0, 0.3, 0)),
+					Color = Color3.fromRGB(255, 190, 220),
+					Material = Enum.Material.SmoothPlastic,
+					Shape = Enum.PartType.Ball,
+					CanCollide = false,
+					Parent = folder,
+				})
+				bloom.CanQuery = false
+			end
+		end
+		for _ = 1, math.floor(lake.radius * 1.2) do
+			local at = lake.center + polar(random:NextNumber() * math.pi * 2, lake.radius + random:NextNumber(-1, 2))
+			local height = random:NextNumber(2, 4)
+			local reed = part({
+				Name = "Reed",
+				Size = Vector3.new(0.2, height, 0.2),
+				CFrame = CFrame.new(at.X, GROUND_TOP - 1 + height / 2, at.Z)
+					* CFrame.Angles(random:NextNumber(-0.2, 0.2), 0, random:NextNumber(-0.2, 0.2)),
+				Color = Color3.fromRGB(120, 140, 70),
+				Material = Enum.Material.Grass,
+				CanCollide = false,
+				Parent = folder,
+			})
+			reed.CanQuery = false
+		end
+		-- Dock pointing at the hub side of the lake.
+		local toward = (Vector3.zero - lake.center).Unit
+		local shore = lake.center + toward * (lake.radius + 3)
+		local dockCFrame = CFrame.lookAt(shore, lake.center) + Vector3.new(0, GROUND_TOP + 0.2, 0)
+		local length = math.min(14, lake.radius * 0.6)
+		for k = 0, math.floor(length / 1.6) do
+			part({
+				Name = "DockPlank",
+				Size = Vector3.new(5, 0.4, 1.4),
+				CFrame = dockCFrame * CFrame.new(0, 0, -k * 1.6),
+				Color = Color3.fromRGB(140, 105, 70):Lerp(Color3.new(0, 0, 0), random:NextNumber(0, 0.15)),
+				Material = Enum.Material.WoodPlanks,
+				Parent = folder,
+			})
+		end
+		for _, x in { -2.3, 2.3 } do
+			for k = 1, 3 do
+				part({
+					Name = "DockPost",
+					Size = Vector3.new(0.5, 5, 0.5),
+					CFrame = dockCFrame * CFrame.new(x, -1.8, -k * length / 3),
+					Color = Color3.fromRGB(90, 65, 45),
+					Material = Enum.Material.Wood,
+					Parent = folder,
+				})
+			end
+		end
+	end
+
+	-- Grey boulders.
+	for _ = 1, Config.Decor.OutcropCount do
+		local spot = randomWildSpot(random, 15)
+		local ground = MapService.groundAt(spot.X, spot.Z)
+		for _ = 1, random:NextInteger(1, 3) do
+			local scale = random:NextNumber(3, 9)
+			part({
+				Name = "Rock",
+				Size = Vector3.new(scale * random:NextNumber(0.8, 1.3), scale * random:NextNumber(0.6, 1.0), scale),
+				CFrame = CFrame.new(
+					ground + Vector3.new(random:NextNumber(-5, 5), scale * 0.2, random:NextNumber(-5, 5))
+				) * CFrame.Angles(
+					random:NextNumber(-0.3, 0.3),
+					random:NextNumber(0, 6.28),
+					random:NextNumber(-0.3, 0.3)
+				),
+				Color = Color3.fromRGB(
+					random:NextInteger(110, 135),
+					random:NextInteger(108, 128),
+					random:NextInteger(100, 120)
+				),
+				Material = Enum.Material.Slate,
+				Parent = folder,
+			})
+		end
+	end
+
+	-- Meteor crystals: glowing shards left by old impacts.
+	for i = 1, Config.Decor.EarthCrystalCount do
+		local spot = randomWildSpot(random, 10)
+		local ground, normal = MapService.groundAt(spot.X, spot.Z)
+		local color = Color3.fromHSV(random:NextNumber(0.5, 0.85), 0.7, 1)
+		local base = CFrame.lookAt(ground, ground + normal) * CFrame.Angles(math.rad(-90), 0, 0)
+		for _ = 1, random:NextInteger(3, 5) do
+			local height = random:NextNumber(2, 6)
+			local shard = part({
+				Name = "Crystal",
+				Size = Vector3.new(height * 0.3, height, height * 0.3),
+				CFrame = base
+					* CFrame.new(random:NextNumber(-1.5, 1.5), height * 0.35, random:NextNumber(-1.5, 1.5))
+					* CFrame.Angles(
+						random:NextNumber(-0.4, 0.4),
+						random:NextNumber(0, 6.28),
+						random:NextNumber(-0.4, 0.4)
+					),
+				Color = color,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = folder,
+			})
+			if i % 3 == 0 then
+				light(shard, color, 10, 0.8)
+			end
+		end
+	end
+
+	buildWalls(folder)
 end
 
 -- Hub ------------------------------------------------------------------------------
@@ -528,6 +882,41 @@ local function buildHub(map: Folder)
 	end
 	for i = 1, Config.Map.BeaconCount do
 		path((i - 0.5) / Config.Map.BeaconCount * math.pi * 2, 50, Config.Map.HubRadius)
+	end
+
+	-- Edging stones along the paths, so they read as real paths.
+	local edgeRandom = Random.new(7)
+	local function edgeStones(angle: number, from: number, to: number)
+		local across = polar(angle + math.pi / 2, 1)
+		for d = from + 4, to - 2, 6 do
+			for _, side in { -1, 1 } do
+				local at = polar(angle, d) + across * side * 5.6
+				part({
+					Name = "PathStone",
+					Size = Vector3.new(
+						edgeRandom:NextNumber(1, 1.8),
+						edgeRandom:NextNumber(0.5, 0.9),
+						edgeRandom:NextNumber(1, 1.8)
+					),
+					CFrame = CFrame.new(at + Vector3.new(0, GROUND_TOP + 0.3, 0))
+						* CFrame.Angles(0, edgeRandom:NextNumber(0, 6.28), 0),
+					Color = Color3.fromRGB(150, 145, 140):Lerp(Color3.new(0, 0, 0), edgeRandom:NextNumber(0, 0.2)),
+					Material = Enum.Material.Slate,
+					CanCollide = false,
+					Parent = folder,
+				})
+			end
+		end
+	end
+	for i = 1, Config.Map.PlotCount do
+		edgeStones(
+			(i - 1) / Config.Map.PlotCount * math.pi * 2,
+			50,
+			Config.Map.PlotRingRadius - Config.Map.PlotSize / 2
+		)
+	end
+	for i = 1, Config.Map.BeaconCount do
+		edgeStones((i - 0.5) / Config.Map.BeaconCount * math.pi * 2, 50, Config.Map.HubRadius)
 	end
 
 	-- Lamp posts and benches around the plaza.
@@ -1223,32 +1612,48 @@ end
 -- Lighting -------------------------------------------------------------------------
 
 local function buildLighting()
-	Lighting.ClockTime = 19.5
-	Lighting.Brightness = 2
-	Lighting.OutdoorAmbient = Color3.fromRGB(120, 110, 150)
+	local world = Config.Map.World
+	local look = Config.Worlds[world]
+	Lighting.ClockTime = look.ClockTime
+	Lighting.Brightness = look.Brightness
+	Lighting.OutdoorAmbient = look.OutdoorAmbient
 	for _, child in Lighting:GetChildren() do
 		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("BloomEffect") then
 			child:Destroy()
 		end
 	end
 	local sky = Instance.new("Sky")
-	sky.StarCount = 5000
-	sky.CelestialBodiesShown = true
-	sky.MoonTextureId = "rbxasset://sky/moon.jpg"
-	sky.MoonAngularSize = 28 -- a huge moon hanging over the map
+	if world == "Moon" then
+		sky.StarCount = 5000
+		sky.CelestialBodiesShown = true
+		sky.MoonTextureId = "rbxasset://sky/moon.jpg"
+		sky.MoonAngularSize = 28 -- a huge moon hanging over the map
+	end
 	sky.Parent = Lighting
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.32
-	atmosphere.Color = Color3.fromRGB(150, 120, 190)
-	atmosphere.Decay = Color3.fromRGB(80, 60, 120)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1.6
+	atmosphere.Density = look.AtmosphereDensity
+	atmosphere.Color = look.AtmosphereColor
+	atmosphere.Decay = look.AtmosphereDecay
+	atmosphere.Glare = look.AtmosphereGlare
+	atmosphere.Haze = look.AtmosphereHaze
 	atmosphere.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
+	bloom.Intensity = if world == "Moon" then 0.6 else 0.35
 	bloom.Size = 24
-	bloom.Threshold = 1.6
+	bloom.Threshold = if world == "Moon" then 1.6 else 2
 	bloom.Parent = Lighting
+
+	local old = terrain:FindFirstChildOfClass("Clouds")
+	if old then
+		old:Destroy()
+	end
+	if look.Clouds > 0 then
+		local clouds = Instance.new("Clouds")
+		clouds.Cover = look.Clouds
+		clouds.Density = 0.6
+		clouds.Color = Color3.new(1, 1, 1)
+		clouds.Parent = terrain
+	end
 end
 
 function MapService.init()
@@ -1265,7 +1670,12 @@ function MapService.init()
 	end
 
 	local random = Random.new(Config.Decor.Seed)
-	buildTerrain(random)
+	local isMoon = Config.Map.World == "Moon"
+	if isMoon then
+		buildMoonTerrain(random)
+	else
+		buildEarthTerrain(random)
+	end
 
 	local map = Instance.new("Folder")
 	map.Name = "Map"
@@ -1278,7 +1688,11 @@ function MapService.init()
 		buildPlot(i, plots)
 	end
 	buildBeacons(map)
-	buildWilds(map, random)
+	if isMoon then
+		buildMoonWilds(map, random)
+	else
+		buildEarthWilds(map, random)
+	end
 
 	local meteors = Instance.new("Folder")
 	meteors.Name = "Meteors"
@@ -1293,11 +1707,14 @@ function MapService.isNearBeacon(position: Vector3, distance: number): boolean
 	return nearBeacon(position, distance)
 end
 
--- True if decoration (rocks, crystals, mushrooms) is within `radius` studs
+-- True if a lake or decoration (rocks, trees, crystals) is within `radius` studs
 -- of this spot, ignoring height. Meteors use it to avoid landing on rocks.
 local blockParams = OverlapParams.new()
 blockParams.FilterType = Enum.RaycastFilterType.Include
 function MapService.isBlocked(position: Vector3, radius: number): boolean
+	if inLake(position, radius) then
+		return true
+	end
 	local map = Workspace:FindFirstChild("Map")
 	local decor = map and map:FindFirstChild("Decor")
 	if decor == nil then
