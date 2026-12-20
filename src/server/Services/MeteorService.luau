@@ -91,14 +91,18 @@ local function updateHealthBar(meteor: Meteor)
 	if fill and fill:IsA("Frame") then
 		fill.Size = UDim2.fromScale(math.clamp(meteor.Health / meteor.MaxHealth, 0, 1), 1)
 	end
+	local value = back and back:FindFirstChild("Value")
+	if value and value:IsA("TextLabel") then
+		value.Text = `{meteor.Health} / {meteor.MaxHealth}`
+	end
 end
 
-local function makeHealthBar(part: Part, radius: number)
+local function makeHealthBar(part: Part, radius: number, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthBar"
 	-- Sized in studs, so it shrinks with distance like part of the meteor.
-	gui.Size = UDim2.fromScale(radius * 1.6, 0.6)
-	gui.StudsOffset = Vector3.new(0, radius + 1.5, 0)
+	gui.Size = UDim2.fromScale(math.max(4, radius * 1.5), 1.1)
+	gui.StudsOffset = Vector3.new(0, radius + 2, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 70
 	gui.Enabled = false -- shown once the meteor lands
@@ -107,22 +111,49 @@ local function makeHealthBar(part: Part, radius: number)
 	local back = Instance.new("Frame")
 	back.Name = "Back"
 	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	back.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
+	back.BackgroundTransparency = 0.15
 	back.BorderSizePixel = 0
 	back.Parent = gui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.CornerRadius = UDim.new(0.3, 0)
 	corner.Parent = back
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(0, 0, 0)
+	stroke.Thickness = 1.5
+	stroke.Parent = back
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.15, 0)
+	padding.PaddingBottom = UDim.new(0.15, 0)
+	padding.PaddingLeft = UDim.new(0.02, 0)
+	padding.PaddingRight = UDim.new(0.02, 0)
+	padding.Parent = back
 
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.CornerRadius = UDim.new(0.3, 0)
 	fillCorner.Parent = fill
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(Color3.new(0, 0, 0), 0.25))
+	gradient.Rotation = 90
+	gradient.Parent = fill
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Value"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.3
+	label.Text = ""
+	label.ZIndex = 2
+	label.Parent = back
 end
 
 local function removeMeteor(meteor: Meteor, broken: boolean)
@@ -246,18 +277,33 @@ local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, 
 			Enum.PartType.Ball
 		)
 	end
-	for _ = 1, random:NextInteger(5, 8) do
+	-- Glowing cracks: thin lines that wander across the surface. Each crack is
+	-- a chain of short segments, each lying flat on the sphere, so nothing
+	-- sticks out.
+	local veinColor = look.glow:Lerp(Color3.new(0, 0, 0), 0.15)
+	for _ = 1, random:NextInteger(4, 6) do
 		local dir = randomDirection()
-		local tangent = dir:Cross(randomDirection()).Unit
-		local at = center.Position + dir * radius * 0.97
-		detailPart(
-			part,
-			"Vein",
-			Vector3.new(0.22, 0.22, radius * random:NextNumber(0.6, 1.1)),
-			look.glow,
-			Enum.Material.Neon,
-			CFrame.lookAt(at, at + tangent)
-		)
+		local heading = dir:Cross(randomDirection()).Unit
+		local step = 0.28 -- radians of the sphere per segment
+		for _ = 1, random:NextInteger(4, 7) do
+			local surface = center.Position + dir * radius * 1.005
+			local length = radius * step * 1.15
+			detailPart(
+				part,
+				"Vein",
+				Vector3.new(0.14, 0.06, length),
+				veinColor,
+				Enum.Material.Neon,
+				CFrame.lookAt(surface, surface + heading, dir)
+			)
+			-- Walk along the surface, wobbling a little like a real crack.
+			local nextDir = (dir * math.cos(step) + heading * math.sin(step)).Unit
+			local wobble = random:NextNumber(-0.5, 0.5)
+			heading = (heading * math.cos(step) - dir * math.sin(step)).Unit
+			heading = (heading + nextDir:Cross(heading) * wobble).Unit
+			heading = (heading - nextDir * heading:Dot(nextDir)).Unit
+			dir = nextDir
+		end
 	end
 	-- A few flat rock plates, like the crust is splitting.
 	for _ = 1, 3 do
@@ -367,7 +413,7 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 		text.Parent = label
 	end
 
-	makeHealthBar(part, radius)
+	makeHealthBar(part, radius, look.glow)
 	decorateMeteor(part, radius, look)
 	local smoke = makeSmokeTrail(part, size)
 	part.Parent = MapService.getMeteorFolder()
@@ -395,6 +441,7 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 			return
 		end
 		meteor.Landed = true
+		updateHealthBar(meteor)
 		part.CanCollide = true
 		part:SetAttribute("Landed", true)
 		fire.Size = size * 0.4

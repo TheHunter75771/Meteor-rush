@@ -100,27 +100,41 @@ local function newBuilder(pickaxe: Config.PickaxeConfig, handleColor: Color3, ha
 	return { model = model, handle = handle, head = head, add = add }
 end
 
--- Two curved picks, each made of `segments` pieces that bend down and taper.
+-- Two curved picks that grow out of the ends of the head and bend down
+-- along an arc. Each segment sits at the middle of its slice of the arc and is
+-- a little longer than the slice, so neighbors overlap and there are no gaps.
 local function addPicks(b: Builder, color: Color3, material: Enum.Material, segments: number, thickness: number)
+	local arcRadius = 1.6
+	local arcAngle = math.rad(55)
+	local startZ = 1.05 -- starts inside the end of the head
 	for _, side in { -1, 1 } do
-		local z = side * 1.2
-		local y = 1.5
-		local angle = 0
 		for i = 1, segments do
-			local t = i / segments
-			local size = thickness * (1 - t * 0.55)
-			local length = 0.5
-			angle += math.rad(14)
-			z += side * math.cos(angle) * length * 0.8
-			y -= math.sin(angle) * length * 0.8
+			local a0 = (i - 1) / segments * arcAngle
+			local a1 = i / segments * arcAngle
+			local mid = (a0 + a1) / 2
+			local z = side * (startZ + arcRadius * math.sin(mid))
+			local y = 1.5 - arcRadius * (1 - math.cos(mid))
+			local length = arcRadius * (a1 - a0) * 1.4 + 0.08
+			local size = thickness * (1 - (i - 1) / segments * 0.6)
 			b.add(
 				"Tip",
 				Vector3.new(size, size, length),
 				color,
 				material,
-				CFrame.new(0, y, z) * CFrame.Angles(side * angle, 0, 0)
+				CFrame.new(0, y, z) * CFrame.Angles(side * mid, 0, 0)
 			)
 		end
+		-- A sharp point at the end.
+		local z = side * (startZ + arcRadius * math.sin(arcAngle))
+		local y = 1.5 - arcRadius * (1 - math.cos(arcAngle))
+		local point = thickness * 0.3
+		b.add(
+			"Point",
+			Vector3.new(point, point, 0.3),
+			color,
+			material,
+			CFrame.new(0, y, z) * CFrame.Angles(side * arcAngle, 0, 0)
+		)
 	end
 end
 

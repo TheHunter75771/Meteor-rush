@@ -183,6 +183,10 @@ Config.StarterPickaxe = "Starter"
 -- Map ------------------------------------------------------------------------
 
 Config.Map = {
+	-- Which world this server builds. "Earth" is the starting world. "Moon" is
+	-- the space map from earlier slices, kept for the rocket slice (not
+	-- reachable in normal play yet; set this to "Moon" to look at it in Studio).
+	World = "Earth",
 	ArenaRadius = 400, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
 	PlotRingRadius = 125, -- studs from the center to each plot (the hub)
@@ -191,6 +195,44 @@ Config.Map = {
 	BeaconCount = 4, -- deposit beacons spread around the wilds
 	BeaconRingRadius = 300, -- studs from the center to each beacon
 }
+
+-- How each world looks. The meteor shower fades the sky back to these values.
+export type WorldLook = {
+	ClockTime: number,
+	Brightness: number,
+	OutdoorAmbient: Color3,
+	AtmosphereDensity: number,
+	AtmosphereHaze: number,
+	AtmosphereGlare: number,
+	AtmosphereColor: Color3,
+	AtmosphereDecay: Color3,
+	Clouds: number, -- cloud cover 0..1 (0 = no clouds)
+}
+
+Config.Worlds = {
+	Earth = {
+		ClockTime = 14.5,
+		Brightness = 3,
+		OutdoorAmbient = Color3.fromRGB(128, 128, 140),
+		AtmosphereDensity = 0.3,
+		AtmosphereHaze = 1,
+		AtmosphereGlare = 0.25,
+		AtmosphereColor = Color3.fromRGB(199, 215, 235),
+		AtmosphereDecay = Color3.fromRGB(106, 140, 180),
+		Clouds = 0.55,
+	},
+	Moon = {
+		ClockTime = 19.5,
+		Brightness = 2,
+		OutdoorAmbient = Color3.fromRGB(120, 110, 150),
+		AtmosphereDensity = 0.32,
+		AtmosphereHaze = 1.6,
+		AtmosphereGlare = 0.2,
+		AtmosphereColor = Color3.fromRGB(150, 120, 190),
+		AtmosphereDecay = Color3.fromRGB(80, 60, 120),
+		Clouds = 0,
+	},
+} :: { [string]: WorldLook }
 
 -- Terrain and decoration ---------------------------------------------------------
 
@@ -206,6 +248,12 @@ Config.Decor = {
 	SaltFlatCount = 12, -- pale flat patches
 	AsteroidCount = 30, -- rocks floating in the sky
 	HubLampCount = 8, -- lamp posts around the plaza
+	-- Earth only:
+	TreeCount = 80,
+	BushCount = 70,
+	FlowerPatchCount = 45,
+	LakeCount = 5,
+	EarthCrystalCount = 12, -- meteor crystals poking out of the grass
 }
 
 -- Meteor shower ----------------------------------------------------------------
