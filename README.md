@@ -82,7 +82,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
 | Change walk or sprint speed | `Config.Player.WalkSpeed` / `SprintSpeed` |
 | Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` |
-| Add more hills, rocks or crystals | `Config.Decor` |
+| Add more hills, rocks, crystals, old craters or asteroids | `Config.Decor` |
+| Make craters heal faster or slower | `Config.Meteor.CraterHealDelay` |
 
 ## How the code is laid out
 

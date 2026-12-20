@@ -43,6 +43,7 @@ Config.Meteor = {
 	FallHeight = 120, -- studs above the ground where the meteor appears
 	MinSize = 6, -- studs (diameter)
 	MaxSize = 10,
+	CraterHealDelay = 8, -- seconds after a meteor is gone before its crater fills back in
 }
 
 -- Mining ---------------------------------------------------------------------
@@ -128,6 +129,10 @@ Config.Decor = {
 	OutcropCount = 45, -- rock outcrops
 	CrystalClusterCount = 40, -- glowing crystal clusters
 	MushroomCount = 35, -- glowing space mushrooms
+	OldCraterCount = 25, -- old cold craters dug into the ground
+	SaltFlatCount = 12, -- pale flat patches
+	AsteroidCount = 30, -- rocks floating in the sky
+	HubLampCount = 8, -- lamp posts around the plaza
 }
 
 -- Meteor shower ----------------------------------------------------------------
