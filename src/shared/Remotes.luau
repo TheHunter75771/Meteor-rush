@@ -10,6 +10,7 @@
 		Mine (RemoteEvent)          (meteorId: string?) -- nil means "nearest meteor in range"
 		BuyPickaxe (RemoteFunction) (pickaxeId: string) -> (ok: boolean, message: string)
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
+		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -26,6 +27,7 @@ local FOLDER_NAME = "Remotes"
 export type Remotes = {
 	Mine: RemoteEvent,
 	BuyPickaxe: RemoteFunction,
+	BuyUpgrade: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
@@ -33,7 +35,7 @@ export type Remotes = {
 }
 
 local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorLanded" }
-local FUNCTIONS = { "BuyPickaxe" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade" }
 
 local cached: Remotes? = nil
 
@@ -41,6 +43,7 @@ local function build(folder: Instance): Remotes
 	return {
 		Mine = folder:WaitForChild("Mine") :: RemoteEvent,
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
+		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,

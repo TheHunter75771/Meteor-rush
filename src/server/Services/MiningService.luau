@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
@@ -71,7 +72,8 @@ local function onMine(player: Player, meteorId: unknown)
 	end
 
 	-- 3. Backpack space.
-	local space = Config.Player.BackpackCapacity - data.Ore
+	local capacity = Upgrades.value(data.Upgrades, "Backpack")
+	local space = capacity - data.Ore
 	if space <= 0 then
 		warnFull(player)
 		return
@@ -113,7 +115,7 @@ local function onMine(player: Player, meteorId: unknown)
 		local swings = character:GetAttribute("Swings")
 		character:SetAttribute("Swings", (if typeof(swings) == "number" then swings else 0) + 1)
 	end
-	if data.Ore >= Config.Player.BackpackCapacity then
+	if data.Ore >= capacity then
 		warnFull(player)
 	end
 end

@@ -55,9 +55,9 @@ end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
 -- meteors, and off rock outcrops). Returns the ground point.
-local function pickLandingSpot(radius: number): Vector3
+local function pickLandingSpot(radius: number, near: boolean): Vector3
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
-	local outer = Config.Map.ArenaRadius - radius - 12
+	local outer = if near then inner + Config.Meteor.NearZoneWidth else Config.Map.ArenaRadius - radius - 12
 	local spot = Vector3.zero
 	for _ = 1, 15 do
 		-- Uniform random point in the ring.
@@ -294,7 +294,8 @@ local function makeSmokeTrail(part: Part, size: number): ParticleEmitter
 end
 
 -- Drops one meteor of the given kind somewhere in the wilds.
-function MeteorService.spawn(kind: MeteorKind)
+-- `near` = land just outside the hub, a short walk from the plots.
+function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 	nextId += 1
 	local id = "M" .. nextId
 	local look = KIND_LOOKS[kind]
@@ -310,7 +311,7 @@ function MeteorService.spawn(kind: MeteorKind)
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
 		else 1
 
-	local ground = pickLandingSpot(radius)
+	local ground = pickLandingSpot(radius, near == true)
 	-- Sits down in its crater.
 	local landing = ground + Vector3.new(0, radius * 0.45, 0)
 	-- Fall at an angle from a random direction, so it streaks across the sky.
@@ -425,18 +426,36 @@ function MeteorService.setShowerActive(active: boolean)
 	showerActive = active
 end
 
+local function countNear(): number
+	local n = 0
+	for _, meteor in meteors do
+		local flat = meteor.Part.Position * Vector3.new(1, 0, 1)
+		if flat.Magnitude < Config.Map.HubRadius + 40 + Config.Meteor.NearZoneWidth then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function spawnWave()
 	local playerCount = #Players:GetPlayers()
 	if playerCount == 0 or showerActive then
 		return
 	end
 	local count = Config.Meteor.PerWave + math.floor(playerCount / Config.Meteor.ExtraPerPlayers)
+	-- Keep a few meteors close to the hub at all times, so nobody (especially a
+	-- new player) has to cross the whole map to find their first one.
+	local nearbyNow = countNear()
 	local spawned = 0
 	for _ = 1, count do
 		if countActive() >= Config.Meteor.MaxActive then
 			break
 		end
-		MeteorService.spawn("Normal")
+		local near = nearbyNow < Config.Meteor.NearMinimum
+		if near then
+			nearbyNow += 1
+		end
+		MeteorService.spawn("Normal", near)
 		spawned += 1
 	end
 	if spawned > 0 then
@@ -488,6 +507,16 @@ function MeteorService.damage(meteor: Meteor, amount: number): (number, boolean)
 end
 
 function MeteorService.init()
+	-- A player who joins with no meteor nearby gets one dropped close to the
+	-- hub a few seconds after they arrive.
+	Players.PlayerAdded:Connect(function()
+		task.wait(Config.Meteor.JoinMeteorDelay)
+		if countNear() == 0 and countActive() < Config.Meteor.MaxActive then
+			MeteorService.spawn("Normal", true)
+			Remotes.get().Notify:FireAllClients("A meteor is falling near the hub!", "info")
+		end
+	end)
+
 	task.spawn(function()
 		task.wait(Config.Meteor.FirstSpawnDelay)
 		while true do

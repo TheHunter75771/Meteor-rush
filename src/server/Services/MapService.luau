@@ -802,7 +802,7 @@ local function buildPlot(index: number, plotsFolder: Folder)
 	screenText(
 		display,
 		"Rate",
-		`{Config.Refinery.OrePerSecond} ore/s  ->  {Config.Refinery.OrePerSecond * Config.Refinery.CoinsPerOre} coins/s`,
+		"",
 		UDim2.fromScale(0.04, 0.84),
 		UDim2.fromScale(0.92, 0.13),
 		Color3.fromRGB(150, 220, 150),
@@ -940,6 +940,61 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		Parent = plot,
 	})
 	light(dishTip, Color3.fromRGB(255, 60, 60), 8, 1)
+
+	-- Upgrade terminal: walk up and press E (or tap) to open the Upgrades panel.
+	local terminal = part({
+		Name = "UpgradeTerminal",
+		Size = Vector3.new(5, 6, 2.5),
+		CFrame = facing * CFrame.new(-14, GROUND_TOP + 4, -8) * CFrame.Angles(0, math.rad(30), 0),
+		Color = Color3.fromRGB(55, 58, 75),
+		Material = Enum.Material.Metal,
+		Parent = plot,
+	})
+	local terminalScreen = part({
+		Name = "TerminalScreen",
+		Size = Vector3.new(4.2, 3.2, 0.2),
+		CFrame = terminal.CFrame * CFrame.new(0, 0.9, -1.3) * CFrame.Angles(math.rad(-15), 0, 0),
+		Color = Color3.fromRGB(15, 15, 22),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = plot,
+	})
+	local terminalGui = surfaceScreen(terminalScreen, "Display", Enum.NormalId.Front)
+	terminalGui.PixelsPerStud = 50
+	screenText(
+		terminalGui,
+		"Title",
+		"UPGRADES",
+		UDim2.fromScale(0.05, 0.12),
+		UDim2.fromScale(0.9, 0.4),
+		Color3.fromRGB(120, 255, 170),
+		Enum.Font.FredokaOne
+	)
+	screenText(
+		terminalGui,
+		"Hint",
+		"Backpack - Refinery",
+		UDim2.fromScale(0.05, 0.6),
+		UDim2.fromScale(0.9, 0.25),
+		Color3.fromRGB(200, 200, 215),
+		Enum.Font.GothamBold
+	)
+	part({
+		Name = "TerminalBase",
+		Size = Vector3.new(6, 0.6, 3.5),
+		CFrame = terminal.CFrame * CFrame.new(0, -2.9, 0),
+		Color = Color3.fromRGB(120, 255, 170),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		Parent = plot,
+	})
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "UpgradePrompt"
+	prompt.ActionText = "Upgrades"
+	prompt.ObjectText = "Terminal"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = terminal
 
 	-- Low border on three sides, trimmed in the plot's color.
 	for _, edge in { { 0, half }, { half, 0 }, { -half, 0 } } do
