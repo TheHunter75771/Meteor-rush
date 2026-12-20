@@ -47,6 +47,7 @@ Config.Meteor = {
 	NearZoneWidth = 45,
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near) -- "near" meteors land within this many studs outside the hub edge
 	HiddenCracks = 4, -- extra cracks that open up as a meteor is mined
+	CraterRadiusScale = 0.9, -- hole radius as a multiple of the meteor's size
 	CraterHealDelay = 3, -- seconds after a meteor is gone before its hole starts filling in
 	CraterFillTime = 3, -- seconds the hole takes to fill back in
 }

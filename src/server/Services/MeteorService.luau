@@ -227,21 +227,60 @@ local KIND_LOOKS: { [MeteorKind]: { rock: Color3, material: Enum.Material, fire:
 -- is saved so the hole can fill back in smoothly later.
 local function digCrater(ground: Vector3, size: number): Crater
 	local terrain = Workspace.Terrain
-	local reach = size * 1.45
+	-- The bowl is a sphere whose center sits a little above the ground, so
+	-- the hole is wide at the top and deep in the middle.
+	local bowlRadius = size * Config.Meteor.CraterRadiusScale
+	local bowlCenter = ground + Vector3.new(0, bowlRadius * 0.3, 0)
+	local lining = math.max(4, size * 0.3)
+	local reach = bowlRadius + lining + 4
 	local region = Region3.new(ground - Vector3.one * reach, ground + Vector3.one * reach):ExpandToGrid(4)
 	local materials, occupancies = terrain:ReadVoxels(region, 4)
-	-- Scorched lining that sticks up a little (this becomes the rim)...
-	terrain:FillBall(ground - Vector3.new(0, size * 0.35, 0), size * 1.3, Enum.Material.CrackedLava)
-	-- ...then scoop out a deep bowl.
-	terrain:FillBall(ground + Vector3.new(0, size * 0.5, 0), size * 1.05, Enum.Material.Air)
-	local dugMaterials, dugOccupancies = terrain:ReadVoxels(region, 4)
+
+	-- Work voxel by voxel. This only ever REMOVES ground or recolours ground
+	-- that is already there, so it can never build a mound above the surface.
+	local sx, sy, sz = occupancies.Size.X, occupancies.Size.Y, occupancies.Size.Z
+	local corner = region.CFrame.Position - region.Size / 2
+	local floorY = ground.Y - bowlRadius * 0.45
+	local dugMaterials = table.create(sx)
+	local dugOccupancies = table.create(sx)
+	for x = 1, sx do
+		local matsX = table.create(sy)
+		local occX = table.create(sy)
+		for y = 1, sy do
+			local matsY = table.create(sz)
+			local occY = table.create(sz)
+			for z = 1, sz do
+				local voxel = corner + Vector3.new(x - 0.5, y - 0.5, z - 0.5) * 4
+				local before = occupancies[x][y][z]
+				local material = materials[x][y][z]
+				local distance = (voxel - bowlCenter).Magnitude
+				-- Smooth edge: fully empty inside the bowl, back to normal 4 studs out.
+				local occupancy = math.min(before, math.clamp((distance - bowlRadius) / 4, 0, 1))
+				if occupancy > 0 and distance < bowlRadius + lining then
+					-- Scorched walls, with a little molten rock at the very bottom.
+					material = if voxel.Y < floorY then Enum.Material.CrackedLava else Enum.Material.Basalt
+				end
+				if occupancy <= 0 then
+					material = Enum.Material.Air
+				end
+				matsY[z] = material
+				occY[z] = occupancy
+			end
+			matsX[y] = matsY
+			occX[y] = occY
+		end
+		dugMaterials[x] = matsX
+		dugOccupancies[x] = occX
+	end
+	terrain:WriteVoxels(region, 4, dugMaterials, dugOccupancies)
 
 	-- Rubble: chunks of rock scattered around the rim.
 	local rubble: { BasePart } = {}
 	local count = math.floor(size * 1.2)
+	local rimRadius = bowlRadius * 0.95
 	for i = 1, count do
 		local angle = (i / count) * math.pi * 2 + random:NextNumber(-0.2, 0.2)
-		local distance = size * random:NextNumber(0.95, 1.4)
+		local distance = rimRadius * random:NextNumber(1.0, 1.35)
 		local spot = ground + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 		local surface = MapService.groundAt(spot.X, spot.Z)
 		local chunkSize = random:NextNumber(0.6, 1.8) * (size / 8)
@@ -359,29 +398,15 @@ local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, 
 	-- Angular chunks pushing out of the surface give a jagged outline.
 	for _ = 1, random:NextInteger(10, 14) do
 		local dir = random:NextUnitVector()
-		local chunk = radius * random:NextNumber(0.35, 0.6)
+		local chunk = radius * random:NextNumber(0.25, 0.4)
 		detailPart(
 			part,
 			"Chunk",
 			Vector3.new(chunk, chunk * random:NextNumber(0.6, 1), chunk * random:NextNumber(0.7, 1.2)),
 			look.rock:Lerp(Color3.new(0, 0, 0), random:NextNumber(0, 0.35)),
 			look.material,
-			CFrame.new(center.Position + dir * radius * 0.78)
+			CFrame.new(center.Position + dir * radius * 0.86)
 				* CFrame.Angles(random:NextNumber(0, 6.28), random:NextNumber(0, 6.28), random:NextNumber(0, 6.28))
-		)
-	end
-
-	-- Dark scorch patches burnt into the crust.
-	for _ = 1, 4 do
-		local dir = random:NextUnitVector()
-		local at = center.Position + dir * radius * 1.0
-		detailPart(
-			part,
-			"Scorch",
-			Vector3.new(radius * random:NextNumber(0.5, 0.8), 0.05, radius * random:NextNumber(0.4, 0.7)),
-			Color3.fromRGB(25, 20, 20),
-			Enum.Material.CorrodedMetal,
-			CFrame.lookAt(at, at + dir:Cross(random:NextUnitVector()), dir)
 		)
 	end
 
@@ -391,13 +416,14 @@ local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, 
 	local function crack(startDir: Vector3, startHeading: Vector3, segments: number, width: number, revealAt: number?)
 		local dir = startDir
 		local heading = startHeading
-		local step = 0.26 -- radians of the sphere per segment
+		local step = 0.13 -- radians of the sphere per segment (short, so it hugs the curve)
 		for _ = 1, segments do
-			local surface = center.Position + dir * radius * 1.005
+			-- Half sunk into the rock so it reads as a groove, not a stick.
+			local surface = center.Position + dir * radius * 0.998
 			local vein = detailPart(
 				part,
 				"Vein",
-				Vector3.new(width, 0.06, radius * step * 1.15),
+				Vector3.new(width, 0.1, radius * step * 1.1),
 				veinColor,
 				Enum.Material.Neon,
 				CFrame.lookAt(surface, surface + heading, dir)
@@ -426,12 +452,12 @@ local function decorateMeteor(part: Part, radius: number, look: { rock: Color3, 
 	end
 	for _ = 1, random:NextInteger(3, 4) do
 		local dir = random:NextUnitVector()
-		crack(dir, randomHeading(dir), random:NextInteger(5, 8), 0.16, nil)
+		crack(dir, randomHeading(dir), random:NextInteger(8, 14), 0.12, nil)
 	end
 	-- Hidden cracks that open up as the meteor takes damage.
 	for i = 1, Config.Meteor.HiddenCracks do
 		local dir = random:NextUnitVector()
-		crack(dir, randomHeading(dir), random:NextInteger(4, 7), 0.14, i / (Config.Meteor.HiddenCracks + 1))
+		crack(dir, randomHeading(dir), random:NextInteger(7, 12), 0.1, i / (Config.Meteor.HiddenCracks + 1))
 	end
 
 	-- Embers drifting up off the hot rock.
@@ -494,7 +520,8 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 
 	local ground = pickLandingSpot(radius, near == true)
 	-- Sits down in the bottom of its crater.
-	local landing = ground - Vector3.new(0, radius * 0.15, 0)
+	-- Sits down in its hole (see digCrater).
+	local landing = ground - Vector3.new(0, radius * 0.3, 0)
 	-- Fall at an angle from a random direction, so it streaks across the sky.
 	local streak = random:NextNumber() * math.pi * 2
 	local start = landing + Vector3.new(math.cos(streak) * 70, Config.Meteor.FallHeight, math.sin(streak) * 70)
