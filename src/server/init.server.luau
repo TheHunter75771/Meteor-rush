@@ -18,5 +18,6 @@ require(Services.ShowerService).init()
 require(Services.MiningService).init()
 require(Services.ShopService).init()
 require(Services.PickaxeService).init()
+require(Services.UpgradeService).init()
 
 print("[Meteor Rush] Server ready")

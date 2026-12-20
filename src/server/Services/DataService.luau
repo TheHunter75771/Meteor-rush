@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 export type PlayerData = {
 	Coins: number,
@@ -32,6 +33,7 @@ export type PlayerData = {
 	RefineryQueue: number, -- ore waiting in the player's refinery
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
+	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
@@ -45,6 +47,11 @@ local TEMPLATE: PlayerData = {
 	RefineryQueue = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
 	EquippedPickaxe = Config.StarterPickaxe,
+	Upgrades = {
+		Backpack = 1,
+		RefinerySpeed = 1,
+		RefineryStorage = 1,
+	},
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
@@ -126,7 +133,12 @@ function DataService.sync(player: Player)
 
 	player:SetAttribute("Coins", data.Coins)
 	player:SetAttribute("Ore", data.Ore)
-	player:SetAttribute("Capacity", Config.Player.BackpackCapacity)
+	player:SetAttribute("Capacity", Upgrades.value(data.Upgrades, "Backpack"))
+	player:SetAttribute("RefineryRate", Upgrades.value(data.Upgrades, "RefinerySpeed"))
+	player:SetAttribute("RefineryMax", Upgrades.value(data.Upgrades, "RefineryStorage"))
+	for id in Config.Upgrades do
+		player:SetAttribute("Upgrade" .. id, Upgrades.levelOf(data.Upgrades, id))
+	end
 	player:SetAttribute("RefineryQueue", data.RefineryQueue)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
 	player:SetAttribute("OwnedPickaxes", ownedList(data))
@@ -142,7 +154,10 @@ local function sanitize(data: PlayerData)
 		data.EquippedPickaxe = Config.StarterPickaxe
 	end
 	data.OwnedPickaxes[Config.StarterPickaxe] = true
-	data.Ore = math.clamp(data.Ore, 0, Config.Player.BackpackCapacity)
+	for id in Config.Upgrades do
+		data.Upgrades[id] = Upgrades.levelOf(data.Upgrades, id)
+	end
+	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
 	data.RefineryQueue = math.max(0, data.RefineryQueue)
 end

@@ -6,7 +6,7 @@
 	   deposit beacons out in the wilds (they send the ore home). The server
 	   checks positions a few times a second (more reliable than Touched).
 	2. All ore in their backpack moves into their refinery queue.
-	3. Every second the refinery turns Config.Refinery.OrePerSecond ore into
+	3. Every second the refinery turns ore into
 	   Coins (Config.Refinery.CoinsPerOre each), even while the player is away
 	   mining. The queue is saved, so it keeps going next session.
 ]]
@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
@@ -43,7 +44,7 @@ local function setScreenText(display: SurfaceGui, name: string, text: string)
 	end
 end
 
-local function updateScreen(plot: Model, ownerName: string?, queue: number)
+local function updateScreen(plot: Model, ownerName: string?, queue: number, rate: number, maxQueue: number)
 	local display = getDisplay(plot)
 	if display == nil then
 		return
@@ -51,14 +52,16 @@ local function updateScreen(plot: Model, ownerName: string?, queue: number)
 	setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
 	local status = if ownerName == nil
 		then "Waiting for an owner"
-		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / Config.Refinery.OrePerSecond)}s left)`
+		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate)}s left)`
 		else "Idle: bring ore to the pad"
 	setScreenText(display, "Status", status)
 	local back = display:FindFirstChild("BarBack")
 	local fill = back and back:FindFirstChild("Fill")
 	if fill and fill:IsA("Frame") then
-		fill.Size = UDim2.fromScale(math.clamp(queue / Config.Refinery.MaxQueue, 0, 1), 1)
+		fill.Size = UDim2.fromScale(math.clamp(queue / maxQueue, 0, 1), 1)
 	end
+	local coinsPerSecond = rate * Config.Refinery.CoinsPerOre
+	setScreenText(display, "Rate", `{rate} ore/s  ->  {coinsPerSecond} coins/s   |   holds {maxQueue} ore`)
 end
 
 -- Smoke from the chimney and a glowing window while the refinery works.
@@ -81,7 +84,13 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	updateScreen(plot, `{player.DisplayName}'s`, data.RefineryQueue)
+	updateScreen(
+		plot,
+		`{player.DisplayName}'s`,
+		data.RefineryQueue,
+		Upgrades.value(data.Upgrades, "RefinerySpeed"),
+		Upgrades.value(data.Upgrades, "RefineryStorage")
+	)
 	RefineryService.setWorking(plot, data.RefineryQueue > 0)
 end
 
@@ -97,7 +106,7 @@ local function deposit(player: Player, viaBeacon: boolean)
 		return
 	end
 
-	local space = Config.Refinery.MaxQueue - data.RefineryQueue
+	local space = Upgrades.value(data.Upgrades, "RefineryStorage") - data.RefineryQueue
 	if space <= 0 then
 		if now - (lastFullHint[player] or 0) > 3 then
 			lastFullHint[player] = now
@@ -179,7 +188,7 @@ local function refineStep(dt: number)
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
 		if data and data.RefineryQueue > 0 then
-			local progress = (refineProgress[player] or 0) + Config.Refinery.OrePerSecond * dt
+			local progress = (refineProgress[player] or 0) + Upgrades.value(data.Upgrades, "RefinerySpeed") * dt
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
@@ -196,15 +205,20 @@ local function refineStep(dt: number)
 	end
 end
 
+-- Called after an upgrade so the screen shows the new speed and storage.
+function RefineryService.refresh(player: Player)
+	updateRefineryLabel(player)
+end
+
 function RefineryService.init()
 	local plots = MapService.getPlots()
 	local beaconPads = MapService.getBeaconPads()
 	for _, plot in plots do
-		updateScreen(plot, nil, 0)
+		updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0)
+				updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
 				RefineryService.setWorking(plot, false)
 			end
 		end)

@@ -23,7 +23,6 @@ local Config = {}
 
 Config.Player = {
 	StartingCoins = 0,
-	BackpackCapacity = 25, -- max ore a player can carry at once
 	WalkSpeed = 22, -- Roblox default is 16
 	SprintSpeed = 34, -- while holding Shift / the SPRINT button (no stamina limit)
 }
@@ -43,6 +42,9 @@ Config.Meteor = {
 	FallHeight = 120, -- studs above the ground where the meteor appears
 	MinSize = 6, -- studs (diameter)
 	MaxSize = 10,
+	NearMinimum = 2, -- waves top up meteors near the hub until at least this many are there
+	NearZoneWidth = 45,
+	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near) -- "near" meteors land within this many studs outside the hub edge
 	CraterHealDelay = 8, -- seconds after a meteor is gone before its crater fills back in
 }
 
@@ -58,10 +60,81 @@ Config.Mining = {
 -- Refinery -------------------------------------------------------------------
 
 Config.Refinery = {
-	OrePerSecond = 1, -- ore the refinery processes each second
 	CoinsPerOre = 2, -- Coins paid out per refined ore
-	MaxQueue = 500, -- most ore a refinery can hold waiting to be refined
+	-- Speed (ore per second) and storage come from Config.Upgrades.
 }
+
+-- Upgrades -------------------------------------------------------------------
+-- Each upgrade has levels. Level 1 is what every player starts with (Price 0).
+-- Value is what the level gives: backpack size, refinery ore per second, or
+-- refinery storage. Price is the Coins to reach that level.
+export type UpgradeLevel = { Value: number, Price: number }
+export type UpgradeConfig = {
+	Id: string,
+	DisplayName: string,
+	Description: string,
+	Unit: string, -- shown after the value, e.g. "ore"
+	Order: number,
+	Color: Color3,
+	Levels: { UpgradeLevel },
+}
+
+Config.Upgrades = {
+	Backpack = {
+		Id = "Backpack",
+		DisplayName = "Backpack",
+		Description = "Carry more ore per trip",
+		Unit = "ore",
+		Order = 1,
+		Color = Color3.fromRGB(170, 110, 255),
+		Levels = {
+			{ Value = 25, Price = 0 },
+			{ Value = 40, Price = 120 },
+			{ Value = 60, Price = 350 },
+			{ Value = 90, Price = 900 },
+			{ Value = 130, Price = 2200 },
+			{ Value = 180, Price = 5000 },
+			{ Value = 250, Price = 11000 },
+			{ Value = 320, Price = 24000 },
+			{ Value = 400, Price = 50000 },
+		},
+	},
+	RefinerySpeed = {
+		Id = "RefinerySpeed",
+		DisplayName = "Refinery Speed",
+		Description = "Turn ore into Coins faster",
+		Unit = "ore/s",
+		Order = 2,
+		Color = Color3.fromRGB(255, 160, 60),
+		Levels = {
+			{ Value = 1, Price = 0 },
+			{ Value = 1.5, Price = 150 },
+			{ Value = 2, Price = 450 },
+			{ Value = 3, Price = 1200 },
+			{ Value = 4, Price = 3000 },
+			{ Value = 5.5, Price = 7000 },
+			{ Value = 7, Price = 15000 },
+			{ Value = 9.5, Price = 32000 },
+			{ Value = 12, Price = 65000 },
+		},
+	},
+	RefineryStorage = {
+		Id = "RefineryStorage",
+		DisplayName = "Refinery Storage",
+		Description = "Store more ore so your base earns longer",
+		Unit = "ore",
+		Order = 3,
+		Color = Color3.fromRGB(90, 200, 255),
+		Levels = {
+			{ Value = 500, Price = 0 },
+			{ Value = 800, Price = 300 },
+			{ Value = 1300, Price = 1000 },
+			{ Value = 2000, Price = 3500 },
+			{ Value = 3000, Price = 9000 },
+			{ Value = 4500, Price = 22000 },
+		},
+	},
+} :: { [string]: UpgradeConfig }
 
 -- Pickaxes -------------------------------------------------------------------
 -- The first pickaxe is free and every player owns it from the start.

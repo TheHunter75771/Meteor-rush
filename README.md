@@ -74,8 +74,9 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | --- | --- |
 | Make meteors fall more often | `Config.Meteor.SpawnInterval` |
 | Make meteors bigger or tougher | `MinHealth` / `MaxHealth` |
-| Let players carry more | `Config.Player.BackpackCapacity` |
-| Make the base earn faster | `Config.Refinery.OrePerSecond` or `CoinsPerOre` |
+| Change backpack, refinery speed or storage upgrades (levels and prices) | `Config.Upgrades` |
+| Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
+| Keep more meteors close to the hub | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices or power | `Config.Pickaxes` |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
@@ -93,9 +94,9 @@ src/
     Config.luau    every tunable number
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades
   client/        Runs on each player's device (StarterPlayerScripts.Client)
-    Controllers/   HUD, Mining input, Sprint, Shower timer, Shop screen, Effects
+    Controllers/   HUD, Mining input, Sprint, Shower timer, Shop and Upgrades screens, Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
