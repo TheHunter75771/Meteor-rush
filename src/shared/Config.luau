@@ -155,6 +155,32 @@ Config.Upgrades = {
 	},
 } :: { [string]: UpgradeConfig }
 
+-- 3D meshes ------------------------------------------------------------------
+-- Noah's own meshes, uploaded to Roblox. Paste the numbers from Studio:
+-- MeshId and TextureID from the imported MeshPart's Properties. Leave an id
+-- as "" to keep the part-built look for that item. Meteors pick a random
+-- entry. Pickaxe meshes should stand upright: handle down, head at the top.
+-- Rotation (degrees) turns a pickaxe mesh if it comes in facing the wrong way.
+
+export type MeshEntry = { MeshId: string, TextureId: string, Rotation: Vector3? }
+
+Config.Meshes = {
+	Meteors = {
+		{ MeshId = "", TextureId = "" },
+		{ MeshId = "", TextureId = "" },
+		{ MeshId = "", TextureId = "" },
+	} :: { MeshEntry },
+	Pickaxes = {
+		Starter = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
+		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
+		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
+		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
+	} :: { [string]: MeshEntry },
+	-- How long a pickaxe mesh is from end of handle to top of head, in studs,
+	-- before Config.PickaxeScale.
+	PickaxeLength = 4,
+}
+
 -- How big pickaxes look on the character (1 = the original design size).
 Config.PickaxeScale = 0.6
 
