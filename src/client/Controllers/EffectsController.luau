@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -581,10 +582,43 @@ local function watchEconomy()
 		if ore < lastOre then
 			-- Ore only goes down when you deposit it.
 			playUi(Config.Sounds.Deposit, 1.2)
+			-- Burst at whichever drop-off you're standing on: your pad or a beacon.
+			local root = getRoot(player.Character)
+			local best: BasePart? = nil
+			local bestDistance = math.huge
+			local function consider(pad: Instance?)
+				if root and pad and pad:IsA("BasePart") then
+					local distance = (pad.Position - root.Position).Magnitude
+					if distance < bestDistance then
+						best = pad
+						bestDistance = distance
+					end
+				end
+			end
 			local plot = myPlot()
-			local pad = plot and plot:FindFirstChild("DepositPad")
-			if pad and pad:IsA("BasePart") then
+			consider(plot and plot:FindFirstChild("DepositPad"))
+			local map = Workspace:FindFirstChild("Map")
+			local beacons = map and map:FindFirstChild("Beacons")
+			if beacons then
+				for _, beacon in beacons:GetChildren() do
+					consider(beacon:FindFirstChild("Pad"))
+				end
+			end
+			local pad = best
+			if pad then
 				burst(pad.Position + Vector3.new(0, 1, 0), nil, ORE_COLOR, 25, 15, 0.8)
+				if pad.Name == "Pad" then
+					-- Beacon: a column of ore shoots up as it beams home.
+					burst(
+						pad.Position + Vector3.new(0, 4, 0),
+						SPARK_TEXTURE,
+						Color3.fromRGB(120, 220, 255),
+						40,
+						50,
+						1,
+						Vector3.yAxis
+					)
+				end
 			end
 		end
 		lastOre = ore
@@ -607,11 +641,73 @@ local function watchEconomy()
 	end)
 end
 
+-- Spin the rings on every beacon (visual only, on this device).
+local function spinBeaconRings()
+	local angle = 0
+	RunService.RenderStepped:Connect(function(dt)
+		angle += dt * 0.8
+		local map = Workspace:FindFirstChild("Map")
+		local beacons = map and map:FindFirstChild("Beacons")
+		if beacons == nil then
+			return
+		end
+		for _, beacon in beacons:GetChildren() do
+			local hub = beacon:FindFirstChild("RingHub")
+			local pad = beacon:FindFirstChild("Pad")
+			if hub and hub:IsA("BasePart") and pad and pad:IsA("BasePart") then
+				local bob = math.sin(angle * 1.5) * 0.6
+				hub.CFrame = CFrame.new(pad.Position + Vector3.new(0, 11.4 + bob, 0)) * CFrame.Angles(0, angle, 0)
+			end
+		end
+	end)
+end
+
+-- A bouncing chevron (a "V" pointing down) over your own deposit pad, so
+-- you always know which pad is yours.
+local function markMyPad()
+	local arms: { Part } = {}
+	for _ = 1, 2 do
+		local arm = Instance.new("Part")
+		arm.Name = "MyPadArrow"
+		arm.Anchored = true
+		arm.CanCollide = false
+		arm.CanQuery = false
+		arm.CanTouch = false
+		arm.CastShadow = false
+		arm.Material = Enum.Material.Neon
+		arm.Color = Color3.fromRGB(255, 200, 60)
+		arm.Size = Vector3.new(0.6, 2.6, 0.6)
+		arm.Parent = effectsFolder
+		table.insert(arms, arm)
+	end
+	local t = 0
+	RunService.RenderStepped:Connect(function(dt)
+		t += dt
+		local plot = myPlot()
+		local pad = plot and plot:FindFirstChild("DepositPad")
+		local visible = pad ~= nil and pad:IsA("BasePart")
+		for i, arm in arms do
+			if visible and pad and pad:IsA("BasePart") then
+				local side = if i == 1 then -1 else 1
+				local center = CFrame.new(pad.Position + Vector3.new(0, 6 + math.sin(t * 3) * 0.6, 0))
+					* CFrame.Angles(0, t * 1.5, 0)
+				arm.CFrame = center * CFrame.new(side * 0.8, 0, 0) * CFrame.Angles(0, 0, math.rad(side * -35))
+				arm.Transparency = 0
+			else
+				arm.Transparency = 1
+			end
+		end
+	end)
+end
+
 function EffectsController.init()
 	local folder = Instance.new("Folder")
 	folder.Name = "LocalEffects"
 	folder.Parent = Workspace
 	effectsFolder = folder
+
+	spinBeaconRings()
+	markMyPad()
 
 	local remotes = Remotes.get()
 	remotes.MeteorLanded.OnClientEvent:Connect(function(position: unknown, size: unknown, kind: unknown)

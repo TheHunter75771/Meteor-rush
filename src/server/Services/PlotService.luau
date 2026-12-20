@@ -25,12 +25,17 @@ function PlotService.getOwner(plot: Model): Player?
 	return plotOwners[plot]
 end
 
+-- The sign over the entrance has the name painted on both sides.
 local function setSign(plot: Model, text: string)
 	local sign = plot:FindFirstChild("Sign")
-	local gui = sign and sign:FindFirstChild("Owner")
-	local label = gui and gui:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") then
-		label.Text = text
+	if sign == nil then
+		return
+	end
+	for _, gui in sign:GetChildren() do
+		local label = gui:FindFirstChild("Label")
+		if gui:IsA("SurfaceGui") and label and label:IsA("TextLabel") then
+			label.Text = text
+		end
 	end
 end
 
@@ -88,24 +93,9 @@ local function onPlayerRemoving(player: Player)
 	local plot = playerPlots[player]
 	if plot then
 		plotOwners[plot] = nil
+		-- RefineryService watches this attribute and resets the refinery screen.
 		plot:SetAttribute("OwnerUserId", 0)
 		setSign(plot, "Free plot")
-		local refinery = plot:FindFirstChild("Refinery")
-		local gui = refinery and refinery:FindFirstChild("Status")
-		local label = gui and gui:FindFirstChild("Label")
-		if label and label:IsA("TextLabel") then
-			label.Text = "Refinery"
-		end
-		local chimney = plot:FindFirstChild("Chimney")
-		local smoke = chimney and chimney:FindFirstChild("Smoke")
-		if smoke and smoke:IsA("Smoke") then
-			smoke.Enabled = false
-		end
-		local window = plot:FindFirstChild("Window")
-		if window and window:IsA("BasePart") then
-			window.Material = Enum.Material.Glass
-			window.Color = Color3.fromRGB(90, 70, 60)
-		end
 	end
 	playerPlots[player] = nil
 end

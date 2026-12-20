@@ -2,8 +2,9 @@
 --[[
 	RefineryService: the base half of the loop.
 
-	1. A player steps on the DepositPad of *their own* plot, or on any of the
-	   deposit beacons out in the wilds (they send the ore home).
+	1. A player stands on the DepositPad of *their own* plot, or on any of the
+	   deposit beacons out in the wilds (they send the ore home). The server
+	   checks positions a few times a second (more reliable than Touched).
 	2. All ore in their backpack moves into their refinery queue.
 	3. Every second the refinery turns Config.Refinery.OrePerSecond ore into
 	   Coins (Config.Refinery.CoinsPerOre each), even while the player is away
@@ -26,13 +27,37 @@ local DEPOSIT_DEBOUNCE = 0.5 -- seconds
 
 local lastDeposit: { [Player]: number } = {}
 local refineProgress: { [Player]: number } = {}
+local lastFullHint: { [Player]: number } = {}
 
-local function setRefineryText(plot: Model, text: string)
-	local refinery = plot:FindFirstChild("Refinery")
-	local gui = refinery and refinery:FindFirstChild("Status")
-	local label = gui and gui:FindFirstChild("Label")
+-- The status screen on the front of the refinery building.
+local function getDisplay(plot: Model): SurfaceGui?
+	local screen = plot:FindFirstChild("Screen")
+	local display = screen and screen:FindFirstChild("Display")
+	return if display and display:IsA("SurfaceGui") then display else nil
+end
+
+local function setScreenText(display: SurfaceGui, name: string, text: string)
+	local label = display:FindFirstChild(name)
 	if label and label:IsA("TextLabel") then
 		label.Text = text
+	end
+end
+
+local function updateScreen(plot: Model, ownerName: string?, queue: number)
+	local display = getDisplay(plot)
+	if display == nil then
+		return
+	end
+	setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
+	local status = if ownerName == nil
+		then "Waiting for an owner"
+		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / Config.Refinery.OrePerSecond)}s left)`
+		else "Idle: bring ore to the pad"
+	setScreenText(display, "Status", status)
+	local back = display:FindFirstChild("BarBack")
+	local fill = back and back:FindFirstChild("Fill")
+	if fill and fill:IsA("Frame") then
+		fill.Size = UDim2.fromScale(math.clamp(queue / Config.Refinery.MaxQueue, 0, 1), 1)
 	end
 end
 
@@ -56,13 +81,8 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local working = data.RefineryQueue > 0
-	if working then
-		setRefineryText(plot, `Refining {data.RefineryQueue} ore`)
-	else
-		setRefineryText(plot, "Refinery (idle)")
-	end
-	RefineryService.setWorking(plot, working)
+	updateScreen(plot, `{player.DisplayName}'s`, data.RefineryQueue)
+	RefineryService.setWorking(plot, data.RefineryQueue > 0)
 end
 
 local function deposit(player: Player, viaBeacon: boolean)
@@ -79,7 +99,10 @@ local function deposit(player: Player, viaBeacon: boolean)
 
 	local space = Config.Refinery.MaxQueue - data.RefineryQueue
 	if space <= 0 then
-		Remotes.get().Notify:FireClient(player, "Refinery is full! Wait for it to catch up.", "bad")
+		if now - (lastFullHint[player] or 0) > 3 then
+			lastFullHint[player] = now
+			Remotes.get().Notify:FireClient(player, "Refinery is full! Wait for it to catch up.", "bad")
+		end
 		return
 	end
 
@@ -92,30 +115,64 @@ local function deposit(player: Player, viaBeacon: boolean)
 	Remotes.get().Notify:FireClient(player, message, "good")
 end
 
-local function connectPad(plot: Model)
-	local pad = plot:FindFirstChild("DepositPad")
-	if pad == nil or not pad:IsA("BasePart") then
-		return
+-- Is this position standing on the pad? Uses the pad's own box, with a
+-- little extra room, so it works on slopes and at any rotation.
+local function isOnPad(pad: BasePart, position: Vector3): boolean
+	local localPos = pad.CFrame:PointToObjectSpace(position)
+	if pad:IsA("Part") and pad.Shape == Enum.PartType.Cylinder then
+		-- Beacon pads are cylinders lying flat: X is up, Y/Z is the disc.
+		local radius = pad.Size.Y / 2 + 1
+		return math.abs(Vector2.new(localPos.Y, localPos.Z).Magnitude) <= radius and localPos.X > -1 and localPos.X < 7
 	end
-	pad.Touched:Connect(function(hit)
-		local character = hit:FindFirstAncestorOfClass("Model")
-		local player = character and Players:GetPlayerFromCharacter(character)
-		-- Only the plot's owner can deposit here.
-		if player and PlotService.getOwner(plot) == player then
-			deposit(player, false)
-		end
-	end)
+	return math.abs(localPos.X) <= pad.Size.X / 2 + 1
+		and math.abs(localPos.Z) <= pad.Size.Z / 2 + 1
+		and localPos.Y > -1
+		and localPos.Y < 7
 end
 
--- Beacons work for everyone: the ore goes to the depositor's own refinery.
-local function connectBeacon(pad: BasePart)
-	pad.Touched:Connect(function(hit)
-		local character = hit:FindFirstAncestorOfClass("Model")
-		local player = character and Players:GetPlayerFromCharacter(character)
-		if player and PlotService.getPlot(player) then
-			deposit(player, true)
+local lastWrongPadHint: { [Player]: number } = {}
+
+-- Checked a few times a second on the server instead of using Touched:
+-- Touched can miss a player who walks on slowly or is already standing there.
+local function checkDeposits(plots: { Model }, beaconPads: { BasePart })
+	for _, player in Players:GetPlayers() do
+		local data = DataService.getData(player)
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if data == nil or data.Ore <= 0 or root == nil or not root:IsA("BasePart") then
+			continue
 		end
-	end)
+		local position = root.Position
+
+		local onBeacon = false
+		for _, pad in beaconPads do
+			if isOnPad(pad, position) then
+				onBeacon = true
+				break
+			end
+		end
+		if onBeacon then
+			if PlotService.getPlot(player) then
+				deposit(player, true)
+			end
+			continue
+		end
+
+		for _, plot in plots do
+			local pad = plot:FindFirstChild("DepositPad")
+			if pad and pad:IsA("BasePart") and isOnPad(pad, position) then
+				local owner = PlotService.getOwner(plot)
+				if owner == player then
+					deposit(player, false)
+				elseif os.clock() - (lastWrongPadHint[player] or 0) > 3 then
+					lastWrongPadHint[player] = os.clock()
+					local whose = if owner then `{owner.DisplayName}'s` else "an empty"
+					Remotes.get().Notify:FireClient(player, `This is {whose} pad. Yours is at your own base!`, "bad")
+				end
+				break
+			end
+		end
+	end
 end
 
 local function refineStep(dt: number)
@@ -140,13 +197,17 @@ local function refineStep(dt: number)
 end
 
 function RefineryService.init()
-	for _, plot in MapService.getPlots() do
-		connectPad(plot)
-		setRefineryText(plot, "Refinery")
-	end
-
-	for _, pad in MapService.getBeaconPads() do
-		connectBeacon(pad)
+	local plots = MapService.getPlots()
+	local beaconPads = MapService.getBeaconPads()
+	for _, plot in plots do
+		updateScreen(plot, nil, 0)
+		-- Reset the screen and smoke when the owner leaves.
+		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
+			if plot:GetAttribute("OwnerUserId") == 0 then
+				updateScreen(plot, nil, 0)
+				RefineryService.setWorking(plot, false)
+			end
+		end)
 	end
 
 	DataService.onLoaded(updateRefineryLabel)
@@ -154,14 +215,22 @@ function RefineryService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastDeposit[player] = nil
 		refineProgress[player] = nil
+		lastWrongPadHint[player] = nil
+		lastFullHint[player] = nil
 	end)
 
 	local accumulated = 0
+	local depositTimer = 0
 	RunService.Heartbeat:Connect(function(dt)
 		accumulated += dt
 		if accumulated >= 0.25 then
 			refineStep(accumulated)
 			accumulated = 0
+		end
+		depositTimer += dt
+		if depositTimer >= 0.15 then
+			depositTimer = 0
+			checkDeposits(plots, beaconPads)
 		end
 	end)
 end

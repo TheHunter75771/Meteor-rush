@@ -61,26 +61,103 @@ local function light(parent: BasePart, color: Color3, range: number, brightness:
 	l.Parent = parent
 end
 
-local function billboard(adornee: BasePart, name: string, text: string, offsetY: number, size: UDim2): TextLabel
+-- A sign that floats above a part. It is sized in studs (not pixels), so it
+-- looks like a real sign: big up close, small far away, and hidden past
+-- maxDistance so labels from across the map don't clutter the screen.
+local function worldLabel(props: {
+	Adornee: BasePart,
+	Name: string,
+	Title: string,
+	Subtitle: string?,
+	OffsetY: number,
+	Width: number,
+	Height: number,
+	MaxDistance: number,
+	Accent: Color3,
+}): BillboardGui
 	local gui = Instance.new("BillboardGui")
-	gui.Name = name
-	gui.Size = size
-	gui.StudsOffset = Vector3.new(0, offsetY, 0)
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = 200
-	gui.Adornee = adornee
-	gui.Parent = adornee
+	gui.Name = props.Name
+	gui.Size = UDim2.fromScale(props.Width, props.Height)
+	gui.StudsOffset = Vector3.new(0, props.OffsetY, 0)
+	gui.LightInfluence = 0
+	gui.MaxDistance = props.MaxDistance
+	gui.Adornee = props.Adornee
+	gui.Parent = props.Adornee
 
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Size = UDim2.fromScale(1, 1)
+	panel.BackgroundColor3 = Color3.fromRGB(20, 18, 32)
+	panel.BackgroundTransparency = 0.2
+	panel.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = panel
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = props.Accent
+	stroke.Thickness = 2
+	stroke.Parent = panel
+
+	local hasSubtitle = props.Subtitle ~= nil
+	local title = Instance.new("TextLabel")
+	title.Name = "Label"
+	title.BackgroundTransparency = 1
+	title.AnchorPoint = Vector2.new(0.5, 0)
+	title.Position = UDim2.fromScale(0.5, if hasSubtitle then 0.08 else 0.15)
+	title.Size = UDim2.fromScale(0.9, if hasSubtitle then 0.5 else 0.7)
+	title.Text = props.Title
+	title.TextScaled = true
+	title.Font = Enum.Font.FredokaOne
+	title.TextColor3 = props.Accent
+	title.Parent = panel
+	if hasSubtitle then
+		local sub = Instance.new("TextLabel")
+		sub.Name = "Subtitle"
+		sub.BackgroundTransparency = 1
+		sub.AnchorPoint = Vector2.new(0.5, 0)
+		sub.Position = UDim2.fromScale(0.5, 0.58)
+		sub.Size = UDim2.fromScale(0.9, 0.32)
+		sub.Text = props.Subtitle :: string
+		sub.TextScaled = true
+		sub.Font = Enum.Font.GothamBold
+		sub.TextColor3 = Color3.fromRGB(225, 225, 240)
+		sub.Parent = panel
+	end
+	return gui
+end
+
+-- A screen printed on a face of a part (like a monitor or a painted sign).
+local function surfaceScreen(host: BasePart, name: string, face: Enum.NormalId): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = name
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.MaxDistance = 150
+	gui.Parent = host
+	return gui
+end
+
+local function screenText(
+	parent: Instance,
+	name: string,
+	text: string,
+	position: UDim2,
+	size: UDim2,
+	color: Color3,
+	font: Enum.Font
+): TextLabel
 	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.fromScale(1, 1)
+	label.Name = name
 	label.BackgroundTransparency = 1
+	label.Position = position
+	label.Size = size
 	label.Text = text
 	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Parent = gui
+	label.Font = font
+	label.TextColor3 = color
+	label.Parent = parent
 	return label
 end
 
@@ -107,9 +184,13 @@ local function buildTerrain(random: Random)
 	terrain:Clear()
 
 	-- Alien colors for the built-in terrain materials.
-	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(92, 72, 104))
-	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(70, 150, 140))
+	-- Space colors: dusty grey-violet regolith, dark basalt, pale salt flats.
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(96, 88, 110))
+	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(58, 54, 70))
+	terrain:SetMaterialColor(Enum.Material.Salt, Color3.fromRGB(150, 145, 165))
+	terrain:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(78, 74, 92))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(85, 80, 100))
+	terrain:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(60, 35, 35))
 	terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(110, 108, 125))
 
 	local radius = Config.Map.ArenaRadius
@@ -124,8 +205,32 @@ local function buildTerrain(random: Random)
 		local distance = random:NextNumber(hub + r * 0.6, radius - 10)
 		local center = polar(random:NextNumber() * math.pi * 2, distance)
 		local height = random:NextNumber(0.25, 0.6) -- how much of the ball sticks up
-		local material = if random:NextNumber() < 0.45 then Enum.Material.Grass else Enum.Material.Ground
+		local roll = random:NextNumber()
+		local material = if roll < 0.35
+			then Enum.Material.Basalt
+			elseif roll < 0.5 then Enum.Material.Slate
+			else Enum.Material.Ground
 		terrain:FillBall(center + Vector3.new(0, GROUND_TOP - r * (1 - height), 0), r, material)
+	end
+
+	-- Pale salt flats.
+	for _ = 1, Config.Decor.SaltFlatCount do
+		local center = polar(random:NextNumber() * math.pi * 2, random:NextNumber(hub + 30, radius - 30))
+		terrain:FillCylinder(
+			CFrame.new(center + Vector3.new(0, GROUND_TOP - 1.5, 0)),
+			3,
+			random:NextNumber(14, 28),
+			Enum.Material.Salt
+		)
+	end
+
+	-- Old, cold craters from meteors long ago: a bowl with a rocky rim.
+	for _ = 1, Config.Decor.OldCraterCount do
+		local size = random:NextNumber(10, 26)
+		local center = polar(random:NextNumber() * math.pi * 2, random:NextNumber(hub + size * 1.5, radius - size - 10))
+		local surface = Vector3.new(center.X, GROUND_TOP, center.Z)
+		terrain:FillBall(surface - Vector3.new(0, size * 0.25, 0), size * 0.9, Enum.Material.Slate)
+		terrain:FillBall(surface + Vector3.new(0, size * 0.4, 0), size * 0.72, Enum.Material.Air)
 	end
 
 	-- A rocky rim around the edge of the world.
@@ -291,6 +396,43 @@ local function buildWilds(map: Folder, random: Random)
 			Parent = folder,
 		})
 	end
+	-- Asteroids floating in the sky, so it feels like space.
+	local sky = Instance.new("Folder")
+	sky.Name = "Asteroids"
+	sky.Parent = map
+	for _ = 1, Config.Decor.AsteroidCount do
+		local center = polar(random:NextNumber() * math.pi * 2, random:NextNumber(120, Config.Map.ArenaRadius + 250))
+			+ Vector3.new(0, random:NextNumber(140, 300), 0)
+		local size = random:NextNumber(8, 30)
+		local rockColor =
+			Color3.fromRGB(random:NextInteger(60, 85), random:NextInteger(55, 70), random:NextInteger(70, 90))
+		local core = part({
+			Name = "Asteroid",
+			Size = Vector3.one * size,
+			CFrame = CFrame.new(center),
+			Color = rockColor,
+			Material = Enum.Material.Basalt,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			Parent = sky,
+		})
+		core.CanQuery = false
+		core.CastShadow = false
+		for _ = 1, random:NextInteger(2, 4) do
+			local lump = part({
+				Name = "AsteroidLump",
+				Size = Vector3.one * size * random:NextNumber(0.4, 0.7),
+				CFrame = CFrame.new(center + random:NextUnitVector() * size * 0.4),
+				Color = rockColor:Lerp(Color3.new(0, 0, 0), 0.2),
+				Material = Enum.Material.Slate,
+				Shape = Enum.PartType.Ball,
+				CanCollide = false,
+				Parent = sky,
+			})
+			lump.CanQuery = false
+			lump.CastShadow = false
+		end
+	end
 end
 
 -- Hub ------------------------------------------------------------------------------
@@ -356,7 +498,17 @@ local function buildHub(map: Folder)
 			Parent = folder,
 		})
 	end
-	billboard(pedestal, "Title", "METEOR RUSH", 22, UDim2.fromOffset(320, 70))
+	worldLabel({
+		Adornee = pedestal,
+		Name = "Title",
+		Title = "METEOR RUSH",
+		Subtitle = "Mine meteors. Refine ore. Get rich.",
+		OffsetY = 24,
+		Width = 26,
+		Height = 7,
+		MaxDistance = 220,
+		Accent = Color3.fromRGB(255, 170, 60),
+	})
 
 	-- Paved paths from the plaza to each plot and out toward each beacon.
 	local function path(angle: number, from: number, to: number)
@@ -378,6 +530,51 @@ local function buildHub(map: Folder)
 		path((i - 0.5) / Config.Map.BeaconCount * math.pi * 2, 50, Config.Map.HubRadius)
 	end
 
+	-- Lamp posts and benches around the plaza.
+	for i = 1, Config.Decor.HubLampCount do
+		local angle = (i - 0.5) / Config.Decor.HubLampCount * math.pi * 2
+		local spot = polar(angle, 46)
+		local post = part({
+			Name = "HubLamp",
+			Size = Vector3.new(0.8, 10, 0.8),
+			CFrame = CFrame.new(spot + Vector3.new(0, GROUND_TOP + 6, 0)),
+			Color = Color3.fromRGB(50, 50, 62),
+			Material = Enum.Material.Metal,
+			Parent = folder,
+		})
+		local bulb = part({
+			Name = "HubLampBulb",
+			Size = Vector3.new(2.2, 1.2, 2.2),
+			CFrame = post.CFrame * CFrame.new(0, 5.4, 0),
+			Color = Color3.fromRGB(255, 190, 110),
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = folder,
+		})
+		light(bulb, Color3.fromRGB(255, 190, 110), 22, 1.2)
+		if i % 2 == 0 then
+			local benchAt = polar(angle + 0.12, 42)
+			local bench = part({
+				Name = "Bench",
+				Size = Vector3.new(6, 0.5, 2),
+				CFrame = CFrame.lookAt(benchAt, Vector3.zero) + Vector3.new(0, GROUND_TOP + 2.2, 0),
+				Color = Color3.fromRGB(120, 85, 55),
+				Material = Enum.Material.WoodPlanks,
+				Parent = folder,
+			})
+			for _, side in { -1, 1 } do
+				part({
+					Name = "BenchLeg",
+					Size = Vector3.new(0.5, 1.6, 1.8),
+					CFrame = bench.CFrame * CFrame.new(side * 2.5, -1, 0),
+					Color = Color3.fromRGB(50, 50, 62),
+					Material = Enum.Material.Metal,
+					Parent = folder,
+				})
+			end
+		end
+	end
+
 	-- Neutral spawn in the plaza, used only if a plot is missing.
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "CenterSpawn"
@@ -393,6 +590,7 @@ end
 -- Plots ------------------------------------------------------------------------------
 
 local function buildPlot(index: number, plotsFolder: Folder)
+	local random = Random.new(index * 101)
 	local angle = (index - 1) / Config.Map.PlotCount * math.pi * 2
 	local center = polar(angle, Config.Map.PlotRingRadius)
 	-- Local -Z faces the hub center (the plot's open front).
@@ -538,7 +736,78 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		Material = Enum.Material.Rubber,
 		Parent = plot,
 	})
-	billboard(refinery, "Status", "Refinery", 13, UDim2.fromOffset(240, 64))
+	-- Status screen on the front of the refinery, above the hopper.
+	local screen = part({
+		Name = "Screen",
+		Size = Vector3.new(14, 5.5, 0.4),
+		CFrame = refinery.CFrame * CFrame.new(0, 3.2, -7.2),
+		Color = Color3.fromRGB(15, 15, 22),
+		Material = Enum.Material.SmoothPlastic,
+		Parent = plot,
+	})
+	part({
+		Name = "ScreenFrame",
+		Size = Vector3.new(14.8, 6.3, 0.3),
+		CFrame = screen.CFrame * CFrame.new(0, 0, 0.2),
+		Color = Color3.fromRGB(50, 50, 60),
+		Material = Enum.Material.Metal,
+		Parent = plot,
+	})
+	local display = surfaceScreen(screen, "Display", Enum.NormalId.Front)
+	screenText(
+		display,
+		"Title",
+		"REFINERY",
+		UDim2.fromScale(0.04, 0.04),
+		UDim2.fromScale(0.6, 0.26),
+		Color3.fromRGB(255, 170, 60),
+		Enum.Font.FredokaOne
+	).TextXAlignment =
+		Enum.TextXAlignment.Left
+	screenText(
+		display,
+		"Owner",
+		"Free plot",
+		UDim2.fromScale(0.5, 0.06),
+		UDim2.fromScale(0.46, 0.2),
+		Color3.fromRGB(200, 200, 215),
+		Enum.Font.GothamBold
+	).TextXAlignment =
+		Enum.TextXAlignment.Right
+	screenText(
+		display,
+		"Status",
+		"Idle",
+		UDim2.fromScale(0.04, 0.34),
+		UDim2.fromScale(0.92, 0.26),
+		Color3.new(1, 1, 1),
+		Enum.Font.GothamBold
+	).TextXAlignment =
+		Enum.TextXAlignment.Left
+	local barBack = Instance.new("Frame")
+	barBack.Name = "BarBack"
+	barBack.Position = UDim2.fromScale(0.04, 0.68)
+	barBack.Size = UDim2.fromScale(0.92, 0.12)
+	barBack.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+	barBack.Parent = display
+	local barCorner = Instance.new("UICorner")
+	barCorner.CornerRadius = UDim.new(0.5, 0)
+	barCorner.Parent = barBack
+	local barFill = Instance.new("Frame")
+	barFill.Name = "Fill"
+	barFill.Size = UDim2.fromScale(0, 1)
+	barFill.BackgroundColor3 = Color3.fromRGB(190, 120, 255)
+	barFill.Parent = barBack
+	barCorner:Clone().Parent = barFill
+	screenText(
+		display,
+		"Rate",
+		`{Config.Refinery.OrePerSecond} ore/s  ->  {Config.Refinery.OrePerSecond * Config.Refinery.CoinsPerOre} coins/s`,
+		UDim2.fromScale(0.04, 0.84),
+		UDim2.fromScale(0.92, 0.13),
+		Color3.fromRGB(150, 220, 150),
+		Enum.Font.Gotham
+	)
 
 	-- Deposit pad in front of the conveyor. Step on it to unload ore.
 	local pad = part({
@@ -557,7 +826,120 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		Material = Enum.Material.Metal,
 		Parent = plot,
 	})
-	billboard(pad, "Hint", "Drop ore here", 4, UDim2.fromOffset(180, 40))
+	-- Painted on the pad itself, readable as you walk up.
+	local padText = surfaceScreen(pad, "Paint", Enum.NormalId.Top)
+	padText.PixelsPerStud = 30
+	screenText(
+		padText,
+		"Label",
+		"DROP ORE",
+		UDim2.fromScale(0.1, 0.3),
+		UDim2.fromScale(0.8, 0.4),
+		Color3.fromRGB(60, 40, 10),
+		Enum.Font.FredokaOne
+	)
+	-- Hazard stripes around the pad.
+	for i = -5, 5 do
+		part({
+			Name = "Stripe",
+			Size = Vector3.new(0.8, 0.06, 1.4),
+			CFrame = pad.CFrame * CFrame.new(i * 1.2, -0.07, -6.3) * CFrame.Angles(0, math.rad(35), 0),
+			Color = if i % 2 == 0 then Color3.fromRGB(255, 200, 40) else Color3.fromRGB(30, 30, 30),
+			Material = Enum.Material.SmoothPlastic,
+			CanCollide = false,
+			Parent = plot,
+		})
+	end
+
+	-- Props: an ore pile by the hopper, crates, fuel barrels, a roof dish.
+	for _ = 1, 9 do
+		part({
+			Name = "OrePile",
+			Size = Vector3.one * random:NextNumber(0.8, 1.6),
+			CFrame = refinery.CFrame * CFrame.new(
+				random:NextNumber(-5, 5),
+				-7.6 + random:NextNumber(0, 0.8),
+				-9 + random:NextNumber(-1.5, 1.5)
+			),
+			Color = Color3.fromRGB(190, 120, 255),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+			CanCollide = false,
+			Parent = plot,
+		})
+	end
+	for k, spot in { { -16, 6 }, { -16, 10 }, { -13, 8 } } do
+		local crate = part({
+			Name = "Crate",
+			Size = Vector3.one * 3.5,
+			CFrame = facing
+				* CFrame.new(spot[1], GROUND_TOP + 1 + 1.75 + (if k == 3 then 3.5 else 0), spot[2] + 12)
+				* CFrame.Angles(0, random:NextNumber(-0.3, 0.3), 0),
+			Color = Color3.fromRGB(120, 95, 60),
+			Material = Enum.Material.WoodPlanks,
+			Parent = plot,
+		})
+		for _, y in { -1.5, 1.5 } do
+			part({
+				Name = "CrateBand",
+				Size = Vector3.new(3.6, 0.3, 3.6),
+				CFrame = crate.CFrame * CFrame.new(0, y, 0),
+				Color = Color3.fromRGB(60, 60, 70),
+				Material = Enum.Material.Metal,
+				CanCollide = false,
+				Parent = plot,
+			})
+		end
+	end
+	for k = 0, 2 do
+		local barrel = part({
+			Name = "Barrel",
+			Size = Vector3.new(3.4, 2.2, 2.2),
+			CFrame = facing * CFrame.new(16 - k * 2.6, GROUND_TOP + 2.7, 18) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = if k == 1 then Color3.fromRGB(200, 60, 60) else Color3.fromRGB(70, 140, 200),
+			Material = Enum.Material.Metal,
+			Shape = Enum.PartType.Cylinder,
+			Parent = plot,
+		})
+		part({
+			Name = "BarrelBand",
+			Size = Vector3.new(0.3, 2.3, 2.3),
+			CFrame = barrel.CFrame,
+			Color = Color3.fromRGB(255, 200, 40),
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Cylinder,
+			CanCollide = false,
+			Parent = plot,
+		})
+	end
+	local mast = part({
+		Name = "DishMast",
+		Size = Vector3.new(0.6, 5, 0.6),
+		CFrame = refinery.CFrame * CFrame.new(-7, 11.5, 3),
+		Color = Color3.fromRGB(60, 60, 70),
+		Material = Enum.Material.Metal,
+		Parent = plot,
+	})
+	local dish = part({
+		Name = "Dish",
+		Size = Vector3.new(0.5, 5, 5),
+		CFrame = mast.CFrame * CFrame.new(0, 2.8, 0) * CFrame.Angles(0, math.rad(-90), math.rad(-60)),
+		Color = Color3.fromRGB(210, 210, 220),
+		Material = Enum.Material.SmoothPlastic,
+		Shape = Enum.PartType.Cylinder,
+		Parent = plot,
+	})
+	local dishTip = part({
+		Name = "DishTip",
+		Size = Vector3.one * 0.6,
+		CFrame = dish.CFrame * CFrame.new(-1.6, 0, 0),
+		Color = Color3.fromRGB(255, 60, 60),
+		Material = Enum.Material.Neon,
+		Shape = Enum.PartType.Ball,
+		CanCollide = false,
+		Parent = plot,
+	})
+	light(dishTip, Color3.fromRGB(255, 60, 60), 8, 1)
 
 	-- Low border on three sides, trimmed in the plot's color.
 	for _, edge in { { 0, half }, { half, 0 }, { -half, 0 } } do
@@ -633,7 +1015,19 @@ local function buildPlot(index: number, plotsFolder: Folder)
 		CanCollide = false,
 		Parent = plot,
 	})
-	billboard(sign, "Owner", "Free plot", 3, UDim2.fromOffset(240, 56))
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = surfaceScreen(sign, if face == Enum.NormalId.Front then "Owner" else "OwnerBack", face)
+		gui.PixelsPerStud = 30
+		screenText(
+			gui,
+			"Label",
+			"Free plot",
+			UDim2.fromScale(0.04, 0.1),
+			UDim2.fromScale(0.92, 0.8),
+			trimColor,
+			Enum.Font.FredokaOne
+		)
+	end
 
 	-- Where the owner spawns (invisible, no collision).
 	part({
@@ -723,7 +1117,50 @@ local function buildBeacons(map: Folder)
 			CanCollide = false,
 			Parent = beacon,
 		})
-		billboard(pad, "Hint", "Send ore home", 22, UDim2.fromOffset(200, 44))
+		-- Two rings of glowing segments around the core. Clients spin them.
+		local ringHub = part({
+			Name = "RingHub",
+			Size = Vector3.one,
+			CFrame = base * CFrame.new(0, 12, 0),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			Parent = beacon,
+		})
+		ringHub.CanQuery = false
+		for ring, ringData in { { radius = 5.5, y = -2, count = 12 }, { radius = 4, y = 3, count = 9 } } do
+			for k = 1, ringData.count do
+				local a = k / ringData.count * math.pi * 2
+				local segment = Instance.new("Part")
+				segment.Name = "RingSegment"
+				segment.Size = Vector3.new(0.5, 0.5, 2 * math.pi * ringData.radius / ringData.count * 0.7)
+				segment.CFrame = ringHub.CFrame * CFrame.Angles(0, -a, 0) * CFrame.new(ringData.radius, ringData.y, 0)
+				segment.Color = if ring == 1 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(200, 140, 255)
+				segment.Material = Enum.Material.Neon
+				segment.Anchored = false
+				segment.CanCollide = false
+				segment.CanQuery = false
+				segment.CanTouch = false
+				segment.Massless = true
+				segment.Parent = beacon
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = ringHub
+				weld.Part1 = segment
+				weld.Parent = segment
+			end
+		end
+
+		worldLabel({
+			Adornee = pad,
+			Name = "Hint",
+			Title = "ORE BEACON",
+			Subtitle = "Step on to send ore home",
+			OffsetY = 23,
+			Width = 16,
+			Height = 5,
+			MaxDistance = 90,
+			Accent = Color3.fromRGB(120, 220, 255),
+		})
 		beacon.Parent = folder
 	end
 end
@@ -740,7 +1177,10 @@ local function buildLighting()
 		end
 	end
 	local sky = Instance.new("Sky")
-	sky.StarCount = 3000
+	sky.StarCount = 5000
+	sky.CelestialBodiesShown = true
+	sky.MoonTextureId = "rbxasset://sky/moon.jpg"
+	sky.MoonAngularSize = 28 -- a huge moon hanging over the map
 	sky.Parent = Lighting
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Density = 0.32
@@ -796,6 +1236,28 @@ end
 -- True if this point is too close to a beacon for a meteor to land.
 function MapService.isNearBeacon(position: Vector3, distance: number): boolean
 	return nearBeacon(position, distance)
+end
+
+-- True if decoration (rocks, crystals, mushrooms) is within `radius` studs
+-- of this spot, ignoring height. Meteors use it to avoid landing on rocks.
+local blockParams = OverlapParams.new()
+blockParams.FilterType = Enum.RaycastFilterType.Include
+function MapService.isBlocked(position: Vector3, radius: number): boolean
+	local map = Workspace:FindFirstChild("Map")
+	local decor = map and map:FindFirstChild("Decor")
+	if decor == nil then
+		return false
+	end
+	blockParams.FilterDescendantsInstances = { decor }
+	local ground = MapService.groundAt(position.X, position.Z)
+	-- A tall box so rocks on a slope above or below still count.
+	local hits = Workspace:GetPartBoundsInBox(CFrame.new(ground), Vector3.new(radius * 2, 80, radius * 2), blockParams)
+	for _, hit in hits do
+		if hit.Name ~= "Wall" then
+			return true
+		end
+	end
+	return false
 end
 
 function MapService.getPlots(): { Model }
