@@ -6,6 +6,7 @@
 	  the portal when it was sent by a beacon).
 	- Chunks ride the belt through the machines while the refinery works.
 	- Rollers, fans and flywheels turn, and the hopper shows how full it is.
+	- During Overdrive the belt speeds up, glows gold and throws sparks.
 	- What the ore turns into depends on which machines the owner has built.
 
 	All of this is for show. The server counts the ore and pays the Coins; it
@@ -90,6 +91,9 @@ type View = {
 	spare: { Part },
 	untilNext: number,
 	running: boolean,
+	boosted: boolean,
+	turned: number, -- how far its wheels have turned
+	sparks: ParticleEmitter,
 	deposit: RBXScriptConnection,
 }
 
@@ -99,7 +103,6 @@ local effectsFolder: Folder
 -- Moving parts of the machines: part -> how it turns.
 type Spinner = { pivot: CFrame, offset: CFrame, speed: number, plot: Model? }
 local spinners: { [BasePart]: Spinner } = {}
-local spinAngle = 0
 
 -- Parts that slide back and forth, like the crane.
 type Glider = {
@@ -180,6 +183,62 @@ local function throwOre(view: View)
 	end
 end
 
+-- Overdrive --------------------------------------------------------------------
+
+-- Gold sparks that rise from the whole length of the belt.
+local function newSparks(base: CFrame, folder: Folder): ParticleEmitter
+	local length = Layout.BeltStartZ - Layout.BeltEndZ
+	local strip = newPart(
+		"OverdriveSparks",
+		Vector3.new(Layout.BeltWidth, 0.2, length),
+		Config.Overdrive.Color,
+		Enum.Material.SmoothPlastic,
+		folder
+	)
+	strip.Transparency = 1
+	strip.CFrame = base * CFrame.new(0, Layout.BeltTop + 0.3, (Layout.BeltStartZ + Layout.BeltEndZ) / 2)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Config.Overdrive.Color)
+	sparks.LightEmission = 1
+	sparks.Rate = Config.Overdrive.Sparks
+	sparks.Lifetime = NumberRange.new(0.5, 1.1)
+	sparks.Speed = NumberRange.new(3, 7)
+	sparks.SpreadAngle = Vector2.new(35, 35)
+	sparks.Size = NumberSequence.new(0.35, 0)
+	sparks.Enabled = false
+	sparks.Parent = strip
+	return sparks
+end
+
+-- Switches the gold look, and the pitch of the machines, on or off.
+local function setBoosted(view: View, boosted: boolean)
+	if view.boosted == boosted then
+		return
+	end
+	view.boosted = boosted
+	view.sparks.Enabled = boosted
+	for _, cleat in view.cleats do
+		cleat.Color = if boosted then Config.Overdrive.Color else CLEAT_COLOR
+		cleat.Material = if boosted then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+	local heart = view.plot:FindFirstChild("MachineHum", true)
+	local hum = heart and heart:FindFirstChild("Hum")
+	if hum and hum:IsA("Sound") then
+		hum.PlaybackSpeed = Config.Refinery.HumSpeed * (if boosted then Config.Overdrive.HumSpeed else 1)
+	end
+	if boosted then
+		local whoosh = Instance.new("Sound")
+		whoosh.SoundId = Config.Sounds.Overdrive
+		whoosh.PlaybackSpeed = 1.6
+		whoosh.Volume = 0.5
+		whoosh.RollOffMaxDistance = 120
+		whoosh.Parent = view.sparks.Parent
+		whoosh:Play()
+		task.delay(1.2, whoosh.Destroy, whoosh)
+	end
+end
+
 -- Views ------------------------------------------------------------------------
 
 local function openView(plot: Model, floor: BasePart)
@@ -213,6 +272,9 @@ local function openView(plot: Model, floor: BasePart)
 		spare = {},
 		untilNext = 0,
 		running = false,
+		boosted = false,
+		turned = 0,
+		sparks = newSparks(Layout.base(floor), folder),
 		deposit = plot:GetAttributeChangedSignal("DepositCount"):Connect(function()
 			local open = views[plot]
 			if open then
@@ -224,6 +286,7 @@ local function openView(plot: Model, floor: BasePart)
 end
 
 local function closeView(view: View)
+	setBoosted(view, false)
 	view.deposit:Disconnect()
 	view.folder:Destroy()
 	views[view.plot] = nil
@@ -303,6 +366,14 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 	-- The belt keeps rolling until the last chunk reaches the vault.
 	view.running = working or #view.chunks > 0
 
+	setBoosted(view, view.running and view.plot:GetAttribute("Boosted") == true)
+	-- The server moves the belt at this speed too, and pays by it.
+	local beltSpeed = numberOf(view.plot, "BeltSpeed")
+	if beltSpeed <= 0 then
+		beltSpeed = Config.Refinery.BeltSpeed
+	end
+	local faster = beltSpeed / Config.Refinery.BeltSpeed
+
 	local now = os.clock()
 	for i = #view.flights, 1, -1 do
 		local flight = view.flights[i]
@@ -323,7 +394,7 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 		view.untilNext -= dt
 		if view.untilNext <= 0 then
 			local rate = math.clamp(numberOf(view.plot, "Rate"), 0.5, Config.Refinery.MaxBeltOrePerSecond)
-			view.untilNext = 1 / rate
+			view.untilNext = 1 / (rate * faster)
 			table.insert(view.chunks, {
 				part = takePart(view),
 				z = Layout.HopperZ,
@@ -337,7 +408,8 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 	if not view.running then
 		return
 	end
-	local distance = Config.Refinery.BeltSpeed * dt
+	view.turned += dt * faster
+	local distance = beltSpeed * dt
 	for i = #view.chunks, 1, -1 do
 		local chunk = view.chunks[i]
 		chunk.z -= distance
@@ -496,12 +568,11 @@ function BeltController.init()
 		for _, view in views do
 			stepView(view, dt, parts, cframes)
 		end
-		spinAngle += dt
 		for p, spinner in spinners do
 			local view = spinner.plot and views[spinner.plot]
 			if view and view.running then
 				table.insert(parts, p)
-				table.insert(cframes, spinner.pivot * CFrame.Angles(spinAngle * spinner.speed, 0, 0) * spinner.offset)
+				table.insert(cframes, spinner.pivot * CFrame.Angles(view.turned * spinner.speed, 0, 0) * spinner.offset)
 			end
 		end
 		local now = Workspace:GetServerTimeNow() % 86400

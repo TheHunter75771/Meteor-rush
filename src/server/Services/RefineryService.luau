@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -33,15 +34,18 @@ local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 local RefineryService = {}
 
 local DEPOSIT_DEBOUNCE = 0.5 -- seconds
--- How long ore rides from the hopper to the vault.
-local BELT_TIME = (Layout.HopperZ - Layout.BeltEndZ) / Config.Refinery.BeltSpeed
+-- How far ore rides from the hopper to the vault, in studs.
+local BELT_LENGTH = Layout.HopperZ - Layout.BeltEndZ
 
 local lastDeposit: { [Player]: number } = {}
 local refineProgress: { [Player]: number } = {}
 local coinRemainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
--- Ore riding the belt: how much, and when it reaches the vault (oldest first).
-type Batch = { amount: number, arrives: number }
+-- Ore riding the belt (oldest first): how much, how far the belt will have
+-- moved when it reaches the vault, and how many times more it pays.
+type Batch = { amount: number, arrives: number, worth: number }
 local batches: { [Player]: { Batch } } = {}
+local beltMoved: { [Player]: number } = {} -- studs each player's belt has moved
+local runningFor: { [Player]: number } = {} -- seconds the line has run without a break
 local lastFullHint: { [Player]: number } = {}
 
 -- The status screen above the coin vault has a display on each side.
@@ -73,23 +77,34 @@ local function updateScreen(
 	onBelt: number,
 	levels: Upgrades.Levels,
 	rate: number, -- ore per second
-	coinsPerOre: number
+	coinsPerOre: number,
+	overdrive: number? -- seconds left, if it is running now
 )
 	local maxQueue = Upgrades.value(levels, "RefineryStorage")
 	-- Clients read these to move ore along the belt and fill the hopper.
 	plot:SetAttribute("Queue", queue)
 	plot:SetAttribute("MaxQueue", maxQueue)
 	plot:SetAttribute("Rate", rate)
+	plot:SetAttribute("BeltSpeed", Config.Refinery.BeltSpeed * Overdrive.belt(overdrive ~= nil))
 
 	local status = if ownerName == nil
 		then "Waiting for an owner"
-		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate + BELT_TIME)}s left)`
+		elseif
+			overdrive
+		then `OVERDRIVE {Overdrive.clock(overdrive)}  |  Coins x{Overdrive.coins()}  |  {queue} ore left`
+		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(
+			queue / rate + BELT_LENGTH / Config.Refinery.BeltSpeed
+		)}s left)`
 		elseif onBelt > 0 then `{onBelt} ore on the way to the vault`
 		else "Idle: bring ore to the pad"
 	local coinsPerSecond = math.round(rate * coinsPerOre * 10) / 10
 	for _, display in getDisplays(plot) do
 		setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
 		setScreenText(display, "Status", status)
+		local statusLabel = display:FindFirstChild("Status")
+		if statusLabel and statusLabel:IsA("TextLabel") then
+			statusLabel.TextColor3 = if overdrive then Config.Overdrive.Color else Color3.new(1, 1, 1)
+		end
 		local back = display:FindFirstChild("BarBack")
 		local fill = back and back:FindFirstChild("Fill")
 		if fill and fill:IsA("Frame") then
@@ -99,6 +114,19 @@ local function updateScreen(
 	end
 end
 
+-- Overdrive only runs, and its time only counts down, while there is ore to refine.
+local function isOverdriven(data: DataService.PlayerData): boolean
+	return data.Overdrive > 0 and data.RefineryQueue > 0
+end
+
+-- Ore per second right now, with the temporary buffs. Never use this for other
+-- income: that goes by RefineryService.coinsPerSecond.
+local function speedNow(player: Player, data: DataService.PlayerData): number
+	return Passes.refinerySpeed(player, data.Upgrades)
+		* Overdrive.warmth(runningFor[player] or 0)
+		* (if isOverdriven(data) then Overdrive.speed() else 1)
+end
+
 local function updateRefineryLabel(player: Player)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
@@ -106,9 +134,18 @@ local function updateRefineryLabel(player: Player)
 		return
 	end
 	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
-	local rate = Passes.refinerySpeed(player, data.Upgrades)
-	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, rate, each)
-	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
+	local boosted = isOverdriven(data)
+	updateScreen(
+		plot,
+		`@{player.Name}`,
+		data.RefineryQueue,
+		data.OnBelt,
+		data.Upgrades,
+		math.round(speedNow(player, data) * 10) / 10,
+		each * (if boosted then Overdrive.coins() else 1),
+		if boosted then data.Overdrive else nil
+	)
+	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0, boosted)
 end
 
 -- Returns true if any ore went in.
@@ -136,6 +173,9 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 	local amount = math.min(data.Ore, space)
 	data.Ore -= amount
 	data.RefineryQueue += amount
+	local charge = data.Charge
+	data.Charge = 0
+	data.Overdrive = Overdrive.add(data.Overdrive, charge)
 	QuestService.count(data, "Drop", amount)
 	DataService.sync(player)
 	updateRefineryLabel(player)
@@ -148,6 +188,9 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 		home:SetAttribute("DepositCount", (if typeof(count) == "number" then count else 0) + 1)
 	end
 	local message = if viaBeacon then `Beamed {amount} ore home to your refinery` else `Deposited {amount} ore`
+	if charge >= 1 then
+		message ..= `. OVERDRIVE for {Overdrive.clock(data.Overdrive)}!`
+	end
 	Remotes.get().Notify:FireClient(player, message, "good")
 	return true
 end
@@ -221,20 +264,24 @@ local function checkDeposits(plots: { Model }, beaconPads: { BasePart }, beaconP
 end
 
 -- Pays for the ore that has reached the vault. Returns true if any did.
-local function payArrivals(player: Player, data: DataService.PlayerData, now: number): boolean
+local function payArrivals(player: Player, data: DataService.PlayerData): boolean
 	local list = batches[player]
+	local moved = beltMoved[player] or 0
 	local arrived = 0
-	while list and list[1] and list[1].arrives <= now do
-		arrived += (table.remove(list, 1) :: Batch).amount
+	local worth = 0 -- the same ore, with what Overdrive adds counted in
+	while list and list[1] and list[1].arrives <= moved do
+		local batch = table.remove(list, 1) :: Batch
+		-- Never more than what is on the books.
+		local amount = math.min(batch.amount, data.OnBelt - arrived)
+		arrived += amount
+		worth += amount * batch.worth
 	end
-	-- Never more than what is on the books.
-	arrived = math.min(arrived, data.OnBelt)
 	if arrived <= 0 then
 		return false
 	end
 	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local boost = Friends.multiplier(player) * if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
-	local owed = arrived * each * boost + (coinRemainder[player] or 0)
+	local owed = worth * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
 	coinRemainder[player] = math.max(0, owed - coins)
@@ -246,24 +293,35 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 end
 
 local function refineStep(dt: number)
-	local now = os.clock()
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
 		if data == nil then
 			continue
 		end
-		local changed = payArrivals(player, data, now)
+		local boosted = isOverdriven(data)
+		beltMoved[player] = (beltMoved[player] or 0) + Config.Refinery.BeltSpeed * Overdrive.belt(boosted) * dt
+		local changed = payArrivals(player, data)
+		-- The line stays warm until its last ore has reached the vault.
+		runningFor[player] = if data.RefineryQueue + data.OnBelt > 0 then (runningFor[player] or 0) + dt else 0
 		if data.RefineryQueue > 0 then
-			local progress = (refineProgress[player] or 0) + Passes.refinerySpeed(player, data.Upgrades) * dt
+			local progress = (refineProgress[player] or 0) + speedNow(player, data) * dt
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
 				local list = batches[player] or {}
 				batches[player] = list
-				table.insert(list, { amount = whole, arrives = now + BELT_TIME })
+				table.insert(list, {
+					amount = whole,
+					arrives = (beltMoved[player] or 0) + BELT_LENGTH,
+					worth = if boosted then Overdrive.coins() else 1,
+				})
 				data.RefineryQueue -= whole
 				data.OnBelt += whole
 				changed = true
+			end
+			if boosted then
+				data.Overdrive = math.max(0, data.Overdrive - dt)
+				changed = true -- keeps the countdown on the screen moving
 			end
 		else
 			refineProgress[player] = 0
@@ -280,6 +338,12 @@ end
 function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
 		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+end
+
+-- Coins for this many minutes of a player's refinery income, to the nearest 10.
+-- For rewards that should stay worth getting as the refinery grows.
+function RefineryService.incomeCoins(player: Player, data: DataService.PlayerData, minutes: number): number
+	return math.floor(RefineryService.coinsPerSecond(player, data) * minutes * 60 / 10 + 0.5) * 10
 end
 
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
@@ -312,7 +376,7 @@ function RefineryService.init()
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
 				updateScreen(plot, nil, 0, 0, {}, Upgrades.value({}, "RefinerySpeed"), Config.Refinery.CoinsPerOre)
-				RefineryBuilder.setWorking(plot, false)
+				RefineryBuilder.setWorking(plot, false, false)
 			end
 		end)
 	end
@@ -324,6 +388,8 @@ function RefineryService.init()
 		refineProgress[player] = nil
 		coinRemainder[player] = nil
 		batches[player] = nil
+		beltMoved[player] = nil
+		runningFor[player] = nil
 		lastWrongPadHint[player] = nil
 		lastFullHint[player] = nil
 	end)
