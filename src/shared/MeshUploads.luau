@@ -15,4 +15,5 @@ return {
 		Plasma = "112167878964871", -- pickaxes/Plasma.glb
 		Starter = "88098437510062", -- pickaxes/Starter.glb
 	} :: { [string]: string },
+	Refinery = {} :: { [string]: string },
 }

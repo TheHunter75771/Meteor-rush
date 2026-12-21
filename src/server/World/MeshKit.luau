@@ -1,0 +1,109 @@
+--!strict
+--[[
+	MeshKit: places the pieces made by scripts/make-refinery-kit.py.
+
+	Each piece is one mesh without a texture. It gets a Roblox material and a
+	color here, so the same upload works as gray steel or rusty orange. Copies
+	of a piece share one mesh, which Roblox can draw together.
+
+	Until a piece is uploaded (upload-meshes.cmd), a plain box stands in for
+	the important ones and the small ones are left out.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local KitPieces = require(script.Parent.KitPieces)
+local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
+
+local MeshKit = {}
+
+export type Options = {
+	Scale: Vector3?, -- stretches the piece (1, 1, 1 = as made)
+	Solid: boolean?, -- can players bump into it? (default: no)
+	Shadow: boolean?, -- casts a shadow (default: no)
+	Transparency: number?,
+}
+
+-- Stand-ins for pieces that aren't uploaded: a box as big as the piece times
+-- this, or of its own size and place.
+type Box = { Times: Vector3?, Size: Vector3?, Middle: Vector3? }
+local FULL: Box = { Times = Vector3.one }
+local STAND_INS: { [string]: Box } = {
+	WallSheet = { Times = Vector3.new(1, 1, 0.7) },
+	RoofPanel = { Times = Vector3.new(1, 0.5, 0.98) },
+	RoofSkylight = { Size = Vector3.new(25.4, 0.2, 20) },
+	RidgeVent = FULL,
+	Truss = { Size = Vector3.new(98.4, 0.7, 0.8), Middle = Vector3.new(0, -2.4, 0) },
+	Column = { Size = Vector3.new(1.7, 33, 1.5), Middle = Vector3.new(0, 16.5, 0) },
+	Girt = FULL,
+	Purlin = { Times = Vector3.new(0.4, 1, 1) },
+	DoorFrame = { Size = Vector3.new(23.4, 2.8, 2.8), Middle = Vector3.new(0, 21.4, 1.5) },
+	DoorCurtain = { Times = Vector3.new(1, 1, 0.4) },
+	Gutter = FULL,
+	ManDoor = { Size = Vector3.new(4.6, 8, 0.9), Middle = Vector3.new(0, 4, 0) },
+	PowerBox = { Size = Vector3.new(5, 6.5, 1.8), Middle = Vector3.new(0, 3.25, 0) },
+	Bollard = { Times = Vector3.new(0.5, 1, 0.5) },
+	Chimney = { Size = Vector3.new(4.2, 49, 4.2), Middle = Vector3.new(0, 24.5, 0) },
+	HighBay = { Times = Vector3.new(0.5, 1, 0.5) },
+	BeltFrame = { Size = Vector3.new(7.4, 1.2, 11), Middle = Vector3.new(0, 1.9, 0) },
+	GateLeaf = { Size = Vector3.new(15, 0.3, 0.3), Middle = Vector3.new(0, 3.5, 0) },
+	FencePanel = { Size = Vector3.new(10, 0.2, 0.2), Middle = Vector3.new(0, 6.85, 0) },
+}
+
+local TURN = CFrame.Angles(0, math.rad(Config.Refinery.MeshTurn), 0)
+
+-- Places a piece. `cframe` is the point the piece is measured from (see the
+-- comment next to each piece in the script that makes them).
+-- Returns nil if the piece isn't uploaded and has no stand-in.
+function MeshKit.place(
+	parent: Instance,
+	piece: string,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	options: Options?
+): BasePart?
+	local info = KitPieces[piece]
+	assert(info, `Unknown kit piece {piece}`)
+	local o: Options = options or {}
+	local scale = o.Scale or Vector3.one
+
+	local part: BasePart
+	local template = MeshAssets.kitPiece(piece)
+	if template then
+		part = template:Clone()
+		MeshAssets.clearTexture(part :: MeshPart)
+		part.Size = info.Size * scale
+		part.CFrame = cframe * CFrame.new(info.Middle * scale) * TURN
+	else
+		local box = STAND_INS[piece]
+		if box == nil then
+			return nil
+		end
+		part = Instance.new("Part")
+		part.Size = (box.Size or info.Size * (box.Times or Vector3.one)) * scale
+		part.CFrame = cframe * CFrame.new((box.Middle or info.Middle) * scale)
+	end
+	part.Name = piece
+	part.Anchored = true
+	part.CanCollide = o.Solid == true
+	part.CanTouch = false
+	part.CanQuery = o.Solid == true
+	part.CastShadow = o.Shadow == true
+	part.Color = color
+	part.Material = material
+	part.Transparency = o.Transparency or 0
+	part.Parent = parent
+	return part
+end
+
+-- Lets clients turn `part` around the X axis of `pivot`, in radians per second.
+function MeshKit.spin(part: BasePart, pivot: CFrame, speed: number)
+	part:SetAttribute("SpinPivot", pivot)
+	part:SetAttribute("SpinSpeed", speed)
+	CollectionService:AddTag(part, "RefinerySpin")
+end
+
+return MeshKit

@@ -6,7 +6,8 @@
       1. The first time, asks for your Roblox user id and Open Cloud API key.
          The key is saved encrypted for your Windows account only, in
          %APPDATA%\MeteorRush\open-cloud.json. It never goes in the repo.
-      2. Finds FBX or GLB files in meshes\meteors and meshes\pickaxes.
+      2. Finds FBX or GLB files in meshes\meteors, meshes\pickaxes and
+         meshes\refinery (the warehouse pieces, which come with the repo).
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads.
@@ -95,14 +96,14 @@ function Send-Request($client, $request) {
 }
 
 # Uploads one file as a Model asset and returns its asset id.
-function Publish-Mesh($settings, $path, $displayName) {
+function Publish-Mesh($settings, $path, $displayName, $madeWith) {
     $client = [System.Net.Http.HttpClient]::new()
     $client.Timeout = [TimeSpan]::FromMinutes(5)
     try {
         $request = @{
             assetType       = "Model"
             displayName     = $displayName
-            description     = "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with Meshy."
+            description     = "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith."
             creationContext = @{ creator = @{ userId = $settings.UserId } }
         } | ConvertTo-Json -Depth 5 -Compress
 
@@ -185,6 +186,14 @@ function Write-Luau($entries) {
         foreach ($p in $pickaxes) { $lines += "`t`t$($p.name) = `"$($p.modelId)`", -- $($p.file)" }
         $lines += "`t} :: { [string]: string },"
     }
+    $refinery = @($entries | Where-Object { $_.kind -eq "refinery" } | Sort-Object name)
+    if ($refinery.Count -eq 0) {
+        $lines += "`tRefinery = {} :: { [string]: string },"
+    } else {
+        $lines += "`tRefinery = {"
+        foreach ($r in $refinery) { $lines += "`t`t$($r.name) = `"$($r.modelId)`", -- $($r.file)" }
+        $lines += "`t} :: { [string]: string },"
+    }
     $lines += "}"
     Write-Utf8 $LuauFile (($lines -join "`n") + "`n")
 }
@@ -236,13 +245,15 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "refinery") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-foreach ($kind in @("meteor", "pickaxe")) {
-    $folder = Join-Path $MeshDir "$($kind)s"
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; refinery = "refinery" }
+foreach ($kind in @("meteor", "pickaxe", "refinery")) {
+    $folderName = $folders[$kind]
+    $folder = Join-Path $MeshDir $folderName
     $files = @(Get-ChildItem -Path $folder -File | Where-Object { $ContentTypes.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
     foreach ($f in $files) {
         $name = [IO.Path]::GetFileNameWithoutExtension($f.Name)
@@ -253,15 +264,20 @@ foreach ($kind in @("meteor", "pickaxe")) {
                 continue
             }
             $name = $match
+        } elseif ($kind -eq "refinery") {
+            if ($name -notmatch "^[A-Za-z]\w*$") {
+                Write-Host "Skipping refinery\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
+                continue
+            }
         } elseif ($name -notmatch "^[\w\- ]+$") {
             Write-Host "Skipping meteors\$($f.Name): use only letters, numbers, spaces, - and _ in the name." -ForegroundColor Yellow
             continue
         }
         if ($f.Length -gt $MaxBytes) {
-            Write-Host "Skipping $($kind)s\$($f.Name): it's over 20 MB, the Roblox upload limit." -ForegroundColor Yellow
+            Write-Host "Skipping $folderName\$($f.Name): it's over 20 MB, the Roblox upload limit." -ForegroundColor Yellow
             continue
         }
-        $found += [pscustomobject]@{ kind = $kind; name = $name; path = $f.FullName; file = "$($kind)s/$($f.Name)" }
+        $found += [pscustomobject]@{ kind = $kind; name = $name; path = $f.FullName; file = "$folderName/$($f.Name)" }
     }
 }
 $extensions = ($ContentTypes.Keys | Sort-Object) -join " or "
@@ -282,7 +298,18 @@ foreach ($item in $found) {
     }
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
-        $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)"
+        $madeWith = if ($item.kind -eq "refinery") { "Blender" } else { "Meshy" }
+        # Roblox limits uploads per minute, so wait and try again when it says so.
+        for ($try = 1; $true; $try++) {
+            try {
+                $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)" $madeWith
+                break
+            } catch {
+                if ($try -ge 5 -or "$($_.Exception.Message)" -notlike "*too many uploads*") { throw }
+                Write-Host " waiting for Roblox..." -NoNewline
+                Start-Sleep -Seconds 20
+            }
+        }
     } catch {
         Write-Host " failed." -ForegroundColor Red
         Write-Host "    $($_.Exception.Message)" -ForegroundColor Red
