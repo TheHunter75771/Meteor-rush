@@ -249,6 +249,8 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 	end,
 }
 
+JOBS.Skins = JOBS.Seller
+
 function VillagerPoses.forJob(job: string, time: number): Pose
 	local pose = JOBS[job]
 	return if pose then pose(time) else VillagerPoses.stand(time)

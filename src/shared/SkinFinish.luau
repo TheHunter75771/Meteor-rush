@@ -11,6 +11,7 @@
 ]]
 
 local Cosmetics = require(script.Parent.Cosmetics)
+local SkinDecor = require(script.Parent.SkinDecor)
 
 local SkinFinish = {}
 
@@ -101,20 +102,28 @@ function SkinFinish.apply(model: Model, skin: Cosmetics.Skin)
 	end
 	local onSide = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder is long along X; this stands it up
 
-	-- How high the head reaches above the middle of the handle.
-	local top = 1.75
+	-- How high the head reaches above the middle of the handle, and how far to the sides.
+	local top, reach = 1.75, 1.3
 	for _, name in { "Mesh", "MeshHead" } do
 		local mesh = model:FindFirstChild(name)
 		local hold = mesh and mesh:FindFirstChildOfClass("Weld")
 		if mesh and mesh:IsA("BasePart") and hold then
 			top = (hold.C0.Y + mesh.Size.Y / 2) / scale
+			reach = math.max(mesh.Size.X, mesh.Size.Z) / 2 / scale
 		end
 	end
 
 	-- Bands on the grip, a collar under the head and a gem at the end. A mesh cut into
 	-- pieces has its own.
 	local plain = model:FindFirstChild("MeshGrip") == nil
-	for i = 0, if plain then 3 else -1 do
+	local decorated = SkinDecor.build({
+		Add = add,
+		Top = top,
+		Reach = reach,
+		Grip = if plain then 0.22 else 0.16,
+		Skin = skin,
+	})
+	for i = 0, if plain and not decorated then 3 else -1 do
 		add(
 			Vector3.new(0.14, 0.52, 0.52),
 			CFrame.new(0, -0.45 - i * 0.28, 0) * CFrame.Angles(math.rad(8), 0, 0) * onSide,
@@ -130,7 +139,7 @@ function SkinFinish.apply(model: Model, skin: Cosmetics.Skin)
 	end
 
 	-- A gem on both sides of the head's middle.
-	for _, side in { -1, 1 } do
+	for _, side in if decorated then {} else { -1, 1 } do
 		add(
 			Vector3.new(0.12, 0.36, 0.36),
 			CFrame.new(side * 0.3, top - 0.48, 0) * CFrame.Angles(math.rad(45), 0, 0),
