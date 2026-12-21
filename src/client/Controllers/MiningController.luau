@@ -86,14 +86,20 @@ local function surfaceDistance(meteor: BasePart, position: Vector3): number
 	return math.max(0, (meteor.Position - position).Magnitude - meteor.Size.X / 2)
 end
 
+-- Giants pay Coins instead of ore, so a full backpack doesn't matter there.
+local function isGiant(meteor: BasePart): boolean
+	return meteor:GetAttribute("Kind") == "Giant"
+end
+
 -- Where the nearest meteor you can mine is, for the quest tracker's arrow.
--- `kinds` limits it to some kinds of meteor, such as { Golden = true }.
+-- `kinds` limits it to some kinds of meteor, such as { Golden = true }. Giants
+-- are left out unless asked for: they have their own marker and give no ore.
 function MiningController.nearestMeteor(position: Vector3, kinds: { [string]: boolean }?): Vector3?
 	local nearest: Vector3? = nil
 	local best = math.huge
 	for _, meteor in landedMeteors() do
 		local distance = surfaceDistance(meteor, position)
-		local wanted = kinds == nil or kinds[meteor:GetAttribute("Kind") :: string] == true
+		local wanted = if kinds then kinds[meteor:GetAttribute("Kind") :: string] == true else not isGiant(meteor)
 		if wanted and distance < best and canMine(meteor) then
 			nearest, best = meteor.Position, distance
 		end
@@ -123,13 +129,6 @@ local function requestMine(meteorId: string?, quiet: boolean?)
 		return
 	end
 
-	if isFull() then
-		if not quiet then
-			hint("Backpack full! Follow the beam to your base or a beacon.")
-		end
-		return
-	end
-
 	-- Quick local check so players get instant feedback. The server checks again.
 	-- Also finds the meteor you'll hit (the nearest one when none was tapped),
 	-- so your character can turn to face it.
@@ -142,6 +141,12 @@ local function requestMine(meteorId: string?, quiet: boolean?)
 			target = meteor
 			targetDistance = distance
 		end
+	end
+	if isFull() and not (target and isGiant(target)) then
+		if not quiet then
+			hint("Backpack full! Follow the beam to your base or a beacon.")
+		end
+		return
 	end
 	if target == nil then
 		if not quiet then
@@ -327,7 +332,15 @@ local function buildGuideBeam()
 			beam.Attachment0 = rootAttachment
 
 			local target: Vector3? = nil
-			if isFull() then
+			local atGiant = false
+			for _, meteor in landedMeteors() do
+				if isGiant(meteor) and surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
+					atGiant = true
+				end
+			end
+			if atGiant then
+				target = nil -- busy with the giant: no beam pulling you away
+			elseif isFull() then
 				target = nearestDropOff(root.Position)
 				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			else
@@ -335,7 +348,7 @@ local function buildGuideBeam()
 				local bestDistance = math.huge
 				for _, meteor in landedMeteors() do
 					local distance = surfaceDistance(meteor, root.Position)
-					if distance < bestDistance and canMine(meteor) then
+					if distance < bestDistance and canMine(meteor) and not isGiant(meteor) then
 						best = meteor
 						bestDistance = distance
 					end

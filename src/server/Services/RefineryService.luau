@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Friends = require(ReplicatedStorage.Shared.Friends)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Quests = require(ReplicatedStorage.Shared.Quests)
@@ -239,7 +240,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 		return false
 	end
 	local each = coinsPerOre(data)
-	local boost = if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
+	local boost = Friends.multiplier(player) * if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
 	local owed = arrived * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
@@ -281,7 +282,8 @@ local function refineStep(dt: number)
 	end
 end
 
--- What a player's refinery earns per second at full speed, before the Coin boost.
+-- What a player's refinery earns per second at full speed, before the Coin boost
+-- and the friend boost.
 function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades) * coinsPerOre(data)
 end
