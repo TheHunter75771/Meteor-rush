@@ -1,7 +1,8 @@
 --!strict
 --[[
-	PlotBuilder: one player plot: floor, border, back gate, yard props, upgrade
-	terminal and name sign. RefineryBuilder adds the refinery in the middle.
+	PlotBuilder: one player plot: floor, back gate, upgrade terminal and name
+	sign. RefineryBuilder adds the refinery in the middle and YardBuilder the
+	grounds around it.
 	Other services find these parts by name.
 ]]
 
@@ -11,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local RefineryBuilder = require(script.Parent.RefineryBuilder)
 local WorldParts = require(script.Parent.WorldParts)
+local YardBuilder = require(script.Parent.YardBuilder)
 
 local GROUND_TOP = WorldParts.GROUND_TOP
 local light = WorldParts.light
@@ -49,63 +51,7 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 
 	RefineryBuilder.build(plot, floor, trimColor)
 
-	-- Path from the entrance arch to the refinery.
-	part({
-		Name = "FrontPath",
-		Size = Vector3.new(16, 0.2, 27),
-		CFrame = facing * CFrame.new(0, GROUND_TOP + 1.05, -half + 14.5),
-		Color = Color3.fromRGB(120, 115, 135),
-		Material = Enum.Material.Pavement,
-		Parent = plot,
-	})
-
-	-- Loading yard: crates on one side of the refinery, fuel barrels on the other.
-	for k, spot in { { -40, -14 }, { -40, -9.5 }, { -40, -11.7 }, { -44.5, -12 } } do
-		local crate = part({
-			Name = "Crate",
-			Size = Vector3.one * 4,
-			CFrame = facing
-				* CFrame.new(spot[1], GROUND_TOP + 3 + (if k == 3 then 4 else 0), spot[2])
-				* CFrame.Angles(0, random:NextNumber(-0.08, 0.08), 0),
-			Color = Color3.fromRGB(120, 95, 60),
-			Material = Enum.Material.WoodPlanks,
-			Parent = plot,
-		})
-		for _, y in { -1.6, 1.6 } do
-			part({
-				Name = "CrateBand",
-				Size = Vector3.new(4.1, 0.35, 4.1),
-				CFrame = crate.CFrame * CFrame.new(0, y, 0),
-				Color = Color3.fromRGB(60, 60, 70),
-				Material = Enum.Material.Metal,
-				CanCollide = false,
-				Parent = plot,
-			})
-		end
-	end
-	for k = 0, 4 do
-		local barrel = part({
-			Name = "Barrel",
-			Size = Vector3.new(3.6, 2.6, 2.6),
-			CFrame = facing
-				* CFrame.new(38 + (k % 3) * 2.9, GROUND_TOP + 2.8, -14 + math.floor(k / 3) * 3)
-				* CFrame.Angles(0, 0, math.rad(90)),
-			Color = if k % 2 == 1 then Color3.fromRGB(200, 60, 60) else Color3.fromRGB(70, 140, 200),
-			Material = Enum.Material.Metal,
-			Shape = Enum.PartType.Cylinder,
-			Parent = plot,
-		})
-		part({
-			Name = "BarrelBand",
-			Size = Vector3.new(0.3, 2.7, 2.7),
-			CFrame = barrel.CFrame,
-			Color = Color3.fromRGB(255, 200, 40),
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Cylinder,
-			CanCollide = false,
-			Parent = plot,
-		})
-	end
+	YardBuilder.build(plot, floor, trimColor, random)
 
 	-- Upgrade terminal: walk up and press E (or tap) to open the Upgrades panel.
 	local terminal = part({
@@ -162,36 +108,7 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = terminal
 
-	-- Low border on three sides, trimmed in the plot's color. The back has a
-	-- gap for the gate, so you can walk straight in from the wilds.
 	local gate = Layout.BackGateWidth
-	local backLength = (size - gate) / 2
-	for _, edge in
-		{
-			{ X = half, Z = 0, Size = Vector3.new(1.2, 1.6, size) },
-			{ X = -half, Z = 0, Size = Vector3.new(1.2, 1.6, size) },
-			{ X = (gate + backLength) / 2, Z = half, Size = Vector3.new(backLength, 1.6, 1.2) },
-			{ X = -(gate + backLength) / 2, Z = half, Size = Vector3.new(backLength, 1.6, 1.2) },
-		}
-	do
-		part({
-			Name = "Border",
-			Size = edge.Size,
-			CFrame = facing * CFrame.new(edge.X, GROUND_TOP + 1.8, edge.Z),
-			Color = Color3.fromRGB(55, 58, 70),
-			Material = Enum.Material.Concrete,
-			Parent = plot,
-		})
-		part({
-			Name = "Trim",
-			Size = Vector3.new(edge.Size.X + 0.05, 0.25, edge.Size.Z + 0.05),
-			CFrame = facing * CFrame.new(edge.X, GROUND_TOP + 2.7, edge.Z),
-			Color = trimColor,
-			Material = Enum.Material.Neon,
-			CanCollide = false,
-			Parent = plot,
-		})
-	end
 	-- Gate posts, and a ramp so the plot's edge isn't a step.
 	for _, side in { -1, 1 } do
 		local post = part({
@@ -223,51 +140,18 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	ramp.Material = Enum.Material.Concrete
 	ramp.Parent = plot
 
-	-- Lamp posts in the four corners.
-	for _, corner in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-		local post = part({
-			Name = "LampPost",
-			Size = Vector3.new(0.8, 12, 0.8),
-			CFrame = facing * CFrame.new(corner[1] * (half - 2), GROUND_TOP + 7, corner[2] * (half - 2)),
-			Color = Color3.fromRGB(50, 50, 60),
-			Material = Enum.Material.Metal,
-			Parent = plot,
-		})
-		local bulb = part({
-			Name = "Lamp",
-			Size = Vector3.one * 1.8,
-			CFrame = post.CFrame * CFrame.new(0, 6.6, 0),
-			Color = trimColor,
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-			CanCollide = false,
-			Parent = plot,
-		})
-		light(bulb, trimColor, 24, 1.3)
-	end
-
-	-- Entrance arch at the front with the owner's name.
-	for _, side in { -1, 1 } do
-		part({
-			Name = "ArchPillar",
-			Size = Vector3.new(2, 14, 2),
-			CFrame = facing * CFrame.new(side * 9, GROUND_TOP + 8, -half + 1),
-			Color = Color3.fromRGB(60, 62, 75),
-			Material = Enum.Material.Concrete,
-			Parent = plot,
-		})
-	end
+	-- Name sign under the entrance arch's beam (the arch is in YardBuilder).
 	local sign = part({
 		Name = "Sign",
-		Size = Vector3.new(20, 3, 1.2),
-		CFrame = facing * CFrame.new(0, GROUND_TOP + 15.5, -half + 1),
+		Size = Vector3.new(18.6, 3, 1.2),
+		CFrame = facing * CFrame.new(0, GROUND_TOP + 17.9, -half + 1.2),
 		Color = Color3.fromRGB(40, 40, 50),
 		Material = Enum.Material.Metal,
 		Parent = plot,
 	})
 	part({
 		Name = "SignTrim",
-		Size = Vector3.new(20.4, 0.3, 1.3),
+		Size = Vector3.new(18.6, 0.3, 1.3),
 		CFrame = sign.CFrame * CFrame.new(0, -1.6, 0),
 		Color = trimColor,
 		Material = Enum.Material.Neon,
