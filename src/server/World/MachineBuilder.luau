@@ -1,0 +1,543 @@
+--!strict
+--[[
+	MachineBuilder: the five stations along the refinery belt, made from the
+	mesh kit: hopper, crusher, smelter, polisher and coin vault.
+
+	The build functions make the parts that never change. The level functions
+	at the bottom make what grows with upgrades: silos, motors, burners and
+	crystals. RefineryBuilder calls both.
+
+	`WhileWorking` marks effects that only run while there is ore to refine.
+	`WorkColor` is the color a part glows in while working.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local MeshKit = require(script.Parent.MeshKit)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local WorldParts = require(script.Parent.WorldParts)
+
+local MachineBuilder = {}
+
+local add = WorldParts.detail
+local place = MeshKit.place
+local spin = MeshKit.spin
+
+local METAL = Enum.Material.Metal
+local PAINT = Enum.Material.SmoothPlastic
+local NEON = Enum.Material.Neon
+
+local STEEL = Color3.fromRGB(96, 102, 110)
+local DARK = Color3.fromRGB(44, 46, 52)
+local PALE = Color3.fromRGB(168, 173, 180)
+local STAINLESS = Color3.fromRGB(196, 203, 209)
+local HOPPER_PAINT = Color3.fromRGB(212, 156, 44)
+local CRUSHER_PAINT = Color3.fromRGB(62, 98, 84)
+local BRICK = Color3.fromRGB(142, 76, 56)
+local GUNMETAL = Color3.fromRGB(78, 84, 94)
+local BRASS = Color3.fromRGB(206, 160, 70)
+local GOLD = Color3.fromRGB(255, 200, 70)
+local YELLOW = Color3.fromRGB(226, 176, 44)
+local BLACK = Color3.fromRGB(26, 26, 28)
+local ORE = Color3.fromRGB(190, 120, 255)
+local WORK_OFF = Color3.fromRGB(80, 66, 56)
+MachineBuilder.WORK_OFF = WORK_OFF
+
+local CYLINDER: WorldParts.DetailOptions = { Shape = Enum.PartType.Cylinder }
+local HIDDEN: WorldParts.DetailOptions = { Transparency = 1 }
+local BIG: MeshKit.Options = { Shadow = true }
+local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
+
+local function turned(degrees: number): CFrame
+	return CFrame.Angles(0, math.rad(degrees), 0)
+end
+
+local function onlyWhileWorking(instance: Instance)
+	instance:SetAttribute("WhileWorking", true)
+end
+
+-- An unseen part that stops players from walking through a machine. When the
+-- machine's mesh is missing it shows instead, as the machine's lower half.
+local function stopper(parent: Instance, piece: string, color: Color3, size: Vector3, cframe: CFrame)
+	local hidden = MeshKit.has(piece)
+	add(
+		parent,
+		"MachineStop",
+		size,
+		cframe,
+		color,
+		METAL,
+		{ Solid = true, Transparency = if hidden then 1 else 0, Shadow = not hidden }
+	)
+end
+
+local function sparkle(parent: BasePart, name: string, color: Color3, rate: number, rise: number)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = name
+	emitter.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	emitter.Color = ColorSequence.new(color)
+	emitter.LightEmission = 1
+	emitter.Size = NumberSequence.new(0.4, 0)
+	emitter.Lifetime = NumberRange.new(0.5, 1.1)
+	emitter.Rate = rate
+	emitter.Speed = NumberRange.new(2, 6)
+	emitter.SpreadAngle = Vector2.new(55, 55)
+	emitter.Acceleration = Vector3.new(0, rise, 0)
+	emitter.Enabled = false
+	emitter.Parent = parent
+	onlyWhileWorking(emitter)
+end
+
+local function smoke(parent: BasePart, name: string, color: Color3, size: number, opacity: number, rise: number)
+	local puff = Instance.new("Smoke")
+	puff.Name = name
+	puff.Color = color
+	puff.Opacity = opacity
+	puff.RiseVelocity = rise
+	puff.Size = size
+	puff.Enabled = false
+	puff.Parent = parent
+	onlyWhileWorking(puff)
+end
+
+local function workLight(parent: BasePart, name: string, color: Color3, range: number, brightness: number)
+	local glow = Instance.new("PointLight")
+	glow.Name = name
+	glow.Color = color
+	glow.Range = range
+	glow.Brightness = brightness
+	glow.Enabled = false
+	glow.Parent = parent
+	onlyWhileWorking(glow)
+end
+
+-- Enamel name plates on both ends of a machine, `reach` studs from its middle.
+local function nameplates(parent: Instance, at: CFrame, y: number, reach: number, text: string, color: Color3)
+	for _, degrees in { 0, 180 } do
+		local spot = at * turned(degrees) * CFrame.new(0, y, -reach)
+		local board = add(parent, "MachineSign", Vector3.new(8.4, 1.8, 0.2), spot, BLACK, METAL)
+		add(parent, "MachineSignTrim", Vector3.new(8.8, 2.2, 0.14), spot * CFrame.new(0, 0, 0.05), color, METAL)
+		for _, x in { -3.9, 3.9 } do
+			add(
+				parent,
+				"SignScrew",
+				Vector3.new(0.1, 0.24, 0.24),
+				spot * CFrame.new(x, 0, -0.12) * turned(90),
+				PALE,
+				METAL,
+				CYLINDER
+			)
+		end
+		local gui = WorldParts.surfaceScreen(board, "Sign", Enum.NormalId.Front)
+		gui.LightInfluence = 0.3
+		WorldParts.screenText(
+			gui,
+			"Label",
+			text,
+			UDim2.fromScale(0.1, 0.08),
+			UDim2.fromScale(0.8, 0.84),
+			color:Lerp(Color3.new(1, 1, 1), 0.35),
+			Enum.Font.Oswald
+		)
+	end
+end
+
+-- Diagonal hazard paint across a face that looks along -Z.
+local function hazard(parent: Instance, spot: CFrame, width: number, height: number)
+	local count = math.floor(width / 0.8)
+	for i = 1, count do
+		add(
+			parent,
+			"HazardStripe",
+			Vector3.new(width / count, height, 0.06),
+			spot * CFrame.new((i - (count + 1) / 2) * width / count, 0, 0),
+			if i % 2 == 0 then YELLOW else BLACK,
+			PAINT
+		)
+	end
+end
+
+local function gauge(parent: Instance, at: CFrame)
+	place(parent, "Gauge", at, BRASS, METAL)
+	add(
+		parent,
+		"GaugeFace",
+		Vector3.new(0.04, 0.84, 0.84),
+		at * CFrame.new(0.07, 0, 0),
+		Color3.fromRGB(236, 234, 224),
+		PAINT,
+		CYLINDER
+	)
+end
+
+-- Stations -----------------------------------------------------------------------
+
+function MachineBuilder.hopper(parent: Instance, base: CFrame)
+	local at = base * CFrame.new(0, 0.1, Layout.HopperZ)
+	local mouth = Layout.HopperMouthY
+	place(parent, "HopperShell", at, HOPPER_PAINT, METAL, BIG)
+	place(parent, "HopperFrame", at, STEEL, METAL, BIG)
+	for _, x in { -5.9, 5.9 } do
+		for _, z in { -5.2, 5.2 } do
+			stopper(parent, "HopperFrame", STEEL, Vector3.new(1.2, 12, 1.2), at * CFrame.new(x, 6, z))
+		end
+	end
+	-- Ore heaped inside. The client raises it as storage fills up.
+	add(
+		parent,
+		"HopperFill",
+		Vector3.new(4.4, 0.6, 4.4),
+		base * CFrame.new(0, mouth - 4, Layout.HopperZ),
+		ORE,
+		NEON,
+		{ Transparency = 0.1 }
+	)
+	-- Beacon ore drops out of a chute from the roof.
+	local chute = base * CFrame.new(0, Layout.PortalY, Layout.HopperZ)
+	place(parent, "OreChute", chute, STAINLESS, METAL, BIG)
+	add(
+		parent,
+		"ChuteGlow",
+		Vector3.new(0.2, 3.6, 3.6),
+		chute * CFrame.new(0, 0.1, 0) * UPRIGHT,
+		Config.Upgrades.RefineryStorage.Color,
+		NEON,
+		{ Shape = Enum.PartType.Cylinder, Transparency = 0.2 }
+	)
+	for _, side in { -1, 1 } do
+		gauge(parent, at * CFrame.new(side * 6.55, 5.4, -5.2) * turned(if side > 0 then 0 else 180))
+	end
+	nameplates(parent, at, 12.4, 6.75, "INTAKE", Config.Upgrades.RefineryStorage.Color)
+end
+
+function MachineBuilder.crusher(parent: Instance, base: CFrame)
+	local at = base * CFrame.new(0, 0.1, Layout.CrusherZ)
+	place(parent, "CrusherBody", at, CRUSHER_PAINT, METAL, BIG)
+	for _, side in { -1, 1 } do
+		stopper(parent, "CrusherBody", CRUSHER_PAINT, Vector3.new(4.4, 12.6, 10.8), at * CFrame.new(side * 6.4, 6.3, 0))
+	end
+	for k, z in { -2.3, 2.3 } do
+		local pivot = at * CFrame.new(0, 7.1, z)
+		local roller = place(parent, "CrusherRoller", pivot, PALE, METAL)
+		if roller then
+			spin(roller, pivot, if k == 1 then -4 else 4)
+		end
+	end
+	for _, turn in { 0, 180 } do
+		hazard(parent, at * turned(turn) * CFrame.new(0, 8.3, -5.2), 9, 0.7)
+	end
+	for _, side in { -1, 1 } do
+		gauge(parent, at * CFrame.new(side * 8.7, 8.8, -3.4) * turned(if side > 0 then 0 else 180))
+	end
+	local dust = add(parent, "CrusherDust", Vector3.new(4, 0.4, 4), at * CFrame.new(0, 4.4, 0), DARK, PAINT, HIDDEN)
+	sparkle(dust, "Sparks", ORE, 16, -22)
+	smoke(dust, "Dust", Color3.fromRGB(150, 142, 150), 3, 0.08, 1)
+	nameplates(parent, at, 11.4, 5.7, "CRUSHER", Config.Upgrades.RefinerySpeed.Color)
+end
+
+function MachineBuilder.smelter(parent: Instance, base: CFrame)
+	local at = base * CFrame.new(0, 0.1, Layout.SmelterZ)
+	place(parent, "SmelterBody", at, BRICK, Enum.Material.Brick, BIG)
+	place(parent, "SmelterFrame", at, DARK, METAL, BIG)
+	for _, side in { -1, 1 } do
+		stopper(parent, "SmelterBody", BRICK, Vector3.new(4.4, 13, 11), at * CFrame.new(side * 6.5, 6.5, 0))
+		-- A round hatch on each side with the fire behind its grate.
+		local door = at * CFrame.new(side * 7.85, 5.6, 0) * turned(if side > 0 then 0 else 180)
+		place(parent, "FurnaceDoor", door, DARK, METAL)
+		add(parent, "SmelterGlow", Vector3.new(0.3, 3.3, 3.3), door * CFrame.new(0.06, 0, 0), WORK_OFF, NEON, CYLINDER)
+		gauge(parent, at * CFrame.new(side * 8.95, 6.8, 4.6) * turned(if side > 0 then 0 else 180))
+		-- Hot strips along the inside of the tunnel.
+		add(parent, "SmelterGlow", Vector3.new(0.16, 0.5, 9.4), at * CFrame.new(side * 4.36, 4.9, 0), WORK_OFF, NEON)
+	end
+	add(parent, "SmelterGlow", Vector3.new(3.4, 0.16, 9.4), at * CFrame.new(0, 7.72, 0), WORK_OFF, NEON)
+
+	-- Ladle of molten metal under the fume hood. The duct runs to the stack.
+	local ladle = at * CFrame.new(0, 13.3, 0)
+	place(parent, "Crucible", ladle, Color3.fromRGB(86, 74, 68), Enum.Material.CorrodedMetal, BIG)
+	local melt = add(
+		parent,
+		"SmelterGlow",
+		Vector3.new(0.3, 4.6, 4.6),
+		ladle * CFrame.new(0, 3.75, 0) * UPRIGHT,
+		WORK_OFF,
+		NEON,
+		CYLINDER
+	)
+	sparkle(melt, "Embers", Color3.fromRGB(255, 170, 70), 14, 4)
+	workLight(melt, "MeltLight", Color3.fromRGB(255, 150, 70), 24, 1.6)
+	local hood = at * CFrame.new(0, 19.9, 0)
+	place(parent, "FumeHood", hood, STEEL, METAL, BIG)
+	for _, x in { -5, 5 } do
+		for _, z in { -4, 4 } do
+			add(parent, "HoodRod", Vector3.new(0.16, 12, 0.16), hood * CFrame.new(x, 6.4, z), DARK, METAL)
+		end
+	end
+	local duct = at * CFrame.new(0, 29.3, 0) * turned(-90)
+	place(parent, "DuctElbow", duct, PALE, METAL)
+	local run = Layout.Width / 2 - 3
+	for i = 1, 5 do
+		place(
+			parent,
+			"DuctStraight",
+			duct * CFrame.new(0, 0, 3 + (i - 0.5) * run / 5),
+			PALE,
+			METAL,
+			{ Scale = Vector3.new(1, 1, run / 50) }
+		)
+	end
+
+	local heart = add(parent, "SmelterHeart", Vector3.new(1, 1, 1), at * CFrame.new(0, 6, 0), DARK, PAINT, HIDDEN)
+	workLight(heart, "FurnaceLight", Color3.fromRGB(255, 130, 60), 22, 2.4)
+	nameplates(parent, at, 11.4, 5.75, "SMELTER", Config.Upgrades.Smelter.Color)
+end
+
+function MachineBuilder.polisher(parent: Instance, base: CFrame)
+	local at = base * CFrame.new(0, 0.1, Layout.PolisherZ)
+	local color = Config.Upgrades.Polisher.Color
+	place(parent, "PolisherBody", at, STAINLESS, METAL, BIG)
+	for k, z in { -2, 2 } do
+		local pivot = at * CFrame.new(0, 5.9, z)
+		local brush = place(parent, "BrushRoller", pivot, color:Lerp(DARK, 0.25), Enum.Material.Fabric)
+		if brush then
+			spin(brush, pivot, if k == 1 then -9 else 9)
+		end
+	end
+	for _, side in { -1, 1 } do
+		stopper(parent, "PolisherBody", STAINLESS, Vector3.new(4, 9, 9.8), at * CFrame.new(side * 6.2, 4.5, 0))
+		add(
+			parent,
+			"PolisherBand",
+			Vector3.new(0.1, 0.5, 9.4),
+			at * CFrame.new(side * 8.02, 7.7, 0),
+			color:Lerp(DARK, 0.2),
+			PAINT
+		)
+		-- Water tanks on the roof, and a pump that feeds them.
+		local tank = at * CFrame.new(side * 4.6, 9.8, 0) * turned(if side > 0 then 0 else 180)
+		place(parent, "TankFrame", tank, PALE, METAL)
+		add(
+			parent,
+			"TankGlass",
+			Vector3.new(4.1, 3.2, 3.2),
+			tank * CFrame.new(0, 2.6, 0) * UPRIGHT,
+			Color3.fromRGB(190, 225, 235),
+			Enum.Material.Glass,
+			{ Shape = Enum.PartType.Cylinder, Transparency = 0.6 }
+		)
+		add(
+			parent,
+			"TankWater",
+			Vector3.new(3, 2.9, 2.9),
+			tank * CFrame.new(0, 2.05, 0) * UPRIGHT,
+			color:Lerp(Color3.fromRGB(40, 120, 150), 0.4),
+			Enum.Material.Glass,
+			{ Shape = Enum.PartType.Cylinder, Transparency = 0.25 }
+		)
+		local pump = at * CFrame.new(side * 10.7, 0, 3.4) * turned(if side > 0 then 180 else 0)
+		place(parent, "PumpSkid", pump, Color3.fromRGB(56, 96, 126), METAL, BIG)
+		stopper(parent, "PumpSkid", Color3.fromRGB(56, 96, 126), Vector3.new(3, 4, 6), pump * CFrame.new(0, 2, 0))
+	end
+	local mist = add(parent, "PolisherMist", Vector3.new(4, 0.4, 5), at * CFrame.new(0, 4, 0), DARK, PAINT, HIDDEN)
+	sparkle(mist, "Glitter", color, 14, 0)
+	smoke(mist, "Steam", Color3.fromRGB(225, 240, 245), 3, 0.1, 2)
+	nameplates(parent, at, 9, 5.35, "POLISHER", color)
+end
+
+function MachineBuilder.vault(plot: Model, parent: Instance, base: CFrame, trim: Color3)
+	local at = base * CFrame.new(0, 0.1, Layout.VaultZ)
+	add(plot, "CoinVault", Vector3.new(14, 9.6, 6.8), at * CFrame.new(0, 5, 0), GUNMETAL, METAL, { Solid = true })
+	place(parent, "VaultBody", at, GUNMETAL:Lerp(PALE, 0.25), METAL, BIG)
+	add(parent, "VaultMouth", Vector3.new(7.2, 4.8, 0.2), at * CFrame.new(0, 4.6, 3.42), BLACK, PAINT)
+	-- Round safe door on the front. Its wheel turns while coins come in.
+	local door = at * CFrame.new(0, 5, -3.45) * turned(90)
+	place(parent, "VaultDoor", door, BRASS, METAL, BIG)
+	local wheelAt = door * CFrame.new(1.25, 0, 0)
+	local wheel = place(parent, "VaultWheel", wheelAt, DARK, METAL)
+	if wheel then
+		spin(wheel, wheelAt, 1.2)
+	end
+	for i, spot in
+		{ Vector3.new(-9.6, 0, -1.5), Vector3.new(9.8, 0, -2.2), Vector3.new(-9.9, 0, 3), Vector3.new(10, 0, 2.6) }
+	do
+		place(parent, "CoinStack", at * CFrame.new(spot) * turned(i * 80), GOLD, METAL)
+	end
+	for _, side in { -1, 1 } do
+		-- Warning lamps that light up while coins come in.
+		local lamp = add(
+			parent,
+			"WorkLamp",
+			Vector3.new(0.9, 0.9, 0.9),
+			at * CFrame.new(side * 6.6, 10.9, -3) * UPRIGHT,
+			WORK_OFF,
+			NEON,
+			CYLINDER
+		)
+		lamp:SetAttribute("WorkColor", GOLD)
+		workLight(lamp, "WorkLight", GOLD, 16, 1)
+		add(parent, "VaultStripe", Vector3.new(0.1, 0.6, 6.6), at * CFrame.new(side * 7.02, 7.3, 0), trim, PAINT)
+	end
+end
+
+-- Machinery that grows with levels ------------------------------------------------
+
+-- Storage: one more silo beside the hopper per level.
+function MachineBuilder.silos(parent: Instance, base: CFrame, level: number)
+	local color = Config.Upgrades.RefineryStorage.Color
+	local spots = {
+		Vector3.new(-24, 0, 44),
+		Vector3.new(24, 0, 44),
+		Vector3.new(-24, 0, 35.5),
+		Vector3.new(24, 0, 35.5),
+		Vector3.new(-24, 0, 27),
+	}
+	for i = 1, math.min(level - 1, #spots) do
+		local at = base * CFrame.new(spots[i]) * CFrame.new(0, 0.1, 0)
+		place(parent, "Silo", at, STAINLESS, METAL, BIG)
+		add(
+			parent,
+			"SiloStop",
+			Vector3.new(18, 6.4, 6.4),
+			at * CFrame.new(0, 9, 0) * UPRIGHT,
+			STAINLESS,
+			PAINT,
+			{ Shape = Enum.PartType.Cylinder, Solid = true, Transparency = 1, Shadow = false }
+		)
+		add(
+			parent,
+			"SiloBand",
+			Vector3.new(0.7, 6.86, 6.86),
+			at * CFrame.new(0, 14.2, 0) * UPRIGHT,
+			color:Lerp(DARK, 0.2),
+			PAINT,
+			CYLINDER
+		)
+		-- A level glass that shows the ore inside, facing the belt.
+		local inward = if spots[i].X < 0 then 1 else -1
+		add(parent, "SiloGlass", Vector3.new(0.3, 6.6, 1), at * CFrame.new(inward * 3.25, 10, 0), DARK, METAL)
+		add(parent, "SiloOre", Vector3.new(0.34, 5.6, 0.6), at * CFrame.new(inward * 3.27, 9.7, 0), ORE, NEON)
+	end
+	-- Feed pipes to the hopper, once there is a silo to feed them.
+	for _, side in { -1, 1 } do
+		if level >= (if side < 0 then 2 else 3) then
+			place(
+				parent,
+				"DuctStraight",
+				base * CFrame.new(side * 13.6, 13.6, Layout.HopperZ + 2.4) * turned(90),
+				PALE,
+				METAL,
+				{ Scale = Vector3.new(0.4, 0.4, 1.48) }
+			)
+		end
+	end
+end
+
+-- Speed: one more motor on the crusher per level, and painted flywheels.
+function MachineBuilder.motors(parent: Instance, base: CFrame, level: number)
+	local color = Config.Upgrades.RefinerySpeed.Color
+	local at = base * CFrame.new(0, 0.1, Layout.CrusherZ)
+	for i = 1, level - 1 do
+		local column = (i - 1) % 4
+		local back = i <= 4
+		local spot = at
+			* CFrame.new(-5.7 + column * 3.8, 12.65, if back then 2.7 else -2.7)
+			* turned(if back then 0 else 180)
+		place(parent, "MotorUnit", spot, color:Lerp(DARK, if i % 2 == 0 then 0.35 else 0.15), METAL, BIG)
+		local pivot = spot * CFrame.new(0, 1.5, 1.75) * turned(90)
+		local fan =
+			place(parent, "FanBlades", pivot * turned(-90), PALE, METAL, { Scale = Vector3.new(0.54, 0.54, 0.6) })
+		if fan then
+			spin(fan, pivot, 12)
+		end
+	end
+	for _, side in { -1, 1 } do
+		local pivot = at * CFrame.new(side * 9.5, 7.1, 2.3)
+		local wheel =
+			place(parent, "Flywheel", pivot, if level >= 7 then GOLD elseif level >= 4 then color else STEEL, METAL)
+		if wheel then
+			spin(wheel, pivot, side * 4)
+		end
+	end
+end
+
+-- The furnace burns hotter with each level: dull red, then orange, then near white.
+function MachineBuilder.heat(level: number): Color3
+	local t = (level - 1) / math.max(1, Upgrades.maxLevel("Smelter") - 1)
+	local red = Color3.fromRGB(205, 60, 35)
+	local orange = Color3.fromRGB(255, 150, 45)
+	local white = Color3.fromRGB(255, 236, 170)
+	return if t < 0.5 then red:Lerp(orange, t * 2) else orange:Lerp(white, t * 2 - 1)
+end
+
+-- Smelter: one more roof burner per level.
+function MachineBuilder.burners(parent: Instance, base: CFrame, level: number)
+	local heat = MachineBuilder.heat(level)
+	local at = base * CFrame.new(0, 13.4, Layout.SmelterZ)
+	for i = 1, level - 1 do
+		local side = if i % 2 == 0 then -1 else 1
+		local z = ({ 0, 4, -4 })[math.ceil(i / 2)]
+		local spot = at * CFrame.new(side * 5.4, 0, z) * turned(if side > 0 then 0 else 180)
+		place(parent, "Burner", spot, if level >= 5 then BRASS else STEEL, METAL)
+		local flame = add(
+			parent,
+			"BurnerFlame",
+			Vector3.new(0.4, 1.4, 1.4),
+			spot * CFrame.new(0, 2.9, 0) * UPRIGHT,
+			WORK_OFF,
+			NEON,
+			CYLINDER
+		)
+		flame:SetAttribute("WorkColor", heat)
+		local fire = Instance.new("Fire")
+		fire.Name = "Flame"
+		fire.Size = 3
+		fire.Heat = 7
+		fire.Color = heat
+		fire.SecondaryColor = Color3.fromRGB(255, 200, 120)
+		fire.Enabled = false
+		fire.Parent = flame
+		onlyWhileWorking(fire)
+	end
+end
+
+-- Polisher: one more turning crystal in the row on its roof per level.
+function MachineBuilder.crystals(parent: Instance, base: CFrame, level: number)
+	local color = Config.Upgrades.Polisher.Color
+	local count = level - 1
+	for i = 1, count do
+		local z = (i - (count + 1) / 2) * 1.9
+		local size = 1 + level * 0.08
+		local at = base * CFrame.new(0, 13, Layout.PolisherZ + z)
+		add(
+			parent,
+			"CrystalStand",
+			Vector3.new(1.6, 0.7, 0.7),
+			at * CFrame.new(0, -1.9, 0) * UPRIGHT,
+			STEEL,
+			METAL,
+			CYLINDER
+		)
+		add(
+			parent,
+			"CrystalCup",
+			Vector3.new(0.2, 1.3, 1.3),
+			at * CFrame.new(0, -1.05, 0) * UPRIGHT,
+			BRASS,
+			METAL,
+			CYLINDER
+		)
+		-- Spinners turn around their pivot's X axis, so point that axis up.
+		local crystal = add(
+			parent,
+			"Crystal",
+			Vector3.new(size, size, size),
+			at * CFrame.Angles(math.rad(45), 0, math.rad(35)),
+			color:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.08),
+			NEON
+		)
+		spin(crystal, at * UPRIGHT, 2)
+	end
+end
+
+return MachineBuilder

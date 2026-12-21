@@ -45,7 +45,9 @@ RefineryLayout.PolisherZ = -16
 RefineryLayout.VaultZ = -34
 
 -- How far the buy consoles stand from the middle of the belt.
-RefineryLayout.ConsoleX = 11
+RefineryLayout.ConsoleX = 12.2
+-- Each console stands toward the front half of its machine, so the machine's side stays visible.
+RefineryLayout.ConsoleOffset = -4.4
 
 -- The point everything above is measured from.
 function RefineryLayout.base(floor: BasePart): CFrame
