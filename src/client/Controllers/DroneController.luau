@@ -16,7 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 
 local DroneModel = require(script.Parent.Parent.DroneModel)
-local Options = require(script.Parent.Parent.Options)
+local NatureController = require(script.Parent.NatureController)
 
 local DroneController = {}
 
@@ -224,8 +224,8 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 		* CFrame.Angles(0, view.Yaw, 0)
 		* CFrame.Angles(lean, 0, 0)
 
-	-- On low graphics the moving parts stop sooner.
-	local near = distance < Config.Drones.DetailDistance * math.max(0.4, Options.quality())
+	-- On low graphics and slow devices the moving parts stop sooner.
+	local near = distance < Config.Drones.DetailDistance * math.max(0.4, NatureController.quality())
 	if near then
 		for i, rotor in view.Drone.Rotors do
 			local way = if i % 2 == 0 then 1 else -1

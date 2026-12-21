@@ -106,6 +106,14 @@ local WORK: { [string]: Job } = {
 			"Pickaxes, backpacks and upgrades are all around the square. I only do food.",
 		},
 	},
+	Skins = {
+		Title = "Skin seller",
+		Lines = {
+			"A plain pickaxe digs just as deep. But who wants a plain pickaxe?",
+			"I take Star Shards. They fall with meteor showers, so look up now and then.",
+			"The Galaxy one? I made it on a clear night, and I haven't slept well since.",
+		},
+	},
 	Serve = {
 		Title = "Innkeeper",
 		Lines = {
