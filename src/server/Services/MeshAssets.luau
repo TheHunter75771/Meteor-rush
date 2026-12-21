@@ -22,6 +22,8 @@ local MeshUploads = require(ReplicatedStorage.Shared.MeshUploads)
 
 local MeshAssets = {}
 
+local KIT_LOADERS = 40 -- kit pieces loading at the same time
+
 local cache: { [string]: MeshPart | false } = {}
 local loading: { [string]: boolean } = {}
 
@@ -189,25 +191,45 @@ function MeshAssets.naturePiece(name: string): MeshPart?
 	return MeshAssets.kitPiece(name, "Nature")
 end
 
--- Loads every kit at once and waits for them, but never longer than
--- Config.Refinery.MeshWait. Call this before building the map and the plots.
-function MeshAssets.loadKit()
-	local left = 0
+-- How many kit pieces are still to load, and when the last one arrived.
+local kitLeft = 0
+local kitMoved = 0
+
+-- Starts loading every kit piece and returns at once. A few load side by side,
+-- so Roblox isn't asked for hundreds in the same moment.
+function MeshAssets.startKit()
+	local waiting: { string } = {}
 	for _, pieces in KITS do
 		for _, modelId in pieces do
-			left += 1
-			task.spawn(function()
-				template({ MeshId = "", TextureId = "", ModelId = modelId })
-				left -= 1
-			end)
+			table.insert(waiting, modelId)
 		end
 	end
+	kitLeft = #waiting
+	kitMoved = os.clock()
+	for _ = 1, KIT_LOADERS do
+		task.spawn(function()
+			while true do
+				local modelId = table.remove(waiting)
+				if modelId == nil then
+					return
+				end
+				template({ MeshId = "", TextureId = "", ModelId = modelId })
+				kitLeft -= 1
+				kitMoved = os.clock()
+			end
+		end)
+	end
+end
+
+-- Waits for the kits. Gives up on the rest after Config.Refinery.MeshWait seconds,
+-- or sooner when nothing has arrived for a while. Call this before placing pieces.
+function MeshAssets.waitForKit()
 	local giveUpAt = os.clock() + Config.Refinery.MeshWait
-	while left > 0 and os.clock() < giveUpAt do
+	while kitLeft > 0 and os.clock() < giveUpAt and os.clock() - kitMoved < Config.Refinery.MeshStall do
 		task.wait()
 	end
-	if left > 0 then
-		warn(`[MeshAssets] {left} mesh pieces were too slow to load. Using plain stand-ins for them.`)
+	if kitLeft > 0 then
+		warn(`[MeshAssets] {kitLeft} mesh pieces were too slow to load. Using plain stand-ins for them.`)
 	end
 end
 

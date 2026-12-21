@@ -55,7 +55,7 @@ local function spawnOnPlot(player: Player, character: Model)
 		-- Wait one frame so Roblox finishes placing the character first.
 		task.defer(function()
 			if character.Parent then
-				character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
+				character:PivotTo(spawn.CFrame)
 			end
 		end)
 	end

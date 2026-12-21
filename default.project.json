@@ -24,6 +24,21 @@
       "$properties": {
         "EnableMouseLockOption": false
       }
+    },
+    "Workspace": {
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.45
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true
+      }
     }
   }
 }

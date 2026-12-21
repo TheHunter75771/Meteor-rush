@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 
 local Controllers = script.Controllers
 
+require(script.LoadingScreen).show()
+
 -- Wait until the server has loaded this player's save, so the HUD never
 -- shows placeholder numbers.
 local player = Players.LocalPlayer

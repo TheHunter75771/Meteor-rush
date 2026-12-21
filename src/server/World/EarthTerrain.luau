@@ -4,10 +4,8 @@
 	mountains, the canyon arch).
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local EarthShape = require(script.Parent.EarthShape)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -47,9 +45,8 @@ local function setColors()
 	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(62, 56, 58))
 	terrain:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(60, 35, 35))
 	terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(150, 148, 140))
-	-- Real blades of grass that move in the wind.
-	terrain.Decoration = true
-	terrain.GrassLength = Config.Earth.GrassLength
+	-- Blades of grass (Terrain.Decoration and GrassLength) are set in
+	-- default.project.json, because game scripts aren't allowed to change them.
 	terrain.WaterColor = Color3.fromRGB(44, 92, 98)
 	terrain.WaterTransparency = 0.55
 	terrain.WaterReflectance = 0.35
