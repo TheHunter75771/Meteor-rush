@@ -24,6 +24,8 @@ local Ui = require(script.Parent.Parent.Ui)
 
 local ShowerController = {}
 
+local IDLE_COLOR = Ui.Colors.Panel
+
 type SkyLook = {
 	Tint: Color3,
 	Saturation: number,
@@ -81,29 +83,22 @@ function ShowerController.init()
 	-- Countdown pill ------------------------------------------------------
 	local pill = Instance.new("Frame")
 	pill.Name = "ShowerTimer"
-	pill.Position = UDim2.fromOffset(16, 70)
+	pill.Position = UDim2.fromOffset(16, 64)
 	pill.Size = UDim2.fromOffset(200, 40)
-	pill.BackgroundColor3 = Ui.Colors.Panel
-	pill.BackgroundTransparency = 0.1
+	pill.BackgroundColor3 = IDLE_COLOR
 	pill.Parent = screen
-	Ui.corner(pill, 20)
-	local pillStroke = Instance.new("UIStroke")
-	pillStroke.Thickness = 2
-	pillStroke.Color = Color3.fromRGB(90, 160, 255)
-	pillStroke.Parent = pill
-	local icon = Instance.new("Frame")
-	icon.Name = "Icon"
-	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.new(0, 10, 0.5, 0)
-	icon.Size = UDim2.fromOffset(20, 20)
-	icon.BackgroundColor3 = Color3.fromRGB(90, 160, 255)
-	icon.Parent = pill
-	Ui.corner(icon, 10)
+	Ui.chunky(pill, 20, 3)
+	Ui.meteorIcon({
+		Size = 34,
+		Position = UDim2.new(0, 6, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Parent = pill,
+	})
 	local pillLabel = Ui.label({
 		Name = "Value",
 		Text = "Shower in --:--",
-		Size = UDim2.new(1, -44, 0.7, 0),
-		Position = UDim2.new(0, 36, 0.5, 0),
+		Size = UDim2.new(1, -60, 0, 25),
+		Position = UDim2.new(0, 46, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
 	})
@@ -120,10 +115,7 @@ function ShowerController.init()
 		Parent = screen,
 	})
 	banner.Visible = false
-	local bannerStroke = Instance.new("UIStroke")
-	bannerStroke.Thickness = 3
-	bannerStroke.Color = Color3.fromRGB(40, 0, 0)
-	bannerStroke.Parent = banner
+	Ui.outline(banner, 4)
 	local bannerScale = Instance.new("UIScale")
 	bannerScale.Parent = banner
 	local bannerPulse = TweenService:Create(
@@ -159,15 +151,13 @@ function ShowerController.init()
 			banner.Visible = false
 			bannerPulse:Cancel()
 			bannerScale.Scale = 1
-			pillStroke.Color = Color3.fromRGB(90, 160, 255)
-			icon.BackgroundColor3 = Color3.fromRGB(90, 160, 255)
+			pill.BackgroundColor3 = IDLE_COLOR
 		else
 			banner.Visible = true
 			bannerPulse:Play()
 			local color = if phase == "Warning" then Color3.fromRGB(255, 90, 70) else Color3.fromRGB(120, 200, 255)
 			banner.TextColor3 = color
-			pillStroke.Color = color
-			icon.BackgroundColor3 = color
+			pill.BackgroundColor3 = if phase == "Warning" then Ui.Colors.Bad else Color3.fromRGB(64, 156, 255)
 			playSound(if phase == "Warning" then 0.5 else 0.7)
 		end
 	end
