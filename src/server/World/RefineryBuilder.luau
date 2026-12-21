@@ -382,8 +382,9 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	local factory = Instance.new("Folder")
 	factory.Name = "Factory"
 
-	WarehouseBuilder.build(factory, base, trim)
-	ExteriorBuilder.build(factory, base, `{plot:GetAttribute("Index") or 1}`)
+	local index = plot:GetAttribute("Index") :: number
+	WarehouseBuilder.build(factory, base, trim, index)
+	ExteriorBuilder.build(factory, base, `{index}`)
 	buildDropPad(plot, factory, base)
 	buildBelt(factory, base)
 	MachineBuilder.hopper(factory, base)

@@ -1,7 +1,7 @@
 --!strict
 --[[
-	YardBuilder: the plain concrete yard around each warehouse.
-	Slab joints, drains, cracks, stains, tire marks and a chain-link fence
+	YardBuilder: the plain steel yard around each warehouse.
+	Plate seams, drains, stains, tire marks and a chain-link fence
 	with a sliding gate at the back. No decorations.
 ]]
 
@@ -21,7 +21,7 @@ local METAL = Enum.Material.Metal
 local PAINT = Enum.Material.SmoothPlastic
 local GALVANIZED = Color3.fromRGB(150, 155, 160)
 local DARK = Color3.fromRGB(58, 58, 58)
-local CURB = Color3.fromRGB(150, 148, 142)
+local CURB = Color3.fromRGB(84, 90, 98)
 
 local HALF = Config.Map.PlotSize / 2
 local EDGE = HALF - 0.8 -- the fence line
@@ -42,15 +42,7 @@ local function buildFence(parent: Instance, base: CFrame)
 				{ Scale = Vector3.new(length / panels / 10, 1, 1) }
 			)
 		end
-		add(
-			parent,
-			"Curb",
-			Vector3.new(length, 0.5, 0.9),
-			at * CFrame.new(0, 0.25, 0),
-			CURB,
-			Enum.Material.Concrete,
-			{ Solid = true }
-		)
+		add(parent, "Curb", Vector3.new(length, 0.5, 0.9), at * CFrame.new(0, 0.25, 0), CURB, METAL, { Solid = true })
 		-- Stops players without hiding the view through the wire.
 		add(
 			parent,
@@ -94,14 +86,16 @@ local function buildGround(parent: Instance, base: CFrame, random: Random)
 		local z = if front then random:NextNumber(-56, -51) else random:NextNumber(-40, 45)
 		local at = base * CFrame.new(x, 0.02 + i * 0.002, z) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
 		local size = random:NextNumber(0.35, 0.75)
-		if i % 3 == 0 then
-			place(parent, "Crack", at, DARK, PAINT, { Scale = Vector3.new(size, 1, size) })
-		else
-			place(parent, "Stain", at, Color3.fromRGB(44, 42, 40), PAINT, {
-				Scale = Vector3.new(size, 1, size),
-				Transparency = 0.6,
-			})
-		end
+		-- Oil, with a patch of rust here and there.
+		local rust = i % 3 == 0
+		place(
+			parent,
+			"Stain",
+			at,
+			if rust then Color3.fromRGB(116, 78, 56) else Color3.fromRGB(44, 42, 40),
+			if rust then Enum.Material.CorrodedMetal else PAINT,
+			{ Scale = Vector3.new(size, 1, size), Transparency = if rust then 0.35 else 0.6 }
+		)
 	end
 	for _, x in { -Layout.FrontDoorX, Layout.FrontDoorX } do
 		place(

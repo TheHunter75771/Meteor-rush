@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapService = require(script.Parent.MapService)
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSigns = require(script.Parent.Parent.World.PlotSigns)
 
 local PlotService = {}
 
@@ -25,17 +26,11 @@ function PlotService.getOwner(plot: Model): Player?
 	return plotOwners[plot]
 end
 
--- The sign over the entrance has the name painted on both sides.
-local function setSign(plot: Model, text: string)
-	local sign = plot:FindFirstChild("Sign")
-	if sign == nil then
-		return
-	end
-	for _, gui in sign:GetChildren() do
-		local label = gui:FindFirstChild("Label")
-		if gui:IsA("SurfaceGui") and label and label:IsA("TextLabel") then
-			label.Text = text
-		end
+-- Updates every sign for this plot, here and in the village.
+local function setSign(plot: Model, username: string?)
+	local index = plot:GetAttribute("Index")
+	if typeof(index) == "number" then
+		PlotSigns.setOwner(index, username)
 	end
 end
 
@@ -79,7 +74,7 @@ local function onPlayerAdded(player: Player)
 	playerPlots[player] = freePlot
 	freePlot:SetAttribute("OwnerUserId", player.UserId)
 	player:SetAttribute("PlotIndex", freePlot:GetAttribute("Index"))
-	setSign(freePlot, `{player.DisplayName}'s Base`)
+	setSign(freePlot, player.Name)
 
 	player.CharacterAdded:Connect(function(character)
 		spawnOnPlot(player, character)
@@ -95,7 +90,7 @@ local function onPlayerRemoving(player: Player)
 		plotOwners[plot] = nil
 		-- RefineryService watches this attribute and resets the refinery screen.
 		plot:SetAttribute("OwnerUserId", 0)
-		setSign(plot, "Free plot")
+		setSign(plot, nil)
 	end
 	playerPlots[player] = nil
 end
