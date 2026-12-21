@@ -30,6 +30,363 @@
                         "modelId":  "126422197083358"
                     },
                     {
+                        "kind":  "nature",
+                        "name":  "Birch1Shade",
+                        "file":  "nature/Birch1Shade.glb",
+                        "hash":  "9a0e79898ee312e138e9846cf3c7308bdbd051ea111e752ebef849c0b0c9bdfe",
+                        "modelId":  "127238758448371"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Birch1Sun",
+                        "file":  "nature/Birch1Sun.glb",
+                        "hash":  "d9deee95b0b4cb979884579d7c3bc2aa11d4e30d9048942524eae18c688acb07",
+                        "modelId":  "132408977764930"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Birch1Wood",
+                        "file":  "nature/Birch1Wood.glb",
+                        "hash":  "eb104bf9a39e14d45b0b6967bbd652b46aaa87e83ef40ec924a2787707f9d505",
+                        "modelId":  "125495642985530"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Birch2Shade",
+                        "file":  "nature/Birch2Shade.glb",
+                        "hash":  "2b5006198e51a38267009a3963d82a086161f9177cd48ed753f4ea5c4336f6b5",
+                        "modelId":  "77389185653553"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Birch2Sun",
+                        "file":  "nature/Birch2Sun.glb",
+                        "hash":  "99bee05b4bad4876f1ad7b0c28c86e5cc591b54fb36caa0e55875dca323f73dc",
+                        "modelId":  "91322557676673"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Birch2Wood",
+                        "file":  "nature/Birch2Wood.glb",
+                        "hash":  "65a3a65f3c294ff5eb9b4b3b80e9fd3e3bc80c375c1d0b18058e184bf5a6e4d7",
+                        "modelId":  "137476296447740"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Bush1Shade",
+                        "file":  "nature/Bush1Shade.glb",
+                        "hash":  "164ae41cfc62a4c98b2eedfa33f957721c38bab1e9b54f33f3a26157a4996ee1",
+                        "modelId":  "92988610770036"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Bush1Sun",
+                        "file":  "nature/Bush1Sun.glb",
+                        "hash":  "eccfa41f843cbaf72034cefdba95af8be359740659844264c7c8ad41bc54c760",
+                        "modelId":  "124353734507539"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Bush2Shade",
+                        "file":  "nature/Bush2Shade.glb",
+                        "hash":  "cf5384f6a5dfe95d5df92a454226b7dc8e4ac0b89fa4c3067849597a31c7ffe5",
+                        "modelId":  "94635401237653"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Bush2Sun",
+                        "file":  "nature/Bush2Sun.glb",
+                        "hash":  "c64eaf55309a5cb6b0d5c9a365360bf78ba2e3cca265ef8d96b59245bc0c7485",
+                        "modelId":  "110930606218690"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "DaisyHearts",
+                        "file":  "nature/DaisyHearts.glb",
+                        "hash":  "cf33bfb73eac9ed3413e319a9c684e5e89e3782b9e58255ebe3161c34de519ba",
+                        "modelId":  "85154822316105"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "DaisyPetals",
+                        "file":  "nature/DaisyPetals.glb",
+                        "hash":  "ef77e5fd27c8467124150f46aaf2ae291dcb8d91314e0d4ce67be162ed2e7105",
+                        "modelId":  "135712868990991"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "DaisyStems",
+                        "file":  "nature/DaisyStems.glb",
+                        "hash":  "0ba3f2e4b2b7e8a4cf63b0979dc2215065084dc3569f4977d56bd02f0a775da4",
+                        "modelId":  "95952434954890"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Fern1",
+                        "file":  "nature/Fern1.glb",
+                        "hash":  "3f1765e36860c1458a2c03bb4d4c6bd79f863dbdac52443ed7da8a020009e078",
+                        "modelId":  "72332516871904"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Fern2",
+                        "file":  "nature/Fern2.glb",
+                        "hash":  "02c7cd13df1fc8a036d305af3acec963927eb9dcc8bb0a594dd9a8930643024b",
+                        "modelId":  "81724529142402"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Grass1",
+                        "file":  "nature/Grass1.glb",
+                        "hash":  "af36cb26c1e136ecc9331e5a848a96a1a011699addb726beaddb339dabe15c5f",
+                        "modelId":  "94867077344368"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Grass2",
+                        "file":  "nature/Grass2.glb",
+                        "hash":  "da543897cad8036afecaf98d412dd46baa6a6152ba30c7fc0f87c43381a7fd41",
+                        "modelId":  "92409877832173"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Grass3",
+                        "file":  "nature/Grass3.glb",
+                        "hash":  "8478397ddd8b74cd431cb93455b055d83466f735fff08433b365b531c3e89a9b",
+                        "modelId":  "77310680101853"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "HawkBody",
+                        "file":  "nature/HawkBody.glb",
+                        "hash":  "b83f70bf3dd99dcf20fd08ed203d3ee4d22602f027adc844bb38218fa4aaf062",
+                        "modelId":  "103583107528630"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "HawkLeft",
+                        "file":  "nature/HawkLeft.glb",
+                        "hash":  "c4b0234d19da4a363d6b84fb9f3f13dac07433033216d96842729da9e7cf59f0",
+                        "modelId":  "137613778005424"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "HawkRight",
+                        "file":  "nature/HawkRight.glb",
+                        "hash":  "2ca5a0df6e33ffe87d3f6171871b0976854be117094a16d7dab1e4a1cf21d4b9",
+                        "modelId":  "120134760111736"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak1Shade",
+                        "file":  "nature/Oak1Shade.glb",
+                        "hash":  "7c5c056ba40ed9c9d3ac89d00f7d3de6e280f97eb038bbf333da8ce7bfa8e15e",
+                        "modelId":  "96826693945328"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak1Sun",
+                        "file":  "nature/Oak1Sun.glb",
+                        "hash":  "18dc39458ecda323e2a84454343608e3f1b10d70cc083c55fb1db47adda09155",
+                        "modelId":  "134163624256614"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak1Wood",
+                        "file":  "nature/Oak1Wood.glb",
+                        "hash":  "fa2fe002bd9af0f6b912fd7e461ea987b4e6a6f5654f75a6b8cf7f05f2464cbd",
+                        "modelId":  "71607794444664"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak2Shade",
+                        "file":  "nature/Oak2Shade.glb",
+                        "hash":  "1f5ba630a9b5743f55dbbf505662d9d0f08e49eb783d6661d093e53598b726f0",
+                        "modelId":  "82473675854193"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak2Sun",
+                        "file":  "nature/Oak2Sun.glb",
+                        "hash":  "1b620c1b7c58c29d8890a80dcfc9fbfdb49db6d7ab7e34847f11374cfa24a460",
+                        "modelId":  "78028259237152"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak2Wood",
+                        "file":  "nature/Oak2Wood.glb",
+                        "hash":  "dc234a9292da26ec3e59466009a1ade093011ccbb0625a7a030a6f8efe498dc3",
+                        "modelId":  "80859090484792"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak3Shade",
+                        "file":  "nature/Oak3Shade.glb",
+                        "hash":  "5566958ead484d7e05223c0d64373063a13ef066cce099b76a63371baa298a8b",
+                        "modelId":  "137054347640444"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Oak3Sun",
+                        "file":  "nature/Oak3Sun.glb",
+                        "hash":  "5d60f1fbc31f7e00a0b825af3eb5cfc1b00deb5878020a482b2904155ea0fb5a",
+                        "modelId":  "133352337781683"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Paving1",
+                        "file":  "nature/Paving1.glb",
+                        "hash":  "cbc086064bdea2448abc3c3bbe9fef08edb5dd91d33eaa8cb0de1e5bc32ee591",
+                        "modelId":  "97865397352778"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine1Shade",
+                        "file":  "nature/Pine1Shade.glb",
+                        "hash":  "4b1683ff36fa56e0839b324754b7d3a22a1ea2b37571b82425ddc39c68e63031",
+                        "modelId":  "120921804175722"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine1Sun",
+                        "file":  "nature/Pine1Sun.glb",
+                        "hash":  "672b50e9a539ed1f441d43480397c9b08639cc56ac03a0bea6908151e26eb34e",
+                        "modelId":  "82778174910320"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine1Wood",
+                        "file":  "nature/Pine1Wood.glb",
+                        "hash":  "b2dcd7020f4cf940ff32ccd62d357a15f7d8278c233e7d2c69f0316aa2a87a95",
+                        "modelId":  "73234132608536"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine2Shade",
+                        "file":  "nature/Pine2Shade.glb",
+                        "hash":  "c8004c54c0f108c7a448b508016c9b9294329b616773f32dd4e86075cf540b4e",
+                        "modelId":  "134521984013024"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine2Sun",
+                        "file":  "nature/Pine2Sun.glb",
+                        "hash":  "d8d93c0f0da9b779ba3c687d3038472dfef84957398b2ea4b15c744ba9b4286c",
+                        "modelId":  "134794657911017"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine2Wood",
+                        "file":  "nature/Pine2Wood.glb",
+                        "hash":  "e12835d2f59fe09a7f17c985401dc0b777786a417e21a579267416c51f5f1c44",
+                        "modelId":  "119617545235369"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine3Shade",
+                        "file":  "nature/Pine3Shade.glb",
+                        "hash":  "fc987d21bc2f2ea343b4d53074482c96619cc67833a1a9a1b41a96f43ca53727",
+                        "modelId":  "77087999037279"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine3Sun",
+                        "file":  "nature/Pine3Sun.glb",
+                        "hash":  "6d296e3a7d760e97b3c3aef206f5964bededfc131495f4c46897631920c5e01e",
+                        "modelId":  "77949897274641"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Pine3Wood",
+                        "file":  "nature/Pine3Wood.glb",
+                        "hash":  "e6e1cb75429e263439a23f438c4a071f1345f633bd1795d30c7ea35510a83838",
+                        "modelId":  "140038308740415"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "PoppyHearts",
+                        "file":  "nature/PoppyHearts.glb",
+                        "hash":  "fdb24fcba49867de64ecb5c8f26e8901a45e42dcd16e438f1105a28fcd7a492a",
+                        "modelId":  "97006081540383"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "PoppyPetals",
+                        "file":  "nature/PoppyPetals.glb",
+                        "hash":  "a5ecdee09f8bf6df4fa5e03e03fdc91c24cdb165321fd01715c6ab1f29bb1c0e",
+                        "modelId":  "79774511130471"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "PoppyStems",
+                        "file":  "nature/PoppyStems.glb",
+                        "hash":  "871a22f576e17a816db6e1d44f63510a75a1c16bfbd14d763dba3daf53aa13c8",
+                        "modelId":  "136638580658886"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Rock1",
+                        "file":  "nature/Rock1.glb",
+                        "hash":  "22052b9878c205fb4ab13b91dabd673866444fb71b9e6e03dd894f122ee38a9a",
+                        "modelId":  "129981062866258"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Rock2",
+                        "file":  "nature/Rock2.glb",
+                        "hash":  "8a1527e4ef6f113c51447e6571146085016d9449c7dad9bed71ca21ff3bda6fa",
+                        "modelId":  "132756506748167"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Rock3",
+                        "file":  "nature/Rock3.glb",
+                        "hash":  "21aab9ef571264ab699064fe9f342183e6f0c8abca5f5eaff40eeca12583da91",
+                        "modelId":  "84228692927373"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Rock4",
+                        "file":  "nature/Rock4.glb",
+                        "hash":  "1af2f1265589033edeb3fe708246f62d6e199d5c011afcf3f8be105737e2c8ff",
+                        "modelId":  "112845080113479"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "SongbirdBody",
+                        "file":  "nature/SongbirdBody.glb",
+                        "hash":  "e4f86a46b65d02e76ab1037aba535534c1187c7fd3c992919d63a63e84dee312",
+                        "modelId":  "77101927432248"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "SongbirdLeft",
+                        "file":  "nature/SongbirdLeft.glb",
+                        "hash":  "6e64bc7765bdf4b0d86cb73dd45108e673b268edd7416c1816b6138f66eaeab1",
+                        "modelId":  "112037748009336"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "SongbirdRight",
+                        "file":  "nature/SongbirdRight.glb",
+                        "hash":  "c2b8c9f61121c73ef81a6336c0e761a99644e3d50d84db804e5a94609ffb36ca",
+                        "modelId":  "79116310646352"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Stone1",
+                        "file":  "nature/Stone1.glb",
+                        "hash":  "3b0379c887d4db9c95993a7512641867236a283696d7af0ae24054b102b079d2",
+                        "modelId":  "135416734188848"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Stone2",
+                        "file":  "nature/Stone2.glb",
+                        "hash":  "f45d0d2c972c69b3b1755dce87754eb07fc13d847736ce718835f5b9bd111c02",
+                        "modelId":  "81869135741605"
+                    },
+                    {
                         "kind":  "pickaxe",
                         "name":  "Crystal",
                         "file":  "pickaxes/Crystal.glb",
@@ -56,6 +413,755 @@
                         "file":  "pickaxes/Starter.glb",
                         "hash":  "90d07dfbfafa6a78e3c259e5dfc6c95436742c82727b65100a472e6225c9dc3e",
                         "modelId":  "88098437510062"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "AirTank",
+                        "file":  "refinery/AirTank.glb",
+                        "hash":  "9290fdbf42f7758ba9c9b41595107a487fb27e1bc6f9cabc0cb2120e6e5f90ca",
+                        "modelId":  "120826061246699"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "BeltDrive",
+                        "file":  "refinery/BeltDrive.glb",
+                        "hash":  "c0525ac427f5ef5e24db79b046018780846561f5f5c172b24199ca392ffc5efe",
+                        "modelId":  "90107199194269"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "BeltFrame",
+                        "file":  "refinery/BeltFrame.glb",
+                        "hash":  "085ed118abbc53af8b34cf8fd704ebdb68ab8d32136f8c3e77dab93771e948f3",
+                        "modelId":  "100325603100490"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "BeltRollers",
+                        "file":  "refinery/BeltRollers.glb",
+                        "hash":  "57de0a775d065cee74095cf81e19be6293555f4c672d4b983554b22de66672a2",
+                        "modelId":  "108764609039427"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "BenchTools",
+                        "file":  "refinery/BenchTools.glb",
+                        "hash":  "ec95a81dac4a756c3044950388c24995382b6d39c5c23095965d07ac682d06b9",
+                        "modelId":  "73690767999188"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Bollard",
+                        "file":  "refinery/Bollard.glb",
+                        "hash":  "348bc9d5a896bb3003c44dc78dd2d40362a6bef479e7336b771123ed69e39042",
+                        "modelId":  "136036690211083"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "BrushRoller",
+                        "file":  "refinery/BrushRoller.glb",
+                        "hash":  "daef431fafeb85390bf3158f7fa669bf717c0ed088a5199172aa2deb83d99f3e",
+                        "modelId":  "102334409873406"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Burner",
+                        "file":  "refinery/Burner.glb",
+                        "hash":  "b7ac9702d7b7f1ebc600e0cf50fae388851f165bdcf8d3ca94ec8d8847d543a9",
+                        "modelId":  "84047249100912"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CableBundle",
+                        "file":  "refinery/CableBundle.glb",
+                        "hash":  "432e1eff02ac64f75dd78eb400dd93b6d9801f71c56362d6ea4ed97788377ae7",
+                        "modelId":  "123418864988790"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CableReel",
+                        "file":  "refinery/CableReel.glb",
+                        "hash":  "f155fe7718928deb5f86af196a2488bc073b6bbdd4b71adf6eb23a304db7b625",
+                        "modelId":  "139170076318342"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CableTray",
+                        "file":  "refinery/CableTray.glb",
+                        "hash":  "143afe192bec39e18a5eaacb2df09ce2ae511371fb99311706b4c887b877eb14",
+                        "modelId":  "127842032168319"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CableWound",
+                        "file":  "refinery/CableWound.glb",
+                        "hash":  "e69f142f4420581485fb860a9b69e944f43e2e41e33eb3dc6a72497ec2623256",
+                        "modelId":  "83932888964799"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CageLadder",
+                        "file":  "refinery/CageLadder.glb",
+                        "hash":  "8e4991a36301fe4192d98153bc5d2498811e46490cb37759f9b3bd3842ed73c2",
+                        "modelId":  "140386774924210"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Canopy",
+                        "file":  "refinery/Canopy.glb",
+                        "hash":  "a5bb79ec1c883f1f7128e183efd1ea15ba6807439dbb36c8a4b1d5983f6508a1",
+                        "modelId":  "87628901523454"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Cartons",
+                        "file":  "refinery/Cartons.glb",
+                        "hash":  "c1e29e14207769440e9deaa7ead3c2999797cac850120d9e2370b9a32ee58311",
+                        "modelId":  "113318612272411"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Chimney",
+                        "file":  "refinery/Chimney.glb",
+                        "hash":  "e5d49e8052b84589246ab2cb6ce2668702317b373ae764316f14776f3d7d3b09",
+                        "modelId":  "76885233020307"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CoinStack",
+                        "file":  "refinery/CoinStack.glb",
+                        "hash":  "df871ca987a93017e369c7c8e75d34d43f12c361dbd6b455ac93dc74bb28c935",
+                        "modelId":  "122830266032064"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Column",
+                        "file":  "refinery/Column.glb",
+                        "hash":  "fa883785da9419db356d04c5bc57710bfc268c6d859182a82362560c03b395a9",
+                        "modelId":  "93621762495685"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Console",
+                        "file":  "refinery/Console.glb",
+                        "hash":  "05cb130dc3d9993579f48430f64d7b41b4f51a3bdf76e9b6036444c2091d969b",
+                        "modelId":  "82086977288412"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Crack",
+                        "file":  "refinery/Crack.glb",
+                        "hash":  "484b5027e23005ead626fb1c49b14b2212c981a4bb59b8c3a685c84a6608f65a",
+                        "modelId":  "89272597051245"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CraneGirder",
+                        "file":  "refinery/CraneGirder.glb",
+                        "hash":  "e715b66b4e4c362e151b518882f0ec03385cedf4a9fcf771c8861eada5ae340a",
+                        "modelId":  "111349287989705"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CraneHook",
+                        "file":  "refinery/CraneHook.glb",
+                        "hash":  "76daaf8854da8994ec8a005a3c190309c20798765dcacf5460ba4b954583fcf6",
+                        "modelId":  "96741038050637"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CraneRail",
+                        "file":  "refinery/CraneRail.glb",
+                        "hash":  "778d4abef0b150d149abc1f57d7599921969f9c00b7a9fce655ef433d029af74",
+                        "modelId":  "92615794677949"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CraneTrolley",
+                        "file":  "refinery/CraneTrolley.glb",
+                        "hash":  "33a4ec76463ceb2997991cdba7e3b4a7e3f38184e41d02d65770b130184d66e7",
+                        "modelId":  "121232701008466"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Crate",
+                        "file":  "refinery/Crate.glb",
+                        "hash":  "e93a931077c2113d07afb5134028dc48455eb5af5fa8d7f8d855981bf574501e",
+                        "modelId":  "79910084479610"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CrossBrace",
+                        "file":  "refinery/CrossBrace.glb",
+                        "hash":  "46ff6e628c6ddc2f9a1951fae55071337ee6e328821715ac8096f5d8c5e85c8b",
+                        "modelId":  "137689332349318"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Crucible",
+                        "file":  "refinery/Crucible.glb",
+                        "hash":  "3cf0ef5eb5b2061a48e0a5a222da04d8fa6d6044b7819f004b3c76c338f47d34",
+                        "modelId":  "90037873773697"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CrusherBody",
+                        "file":  "refinery/CrusherBody.glb",
+                        "hash":  "260d490eb695a28b5cb0d04e4e3c4a1696a4031387ea3737e2c8c99a57b7c331",
+                        "modelId":  "122393714569747"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "CrusherRoller",
+                        "file":  "refinery/CrusherRoller.glb",
+                        "hash":  "d68afd521002ce1953a6a5915d691feaeca3d27d0b2974a65b8a877f9bda9631",
+                        "modelId":  "114324890883158"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Crystal",
+                        "file":  "refinery/Crystal.glb",
+                        "hash":  "a39f44fef847b2036ea59f9f580543b0fe9b08c5a7e9e81b0aeabd6f7d6f7514",
+                        "modelId":  "119919565546962"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DoorCurtain",
+                        "file":  "refinery/DoorCurtain.glb",
+                        "hash":  "715b0046d28f120737603e7fd3b53180698f24907cadcdf852cadf5c43f13d97",
+                        "modelId":  "94734941381087"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DoorFrame",
+                        "file":  "refinery/DoorFrame.glb",
+                        "hash":  "c9f78060ddbb7601717bf7e76026605ac2e29a3edce770290f6b98aaa8cc09cd",
+                        "modelId":  "89998493906080"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Downpipe",
+                        "file":  "refinery/Downpipe.glb",
+                        "hash":  "bacbc8389cd53fcd8644a179764522565d83589e6d50388345e35261be552c7b",
+                        "modelId":  "111644920693734"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DrainGrate",
+                        "file":  "refinery/DrainGrate.glb",
+                        "hash":  "caa5e9a050021ae5021614310048a6a5fb7d29c418e06095b367b52db77b0380",
+                        "modelId":  "76600357383976"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Drums",
+                        "file":  "refinery/Drums.glb",
+                        "hash":  "bfb453cd4c811a5ad9cf72253d7017dc8faae7ccce214bf617981462c02a124e",
+                        "modelId":  "120729081438006"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DuctElbow",
+                        "file":  "refinery/DuctElbow.glb",
+                        "hash":  "d2f929638b9059d37ce57fbb0d0fb0396c2b4ae971b9516c948210ac5def8e19",
+                        "modelId":  "91696407983775"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DuctGrille",
+                        "file":  "refinery/DuctGrille.glb",
+                        "hash":  "3dbdacb18927b5902130a12ea4f4cbf0ec615e085df7d556db3146dd50988a4d",
+                        "modelId":  "127216825913474"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "DuctStraight",
+                        "file":  "refinery/DuctStraight.glb",
+                        "hash":  "fce053530e3e7dee6dee2d26cd9bb969ab3647822a778071011e4eae95ce26de",
+                        "modelId":  "120224438821750"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ExhaustFan",
+                        "file":  "refinery/ExhaustFan.glb",
+                        "hash":  "3f1872e954e9819913425927d83fd4f2accb49038f98508cafb208bc2bf1ca0f",
+                        "modelId":  "131248742703279"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Extinguisher",
+                        "file":  "refinery/Extinguisher.glb",
+                        "hash":  "00481ea4e2e01fc62b1a352ccae442314570234c844ec464c7bb45d417c0ea65",
+                        "modelId":  "93824415982838"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "FanBlades",
+                        "file":  "refinery/FanBlades.glb",
+                        "hash":  "54b21a62314a77cc29cf8008f1f6ba7ca04ddc67365a1fd80dc62637c8e8f9b4",
+                        "modelId":  "98144174761538"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "FencePanel",
+                        "file":  "refinery/FencePanel.glb",
+                        "hash":  "2c6c2174e7fcaca92b57a196c6a18914fff32d9fc4d4a027f70ac84f19ef1b18",
+                        "modelId":  "104256714787640"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "FileCabinet",
+                        "file":  "refinery/FileCabinet.glb",
+                        "hash":  "e73becb640e5fda21f743d497e9b2721b02efc5ffd5fe460207234f9badc043a",
+                        "modelId":  "99030063077966"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Flywheel",
+                        "file":  "refinery/Flywheel.glb",
+                        "hash":  "22730ee5c41bf0a25ec0cec99a6dd9b3ac9d11f29f6a41fcd0e435df84689169",
+                        "modelId":  "79628946675875"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ForkliftBody",
+                        "file":  "refinery/ForkliftBody.glb",
+                        "hash":  "baba7eae1a8d6b6436fc275ee5c560ff193b1d1bc58ed8e827054fa0ce02f427",
+                        "modelId":  "121180832014553"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ForkliftCage",
+                        "file":  "refinery/ForkliftCage.glb",
+                        "hash":  "7f880d5f05ba712f0ad470650fa1b2161f74f09ff807e2f971322f07062260c1",
+                        "modelId":  "111135441538754"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ForkliftWheels",
+                        "file":  "refinery/ForkliftWheels.glb",
+                        "hash":  "4ac118302be5e6164e822b02e4be7c83d8d5376761f1b5cb6f277afce1ddd2b7",
+                        "modelId":  "89105100548211"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "FumeHood",
+                        "file":  "refinery/FumeHood.glb",
+                        "hash":  "d17b13eaafc9e982ab583a7df1a89ac42abe49aa670acd847b789ff418bee99a",
+                        "modelId":  "100220456368567"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "FurnaceDoor",
+                        "file":  "refinery/FurnaceDoor.glb",
+                        "hash":  "1642fba6942964319bd8a69914b9ecf813967eac47fb418654aa3a409b6ccdd0",
+                        "modelId":  "75187464176506"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "GableSheet",
+                        "file":  "refinery/GableSheet.glb",
+                        "hash":  "337f306c91a815ea3563f276eb8df7afcef6c302f703edfb847c821208dbe37e",
+                        "modelId":  "101342265576723"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "GateLeaf",
+                        "file":  "refinery/GateLeaf.glb",
+                        "hash":  "02001089c736afe51516b10effaf11fb886f1c7f0b769502382b9c9e84f3b42b",
+                        "modelId":  "98391551243752"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Gauge",
+                        "file":  "refinery/Gauge.glb",
+                        "hash":  "30408dffa1c98d1135b7a6ff1767981e30bda374a694b666393aedb46111f83f",
+                        "modelId":  "117074392715095"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Girt",
+                        "file":  "refinery/Girt.glb",
+                        "hash":  "44d0056957e76ca56d63420d1a56484d523dd58b98fec9f4251507075373c753",
+                        "modelId":  "128339701988444"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Gutter",
+                        "file":  "refinery/Gutter.glb",
+                        "hash":  "5ed4e7bda527c6d993e711d01692baa872f4aa666377112c37a8493e3e2cbc20",
+                        "modelId":  "95397319991025"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "HighBay",
+                        "file":  "refinery/HighBay.glb",
+                        "hash":  "ac8c4c5983736e8eb5ade72ee3325e4db3d7d5c7adf2cfed9fbfb9ddf849ed39",
+                        "modelId":  "83386844401329"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "HopperFrame",
+                        "file":  "refinery/HopperFrame.glb",
+                        "hash":  "230060d3e3a88fe3e62f66dfca1e85a35d7b69ee413a91ac19fc71eca7b5c531",
+                        "modelId":  "117203217193607"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "HopperShell",
+                        "file":  "refinery/HopperShell.glb",
+                        "hash":  "f2899621dfdd151224ab36f9bee554bf3177b2585d6eaff6dcd08745011079c3",
+                        "modelId":  "127338670692634"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "IngotStack",
+                        "file":  "refinery/IngotStack.glb",
+                        "hash":  "4f0ffda80a544eed12042d5e8fc9779ff8b9dc246a4ac017e2b6c3d18f88db4f",
+                        "modelId":  "87038068699146"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Lockers",
+                        "file":  "refinery/Lockers.glb",
+                        "hash":  "e14fc092c6b8933f9ac17e3d2a3701a704ed1ede8b79682bfed31833a110d54e",
+                        "modelId":  "102620367660691"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ManDoor",
+                        "file":  "refinery/ManDoor.glb",
+                        "hash":  "98fa6befb4f462d2353a927d214f9be6d9ad99afdab1bbbe9b469e854997b115",
+                        "modelId":  "98907398233950"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "MotorUnit",
+                        "file":  "refinery/MotorUnit.glb",
+                        "hash":  "f4c781afd0c85454a19f08952177484643f75b5e62cc273b61affdf1c7496365",
+                        "modelId":  "71722537932755"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "OfficeChair",
+                        "file":  "refinery/OfficeChair.glb",
+                        "hash":  "52f89d7e1aa9462a70a9d912e9e968cd0331ae8346135972f671667cf2476ceb",
+                        "modelId":  "108316920894952"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "OfficeDesk",
+                        "file":  "refinery/OfficeDesk.glb",
+                        "hash":  "69beda79c370e0b6f28dc46ef45fe852bf6100330c0303ba676316412e44ab9b",
+                        "modelId":  "136078093575713"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "OreChute",
+                        "file":  "refinery/OreChute.glb",
+                        "hash":  "cdfdbb87e9a10d0af4bda7a553a10ef6de3dba2037dfcd9e66d2f47ecc2873c2",
+                        "modelId":  "79926911315278"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "OreHeap",
+                        "file":  "refinery/OreHeap.glb",
+                        "hash":  "7de61f0d853377c0c42ab31cb18caf60c0c520aa17ceff4facd24a1fa8eaa995",
+                        "modelId":  "134335399593385"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Pallet",
+                        "file":  "refinery/Pallet.glb",
+                        "hash":  "408cda0ec92ed3ae6aa3cb57cac9352052d3deca47b992a6f3e8e933a197a596",
+                        "modelId":  "74358993952741"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "PipeDrop",
+                        "file":  "refinery/PipeDrop.glb",
+                        "hash":  "56671b91dac11eec35f493b9595a203002502b7587427f009c7eeca385ee7dee",
+                        "modelId":  "121576344274599"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "PipeRun",
+                        "file":  "refinery/PipeRun.glb",
+                        "hash":  "b57353e898daa8e4e9aebdbbcc035b333557def145675e4e0615fea114b8c666",
+                        "modelId":  "73868142451514"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "PolisherBody",
+                        "file":  "refinery/PolisherBody.glb",
+                        "hash":  "08d40eb7a63d135c7a9f9176d2c38fdb26db7177c5686feb2864527631b46d1c",
+                        "modelId":  "112263304648826"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "PowerBox",
+                        "file":  "refinery/PowerBox.glb",
+                        "hash":  "7ee49ec9cbfa9f9c8929fdfa7a6940911d60e8646718ea7ce8066c68d709e9a8",
+                        "modelId":  "123134093166588"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "PumpSkid",
+                        "file":  "refinery/PumpSkid.glb",
+                        "hash":  "ebc8a63374721d4f335a411fc36f91bdcfdf4c43278d69c7d7fa60b965cbb05c",
+                        "modelId":  "77837600949687"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Purlin",
+                        "file":  "refinery/Purlin.glb",
+                        "hash":  "3b2fa0cef9c0119f3ed7159ec8aa8f1c51cd5872b3cb8555415c435adfa796f3",
+                        "modelId":  "118109865302877"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RackBeams",
+                        "file":  "refinery/RackBeams.glb",
+                        "hash":  "f302fa37df937031ed2fc69f4bb54c75d9d7c67baf12c357a2977d771ff33d20",
+                        "modelId":  "132238421652880"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RackFrame",
+                        "file":  "refinery/RackFrame.glb",
+                        "hash":  "4e761ae1db683bbdae5fa4830afaf85dfa3ff1c551990eeea5d3258e38a04c62",
+                        "modelId":  "91860555648224"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RidgeVent",
+                        "file":  "refinery/RidgeVent.glb",
+                        "hash":  "d55164beab44708998b9b6a2e912ffde3ae791d733eb9389b693fc123f9a2528",
+                        "modelId":  "73387242018562"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RoofPanel",
+                        "file":  "refinery/RoofPanel.glb",
+                        "hash":  "2490fc76fe4be66de5607b13e15da9d463357fd1ff27dd12c44302b35e98b066",
+                        "modelId":  "137033635609104"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RoofSkylight",
+                        "file":  "refinery/RoofSkylight.glb",
+                        "hash":  "aab477ad03f2b240a972c5a68b4fd9a5bf6941d10973feadf7e319f30b78181b",
+                        "modelId":  "133007416819030"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "RoofUnit",
+                        "file":  "refinery/RoofUnit.glb",
+                        "hash":  "b437f63b0022fe0ce550dea6332b96c5f12285a8cecbde81be1166a12e482b34",
+                        "modelId":  "137144557952184"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Sacks",
+                        "file":  "refinery/Sacks.glb",
+                        "hash":  "6a8c5107397a4f80fbf706fc8823a08f24608ca5a3d05759251ec1d37e5a94c9",
+                        "modelId":  "70946683911328"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Silo",
+                        "file":  "refinery/Silo.glb",
+                        "hash":  "d0ac76f43972089e46550cce2deea88a0f325b2d8c0b9fef813c8fa99405be67",
+                        "modelId":  "109675098404042"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "SmelterBody",
+                        "file":  "refinery/SmelterBody.glb",
+                        "hash":  "2df9196f7641bdbe36abfa51f27f318f01d877d0b5ea9e7c7bf0bd7f719732ce",
+                        "modelId":  "118998976650394"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "SmelterFrame",
+                        "file":  "refinery/SmelterFrame.glb",
+                        "hash":  "95b2bac0fc5e4bd6b360d076671718354b678d24d3b7da2f423b0366b16c6a59",
+                        "modelId":  "108574934072229"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Sofa",
+                        "file":  "refinery/Sofa.glb",
+                        "hash":  "b7130cfff92b5453d3eb408b3eca257c9c315e2ffcc94f93cc2c2c7bdbf8e938",
+                        "modelId":  "114023596441272"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Stain",
+                        "file":  "refinery/Stain.glb",
+                        "hash":  "8d67a9bdee1b3db8ab8c5fb551abf9163fae7b76fafd41acd26d01783ee44b9d",
+                        "modelId":  "138139233879699"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Stairs",
+                        "file":  "refinery/Stairs.glb",
+                        "hash":  "c1e4d7b4d74c7f0d17eac8707fe71c5abaaf41804ca036e80ce00fe7c919e906",
+                        "modelId":  "103181416060728"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "SteelBin",
+                        "file":  "refinery/SteelBin.glb",
+                        "hash":  "0612c83bf500c1cf28fd9492bcf6852d87af83779e378371f1a0ebf810ec3d36",
+                        "modelId":  "78259568741043"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "TankFrame",
+                        "file":  "refinery/TankFrame.glb",
+                        "hash":  "ddfda7762c749b9a65d959bff459adfd42eda46e31b31c854d9e709cd3f87a21",
+                        "modelId":  "109603902076675"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "TireMarks",
+                        "file":  "refinery/TireMarks.glb",
+                        "hash":  "ef94103a55132d896b21d5ca37d31cb5f3e1964912eb1077f03a726344e28793",
+                        "modelId":  "103754660511432"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ToolChest",
+                        "file":  "refinery/ToolChest.glb",
+                        "hash":  "d566f8906f13819656c42969738293160c170c09bd72c33e3e138b06ae9f31fc",
+                        "modelId":  "91639253108293"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ToolWall",
+                        "file":  "refinery/ToolWall.glb",
+                        "hash":  "75c2d465954824c74b129b7823c6ab5f4d47f8678486e2b97e6ddb2980a785e7",
+                        "modelId":  "109850893232202"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Truss",
+                        "file":  "refinery/Truss.glb",
+                        "hash":  "5d6b0924d8c5d742927c142e72fd0945d4dad61dc7aa4061647392b9539f26fa",
+                        "modelId":  "73787839794093"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ValveBody",
+                        "file":  "refinery/ValveBody.glb",
+                        "hash":  "cad797012dedff78774aed69e1c26a450f1861fe40e73fafff01d83d30dceccd",
+                        "modelId":  "129843755770408"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "ValveWheel",
+                        "file":  "refinery/ValveWheel.glb",
+                        "hash":  "cc9c9b0253745501b6cac36417f30583a6e1a6d71ad812b8b37fa503e3b0ed07",
+                        "modelId":  "108533062960656"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VaultBody",
+                        "file":  "refinery/VaultBody.glb",
+                        "hash":  "dff6da0bef9689060b5dc0d39b258a1d0e9b64d198e04f41d5bafacea54e32e9",
+                        "modelId":  "120832917351598"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VaultDoor",
+                        "file":  "refinery/VaultDoor.glb",
+                        "hash":  "6643d31188a495b69351efd1855047167f00fd1206df12d7b774bbd7d34d67e4",
+                        "modelId":  "88772205763292"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VaultWheel",
+                        "file":  "refinery/VaultWheel.glb",
+                        "hash":  "7caa49afeb3acac5393e8be3bccffd56bd4069aed6b87535c9ea631d00c46b66",
+                        "modelId":  "109144745208376"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VentBase",
+                        "file":  "refinery/VentBase.glb",
+                        "hash":  "6309eac1de1c891b46ca608cf426cdebb314c0807bfdd3b7da5e672588fa2e16",
+                        "modelId":  "136178949014530"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VentPipes",
+                        "file":  "refinery/VentPipes.glb",
+                        "hash":  "5d5c7bab15cf4d328fe29cf1b5909b72ec277099d4f09492bf22ebb636012d6e",
+                        "modelId":  "128191080048841"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "VentTurbine",
+                        "file":  "refinery/VentTurbine.glb",
+                        "hash":  "923432312f0ed79e1d4d279fc14bb10891bff15278af9ef0fa6c18640ab80146",
+                        "modelId":  "83082502255322"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WalkBracket",
+                        "file":  "refinery/WalkBracket.glb",
+                        "hash":  "2a9e4651144661c9abb9f4dfc82235bc4e626e554e34452b2ff205589e19ac9f",
+                        "modelId":  "127367560375544"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WalkGrating",
+                        "file":  "refinery/WalkGrating.glb",
+                        "hash":  "8206b897c7beb8a7291a60c86984c113d73a6dc9e7e7075567cd6916cc618d4d",
+                        "modelId":  "104233746068386"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WalkRail",
+                        "file":  "refinery/WalkRail.glb",
+                        "hash":  "5599f3d1b933ee4d44a5193dc307c4d46edfcc2a8b418884cf1df6244a739c90",
+                        "modelId":  "137073785274058"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WallLamp",
+                        "file":  "refinery/WallLamp.glb",
+                        "hash":  "e14db7f275af4a3a0180d6fb5af930127554207a3bf91160ec68a7417a2bad2e",
+                        "modelId":  "137867672896372"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WallSheet",
+                        "file":  "refinery/WallSheet.glb",
+                        "hash":  "008fab33506ed3df0335dd8f52de483a1537aa5966c8de33c330970574dcb19b",
+                        "modelId":  "102047091328004"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WallUnit",
+                        "file":  "refinery/WallUnit.glb",
+                        "hash":  "985f8af07cbe921978a67639fb972b2255b09f8189f345cfaf75f8be76ca0cd5",
+                        "modelId":  "78302700192099"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "WindowBay",
+                        "file":  "refinery/WindowBay.glb",
+                        "hash":  "621b2df2cb2ef9b86b2b274344843297b6a533c7db79b945d93d099f9734a156",
+                        "modelId":  "88227647945651"
+                    },
+                    {
+                        "kind":  "refinery",
+                        "name":  "Workbench",
+                        "file":  "refinery/Workbench.glb",
+                        "hash":  "dd8fa999121994eed53fbf5c288092dd42ddd1837f5e2a4a01aeb362f72a1816",
+                        "modelId":  "122229661197372"
                     }
                 ]
 }
