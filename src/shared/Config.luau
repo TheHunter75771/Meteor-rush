@@ -99,6 +99,7 @@ Config.Upgrades = {
 		Unit = "ore",
 		Order = 1,
 		Color = Color3.fromRGB(170, 110, 255),
+		Station = "BackpackShop",
 		Levels = {
 			{ Value = 25, Price = 0 },
 			{ Value = 40, Price = 120 },
@@ -153,6 +154,7 @@ Config.Upgrades = {
 		Unit = "beacons",
 		Order = 4,
 		Color = Color3.fromRGB(120, 220, 255),
+		Station = "UpgradeShop",
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 1, Price = 200 },
@@ -248,14 +250,39 @@ Config.Map = {
 	-- the space map from earlier slices, kept for the rocket slice (not
 	-- reachable in normal play yet; set this to "Moon" to look at it in Studio).
 	World = "Earth",
-	ArenaRadius = 400, -- studs from the center to the edge of the world
+	ArenaRadius = 480, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
-	PlotRingRadius = 125, -- studs from the center to each plot (the hub)
-	PlotSize = 80, -- studs (square); lots of room for future base items
-	HubRadius = 190, -- no meteors, hills or rocks inside this circle
+	PlotRingRadius = 190, -- studs from the center to each plot (the hub)
+	PlotSize = 120, -- studs (square); lots of room for future base items
+	HubRadius = 270, -- no meteors, hills or rocks inside this circle
 	BeaconCount = 4, -- deposit beacons spread around the wilds
-	BeaconRingRadius = 300, -- studs from the center to each beacon
+	BeaconRingRadius = 380, -- studs from the center to each beacon
 }
+
+-- Village (the hub) ---------------------------------------------------------------
+
+Config.Village = {
+	PromptDistance = 14, -- studs from a shop counter at which the Shop button appears (keep below Stations.Range)
+	VillagerCount = 9, -- villagers walking around (drawn on each player's device; 0 = none)
+	VillagerSpeed = 5, -- studs per second
+	VillagerRange = 220, -- villagers and the windmill stop moving when the camera is farther than this
+	WindmillSpeed = 20, -- degrees per second
+}
+
+-- Game passes ---------------------------------------------------------------------
+-- Shown in the village's game pass shop. Nothing is for sale yet: the shop says
+-- "Opening soon" until prices are decided and the passes exist on Roblox.
+
+export type GamePassConfig = { DisplayName: string, Description: string, Color: Color3 }
+
+Config.GamePasses = {
+	{
+		DisplayName = "Faster Sprint",
+		Description = "Sprint faster, all the time",
+		Color = Color3.fromRGB(110, 200, 255),
+	},
+	{ DisplayName = "Double Ore", Description = "Get 2x ore from every meteor", Color = Color3.fromRGB(255, 200, 70) },
+} :: { GamePassConfig }
 
 -- How each world looks. The meteor shower fades the sky back to these values.
 export type WorldLook = {
@@ -308,7 +335,6 @@ Config.Decor = {
 	OldCraterCount = 25, -- old cold craters dug into the ground
 	SaltFlatCount = 12, -- pale flat patches
 	AsteroidCount = 30, -- rocks floating in the sky
-	HubLampCount = 8, -- lamp posts around the plaza
 	-- Earth only:
 	TreeCount = 80,
 	BushCount = 70,

@@ -1,9 +1,9 @@
 --!strict
 --[[
-	UpgradeController: the Upgrades panel.
+	UpgradeController: the upgrade panels.
 
-	Opens from the UPGRADES button (under SHOP) or the terminal on your plot.
-	Each row shows the level, what the next level gives, and its price.
+	One panel that shows different upgrades depending on where you are: the
+	Backpack Shop, the Upgrade Shop, or the terminal on your plot. Each row shows the level, what the next level gives, and its price.
 	Buying asks the server (UpgradeService), which checks the price and takes
 	the Coins.
 ]]
@@ -22,11 +22,29 @@ local player = Players.LocalPlayer
 
 local UpgradeController = {}
 
+local ROW_HEIGHT = 92
+local ROW_GAP = 10
+
+local openPanel: (title: string, color: Color3, shows: (Config.UpgradeConfig) -> boolean) -> () = function() end
+local closePanel: () -> () = function() end
+
+-- Shows the upgrades sold at one village shop.
+function UpgradeController.openStation(stationId: string, title: string, color: Color3)
+	openPanel(title, color, function(upgrade)
+		return upgrade.Station == stationId
+	end)
+end
+
+function UpgradeController.close()
+	closePanel()
+end
+
 type Row = {
 	level: TextLabel,
 	change: TextLabel,
 	pips: { Frame },
 	button: TextButton,
+	frame: Frame,
 }
 
 local function levelOf(id: string): number
@@ -42,16 +60,6 @@ end
 function UpgradeController.init()
 	local screen = Ui.getScreen()
 
-	local openButton = Ui.button({
-		Name = "UpgradesButton",
-		Text = "UPGRADES",
-		Size = UDim2.fromOffset(110, 56),
-		Position = UDim2.new(0, 16, 0.4, 66),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Color = Color3.fromRGB(60, 190, 120),
-		Parent = screen,
-	})
-
 	local panel = Instance.new("Frame")
 	panel.Name = "UpgradesPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -62,17 +70,18 @@ function UpgradeController.init()
 	panel.ZIndex = 10
 	panel.Parent = screen
 	Ui.corner(panel, 18)
-	Ui.stroke(panel, Color3.fromRGB(60, 190, 120), 3)
+	local border = Instance.new("UIStroke")
+	border.Thickness = 3
+	border.Parent = panel
 
-	Ui.label({
+	local titleLabel = Ui.label({
 		Name = "Title",
 		Text = "Upgrades",
 		Size = UDim2.new(1, -120, 0, 44),
 		Position = UDim2.fromOffset(20, 12),
-		Color = Color3.fromRGB(120, 255, 170),
 		Parent = panel,
-	}).TextXAlignment =
-		Enum.TextXAlignment.Left
+	})
+	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	local closeButton = Ui.button({
 		Name = "Close",
@@ -91,7 +100,7 @@ function UpgradeController.init()
 	list.BackgroundTransparency = 1
 	list.Parent = panel
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 10)
+	layout.Padding = UDim.new(0, ROW_GAP)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 
@@ -130,7 +139,7 @@ function UpgradeController.init()
 		local frame = Instance.new("Frame")
 		frame.Name = upgrade.Id
 		frame.LayoutOrder = index
-		frame.Size = UDim2.new(1, 0, 0, 92)
+		frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
 		frame.BackgroundColor3 = Ui.Colors.PanelLight
 		frame.Parent = list
 		Ui.corner(frame)
@@ -199,7 +208,7 @@ function UpgradeController.init()
 			AnchorPoint = Vector2.new(1, 0.5),
 			Parent = frame,
 		})
-		rows[upgrade.Id] = { level = level, change = change, pips = pips, button = button }
+		rows[upgrade.Id] = { level = level, change = change, pips = pips, button = button, frame = frame }
 
 		local busy = false
 		button.Activated:Connect(function()
@@ -215,22 +224,29 @@ function UpgradeController.init()
 		end)
 	end
 
-	local function open()
+	openPanel = function(title, color, shows)
+		local count = 0
+		for id, row in rows do
+			local upgrade = Upgrades.get(id)
+			local visible = upgrade ~= nil and shows(upgrade)
+			row.frame.Visible = visible
+			if visible then
+				count += 1
+			end
+		end
+		titleLabel.Text = title
+		titleLabel.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35)
+		border.Color = color
+		panel.Size = UDim2.fromOffset(560, 72 + count * (ROW_HEIGHT + ROW_GAP) + 6)
 		panel.Visible = true
 		refresh()
 	end
-	openButton.Activated:Connect(function()
-		if panel.Visible then
-			panel.Visible = false
-		else
-			open()
-		end
-	end)
-	closeButton.Activated:Connect(function()
+	closePanel = function()
 		panel.Visible = false
-	end)
+	end
+	closeButton.Activated:Connect(closePanel)
 
-	-- The terminal on your own plot opens the panel too.
+	-- The terminal on your own plot sells everything that isn't sold in a shop.
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
 		if who ~= player or prompt.Name ~= "UpgradePrompt" then
 			return
@@ -238,7 +254,9 @@ function UpgradeController.init()
 		local plot = prompt:FindFirstAncestorOfClass("Model")
 		local index = player:GetAttribute("PlotIndex")
 		if plot and typeof(index) == "number" and plot.Name == "Plot" .. index then
-			open()
+			openPanel("Refinery Upgrades", Config.Upgrades.RefinerySpeed.Color, function(upgrade)
+				return upgrade.Station == nil
+			end)
 		else
 			HudController.notify("That's someone else's terminal. Use the one on your plot!", "bad")
 		end

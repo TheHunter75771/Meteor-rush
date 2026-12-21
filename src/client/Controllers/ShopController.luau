@@ -2,7 +2,7 @@
 --[[
 	ShopController: the pickaxe shop screen.
 
-	Opens from the SHOP button. Shows every pickaxe from Config with its
+	Opens at the Pickaxe Shop counter in the village. Shows every pickaxe from Config with its
 	damage, swing speed and price. Buying asks the server (ShopService), which
 	checks the price and takes the Coins.
 ]]
@@ -19,6 +19,17 @@ local player = Players.LocalPlayer
 
 local ShopController = {}
 
+local openPanel: () -> () = function() end
+local closePanel: () -> () = function() end
+
+function ShopController.open()
+	openPanel()
+end
+
+function ShopController.close()
+	closePanel()
+end
+
 local function owned(): { [string]: boolean }
 	local set: { [string]: boolean } = {}
 	local raw = player:GetAttribute("OwnedPickaxes")
@@ -32,16 +43,6 @@ end
 
 function ShopController.init()
 	local screen = Ui.getScreen()
-
-	local openButton = Ui.button({
-		Name = "ShopButton",
-		Text = "SHOP",
-		Size = UDim2.fromOffset(110, 56),
-		Position = UDim2.new(0, 16, 0.4, 0),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Color = Color3.fromRGB(80, 160, 255),
-		Parent = screen,
-	})
 
 	local panel = Instance.new("Frame")
 	panel.Name = "ShopPanel"
@@ -183,13 +184,14 @@ function ShopController.init()
 		end)
 	end
 
-	openButton.Activated:Connect(function()
-		panel.Visible = not panel.Visible
+	openPanel = function()
+		panel.Visible = true
 		refresh()
-	end)
-	closeButton.Activated:Connect(function()
+	end
+	closePanel = function()
 		panel.Visible = false
-	end)
+	end
+	closeButton.Activated:Connect(closePanel)
 
 	for _, name in { "Coins", "OwnedPickaxes", "EquippedPickaxe" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
