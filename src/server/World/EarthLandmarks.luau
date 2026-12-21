@@ -374,36 +374,50 @@ end
 
 -- Lake -------------------------------------------------------------------------------
 
+-- Every part is tagged, so the boat can rise with a flood (see FloodController).
 local function buildRowboat(m: Maker, at: CFrame, color: Color3)
-	m.box("BoatFloor", Vector3.new(4, 0.5, 9), at, WOOD)
+	local parts: { BasePart } = {}
+	table.insert(parts, m.box("BoatFloor", Vector3.new(4, 0.5, 9), at, WOOD))
 	for _, x in { -1, 1 } do
-		m.box(
-			"BoatSide",
-			Vector3.new(0.4, 1.8, 9.4),
-			at * CFrame.new(x * 2.2, 0.7, 0) * CFrame.Angles(0, 0, math.rad(-x * 14)),
-			color
+		table.insert(
+			parts,
+			m.box(
+				"BoatSide",
+				Vector3.new(0.4, 1.8, 9.4),
+				at * CFrame.new(x * 2.2, 0.7, 0) * CFrame.Angles(0, 0, math.rad(-x * 14)),
+				color
+			)
 		)
 	end
-	m.box("BoatBack", Vector3.new(4.4, 1.8, 0.4), at * CFrame.new(0, 0.7, 4.6), color)
+	table.insert(parts, m.box("BoatBack", Vector3.new(4.4, 1.8, 0.4), at * CFrame.new(0, 0.7, 4.6), color))
 	for _, x in { -1, 1 } do
-		m.box(
-			"BoatBow",
-			Vector3.new(0.4, 1.8, 3.4),
-			at * CFrame.new(x * 1.2, 0.8, -5.8) * CFrame.Angles(0, math.rad(-x * 40), 0),
-			color
+		table.insert(
+			parts,
+			m.box(
+				"BoatBow",
+				Vector3.new(0.4, 1.8, 3.4),
+				at * CFrame.new(x * 1.2, 0.8, -5.8) * CFrame.Angles(0, math.rad(-x * 40), 0),
+				color
+			)
 		)
 	end
 	for _, z in { -1.5, 2 } do
-		m.box("BoatSeat", Vector3.new(4.2, 0.3, 1.4), at * CFrame.new(0, 1.1, z), DARK_WOOD)
+		table.insert(parts, m.box("BoatSeat", Vector3.new(4.2, 0.3, 1.4), at * CFrame.new(0, 1.1, z), DARK_WOOD))
 	end
-	m.box(
-		"Oar",
-		Vector3.new(0.3, 0.3, 8),
-		at * CFrame.new(1.2, 1.5, 0) * CFrame.Angles(0, 0.2, 0),
-		DARK_WOOD,
-		Enum.Material.Wood,
-		false
+	table.insert(
+		parts,
+		m.box(
+			"Oar",
+			Vector3.new(0.3, 0.3, 8),
+			at * CFrame.new(1.2, 1.5, 0) * CFrame.Angles(0, 0.2, 0),
+			DARK_WOOD,
+			Enum.Material.Wood,
+			false
+		)
 	)
+	for _, p in parts do
+		CollectionService:AddTag(p, "Floats")
+	end
 end
 
 local function buildDock(folder: Instance)

@@ -181,6 +181,16 @@ old blocky villagers stand in.
 | How they move at each job | `src/client/VillagerPoses.luau` |
 | The shape of a piece | `scripts/make-villager-kit.py`, then run it and upload again |
 
+## Quests and talking to villagers
+
+| To change | Edit |
+| --- | --- |
+| How much a quest asks for and pays | `Config.Quests` in `src/shared/Config.luau` |
+| The story and what quest givers say | `src/shared/Quests.luau` |
+| Names, jobs and small talk of everyone else | `src/client/VillagerPeople.luau` |
+
+Never rename a quest: players' saves remember them by name.
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that

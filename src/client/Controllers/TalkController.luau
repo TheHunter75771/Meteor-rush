@@ -261,6 +261,8 @@ local function buildPanel()
 			AnchorPoint = Vector2.new(1, 1),
 			Parent = panel,
 		})
+		button.TextScaled = false
+		button.TextSize = 24
 		button.Activated:Connect(function()
 			-- The first tap shows the whole page, so nobody skips a line by accident.
 			if speech.MaxVisibleGraphemes >= 0 then
@@ -304,8 +306,9 @@ local function showCard(prompt: ProximityPrompt, model: Model, inputType: Enum.P
 	local board = Instance.new("BillboardGui")
 	board.Name = "VillagerCard"
 	board.Size = UDim2.fromOffset(CARD_SIZE.X * scale, CARD_SIZE.Y * scale)
-	board.SizeOffset = Vector2.new(0, 0.5) -- its bottom edge sits at the offset below
-	board.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
+	-- Beside their head, so it covers neither their face nor the top bar.
+	board.SizeOffset = Vector2.new(0.5, 0)
+	board.StudsOffset = Vector3.new(1.3, 0, 0)
 	board.AlwaysOnTop = true
 	board.LightInfluence = 0
 	board.Active = true

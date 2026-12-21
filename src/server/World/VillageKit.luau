@@ -527,7 +527,9 @@ end
 -- with -Z pointing away from the wall.
 function VillageKit.door(parent: Instance, cframe: CFrame, paint: Color3)
 	local color = faded(paint)
-	block(parent, "DoorStep", Vector3.new(6, 0.6, 2.6), cframe * CFrame.new(0, 0.3, -1.2), C.Stone, M.Cobblestone)
+	local step =
+		block(parent, "DoorStep", Vector3.new(6, 0.6, 2.6), cframe * CFrame.new(0, 0.3, -1.2), C.Stone, M.Cobblestone)
+	CollectionService:AddTag(step, "Sandbags") -- piled along its front before a storm
 	local sill = cframe * CFrame.new(0, 0.6, 0)
 	if Meshes.place(parent, "DoorLeaf", sill, color, M.Wood) then
 		Meshes.place(parent, "DoorFrame", sill, C.Stone, M.Slate)

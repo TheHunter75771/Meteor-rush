@@ -71,6 +71,17 @@ local function landedMeteors(): { BasePart }
 	return list
 end
 
+-- Obsidian needs a strong pickaxe. The server checks this too.
+local function canMine(meteor: BasePart): boolean
+	if meteor:GetAttribute("Obsidian") ~= true then
+		return true
+	end
+	local equipped = player:GetAttribute("EquippedPickaxe")
+	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
+	local needed = Pickaxes.get(Config.Weather.Obsidian.Pickaxe)
+	return pickaxe ~= nil and needed ~= nil and pickaxe.Order >= needed.Order
+end
+
 local function surfaceDistance(meteor: BasePart, position: Vector3): number
 	return math.max(0, (meteor.Position - position).Magnitude - meteor.Size.X / 2)
 end
@@ -81,7 +92,7 @@ function MiningController.nearestMeteor(position: Vector3): Vector3?
 	local best = math.huge
 	for _, meteor in landedMeteors() do
 		local distance = surfaceDistance(meteor, position)
-		if distance < best then
+		if distance < best and canMine(meteor) then
 			nearest, best = meteor.Position, distance
 		end
 	end
@@ -120,7 +131,7 @@ local function requestMine(meteorId: string?)
 	local target: BasePart? = nil
 	local targetDistance = math.huge
 	for _, meteor in landedMeteors() do
-		local matches = meteorId == nil or meteor:GetAttribute("MeteorId") == meteorId
+		local matches = if meteorId then meteor:GetAttribute("MeteorId") == meteorId else canMine(meteor)
 		local distance = surfaceDistance(meteor, root.Position)
 		if matches and distance <= Config.Mining.Range and distance < targetDistance then
 			target = meteor
@@ -129,6 +140,12 @@ local function requestMine(meteorId: string?)
 	end
 	if target == nil then
 		hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		return
+	end
+
+	if not canMine(target) then
+		local needed = Pickaxes.get(Config.Weather.Obsidian.Pickaxe)
+		hint(`Obsidian is too hard! You need the {if needed then needed.DisplayName else "right pickaxe"} or better.`)
 		return
 	end
 
@@ -286,7 +303,7 @@ local function buildGuideBeam()
 				local bestDistance = math.huge
 				for _, meteor in landedMeteors() do
 					local distance = surfaceDistance(meteor, root.Position)
-					if distance < bestDistance then
+					if distance < bestDistance and canMine(meteor) then
 						best = meteor
 						bestDistance = distance
 					end

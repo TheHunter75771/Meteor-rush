@@ -15,7 +15,9 @@
 		Farmer                    the old foundation, under the field (not written yet)
 		Angler                    the engine, at the bottom of the lake (not written yet)
 		Innkeeper                 the star chart that says where to aim (not written yet)
-	Then everyone builds the pad together and the player flies to the first planet.
+	Then the player builds the pad and the rocket, to go to the first planet. Until
+	that planet exists the rocket can be built but not launched, so nobody here
+	promises a flight.
 
 	Each villager gives their quests in order, one at a time. Never rename a quest
 	or villager Id: saves remember them.

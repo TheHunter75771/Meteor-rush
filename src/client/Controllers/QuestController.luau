@@ -37,7 +37,8 @@ export type Status =
 
 local NEW_COLOR = Color3.fromRGB(255, 204, 60)
 local READY_COLOR = Color3.fromRGB(110, 230, 120)
-local ROW_HEIGHT = 58
+local ROW_HEIGHT = 62
+local MARKER_HEIGHT = 2.5 -- studs above the middle of the head
 local LOOK_EVERY = 0.4 -- seconds between looking again for the nearest meteor and so on
 
 local done: Quests.Done = {}
@@ -155,8 +156,8 @@ local function addMarker(model: Instance)
 	end
 	local board = Instance.new("BillboardGui")
 	board.Name = "QuestMarker"
-	board.Size = UDim2.fromScale(2.6, 2.6) -- in studs
-	board.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	board.Size = UDim2.fromScale(2.1, 2.1) -- in studs
+	board.StudsOffsetWorldSpace = Vector3.new(0, MARKER_HEIGHT, 0)
 	board.MaxDistance = Config.Quests.MarkerDistance
 	board.LightInfluence = 0
 	board.ResetOnSpawn = false
@@ -192,6 +193,7 @@ type Row = {
 	arrow: TextLabel,
 	distance: TextLabel,
 	bar: Frame,
+	count: TextLabel,
 	giver: Quests.Giver?,
 	quest: Quests.Quest?,
 	place: Vector3?,
@@ -222,16 +224,16 @@ local function makeRow(parent: Instance, order: number): Row
 	local task_ = Ui.label({
 		Name = "Task",
 		Text = "",
-		Size = UDim2.new(1, -66, 0, 18),
-		Position = UDim2.fromOffset(10, 27),
+		Size = UDim2.new(1, -66, 0, 17),
+		Position = UDim2.fromOffset(10, 26),
 		Parent = frame,
 	})
 	task_.TextXAlignment = Enum.TextXAlignment.Left
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -66, 0, 4)
-	back.Position = UDim2.fromOffset(10, 48)
+	back.Size = UDim2.new(1, -156, 0, 5)
+	back.Position = UDim2.fromOffset(10, 50)
 	back.BackgroundColor3 = Ui.Colors.PanelLight
 	back.BorderSizePixel = 0
 	back.Parent = frame
@@ -241,6 +243,15 @@ local function makeRow(parent: Instance, order: number): Row
 	bar.BackgroundColor3 = READY_COLOR
 	bar.BorderSizePixel = 0
 	bar.Parent = back
+	local count = Ui.label({
+		Name = "Count",
+		Text = "",
+		Size = UDim2.fromOffset(84, 14),
+		Position = UDim2.new(1, -60, 0, 45),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Muted,
+		Parent = frame,
+	})
 
 	local arrow = Ui.label({
 		Name = "Arrow",
@@ -267,6 +278,7 @@ local function makeRow(parent: Instance, order: number): Row
 		arrow = arrow,
 		distance = distance,
 		bar = bar,
+		count = count,
 	}
 end
 
@@ -282,6 +294,7 @@ local function refreshTracker()
 		row.place = nil -- looked up again in a moment
 		row.title.Text = title
 		row.task.Text = text
+		row.count.Text = if quest then QuestController.progressText(quest) else ""
 		row.bar.Size = UDim2.fromScale(share, 1)
 		row.title.TextColor3 = if share >= 1 then READY_COLOR else NEW_COLOR
 		row.frame.Visible = true
@@ -293,7 +306,7 @@ local function refreshTracker()
 			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
 		elseif quest and status == "Working" then
 			local share = (active[quest.Id] or 0) / Quests.target(quest)
-			show(giver, quest, quest.Title, `{quest.Task} {QuestController.progressText(quest)}`, share)
+			show(giver, quest, quest.Title, quest.Task, share)
 		end
 	end
 	if index == 0 then
@@ -350,7 +363,7 @@ local function buildTracker()
 	-- clear of the chat window.
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	list.Position = if phone then UDim2.fromOffset(16, 118) else UDim2.new(0, 16, 0.45, 0)
-	list.Size = UDim2.fromOffset(270, ROW_HEIGHT * Config.Quests.MaxActive + 12)
+	list.Size = UDim2.fromOffset(310, ROW_HEIGHT * Config.Quests.MaxActive + 12)
 	list.BackgroundTransparency = 1
 	list.Parent = Ui.getScreen()
 	local layout = Instance.new("UIListLayout")
@@ -393,7 +406,7 @@ function QuestController.init()
 		end
 		pointArrows()
 		-- Markers bob gently.
-		local bob = 3.2 + math.sin(os.clock() * 2.4) * 0.18
+		local bob = MARKER_HEIGHT + math.sin(os.clock() * 2.4) * 0.18
 		for _, marker in markers do
 			if marker.board.Enabled then
 				marker.board.StudsOffsetWorldSpace = Vector3.new(0, bob, 0)

@@ -129,7 +129,20 @@ function NatureKit.share()
 	local folder = Instance.new("Folder")
 	folder.Name = "NatureKit"
 	for _, prefix in
-		{ "Grass", "Daisy", "Poppy", "Stone", "Paving", "Fern", "Songbird", "Hawk", "FoamStream", "Puddle" }
+		{
+			"Grass",
+			"Daisy",
+			"Poppy",
+			"Stone",
+			"Paving",
+			"Fern",
+			"Songbird",
+			"Hawk",
+			"FoamStream",
+			"Puddle",
+			"Sandbag",
+			"Board",
+		}
 	do
 		for piece in NaturePieces do
 			if piece:sub(1, #prefix) == prefix then
