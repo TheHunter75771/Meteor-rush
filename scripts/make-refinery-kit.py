@@ -23,6 +23,7 @@ from mathutils import Matrix, Vector
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "meshes" / "refinery"
 SIZES = REPO / "src" / "server" / "World" / "KitPieces.luau"
+SOURCE, FOLDER = "make-refinery-kit.py", "meshes/refinery"
 MAX_TRIANGLES = 15000
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -2071,8 +2072,8 @@ def number(value):
 def write_sizes(sizes):
     lines = [
         "--!strict",
-        "-- Written by scripts/make-refinery-kit.py. Don't edit by hand.",
-        "-- The size of each piece in meshes/refinery, and where its middle is",
+        f"-- Written by scripts/{SOURCE}. Don't edit by hand.",
+        f"-- The size of each piece in {FOLDER}, and where its middle is",
         "-- measured from the point it is placed by.",
         "",
         "export type KitPiece = { Size: Vector3, Middle: Vector3 }",
@@ -2101,4 +2102,5 @@ def main():
         write_sizes(sizes)
 
 
-main()
+if __name__ == "__main__":
+    main()

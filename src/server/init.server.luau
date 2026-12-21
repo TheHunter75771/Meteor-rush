@@ -9,7 +9,7 @@ local Services = script.Services
 -- Create the remotes before anything else so clients never wait on them.
 Remotes.get()
 
-require(Services.MeshAssets).loadKit() -- warehouse and nature pieces, needed to build the world
+require(Services.MeshAssets).loadKit() -- warehouse, village and nature pieces, needed to build the world
 require(Services.MapService).init() -- builds the world first
 require(Services.SkyService).init() -- day and night, weather
 require(Services.MeshAssets).init() -- starts loading 3D meshes in the background

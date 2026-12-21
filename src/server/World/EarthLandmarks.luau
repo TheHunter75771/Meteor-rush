@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local EarthDecor = require(script.Parent.EarthDecor)
 local EarthShape = require(script.Parent.EarthShape)
+local NatureKit = require(script.Parent.NatureKit)
 local WorldParts = require(script.Parent.WorldParts)
 
 local EarthLandmarks = {}
@@ -1132,6 +1133,18 @@ local function buildLanterns(folder: Instance)
 		local ground = WorldParts.groundAt(at.X, at.Z)
 		-- The arm hangs over the trail.
 		local m = maker(folder, "Lantern", CFrame.lookAt(ground, ground - side))
+		if NatureKit.has("LampWood") then
+			local post = CFrame.lookAt(ground, ground - side)
+			NatureKit.place(m.folder, "LampWood", post, Vector3.one, DARK_WOOD, Enum.Material.Wood, true)
+			NatureKit.place(m.folder, "LampIron", post, Vector3.one, METAL, Enum.Material.CorrodedMetal)
+			NatureKit.solid(m.folder, Vector3.new(0.8, 9, 0.8), post * CFrame.new(0, 4, 0))
+			local glass = NatureKit.place(m.folder, "LampGlass", post, Vector3.one, WARM, Enum.Material.Glass)
+			if glass then
+				glass.Transparency = 0.55
+			end
+			nightLamp(m, Vector3.new(0.34, 0.7, 0.34), CFrame.new(0, 6.65, -2.3), 26) -- the flame
+			return
+		end
 		m.box("LanternPost", Vector3.new(0.7, 9, 0.7), CFrame.new(0, 4, 0), DARK_WOOD, Enum.Material.Wood)
 		m.box("LanternArm", Vector3.new(0.5, 0.5, 3), CFrame.new(0, 8, -1.2), DARK_WOOD, Enum.Material.Wood, false)
 		nightLamp(m, Vector3.new(1, 1.4, 1), CFrame.new(0, 6.9, -2.3), 26)
@@ -1152,6 +1165,28 @@ local function buildFences(folder: Instance)
 		end
 		local from, to = WorldParts.groundAt(a.X, a.Z), WorldParts.groundAt(b.X, b.Z)
 		local m = maker(folder, "Fence", CFrame.identity)
+		if NatureKit.has("FencePost") then
+			local wood = Enum.Material.Wood
+			local tint = WOOD:Lerp(Color3.fromRGB(128, 122, 112), 0.35 + index % 3 * 0.12) -- greyed by the weather
+			local function post(foot: Vector3, turn: number)
+				local cframe = CFrame.new(foot) * CFrame.Angles(0, turn, 0)
+				NatureKit.place(m.folder, "FencePost", cframe, Vector3.one, tint:Lerp(DARK_WOOD, 0.4), wood, true)
+			end
+			post(from, index * 1.7)
+			-- The next stretch brings its own first post.
+			if index % 6 == 3 or index % 6 == 0 then
+				post(to, index * 2.3)
+			end
+			local size = (to - from).Magnitude
+			local line = CFrame.lookAt((from + to) / 2, to)
+			for k, y in { 1.4, 2.9 } do
+				local flip = CFrame.Angles(0, if (index + k) % 2 == 0 then math.pi else 0, 0)
+				local rail = line * CFrame.new(0, y, 0) * flip
+				NatureKit.place(m.folder, "FenceRail", rail, Vector3.new(1, 1, size / 10), tint, wood, true)
+			end
+			NatureKit.solid(m.folder, Vector3.new(0.6, 4.4, size), line * CFrame.new(0, 1.7, 0))
+			return
+		end
 		m.box(
 			"FencePost",
 			Vector3.new(0.7, 4.4, 0.7),

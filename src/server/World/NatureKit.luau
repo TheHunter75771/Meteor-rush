@@ -71,7 +71,7 @@ function NatureKit.has(piece: string): boolean
 end
 
 -- Places a mesh so that its foot is at `cframe`, `scale` times its made size.
-local function mesh(
+function NatureKit.place(
 	parent: Instance,
 	piece: string,
 	cframe: CFrame,
@@ -98,6 +98,24 @@ local function mesh(
 	p.CanTouch = false
 	p.CastShadow = shadow == true
 	p.Parent = parent
+	return p
+end
+
+local mesh = NatureKit.place
+
+-- A hidden solid shape to bump into, because the meshes themselves are not solid.
+-- It also keeps meteors from landing there. `cframe` is its middle.
+function NatureKit.solid(parent: Instance, size: Vector3, cframe: CFrame, shape: Enum.PartType?): Part
+	local p = part({
+		Name = "Solid",
+		Size = size,
+		CFrame = cframe,
+		Color = BLACK,
+		Shape = shape,
+		Transparency = 1,
+		Parent = parent,
+	})
+	p.CastShadow = false
 	return p
 end
 
@@ -330,16 +348,29 @@ local LOOKS: { [string]: TreeLook } = {
 	Pine = { Low = 24, High = 46, Made = 26, Piece = "Pine", Kinds = 3, Trunk = 1.2, Wood = Color3.fromRGB(92, 70, 52) },
 }
 
+-- The versions of a tree that have all three pieces. If one piece failed to
+-- upload, that version is left out, so no tree stands there without a trunk.
+local function wholeTrees(look: TreeLook): { string }
+	local whole: { string } = {}
+	for k = 1, look.Kinds do
+		local piece = look.Piece .. k
+		if NatureKit.has(piece .. "Wood") and NatureKit.has(piece .. "Shade") and NatureKit.has(piece .. "Sun") then
+			table.insert(whole, piece)
+		end
+	end
+	return whole
+end
+
 local function meshTree(
 	folder: Instance,
 	random: Random,
 	ground: Vector3,
 	kind: TreeKind,
 	look: TreeLook,
+	piece: string,
 	height: number
 )
 	local tree = newTree(folder)
-	local piece = look.Piece .. random:NextInteger(1, look.Kinds)
 	local size = height / look.Made
 	-- A little wider or narrower than the last one, and turned, so no two look the same.
 	local wide = size * random:NextNumber(0.88, 1.14)
@@ -386,8 +417,9 @@ function NatureKit.tree(parent: Instance, kind: TreeKind, ground: Vector3, heigh
 	if height == nil and kind == "Pine" and random:NextNumber() < 0.08 then
 		tall *= 1.4 -- a few old giants
 	end
-	if NatureKit.has(look.Piece .. "1Wood") then
-		meshTree(parent, random, ground, kind, look, tall)
+	local whole = wholeTrees(look)
+	if #whole > 0 then
+		meshTree(parent, random, ground, kind, look, whole[random:NextInteger(1, #whole)], tall)
 	elseif kind == "Pine" then
 		buildPine(parent, random, ground, tall)
 	else

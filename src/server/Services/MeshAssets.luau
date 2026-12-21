@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MeshAssets: loads the 3D meshes for meteors, pickaxes and the refineries.
+	MeshAssets: loads the 3D meshes for meteors, pickaxes, refineries and the village.
 
 	Two sources, checked in this order:
 	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
@@ -163,10 +163,17 @@ function MeshAssets.clearTexture(part: MeshPart)
 	end
 end
 
--- The original of a refinery kit piece (clone it), or nil if it isn't uploaded
--- or didn't load in time. World.MeshKit places the copies.
-function MeshAssets.kitPiece(name: string): MeshPart?
-	local modelId = MeshUploads.Refinery[name]
+-- Pieces made by scripts, by kit.
+local KITS: { [string]: { [string]: string } } = {
+	Refinery = MeshUploads.Refinery,
+	Village = MeshUploads.Village,
+	Nature = MeshUploads.Nature,
+}
+
+-- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
+-- load in time. World.MeshKit and World.VillageMeshes place the copies.
+function MeshAssets.kitPiece(name: string, kit: string?): MeshPart?
+	local modelId = KITS[kit or "Refinery"][name]
 	if modelId == nil then
 		return nil
 	end
@@ -175,19 +182,15 @@ end
 
 -- The same for a piece of the nature kit. World.NatureKit places the copies.
 function MeshAssets.naturePiece(name: string): MeshPart?
-	local modelId = MeshUploads.Nature[name]
-	if modelId == nil then
-		return nil
-	end
-	return cache["model:" .. modelId] or nil
+	return MeshAssets.kitPiece(name, "Nature")
 end
 
--- Loads both kits at once and waits for it, but never longer than
--- Config.Refinery.MeshWait. Call this before building the world.
+-- Loads every kit at once and waits for them, but never longer than
+-- Config.Refinery.MeshWait. Call this before building the map and the plots.
 function MeshAssets.loadKit()
 	local left = 0
-	for _, kit in { MeshUploads.Refinery, MeshUploads.Nature } do
-		for _, modelId in kit do
+	for _, pieces in KITS do
+		for _, modelId in pieces do
 			left += 1
 			task.spawn(function()
 				template({ MeshId = "", TextureId = "", ModelId = modelId })

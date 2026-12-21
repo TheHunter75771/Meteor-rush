@@ -135,6 +135,7 @@ function Villager.new(look: Look, parent: Instance): Villager
 	face.Texture = "rbxasset://textures/face.png"
 	face.Parent = head
 	add("Head", Vector3.new(0.5, 0.3, 0.5), at(0, 0.02, 0), look.Skin)
+	add("Head", Vector3.new(0.2, 0.2, 0.16), at(0, 0.68, -0.64), look.Skin:Lerp(Color3.fromRGB(190, 90, 70), 0.22))
 	for _, side in { -1, 1 } do
 		add("Head", Vector3.new(0.14, 0.32, 0.26), at(side * 0.68, 0.68, 0.02), look.Skin)
 	end

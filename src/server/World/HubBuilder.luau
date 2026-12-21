@@ -20,6 +20,7 @@ local Shops = require(ReplicatedStorage.Shared.Shops)
 local Buildings = require(script.Parent.VillageBuildings)
 local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
+local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
 local HubBuilder = {}
@@ -30,8 +31,9 @@ local C = Kit.Colors
 local M = Enum.Material
 local BALL = Enum.PartType.Ball
 
-local PAVING = Color3.fromRGB(206, 188, 154)
-local KERB = Color3.fromRGB(124, 116, 108)
+local PAVING = Color3.fromRGB(168, 156, 138)
+local KERB = Color3.fromRGB(122, 115, 106)
+local JOINTS = Color3.fromRGB(104, 92, 74) -- packed earth between the paving stones
 local SQUARE = Layout.SquareRadius
 local RING = Layout.RingRadius
 local EDGE = Layout.Edge
@@ -127,44 +129,55 @@ end
 -- One straight piece of paving. `at` is the ground at its middle; it runs along Z.
 local function slab(parent: Instance, at: CFrame, width: number, length: number, top: number, color: Color3)
 	earth(at, width, length)
+	if Meshes.has("RoadStones") then
+		-- Set stones over a bed of packed earth. Players walk on the smooth bed.
+		local bed =
+			block(parent, "Road", Vector3.new(width, 2, length), at * CFrame.new(0, top - 1.14, 0), JOINTS, M.Ground)
+		bed.CastShadow = false
+		-- Shorter pieces on narrow paths, so the stones keep their shape.
+		local pieces = math.max(1, math.round(length / (12 * math.clamp(width / 12, 0.45, 1))))
+		for i = 1, pieces do
+			local z = (i - (pieces + 1) / 2) * length / pieces
+			local by = Vector3.new(width / 14, 1, length / pieces / 12)
+			local spot = at * CFrame.new(0, top - 0.32, z) * CFrame.Angles(0, (i % 2) * math.pi, 0)
+			local shade = color:Lerp(Color3.new(), ((i * 5) % 4) * 0.025)
+			local stones =
+				Meshes.place(parent, if i % 3 == 0 then "RoadStonesB" else "RoadStones", spot, shade, M.Slate, by)
+			if stones then
+				stones.CastShadow = false
+			end
+		end
+		return
+	end
 	local p = block(parent, "Road", Vector3.new(width, 2, length), at * CFrame.new(0, top - 1, 0), color, M.Cobblestone)
 	p.CastShadow = false
 end
 
 local function kerb(parent: Instance, at: CFrame, length: number)
+	if Meshes.has("EdgeStones") then
+		local pieces = math.max(1, math.round(length / 12))
+		for i = 1, pieces do
+			local z = (i - (pieces + 1) / 2) * length / pieces
+			local spot = at * CFrame.new(0, 0.1, z) * CFrame.Angles(0, (i % 2) * math.pi, 0)
+			Meshes.place(parent, "EdgeStones", spot, KERB, M.Slate, Vector3.new(1, 1, length / pieces / 12))
+		end
+		return
+	end
 	local p =
 		block(parent, "Kerb", Vector3.new(1.1, 1.6, length), at * CFrame.new(0, Layout.RoadTop - 0.6, 0), KERB, M.Slate)
 	p.CastShadow = false
 end
 
--- Worn stones of other colors set into a road.
-local function wornStones(parent: Instance, at: CFrame, width: number, length: number, top: number, random: Random)
-	for _ = 1, math.floor(length / 5) do
-		local size = random:NextNumber(1.4, 2.6)
-		deco(
-			parent,
-			"RoadStone",
-			Vector3.new(size, 0.2, size * random:NextNumber(0.7, 1)),
-			at
-				* CFrame.new(
-					random:NextNumber(-0.42, 0.42) * width,
-					top - 0.05,
-					random:NextNumber(-0.48, 0.48) * length
-				)
-				* CFrame.Angles(0, random:NextNumber(0, 3), 0),
-			PAVING:Lerp(KERB, random:NextNumber(0.1, 0.6)),
-			M.Slate
-		)
-	end
-end
-
 -- A road straight out from the middle, between two distances.
-local function radialRoad(parent: Instance, degrees: number, from: number, to: number, width: number, random: Random)
-	local at = facingIn(degrees, (from + to) / 2)
-	slab(parent, at, width, to - from, Layout.RoadTop, PAVING)
-	wornStones(parent, at, width, to - from, Layout.RoadTop, random)
-	-- Kerbs, broken where the ring road crosses.
+local function radialRoad(parent: Instance, degrees: number, from: number, to: number, width: number)
+	-- Broken where the ring road crosses.
 	local gap = Layout.RingWidth / 2 + 1
+	for _, piece in { { from, math.min(to, RING - gap + 1) }, { math.max(from, RING + gap - 1), to } } do
+		if piece[2] - piece[1] > 1 then
+			local at = facingIn(degrees, (piece[1] + piece[2]) / 2)
+			slab(parent, at, width, piece[2] - piece[1], Layout.RoadTop, PAVING)
+		end
+	end
 	for _, piece in { { from, math.min(to, RING - gap) }, { math.max(from, RING + gap), to } } do
 		local length = piece[2] - piece[1]
 		if length > 1 then
@@ -186,7 +199,7 @@ local function lamp(parent: Instance, degrees: number, distance: number, side: n
 	)
 end
 
-local function buildRoads(parent: Instance, random: Random)
+local function buildRoads(parent: Instance)
 	-- The ring road, from short straight pieces.
 	local pieces = 48
 	for i = 0, pieces - 1 do
@@ -196,45 +209,44 @@ local function buildRoads(parent: Instance, random: Random)
 		-- Neighbors overlap a little, so their tops must not be level.
 		local top = Layout.RoadTop - 0.04 - (i % 2) * 0.03
 		slab(parent, at, Layout.RingWidth, length, top, PAVING)
-		if i % 2 == 0 then
-			wornStones(parent, at, Layout.RingWidth, length, top, random)
-		end
 	end
 	for spoke = 0, 11 do
 		local degrees = spoke * 30
 		local isStreet = spoke % 2 == 0
 		if isStreet then
-			radialRoad(parent, degrees, SQUARE - 1, EDGE, Layout.StreetWidth, random)
+			radialRoad(parent, degrees, SQUARE - 1, EDGE, Layout.StreetWidth)
 			lamp(parent, degrees, 74, -1, Layout.StreetWidth)
 			lamp(parent, degrees, 100, 1, Layout.StreetWidth)
 			lamp(parent, degrees, 146, -1, Layout.StreetWidth)
 			lamp(parent, degrees, 176, 1, Layout.StreetWidth)
 		else
-			radialRoad(parent, degrees, RING, EDGE, Layout.LaneWidth, random)
+			radialRoad(parent, degrees, RING, EDGE, Layout.LaneWidth)
 			lamp(parent, degrees, 146, 1, Layout.LaneWidth)
 			lamp(parent, degrees, 176, -1, Layout.LaneWidth)
 		end
 		-- A round of darker stones where the roads cross.
-		pillar(
-			parent,
-			"Crossing",
-			2,
-			19,
-			facingIn(degrees, RING) * CFrame.new(0, Layout.RoadTop - 0.94, 0),
-			KERB:Lerp(PAVING, 0.35),
-			M.Slate,
-			true
-		)
-		pillar(
-			parent,
-			"Crossing",
-			2,
-			13,
-			facingIn(degrees, RING) * CFrame.new(0, Layout.RoadTop - 0.9, 0),
-			PAVING,
-			M.Cobblestone,
-			true
-		)
+		if not Meshes.has("RoadStones") then
+			pillar(
+				parent,
+				"Crossing",
+				2,
+				19,
+				facingIn(degrees, RING) * CFrame.new(0, Layout.RoadTop - 0.94, 0),
+				KERB:Lerp(PAVING, 0.35),
+				M.Slate,
+				true
+			)
+			pillar(
+				parent,
+				"Crossing",
+				2,
+				13,
+				facingIn(degrees, RING) * CFrame.new(0, Layout.RoadTop - 0.9, 0),
+				PAVING,
+				M.Cobblestone,
+				true
+			)
+		end
 
 		-- Kerbs along the ring road, with gaps at crossings and garden paths.
 		for _, side in { -1, 1 } do
@@ -259,7 +271,11 @@ local function buildArch(parent: Instance, degrees: number, toPlot: boolean)
 	local reach = if toPlot then 9.5 else 7.5
 	for _, side in { -1, 1 } do
 		local x = side * reach
-		block(parent, "ArchFoot", Vector3.new(2.6, 4, 2.6), at * CFrame.new(x, 1, 0), C.Stone, M.Cobblestone)
+		if Meshes.place(parent, "StonePier", at * CFrame.new(x, -1, 0), C.Stone, M.Slate) then
+			Kit.stopper(parent, Vector3.new(2.6, 4, 2.6), at * CFrame.new(x, 2, 0))
+		else
+			block(parent, "ArchFoot", Vector3.new(2.6, 4, 2.6), at * CFrame.new(x, 1, 0), C.Stone, M.Cobblestone)
+		end
 		block(parent, "ArchPost", Vector3.new(1.2, 11, 1.2), at * CFrame.new(x, 8, 0), C.Timber, M.Wood)
 		Kit.beam(
 			parent,
@@ -273,22 +289,27 @@ local function buildArch(parent: Instance, degrees: number, toPlot: boolean)
 		Kit.lantern(parent, at * CFrame.new(side * (reach - 2.4), 13, 0))
 		Kit.bush(parent, at * CFrame.new(side * (reach + 3.4), 0, 0.5), 3.6, Color3.fromRGB(250, 170, 190))
 		-- A low wall runs a little way out from each side.
-		block(
-			parent,
-			"ArchWall",
-			Vector3.new(12, 4.4, 1.8),
-			at * CFrame.new(side * (reach + 7), 1.2, 0),
-			C.Stone,
-			M.Cobblestone
-		)
-		block(
-			parent,
-			"ArchWallTop",
-			Vector3.new(12.4, 0.5, 2.3),
-			at * CFrame.new(side * (reach + 7), 3.6, 0),
-			C.DarkStone,
-			M.Slate
-		)
+		local wall = at * CFrame.new(side * (reach + 7.5), -0.2, 0)
+		if Meshes.place(parent, "StoneWall", wall, C.Stone, M.Slate) then
+			Kit.stopper(parent, Vector3.new(12, 4, 1.8), wall * CFrame.new(0, 2, 0))
+		else
+			block(
+				parent,
+				"ArchWall",
+				Vector3.new(12, 4.4, 1.8),
+				at * CFrame.new(side * (reach + 7), 1.2, 0),
+				C.Stone,
+				M.Cobblestone
+			)
+			block(
+				parent,
+				"ArchWallTop",
+				Vector3.new(12.4, 0.5, 2.3),
+				at * CFrame.new(side * (reach + 7), 3.6, 0),
+				C.DarkStone,
+				M.Slate
+			)
+		end
 	end
 	block(parent, "ArchBeam", Vector3.new(reach * 2 + 4, 1.2, 1.4), at * CFrame.new(0, 13.6, 0), C.DarkTimber, M.Wood)
 	Kit.roof(
@@ -317,15 +338,55 @@ end
 -- The square ---------------------------------------------------------------------------
 
 local function buildMonument(parent: Instance)
-	for i, step in { { 17, 1.2 }, { 14, 2 }, { 11, 2.8 } } do
-		disc(
-			parent,
-			"MonumentStep",
-			step[1],
-			ground + step[2],
-			if i % 2 == 0 then C.DarkStone else C.Stone,
-			M.Cobblestone
-		)
+	-- A fountain pool, with the pedestal standing in the middle of it.
+	local water = Color3.fromRGB(78, 134, 148)
+	disc(parent, "PoolFloor", 18.4, ground + 1.1, C.DarkStone, M.Slate)
+	local pool = pillar(parent, "PoolWater", 0.5, 35.6, CFrame.new(0, ground + 1.35, 0), water, M.Glass)
+	pool.Transparency = 0.15
+	pool.Reflectance = 0.15
+	local modeled = Meshes.place(parent, "FountainRim", CFrame.new(0, ground, 0), C.Stone, M.Slate) ~= nil
+	for i = 0, if modeled then 23 else -1 do
+		Kit.stopper(parent, Vector3.new(4.95, 2.4, 1.6), facingIn(i * 15, 18.4) * CFrame.new(0, 1.2, 0))
+	end
+	for i = 0, if modeled then -1 else 23 do
+		local at = facingIn(i * 15, 18.4)
+		block(parent, "PoolRim", Vector3.new(4.95, 2.4, 1.6), at * CFrame.new(0, 1.2, 0), C.Stone, M.Cobblestone)
+		if i % 2 == 0 then
+			block(
+				parent,
+				"PoolRimTop",
+				Vector3.new(10, 0.5, 2.3),
+				facingIn(i * 15 + 7.5, 18.3) * CFrame.new(0, 2.5, 0),
+				PAVING,
+				M.Limestone
+			)
+		end
+	end
+	for i = 0, 3 do
+		-- Stone bowls between the claws send up little jets.
+		local at = facingIn(i * 90, 12.6)
+		if not Meshes.place(parent, "FountainBowl", at, C.Stone, M.Slate, Vector3.new(0.92, 0.96, 0.92)) then
+			pillar(parent, "JetStem", 2, 1.4, at * CFrame.new(0, 1.9, 0), C.Stone, M.Slate)
+			pillar(parent, "JetBowl", 0.7, 3.6, at * CFrame.new(0, 3.1, 0), C.Stone, M.Slate)
+		end
+		local jet = pillar(parent, "JetWater", 0.2, 3, at * CFrame.new(0, 3.42, 0), water, M.Glass)
+		local spray = Instance.new("ParticleEmitter")
+		spray.Name = "Spray"
+		spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		spray.Color = ColorSequence.new(Color3.fromRGB(205, 236, 250))
+		spray.Size = NumberSequence.new(0.35, 0.8)
+		spray.Transparency = NumberSequence.new(0.35, 1)
+		spray.Lifetime = NumberRange.new(0.9, 1.2)
+		spray.Rate = 22
+		spray.Speed = NumberRange.new(9, 11)
+		spray.SpreadAngle = Vector2.new(9, 9)
+		spray.Acceleration = Vector3.new(0, -20, 0)
+		-- The water is a cylinder on its end, so its +X side is the top.
+		spray.EmissionDirection = Enum.NormalId.Right
+		spray.Parent = jet
+	end
+	for i, step in { { 10.6, 2 }, { 9.4, 2.7 } } do
+		disc(parent, "MonumentStep", step[1], ground + step[2], if i == 1 then C.DarkStone else C.Stone, M.Cobblestone)
 	end
 	local pedestal = block(
 		parent,
@@ -335,7 +396,12 @@ local function buildMonument(parent: Instance)
 		Color3.fromRGB(120, 114, 124),
 		M.Marble
 	)
-	for _, y in { -2.7, 2.8 } do
+	local carved = Color3.fromRGB(128, 122, 118)
+	if Meshes.place(parent, "Pedestal", CFrame.new(0, ground + 2.6, 0), carved, M.Slate) then
+		pedestal.Transparency = 1
+		pedestal.CastShadow = false
+	end
+	for _, y in if modeled then {} else { -2.7, 2.8 } do
 		block(
 			parent,
 			"PedestalTrim",
@@ -362,10 +428,23 @@ local function buildMonument(parent: Instance)
 	local stone = Color3.fromRGB(74, 60, 58)
 	local core = block(parent, "MonumentMeteor", Vector3.one * 11, rock, stone, M.Basalt)
 	core.Shape = BALL
+	if Meshes.place(parent, "Meteor", rock, stone, M.Basalt) then
+		core.Transparency = 1
+		core.CastShadow = false
+	end
 	local random = Random.new(11)
 	for i = 1, 14 do
 		local direction = random:NextUnitVector()
 		local size = random:NextNumber(3, 5.5)
+		if modeled then
+			if i % 2 == 0 then
+				-- Ember crystals growing out of the rock.
+				local spot = CFrame.lookAt(rock.Position + direction * 4.7, rock.Position + direction * 20)
+				local by = Vector3.new(1, 1, size / 4)
+				Meshes.place(parent, "MeteorShard", spot, Color3.fromRGB(255, 132, 50), M.Neon, by)
+			end
+			continue
+		end
 		deco(
 			parent,
 			"MonumentLump",
@@ -402,25 +481,6 @@ local function buildMonument(parent: Instance)
 	fire.Heat = 5
 	fire.Parent = core
 	WorldParts.light(core, Color3.fromRGB(255, 140, 50), 40, 1.6)
-	-- Flower beds around the steps.
-	for i = 0, 11 do
-		if i % 3 ~= 0 then
-			local at = facingIn(i * 30, 20.5)
-			deco(parent, "FlowerBed", Vector3.new(7, 1, 2.6), at * CFrame.new(0, 0.9, 0), C.Stone, M.Cobblestone)
-			deco(parent, "FlowerBedLeaves", Vector3.new(6.4, 0.7, 2), at * CFrame.new(0, 1.6, 0), C.Leaf, M.Grass)
-			for j = -2, 2 do
-				deco(
-					parent,
-					"Flower",
-					Vector3.one * 0.8,
-					at * CFrame.new(j * 1.3, 2.2, (j % 2) * 0.8 - 0.4),
-					Color3.fromHSV(((i + j) % 5) / 5 * 0.2 + (if j % 2 == 0 then 0.85 else 0), 0.55, 1),
-					M.SmoothPlastic,
-					BALL
-				)
-			end
-		end
-	end
 end
 
 local function shopArrows(): { Grounds.Arrow }
@@ -465,20 +525,33 @@ end
 local function buildSquare(parent: Instance)
 	Workspace.Terrain:FillCylinder(CFrame.new(0, WorldParts.GROUND_TOP - 2, 0), 4, SQUARE + 3, M.Ground)
 	local top = ground + Layout.SquareTop
-	disc(parent, "SquareEdge", SQUARE + 1.6, top - 0.06, KERB, M.Slate)
-	disc(parent, "Square", SQUARE, top, PAVING, M.Cobblestone)
-	disc(parent, "SquareRing", 37, top + 0.05, Color3.fromRGB(150, 134, 118), M.Slate)
-	disc(parent, "SquareMiddle", 34, top + 0.1, PAVING:Lerp(Color3.new(1, 1, 1), 0.12), M.Cobblestone)
-	-- Rays from the monument out to the ring.
-	for i = 0, 11 do
-		deco(
-			parent,
-			"SquareRay",
-			Vector3.new(if i % 2 == 0 then 2.4 else 1.2, 0.4, 16),
-			facingIn(i * 30, 26) * CFrame.new(0, Layout.SquareTop - 0.05, 0),
-			Color3.fromRGB(150, 134, 118),
-			M.Slate
-		)
+	local modeled = Meshes.has("PavingRing")
+	if modeled then
+		disc(parent, "Square", SQUARE + 0.6, top - 0.14, JOINTS, M.Ground)
+		for i = 0, 23 do
+			local shade = PAVING:Lerp(if i % 2 == 0 then Color3.new() else Color3.new(1, 1, 1), 0.03 + (i % 3) * 0.015)
+			local slice = CFrame.new(0, top - 0.32, 0) * CFrame.Angles(0, i * math.pi / 12, 0)
+			local stones = Meshes.place(parent, "PavingRing", slice, shade, M.Slate)
+			if stones then
+				stones.CastShadow = false
+			end
+		end
+	else
+		disc(parent, "SquareEdge", SQUARE + 1.6, top - 0.06, KERB, M.Slate)
+		disc(parent, "Square", SQUARE, top, PAVING, M.Cobblestone)
+		disc(parent, "SquareRing", 37, top + 0.05, Color3.fromRGB(150, 134, 118), M.Slate)
+		disc(parent, "SquareMiddle", 34, top + 0.1, PAVING:Lerp(Color3.new(1, 1, 1), 0.12), M.Cobblestone)
+		-- Rays from the monument out to the ring.
+		for i = 0, 11 do
+			deco(
+				parent,
+				"SquareRay",
+				Vector3.new(if i % 2 == 0 then 2.4 else 1.2, 0.4, 16),
+				facingIn(i * 30, 26) * CFrame.new(0, Layout.SquareTop - 0.05, 0),
+				Color3.fromRGB(150, 134, 118),
+				M.Slate
+			)
+		end
 	end
 	buildMonument(parent)
 
@@ -528,12 +601,11 @@ end
 -- Lots around the square -------------------------------------------------------------------
 
 -- Paving from the square up to a lot, `width` wide and ending `to` studs out.
-local function yard(parent: Instance, degrees: number, to: number, width: number, random: Random)
+local function yard(parent: Instance, degrees: number, to: number, width: number)
 	local from = SQUARE - 2
 	local at = facingIn(degrees, (from + to) / 2)
 	local top = Layout.RoadTop - 0.06
 	slab(parent, at, width, to - from, top, PAVING:Lerp(Color3.new(1, 1, 1), 0.08))
-	wornStones(parent, at, width, to - from, top, random)
 	local length = to - SQUARE - 1
 	for _, side in { -1, 1 } do
 		kerb(parent, facingIn(degrees, SQUARE + 1 + length / 2) * CFrame.new(side * (width / 2 + 0.4), 0, 0), length)
@@ -542,7 +614,7 @@ end
 
 local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop, random: Random)
 	local at = facingIn(degrees, Layout.InnerLotRadius)
-	yard(parent, degrees, Layout.InnerLotRadius - 9.5, 20, random)
+	yard(parent, degrees, Layout.InnerLotRadius - 9.5, 20)
 	Buildings.shop(parent, at, shop, random)
 	-- Flowers and hedges line the way in.
 	for _, side in { -1, 1 } do
@@ -555,13 +627,13 @@ local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop,
 			)
 			Kit.bush(parent, at * CFrame.new(side * 12.8, 0, -23.5 - i * 10), 2.6)
 		end
-		Kit.tree(parent, at * CFrame.new(side * 20, 0, 12), 1.05 + side * 0.1, if side > 0 then C.DarkLeaf else nil)
+		Kit.tree(parent, at * CFrame.new(side * 20, 0, 12), 1.05 + side * 0.1, if side > 0 then "Birch" else "Oak")
 	end
 end
 
 -- The three leaderboards on a little terrace of their own.
-local function buildLeaderboards(parent: Instance, degrees: number, random: Random)
-	yard(parent, degrees, 66, 20, random)
+local function buildLeaderboards(parent: Instance, degrees: number)
+	yard(parent, degrees, 66, 20)
 	local at = facingIn(degrees, 76)
 	earth(at, 58, 26)
 	block(parent, "Terrace", Vector3.new(58, 2.6, 26), at * CFrame.new(0, -0.5, 1), PAVING, M.Cobblestone)
@@ -589,20 +661,28 @@ local function buildLeaderboards(parent: Instance, degrees: number, random: Rand
 	end
 end
 
-local function buildMarket(parent: Instance, degrees: number, random: Random)
-	yard(parent, degrees, 64, 20, random)
+local function buildMarket(parent: Instance, degrees: number)
+	yard(parent, degrees, 64, 20)
 	local middle = facingIn(degrees, 86)
 	earth(middle, 40, 40)
-	pillar(
-		parent,
-		"MarketGround",
-		2,
-		50,
-		middle * CFrame.new(0, Layout.RoadTop - 1.03, 0),
-		PAVING:Lerp(Color3.new(1, 1, 1), 0.05),
-		M.Cobblestone,
-		true
-	)
+	if Meshes.has("RoadStones") then
+		-- Rows of stones cut to a circle.
+		for i = -2, 2 do
+			local row = middle * CFrame.new(i * 10, 0, 0)
+			slab(parent, row, 10, 2 * math.sqrt(26 ^ 2 - (i * 10) ^ 2), Layout.RoadTop - 0.05 - (i % 2) * 0.02, PAVING)
+		end
+	else
+		pillar(
+			parent,
+			"MarketGround",
+			2,
+			50,
+			middle * CFrame.new(0, Layout.RoadTop - 1.03, 0),
+			PAVING:Lerp(Color3.new(1, 1, 1), 0.05),
+			M.Cobblestone,
+			true
+		)
+	end
 	Buildings.bellTower(parent, facingIn(degrees, 100))
 	local cloths = {
 		Color3.fromRGB(196, 72, 66),
@@ -620,7 +700,7 @@ local function buildMarket(parent: Instance, degrees: number, random: Random)
 		-- Each stall's counter (-Z) faces the middle of the market.
 		local at = middle * CFrame.new(spot[1], Layout.RoadTop, spot[2])
 		local facing = CFrame.lookAt(at.Position, (middle * CFrame.new(0, Layout.RoadTop, -4)).Position)
-		Grounds.stall(parent, facing, cloths[i], goods[i])
+		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3)
 	end
 	Grounds.cart(
 		parent,
@@ -693,11 +773,7 @@ local function buildGreenery(parent: Instance, random: Random)
 			parent,
 			at,
 			random:NextNumber(0.85, 1.35),
-			if roll < 0.2
-				then Color3.fromRGB(222, 140, 160)
-				elseif roll < 0.35 then Color3.fromRGB(206, 150, 60)
-				elseif roll < 0.65 then C.DarkLeaf
-				else nil
+			if roll < 0.2 then "Blossom" elseif roll < 0.35 then "Autumn" elseif roll < 0.5 then "Birch" else "Oak"
 		)
 	end)
 	scatter(44, 0.5, 6, function(at)
@@ -712,7 +788,7 @@ local function buildGreenery(parent: Instance, random: Random)
 		Kit.flowers(parent, at, flowerColors[random:NextInteger(1, #flowerColors)], random)
 	end)
 	scatter(18, 0, 6, function(at)
-		Kit.rock(parent, at, random:NextNumber(1.6, 3.2), random:NextNumber(0, 6))
+		Kit.rock(parent, at, random:NextNumber(1.6, 3.2))
 	end)
 end
 
@@ -725,7 +801,6 @@ local function buildOuterLot(parent: Instance, lot: string, index: number, rando
 		local length = to - roadside
 		local piece = at * CFrame.new(x, 0, roadside + length / 2)
 		slab(parent, piece, width, length, Layout.RoadTop - 0.1, PAVING:Lerp(KERB, 0.12))
-		wornStones(parent, piece, width, length, Layout.RoadTop - 0.1, random)
 	end
 	local look = COTTAGES[lot]
 	if look then
@@ -747,13 +822,19 @@ local function buildOuterLot(parent: Instance, lot: string, index: number, rando
 		-- A wheat field behind the mill.
 		for row = 0, 4 do
 			for i = -4, 4 do
+				local spot = at * CFrame.new(i * 4 + (row % 2) * 1.5, 0, 14 + row * 3.4)
 				local height = random:NextNumber(2.6, 3.5)
+				local color = Color3.fromRGB(206, 172, 96):Lerp(Color3.fromRGB(178, 142, 74), random:NextNumber())
+				local turned = spot * CFrame.Angles(0, (i % 2) * math.pi, 0)
+				if Meshes.place(parent, "Wheat", turned, color, M.Grass, Vector3.new(1, height / 3, 1.3)) then
+					continue
+				end
 				deco(
 					parent,
 					"Wheat",
 					Vector3.new(3.6, height, 1.6),
-					at * CFrame.new(i * 4 + (row % 2) * 1.5, height / 2 - 0.3, 14 + row * 4),
-					Color3.fromRGB(226, 192, 96):Lerp(Color3.fromRGB(196, 156, 70), random:NextNumber()),
+					spot * CFrame.new(0, height / 2 - 0.3, 0),
+					color,
 					M.Grass
 				)
 			end
@@ -787,7 +868,7 @@ function HubBuilder.build(map: Folder)
 	CollectionService:AddTag(folder, "Village")
 
 	buildSquare(folder)
-	buildRoads(folder, random)
+	buildRoads(folder)
 	for spoke = 0, 11 do
 		buildArch(folder, spoke * 30, spoke % 2 == 0)
 	end
@@ -797,9 +878,9 @@ function HubBuilder.build(map: Folder)
 		if shop then
 			buildShopLot(folder, degrees, shop, random)
 		elseif lot == "Leaderboards" then
-			buildLeaderboards(folder, degrees, random)
+			buildLeaderboards(folder, degrees)
 		elseif lot == "Market" then
-			buildMarket(folder, degrees, random)
+			buildMarket(folder, degrees)
 		end
 	end
 	for i, lot in Layout.OuterLots do
