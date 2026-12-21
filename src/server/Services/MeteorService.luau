@@ -414,20 +414,15 @@ local function addEmbers(part: Part, glow: Color3)
 	embers.Parent = part
 end
 
--- Puts one of Noah's meteor meshes on the meteor, if any are set in
--- Config.Meshes.Meteors. The ball stays as an invisible hitbox.
+-- Puts one of Noah's meteor meshes on the meteor, if any are set (see
+-- MeshAssets). The ball stays as an invisible hitbox.
 local function addMeteorMesh(
 	part: Part,
 	size: number,
 	kind: MeteorKind,
 	look: { rock: Color3, material: Enum.Material }
 ): boolean
-	local entries: { Config.MeshEntry } = {}
-	for _, entry in Config.Meshes.Meteors do
-		if entry.MeshId ~= "" then
-			table.insert(entries, entry)
-		end
-	end
+	local entries = MeshAssets.meteors()
 	if #entries == 0 then
 		return false
 	end
@@ -439,7 +434,7 @@ local function addMeteorMesh(
 	mesh.CastShadow = true
 	if kind == "Golden" then
 		-- Golden meteors swap the painted rock for shiny gold.
-		mesh.TextureID = ""
+		MeshAssets.clearTexture(mesh)
 		mesh.Color = look.rock
 		mesh.Material = look.material
 	end

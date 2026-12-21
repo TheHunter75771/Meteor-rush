@@ -14,3 +14,7 @@ globalTypes.d.luau
 *.rbxlx.lock
 *.rbxm
 *.rbxmx
+
+# Mesh files stay on Noah's PC. Only the upload record is committed.
+/meshes/**/*.fbx
+/meshes/**/*.glb

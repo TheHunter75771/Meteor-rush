@@ -1,17 +1,24 @@
 --!strict
 --[[
-	MeshAssets: loads Noah's uploaded 3D meshes (see Config.Meshes).
+	MeshAssets: loads Noah's 3D meshes for meteors and pickaxes.
 
-	A script can't change a MeshPart's MeshId, so each mesh is loaded once
-	with AssetService:CreateMeshPartAsync and cached. Callers get a fresh copy
-	sized to fit a box. If an id is blank or fails to load, callers get nil and
-	fall back to the part-built look, so the game never breaks on a bad id.
+	Two sources, checked in this order:
+	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
+	     Model asset that holds a MeshPart, loaded with InsertService.
+	  2. Config.Meshes: MeshId and TextureId pasted by hand, loaded with
+	     AssetService:CreateMeshPartAsync.
+
+	Each mesh is loaded once and cached. Callers get a fresh copy sized to fit
+	a box. If an id is blank or fails to load, callers get nil and fall back to
+	the part-built look, so the game never breaks on a bad id.
 ]]
 
 local AssetService = game:GetService("AssetService")
+local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MeshUploads = require(ReplicatedStorage.Shared.MeshUploads)
 
 local MeshAssets = {}
 
@@ -25,40 +32,110 @@ local function normalize(id: string): string
 	return id
 end
 
--- Returns the cached template for an id, loading it the first time (yields).
-local function template(meshId: string): MeshPart?
-	if meshId == "" then
+-- The biggest MeshPart in an uploaded model. Meshy models are one MeshPart,
+-- but an FBX with several parts still shows its main piece.
+local function biggestMeshPart(root: Instance): MeshPart?
+	local best: MeshPart? = nil
+	local bestVolume = -1
+	for _, item in root:GetDescendants() do
+		if item:IsA("MeshPart") then
+			local volume = item.Size.X * item.Size.Y * item.Size.Z
+			if volume > bestVolume then
+				best = item
+				bestVolume = volume
+			end
+		end
+	end
+	return best
+end
+
+local function loadModelMesh(modelId: string): MeshPart?
+	local container = InsertService:LoadAsset(tonumber(modelId) :: number)
+	local part = biggestMeshPart(container)
+	if part == nil then
+		container:Destroy()
+		error("the model has no MeshPart in it")
+	end
+	part.Parent = nil
+	container:Destroy()
+	return part
+end
+
+local function loadPastedMesh(meshId: string): MeshPart?
+	return AssetService:CreateMeshPartAsync(Content.fromUri(normalize(meshId)), {
+		CollisionFidelity = Enum.CollisionFidelity.Box,
+		RenderFidelity = Enum.RenderFidelity.Automatic,
+	})
+end
+
+-- Returns the cached template for an entry, loading it the first time (yields).
+local function template(entry: Config.MeshEntry): MeshPart?
+	local modelId = entry.ModelId or ""
+	local key = if modelId ~= "" then "model:" .. modelId else entry.MeshId
+	if key == "" then
 		return nil
 	end
-	local id = normalize(meshId)
-	while loading[id] do
+	while loading[key] do
 		task.wait()
 	end
-	local cached = cache[id]
+	local cached = cache[key]
 	if cached ~= nil then
 		return if cached then cached else nil
 	end
-	loading[id] = true
-	local ok, result = pcall(function()
-		return AssetService:CreateMeshPartAsync(Content.fromUri(id), {
-			CollisionFidelity = Enum.CollisionFidelity.Box,
-			RenderFidelity = Enum.RenderFidelity.Automatic,
-		})
+	loading[key] = true
+	local ok, result = pcall(function(): MeshPart?
+		if modelId ~= "" then
+			return loadModelMesh(modelId)
+		end
+		return loadPastedMesh(entry.MeshId)
 	end)
-	loading[id] = nil
+	loading[key] = nil
 	if ok and result then
-		cache[id] = result
+		cache[key] = result
 		return result
 	end
-	warn(`[MeshAssets] Could not load mesh {id}: {result}. Using the part-built look instead.`)
-	cache[id] = false
+	warn(`[MeshAssets] Could not load mesh {key}: {result}. Using the part-built look instead.`)
+	cache[key] = false
+	return nil
+end
+
+-- Every meteor mesh that is set: uploaded ones first, then pasted ones.
+function MeshAssets.meteors(): { Config.MeshEntry }
+	local entries: { Config.MeshEntry } = {}
+	for _, modelId in MeshUploads.Meteors do
+		table.insert(entries, { MeshId = "", TextureId = "", ModelId = modelId })
+	end
+	for _, entry in Config.Meshes.Meteors do
+		if entry.MeshId ~= "" then
+			table.insert(entries, entry)
+		end
+	end
+	return entries
+end
+
+-- The mesh for a pickaxe, or nil if none is set. An uploaded mesh wins over
+-- a pasted one, and keeps the Rotation from Config.Meshes.
+function MeshAssets.pickaxe(pickaxeId: string): Config.MeshEntry?
+	local pasted = Config.Meshes.Pickaxes[pickaxeId]
+	local modelId = MeshUploads.Pickaxes[pickaxeId]
+	if modelId then
+		return {
+			MeshId = "",
+			TextureId = "",
+			ModelId = modelId,
+			Rotation = if pasted then pasted.Rotation else nil,
+		}
+	end
+	if pasted and pasted.MeshId ~= "" then
+		return pasted
+	end
 	return nil
 end
 
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
 -- studs. Returns nil if the mesh is not set or failed to load.
 function MeshAssets.make(entry: Config.MeshEntry, longest: number): MeshPart?
-	local base = template(entry.MeshId)
+	local base = template(entry)
 	if base == nil then
 		return nil
 	end
@@ -76,14 +153,27 @@ function MeshAssets.make(entry: Config.MeshEntry, longest: number): MeshPart?
 	return part
 end
 
+-- Removes a mesh's painted texture so its Color and Material show instead.
+function MeshAssets.clearTexture(part: MeshPart)
+	part.TextureID = ""
+	for _, item in part:GetChildren() do
+		if item:IsA("SurfaceAppearance") then
+			item:Destroy()
+		end
+	end
+end
+
 -- Load every mesh in the background at startup so the first meteor or
 -- pickaxe doesn't wait.
 function MeshAssets.init()
-	for _, entry in Config.Meshes.Meteors do
-		task.spawn(template, entry.MeshId)
+	for _, entry in MeshAssets.meteors() do
+		task.spawn(template, entry)
 	end
-	for _, entry in Config.Meshes.Pickaxes do
-		task.spawn(template, entry.MeshId)
+	for id in Config.Pickaxes do
+		local entry = MeshAssets.pickaxe(id)
+		if entry then
+			task.spawn(template, entry)
+		end
 	end
 end
 

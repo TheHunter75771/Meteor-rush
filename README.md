@@ -125,16 +125,19 @@ selene src          # find common mistakes
 - **Shift doesn't toggle shift lock:** on purpose. Shift is the sprint key, so shift lock is turned off in `default.project.json`.
 - **Rojo button won't connect:** make sure the `rojo serve` window is still open, and that Studio and PowerShell are on the same computer.
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
+- **Output says `[MeshAssets] Could not load mesh model:...`:** Roblox may still be reviewing a new upload. Wait a few minutes and press Play again. If it keeps failing, check the model shows up under *Creations > Development Items > Models* on the Creator Dashboard.
+- **`upload-meshes.cmd` says the key was not accepted:** run `upload-meshes.cmd -ResetKey` and paste the key again, or make a new key.
 
 ## Adding 3D meshes (meteors and pickaxes)
 
-Meteors and pickaxes use part-built models until you paste mesh ids into
-`Config.Meshes` in `src/shared/Config.luau`. Any id left as `""` keeps the
-part-built look, and an id that fails to load also falls back to it.
+Meteors and pickaxes use part-built models until you add meshes. A mesh that
+is missing or fails to load falls back to the part-built look, so a bad file
+never breaks the game.
 
 1. **Make the model in Meshy.** Use text to 3D with a stylized, low poly look.
    Turn **PBR off** so you get one plain color texture. Keep it under about
-   5,000 triangles so it runs well on phones. Export as **FBX**.
+   5,000 triangles so it runs well on phones. Export as **FBX** (or **GLB** if
+   an FBX comes in without its colors).
    - Meteors (make 3): a rough, craggy meteor rock in dark charcoal stone
      with glowing orange lava cracks. Try a round one, a long one and a chunky one.
    - Pickaxes (one each): a stylized cartoon pickaxe **standing upright,
@@ -143,14 +146,50 @@ part-built look, and an id that fails to load also falls back to it.
      - Iron Pick: leather-wrapped handle, clean steel head.
      - Crystal Pick: dark handle, glowing blue crystal head.
      - Plasma Pick: dark metal handle, glowing purple energy core in the head.
-2. **Import it in Studio.** Open the place, then File > Import 3D, pick the
-   FBX and click Import. It uploads to your account and drops into Workspace.
-3. **Copy the ids.** Click the new MeshPart, and in Properties copy the number
-   from **MeshId** and from **TextureID**. Paste them into the matching entry
-   in `Config.Meshes`, or send them to Claude. Then delete the imported copy from
-   Workspace.
+2. **Drop the file in the `meshes` folder** of the repo:
+   - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
+   - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
+     `Starter.fbx`, `Iron.fbx`, `Crystal.fbx` or `Plasma.fbx`.
+
+   The mesh files stay on your PC. Git ignores them.
+3. **Double-click `upload-meshes.cmd`.** It uploads every new or changed file
+   to your Roblox account, writes the ids into the game, and commits them.
+   Then click **Push origin** in GitHub Desktop. Running it again skips files
+   it already uploaded. If you delete a file from `meshes`, it asks whether to
+   take that mesh out of the game.
 4. **If a pickaxe comes in sideways,** set its `Rotation` in `Config.Meshes`
-   (for example `Vector3.new(0, 0, 90)`).
+   in `src/shared/Config.luau` (for example `Vector3.new(0, 0, 90)`).
+
+### One-time setup: an Open Cloud API key
+
+`upload-meshes.cmd` needs a key that lets it upload to your account. You make
+it once.
+
+1. Open the [Creator Dashboard](https://create.roblox.com/dashboard/credentials),
+   go to **Open Cloud > API Keys**, and click **Create API Key**.
+2. **Name:** `meteor-rush-mesh-upload`.
+3. **Access Permissions:** in *Select API System*, pick **Assets**, then in
+   *Select Operations* tick **Read** and **Write**.
+4. **Security:** leave *Restrict IP addresses* off, unless you know your home
+   IP never changes.
+5. **Expiration:** leave it blank. Roblox turns a key off after 60 days of no
+   use. If that happens, make a new one and run `upload-meshes.cmd -ResetKey`.
+6. Click **Save & Generate key**, then **Copy Key to Clipboard**.
+7. Find your **user id**: open your Roblox profile. It's the number in the
+   web address, `roblox.com/users/<this number>/profile`.
+8. Double-click `upload-meshes.cmd`. The first time, it asks for the user id
+   and the key. Paste the key with right-click (it stays hidden).
+
+The key is saved encrypted for your Windows login in
+`%APPDATA%\MeteorRush\open-cloud.json`, outside the repo. **Never paste the
+key into the repo, a chat or a pull request.** It works like a password. If
+it ever leaks, delete it on the same dashboard page and make a new one.
+
+### Pasting ids by hand (the old way)
+
+You can still import a mesh in Studio (*File > Import 3D*), click the new
+MeshPart, and paste its **MeshId** and **TextureID** numbers into
+`Config.Meshes`. An uploaded mesh wins over a pasted one for the same pickaxe.
 
 On Meshy's free plan the models are CC BY 4.0, so add "3D models created with
 Meshy" to the game description. On a paid plan you own them and no credit is

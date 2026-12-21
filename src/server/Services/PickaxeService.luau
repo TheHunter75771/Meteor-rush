@@ -343,12 +343,12 @@ local function scaleModel(model: Model, factor: number)
 	end
 end
 
--- Builds a pickaxe from Noah's uploaded mesh, if one is set in
--- Config.Meshes.Pickaxes. The Handle and Head stay as invisible parts so the
--- grip and the hit effects work the same as the part-built pickaxes.
+-- Builds a pickaxe from Noah's mesh, if one is set (see MeshAssets). The
+-- Handle and Head stay as invisible parts so the grip and the hit effects
+-- work the same as the part-built pickaxes.
 local function buildMeshPickaxe(pickaxe: Config.PickaxeConfig): Model?
-	local entry = Config.Meshes.Pickaxes[pickaxe.Id]
-	if entry == nil or entry.MeshId == "" then
+	local entry = MeshAssets.pickaxe(pickaxe.Id)
+	if entry == nil then
 		return nil
 	end
 	local mesh = MeshAssets.make(entry, Config.Meshes.PickaxeLength)
