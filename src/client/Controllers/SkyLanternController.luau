@@ -142,6 +142,7 @@ function SkyLanternController.init()
 			lantern.Paper.CFrame = middle * UPRIGHT
 			lantern.Rim.CFrame = middle * CFrame.new(0, -lantern.Paper.Size.X / 2, 0) * UPRIGHT
 			local fade = math.clamp(age / 2, 0, 1) * math.clamp((FLIGHT - age) / 14, 0, 1)
+			fade = math.round(fade * 50) / 50 -- in steps, so it isn't a new look every frame
 			lantern.Paper.Transparency = 1 - 0.92 * fade
 			lantern.Rim.Transparency = 1 - fade
 		end

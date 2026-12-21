@@ -29,6 +29,7 @@ local AuroraController = {}
 local STEP = 1 / 15 -- seconds between moves
 local RECOLOR = 24 -- a strip gets new colors every this many moves
 local FEWEST = 0.4 -- share of the strips on the slowest devices
+local VEIL = 0.5 -- at this NatureController.quality() or less, the faint curtains (Faint) stay away
 
 type Curtain = {
 	Middle: number, -- degrees around you
@@ -40,6 +41,7 @@ type Curtain = {
 	Fold: number, -- degrees; how far the line swings from side to side
 	Strips: number, -- with full graphics
 	Hue: number, -- 0 = mostly green, 1 = mostly violet
+	Faint: boolean?, -- slow devices do without it
 }
 
 local CURTAINS: { Curtain } = {
@@ -48,7 +50,18 @@ local CURTAINS: { Curtain } = {
 	{ Middle = 262, Spread = 165, Up = 150, Tall = 330, Away = 620, Strength = 1, Fold = 9, Strips = 84, Hue = 0.1 },
 	{ Middle = 228, Spread = 105, Up = 300, Tall = 250, Away = 570, Strength = 0.7, Fold = 8, Strips = 46, Hue = 0.45 },
 	{ Middle = 62, Spread = 125, Up = 175, Tall = 270, Away = 620, Strength = 0.8, Fold = 9, Strips = 52, Hue = 0.25 },
-	{ Middle = 285, Spread = 170, Up = 330, Tall = 380, Away = 680, Strength = 0.4, Fold = 5, Strips = 30, Hue = 1 },
+	{
+		Middle = 285,
+		Spread = 170,
+		Up = 330,
+		Tall = 380,
+		Away = 680,
+		Strength = 0.4,
+		Fold = 5,
+		Strips = 30,
+		Hue = 1,
+		Faint = true,
+	},
 }
 
 local GREEN = {
@@ -70,6 +83,7 @@ type Strip = { Beam: Beam, Bottom: Attachment, Top: Attachment, Curtain: number,
 local strips: { Strip } = {}
 local anchor: Part? = nil
 local moves = 0
+local builtFor = 1 -- the quality the strips were made for
 
 -- Where the line of a curtain runs: degrees around you, and studs away.
 local function lineAt(curtain: Curtain, along: number, now: number, seed: number): (number, number)
@@ -88,7 +102,12 @@ local function build(): Part
 	part.Transparency = 1
 	part.Size = Vector3.one
 	local quality = NatureController.quality()
+	builtFor = quality
+	moves = 0
 	for i, curtain in CURTAINS do
+		if curtain.Faint and quality <= VEIL then
+			continue
+		end
 		local count = math.round(curtain.Strips * math.clamp(quality, FEWEST, 1))
 		for k = 1, count do
 			local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
@@ -159,6 +178,9 @@ local function move(now: number, strength: number)
 		strip.Beam.Width0 = width * 3
 		strip.Beam.Width1 = width * 3.2
 
+		if (moves + index) % 2 == 1 and moves > 1 then
+			continue -- how bright it is changes slowly, so every other move is enough
+		end
 		local ends = math.clamp(math.min(along, 1 - along) * 4.5, 0, 1)
 		local glow = bright * math.clamp(wide / even, 0.45, 1.15) * ends * curtain.Strength * strength
 		strip.Beam.Transparency = NumberSequence.new({
@@ -222,6 +244,13 @@ function AuroraController.init()
 		end
 		local target = if on then DayCycle.darkness(DayCycle.hour()) else 0
 		shown = if target > shown then math.min(target, shown + dt / 8) else math.max(target, shown - dt / 6)
+		-- The device turned out to be slower than when the lights came on.
+		if anchor and NatureController.quality() < builtFor - 0.2 then
+			anchor:Destroy()
+			anchor = nil
+			table.clear(strips)
+			elapsed = STEP
+		end
 		local part = anchor or build()
 		anchor = part
 		if sparkBox == nil then

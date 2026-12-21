@@ -81,7 +81,11 @@ local BESIDE = 30 -- within this many studs, someone counts as in view even behi
 local VIEW = math.cos(math.rad(72)) -- in view = this close to where the camera points (wide phones see 60 degrees)
 local SLOW_DEVICE = 0.5 -- at this NatureController.quality() or less, only villagers this close move every frame:
 local SLOW_CLOSE = 45
-local DETAIL = 90 -- beyond this, eyes and buttons are hidden
+local DETAIL = 90 -- beyond this, eyes, buttons and patterns are hidden
+local FINE = 42 -- beyond this, stitches, laces and nails too: they are thinner than a pixel there
+local SLOW_DETAIL, SLOW_FINE = 60, 22 -- the same for slow devices
+local EDGE = 3 -- studs closer before hidden details come back, so they don't flicker
+local AT_ONCE = 2 -- workers made per frame, so a crowd for the northern lights is no hitch
 local LEAVE = 3 -- studs past GreetDistance at which they go back to what they were doing
 local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
 local SEATED = { Sit = true, Fish = true, GazeSit = true } -- these only turn their head
@@ -426,6 +430,7 @@ function VillageController.init()
 	folder.Name = "Villagers"
 	folder.Parent = Workspace
 	local random = Random.new()
+	local waiting: { Instance } = {} -- workers to make, a few per frame
 
 	local function readGround(village: Instance)
 		local y = village:GetAttribute("GroundY")
@@ -446,24 +451,32 @@ function VillageController.init()
 		end
 		makeWalkers(folder, random)
 		watchTag("VillagerSpot", function(marker)
-			addWorker(marker, folder, random)
+			table.insert(waiting, marker)
 		end, removeWorker)
 		watchTag("KeeperSpot", function(spot)
 			addKeeper(spot, folder, random)
 		end, removeKeeper)
 	end)
 
-	-- Hides small details far away and keeps the near ones blinking.
+	-- Hides small details far away and keeps the near ones blinking. Comes before
+	-- moving someone, because hidden details are not moved.
 	local function tend(villager: Villager.Villager, at: Vector3, eye: Vector3, now: number)
-		local near = (at - eye).Magnitude < DETAIL
-		Villager.setDetailed(villager, near)
-		if near then
-			Villager.blinkEyes(villager, now)
-		end
+		local slow = NatureController.quality() <= SLOW_DEVICE
+		local distance = (at - eye).Magnitude
+		local fine = (if slow then SLOW_FINE else FINE) - (if villager.level < 3 then EDGE else 0)
+		local detail = (if slow then SLOW_DETAIL else DETAIL) - (if villager.level < 2 then EDGE else 0)
+		Villager.setLevel(villager, if distance < fine then 3 elseif distance < detail then 2 else 1)
+		Villager.blinkEyes(villager, now)
 	end
 
 	local frame = 0
 	RunService.Heartbeat:Connect(function(dt)
+		for _ = 1, math.min(AT_ONCE, #waiting) do
+			local marker = table.remove(waiting, 1) :: Instance
+			if CollectionService:HasTag(marker, "VillagerSpot") and marker:IsDescendantOf(Workspace) then
+				addWorker(marker, folder, random)
+			end
+		end
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
 			return
@@ -483,15 +496,15 @@ function VillageController.init()
 		for _, walker in walkers do
 			local waited = due(walker.pace, walker.position or eye, camera, frame, dt)
 			if waited then
-				stepWalker(walker, waited, now, random, visitor)
 				tend(walker.villager, walker.position or eye, eye, now)
+				stepWalker(walker, waited, now, random, visitor)
 			end
 		end
 		for _, worker in workers do
 			local waited = due(worker.pace, worker.spot.Position, camera, frame, dt)
 			if waited then
-				stepWorker(worker, waited, now, visitor)
 				tend(worker.villager, worker.spot.Position, eye, now)
+				stepWorker(worker, waited, now, visitor)
 			end
 		end
 		for _, keeper in keepers do
@@ -503,8 +516,8 @@ function VillageController.init()
 				if visitor and keeper.wave > 0 then
 					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.wave)
 				end
-				Villager.pose(keeper.villager, keeper.spot, pose)
 				tend(keeper.villager, keeper.spot.Position, eye, now)
+				Villager.pose(keeper.villager, keeper.spot, pose)
 			end
 		end
 
