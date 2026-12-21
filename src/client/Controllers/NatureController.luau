@@ -122,7 +122,8 @@ end
 local function sway(now: number)
 	local gust = WeatherController.gust()
 	local direction = WeatherController.windDirection()
-	local axis = Vector3.yAxis:Cross(direction)
+	local up = Vector3.yAxis
+	local axis = up:Cross(direction)
 	local parts: { BasePart } = {}
 	local places: { CFrame } = {}
 	for _, tree in swaying do
