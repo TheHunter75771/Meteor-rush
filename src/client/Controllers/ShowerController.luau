@@ -71,7 +71,7 @@ local function playSound(speed: number)
 	sound.Volume = 0.7
 	sound.PlaybackSpeed = speed
 	sound.Parent = SoundService
-	SoundService:PlayLocalSound(sound)
+	sound:Play()
 	task.delay(4, function()
 		sound:Destroy()
 	end)

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Controllers = script.Controllers
 
 require(script.LoadingScreen).show()
+require(Controllers.SettingsController).init() -- before the save, so the menu can open it
 
 -- Wait until the server has loaded this player's save, so the HUD never
 -- shows placeholder numbers.

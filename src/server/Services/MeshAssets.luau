@@ -153,6 +153,14 @@ function MeshAssets.meteors(): { Config.MeshEntry }
 	return entries
 end
 
+-- The giant meteor's own mesh (meshes/giant/Giant.glb), or nil until it is uploaded.
+-- Only the uploader writes MeshUploads, so its table is missing before that.
+function MeshAssets.giant(): Config.MeshEntry?
+	local uploads: { [string]: string } = (MeshUploads :: any).Giant or {}
+	local modelId = uploads.Giant
+	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
+end
+
 -- The mesh for a pickaxe, or nil if none is set. An uploaded mesh wins over
 -- a pasted one, and keeps the Rotation from Config.Meshes.
 function MeshAssets.pickaxe(pickaxeId: string): Config.MeshEntry?
@@ -301,6 +309,10 @@ end
 -- Load every mesh in the background at startup so the first meteor or
 -- pickaxe doesn't wait.
 function MeshAssets.init()
+	local giant = MeshAssets.giant()
+	if giant then
+		task.spawn(template, giant)
+	end
 	for _, entry in MeshAssets.meteors() do
 		task.spawn(template, entry)
 	end
