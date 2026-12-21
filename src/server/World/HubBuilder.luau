@@ -34,6 +34,9 @@ local BALL = Enum.PartType.Ball
 local PAVING = Color3.fromRGB(168, 156, 138)
 local KERB = Color3.fromRGB(122, 115, 106)
 local JOINTS = Color3.fromRGB(104, 92, 74) -- packed earth between the paving stones
+local GOLD = Color3.fromRGB(214, 172, 84)
+local BRONZE = Color3.fromRGB(168, 118, 66)
+local METEOR_SCALE = 1.2 -- the monument, against the size it was modeled
 local SQUARE = Layout.SquareRadius
 local RING = Layout.RingRadius
 local EDGE = Layout.Edge
@@ -337,6 +340,122 @@ end
 
 -- The square ---------------------------------------------------------------------------
 
+-- The simpler meteor, used until the pieces of the big one are uploaded.
+local function plainMeteor(parent: Instance, modeled: boolean): Part
+	local rock = CFrame.new(0, ground + 15.5, 0)
+	local stone = Color3.fromRGB(74, 60, 58)
+	local core = block(parent, "MonumentMeteor", Vector3.one * 11, rock, stone, M.Basalt)
+	core.Shape = BALL
+	if Meshes.place(parent, "Meteor", rock, stone, M.Basalt) then
+		core.Transparency = 1
+		core.CastShadow = false
+	end
+	local random = Random.new(11)
+	for i = 1, 14 do
+		local direction = random:NextUnitVector()
+		local size = random:NextNumber(3, 5.5)
+		if modeled then
+			if i % 2 == 0 then
+				-- Ember crystals growing out of the rock.
+				local spot = CFrame.lookAt(rock.Position + direction * 4.7, rock.Position + direction * 20)
+				local by = Vector3.new(1, 1, size / 4)
+				Meshes.place(parent, "MeteorShard", spot, Color3.fromRGB(255, 132, 50), M.Neon, by)
+			end
+			continue
+		end
+		deco(
+			parent,
+			"MonumentLump",
+			Vector3.new(size, size * 0.8, size),
+			CFrame.lookAt(rock.Position + direction * 4.2, rock.Position) * CFrame.Angles(i, i * 2, 0),
+			stone:Lerp(Color3.new(), random:NextNumber(0, 0.25)),
+			M.Basalt
+		)
+		if i % 2 == 0 then
+			deco(
+				parent,
+				"MonumentCrystal",
+				Vector3.new(0.9, 0.9, random:NextNumber(2.4, 4)),
+				CFrame.lookAt(rock.Position + direction * 6.4, rock.Position + direction * 20),
+				Color3.fromRGB(255, 150, 60),
+				M.Neon
+			)
+		end
+	end
+	for i = 0, 3 do
+		local turn = CFrame.Angles(0, math.rad(45) + i * math.pi / 2, 0)
+		Kit.beam(
+			parent,
+			"MonumentClaw",
+			(CFrame.new(0, ground + 8.6, 0) * turn * CFrame.new(0, 0, -7)).Position,
+			(CFrame.new(0, ground + 14, 0) * turn * CFrame.new(0, 0, -6.2)).Position,
+			1,
+			C.Iron,
+			M.Metal
+		)
+	end
+	return core
+end
+
+-- The village's own meteor: cracked and glowing, grown over with crystals, held
+-- by four iron claws. A bronze ring and broken rock float around it (the client
+-- turns whatever is tagged "MonumentSpin").
+local function grandMeteor(parent: Instance): Part
+	local rock = CFrame.new(0, ground + 18, 0)
+	local size = Vector3.one * METEOR_SCALE
+	local stone = Color3.fromRGB(70, 60, 60)
+	local core = block(parent, "MonumentMeteor", Vector3.one * 11 * METEOR_SCALE, rock, stone, M.Basalt)
+	core.Shape = BALL
+	core.Transparency = 1
+	core.CastShadow = false
+	Meshes.place(parent, "MeteorTop", rock, stone, M.Basalt, size)
+	Meshes.place(parent, "MeteorBottom", rock, stone, M.Basalt, size)
+	local cracks = Meshes.place(parent, "MeteorCracks", rock, Color3.fromRGB(255, 118, 36), M.Neon, size)
+	if cracks then
+		cracks.CastShadow = false
+	end
+	Meshes.place(parent, "MeteorCrystals", rock, Color3.fromRGB(96, 190, 236), M.Glass, size)
+
+	for i = 0, 3 do
+		local turn = CFrame.new(0, ground + 8.6, 0) * CFrame.Angles(0, math.rad(45) + i * math.pi / 2, 0)
+		Meshes.place(parent, "MonumentClaw", turn * CFrame.new(0, 0, 7.4), C.Iron, M.Metal, Vector3.new(1, 1.2, 1.1))
+		local star = facingIn(i * 90 + 45, 10) * CFrame.new(0, 2.72, 0)
+		Meshes.place(parent, "StarPlaque", star, GOLD, M.Metal, Vector3.new(0.45, 1, 0.45))
+	end
+
+	for i, spin in
+		{
+			{ Piece = "MeteorRing", Tilt = CFrame.Angles(math.rad(14), 0, math.rad(9)), Speed = 7, Color = BRONZE },
+			{ Piece = "MeteorDebris", Tilt = CFrame.Angles(math.rad(-10), 0, math.rad(6)), Speed = -4, Color = stone },
+		}
+	do
+		local hub = rock * spin.Tilt
+		local wide = if i == 1 then Vector3.one * 1.3 else Vector3.one * 1.1
+		local part = Meshes.place(parent, spin.Piece, hub, spin.Color, if i == 1 then M.Metal else M.Basalt, wide)
+		if part then
+			part:SetAttribute("Hub", hub)
+			part:SetAttribute("Offset", hub:ToObjectSpace(part.CFrame))
+			part:SetAttribute("Speed", spin.Speed)
+			CollectionService:AddTag(part, "MonumentSpin")
+		end
+	end
+
+	-- Embers drift up from the rock.
+	local embers = Instance.new("ParticleEmitter")
+	embers.Name = "Embers"
+	embers.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	embers.Color = ColorSequence.new(Color3.fromRGB(255, 170, 80), Color3.fromRGB(255, 80, 30))
+	embers.LightEmission = 1
+	embers.Size = NumberSequence.new(0.45, 0)
+	embers.Lifetime = NumberRange.new(2, 4)
+	embers.Rate = 14
+	embers.Speed = NumberRange.new(1, 3)
+	embers.SpreadAngle = Vector2.new(180, 180)
+	embers.Acceleration = Vector3.new(0, 2.5, 0)
+	embers.Parent = core
+	return core
+end
+
 local function buildMonument(parent: Instance)
 	-- A fountain pool, with the pedestal standing in the middle of it.
 	local water = Color3.fromRGB(78, 134, 148)
@@ -423,59 +542,7 @@ local function buildMonument(parent: Instance)
 			140
 		)
 	end
-	-- The village's own meteor, held up by four iron claws.
-	local rock = CFrame.new(0, ground + 15.5, 0)
-	local stone = Color3.fromRGB(74, 60, 58)
-	local core = block(parent, "MonumentMeteor", Vector3.one * 11, rock, stone, M.Basalt)
-	core.Shape = BALL
-	if Meshes.place(parent, "Meteor", rock, stone, M.Basalt) then
-		core.Transparency = 1
-		core.CastShadow = false
-	end
-	local random = Random.new(11)
-	for i = 1, 14 do
-		local direction = random:NextUnitVector()
-		local size = random:NextNumber(3, 5.5)
-		if modeled then
-			if i % 2 == 0 then
-				-- Ember crystals growing out of the rock.
-				local spot = CFrame.lookAt(rock.Position + direction * 4.7, rock.Position + direction * 20)
-				local by = Vector3.new(1, 1, size / 4)
-				Meshes.place(parent, "MeteorShard", spot, Color3.fromRGB(255, 132, 50), M.Neon, by)
-			end
-			continue
-		end
-		deco(
-			parent,
-			"MonumentLump",
-			Vector3.new(size, size * 0.8, size),
-			CFrame.lookAt(rock.Position + direction * 4.2, rock.Position) * CFrame.Angles(i, i * 2, 0),
-			stone:Lerp(Color3.new(), random:NextNumber(0, 0.25)),
-			M.Basalt
-		)
-		if i % 2 == 0 then
-			deco(
-				parent,
-				"MonumentCrystal",
-				Vector3.new(0.9, 0.9, random:NextNumber(2.4, 4)),
-				CFrame.lookAt(rock.Position + direction * 6.4, rock.Position + direction * 20),
-				Color3.fromRGB(255, 150, 60),
-				M.Neon
-			)
-		end
-	end
-	for i = 0, 3 do
-		local turn = CFrame.Angles(0, math.rad(45) + i * math.pi / 2, 0)
-		Kit.beam(
-			parent,
-			"MonumentClaw",
-			(CFrame.new(0, ground + 8.6, 0) * turn * CFrame.new(0, 0, -7)).Position,
-			(CFrame.new(0, ground + 14, 0) * turn * CFrame.new(0, 0, -6.2)).Position,
-			1,
-			C.Iron,
-			M.Metal
-		)
-	end
+	local core = if Meshes.has("MeteorTop") then grandMeteor(parent) else plainMeteor(parent, modeled)
 	local fire = Instance.new("Fire")
 	fire.Size = 7
 	fire.Heat = 5
@@ -627,7 +694,8 @@ local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop,
 			)
 			Kit.bush(parent, at * CFrame.new(side * 12.8, 0, -23.5 - i * 10), 2.6)
 		end
-		Kit.tree(parent, at * CFrame.new(side * 20, 0, 12), 1.05 + side * 0.1, if side > 0 then "Birch" else "Oak")
+		local beside = (shop.Width or 26) / 2 + 8
+		Kit.tree(parent, at * CFrame.new(side * beside, 0, 12), 1.05 + side * 0.1, if side > 0 then "Birch" else "Oak")
 	end
 end
 
