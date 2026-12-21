@@ -107,7 +107,7 @@ end
 -- switched on during the strike.
 local function getTrail(character: Model): Trail?
 	local pickaxe = character:FindFirstChild("PickaxeModel")
-	local head = pickaxe and pickaxe:FindFirstChild("Head")
+	local head = pickaxe and pickaxe:FindFirstChild("PickHead")
 	if pickaxe == nil or head == nil or not head:IsA("BasePart") then
 		return nil
 	end
