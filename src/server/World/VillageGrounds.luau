@@ -101,7 +101,9 @@ function VillageGrounds.stall(
 	)
 	Kit.crate(parent, at * CFrame.new(6.4, 0, 0.6) * CFrame.Angles(0, 0.4, 0), 2.2)
 	Kit.lantern(parent, at * CFrame.new(3.4, 8.55, -2.6))
-	Kit.villagerSpot(parent, at * CFrame.new(0, 0, 3), "Seller", giver)
+	-- A quest giver stands beside the stall, where the goods don't hide them.
+	local spot = if giver then CFrame.new(6.2, 0, -2.8) else CFrame.new(0, 0, 3)
+	Kit.villagerSpot(parent, at * spot, "Seller", giver)
 end
 
 function VillageGrounds.well(parent: Instance, at: CFrame)
