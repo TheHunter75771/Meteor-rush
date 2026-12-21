@@ -75,8 +75,9 @@ Config.Refinery = {
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
 	InteriorViewDistance = 280, -- studs: racks, office and other indoor detail aren't drawn past this
 	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
-	-- If the warehouse pieces all face backwards after an upload, change this to 180.
-	MeshTurn = 0, -- degrees
+	-- Roblox turns uploaded pieces half way around, so the builders turn them back.
+	-- The village and nature pieces use this too.
+	MeshTurn = 180, -- degrees
 	-- The overhead crane: how far it rolls each way (studs), and seconds for a round trip.
 	Crane = { Along = 25, AlongTime = 74, Across = 8, AcrossTime = 41 },
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
