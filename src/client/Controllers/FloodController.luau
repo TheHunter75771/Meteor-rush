@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Flood = require(ReplicatedStorage.Shared.Flood)
 local NatureController = require(script.Parent.NatureController)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
@@ -281,7 +282,7 @@ function FloodController.init()
 		if slow >= 0.2 then
 			slow = 0
 			ringPart.CFrame = CFrame.new(eye.X, shown + 0.03, eye.Z)
-			rings.Rate = 90 * WeatherController.rain() * NatureController.quality()
+			rings.Rate = (if Planet.isAt(eye) then 0 else 90) * WeatherController.rain() * NatureController.quality()
 			lift()
 			wade()
 		end

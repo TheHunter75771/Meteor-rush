@@ -1368,4 +1368,5 @@ def main():
     print(f"{len(PIECES)} pieces, {total} triangles")
 
 
-main()
+if __name__ == "__main__":  # make-planet-kit.py borrows the helpers above
+    main()

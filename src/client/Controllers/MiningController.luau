@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
@@ -59,15 +60,21 @@ local function isFull(): boolean
 	return typeof(ore) == "number" and typeof(capacity) == "number" and ore >= capacity
 end
 
+-- Meteors you could walk to: the ones in your own world.
 local function landedMeteors(): { BasePart }
 	local list: { BasePart } = {}
 	local map = Workspace:FindFirstChild("Map")
 	local folder = map and map:FindFirstChild("Meteors")
-	if folder == nil then
+	local root = getRoot()
+	if folder == nil or root == nil then
 		return list
 	end
 	for _, child in folder:GetChildren() do
-		if child:IsA("BasePart") and child:GetAttribute("Landed") == true then
+		if
+			child:IsA("BasePart")
+			and child:GetAttribute("Landed") == true
+			and Planet.sameWorld(child.Position, root.Position)
+		then
 			local health = child:GetAttribute("Health")
 			if typeof(health) == "number" and health > 0 then
 				table.insert(list, child)
@@ -77,12 +84,16 @@ local function landedMeteors(): { BasePart }
 	return list
 end
 
--- Obsidian needs a strong pickaxe. The server checks this too.
+-- Obsidian and the planet's ores need a strong pickaxe. The server checks this too.
 local function canMine(meteor: BasePart): boolean
+	local equipped = player:GetAttribute("EquippedPickaxe")
+	local ore = Planet.ore(meteor:GetAttribute("Ore"))
+	if ore then
+		return typeof(equipped) == "string" and Planet.canBreak(ore, equipped)
+	end
 	if meteor:GetAttribute("Obsidian") ~= true then
 		return true
 	end
-	local equipped = player:GetAttribute("EquippedPickaxe")
 	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
 	local needed = Pickaxes.get(Config.Weather.Obsidian.Pickaxe)
 	return pickaxe ~= nil and needed ~= nil and pickaxe.Order >= needed.Order
@@ -172,8 +183,13 @@ local function requestMine(meteorId: string?, quiet: boolean?)
 	end
 
 	if not canMine(target) then
-		local needed = Pickaxes.get(Config.Weather.Obsidian.Pickaxe)
-		hint(`Obsidian is too hard! You need the {if needed then needed.DisplayName else "right pickaxe"} or better.`)
+		local ore = Planet.ore(target:GetAttribute("Ore"))
+		local needed = Pickaxes.get(if ore then ore.Pickaxe else Config.Weather.Obsidian.Pickaxe)
+		hint(
+			`{if ore then ore.DisplayName else "Obsidian"} is too hard! You need the {if needed
+				then needed.DisplayName
+				else "right pickaxe"} or better.`
+		)
 		return
 	end
 
@@ -331,7 +347,7 @@ local function buildGuideBeam()
 		local best: Vector3? = nil
 		local bestDistance = math.huge
 		local function consider(part: Instance?)
-			if part and part:IsA("BasePart") then
+			if part and part:IsA("BasePart") and Planet.sameWorld(part.Position, from) then
 				local distance = (part.Position - from).Magnitude
 				if distance < bestDistance then
 					best = part.Position
@@ -349,6 +365,13 @@ local function buildGuideBeam()
 				if pad and pad:IsA("BasePart") and BeaconController.isUnlocked(pad) then
 					consider(pad)
 				end
+			end
+		end
+		local planet = map and map:FindFirstChild("Planet")
+		local cargo = planet and planet:FindFirstChild("CargoPads")
+		if cargo then
+			for _, model in cargo:GetChildren() do
+				consider(model:FindFirstChild("Pad"))
 			end
 		end
 		return best

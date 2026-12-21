@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local NatureController = require(script.Parent.NatureController)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
@@ -403,6 +404,9 @@ function GroundCoverController.init()
 			return
 		end
 		local focus = camera.Focus.Position
+		if Planet.isAt(focus) then
+			return
+		end
 		local cx, cz = math.floor(focus.X / SQUARE), math.floor(focus.Z / SQUARE)
 		local range = Config.Earth.GroundCoverRange * math.sqrt(NatureController.quality())
 

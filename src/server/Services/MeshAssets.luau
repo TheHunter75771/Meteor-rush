@@ -248,6 +248,7 @@ local KITS: { [string]: { [string]: string } } = {
 	Villagers = kit("Villagers"),
 	Items = kit("Items"), -- painted, see Shared/VillagerItems
 	Rocket = kit("Rocket"),
+	Planet = kit("Planet"),
 	Drones = kit("Drones"),
 }
 

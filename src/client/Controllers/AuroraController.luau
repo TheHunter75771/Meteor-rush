@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Options = require(script.Parent.Parent.Options)
 local Ui = require(script.Parent.Parent.Ui)
@@ -125,8 +126,9 @@ function AuroraController.init()
 		local part = anchor or build()
 		anchor = part
 		-- A shop or the launch may use the camera somewhere the sky doesn't belong.
-		part.Parent = if shown > 0 and not Ui.isFocused() then Workspace else nil
 		local camera = Workspace.CurrentCamera
+		local away = camera ~= nil and Planet.isAt(camera.CFrame.Position)
+		part.Parent = if shown > 0 and not away and not Ui.isFocused() then Workspace else nil
 		if part.Parent == nil or camera == nil then
 			return
 		end

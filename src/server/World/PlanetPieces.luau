@@ -1,0 +1,50 @@
+--!strict
+-- Written by scripts/make-planet-kit.py. Don't edit by hand.
+-- The size of each piece in meshes/planet, and where its middle is
+-- measured from the point it is placed by.
+
+export type PlanetPiece = { Size: Vector3, Middle: Vector3 }
+
+return {
+	Arch1 = { Size = Vector3.new(60.876, 38.51, 15.55), Middle = Vector3.new(0.878, 13.134, -0.011) },
+	Arch2 = { Size = Vector3.new(45.018, 26.243, 11.633), Middle = Vector3.new(-0.126, 8.661, 0.117) },
+	Boulder1 = { Size = Vector3.new(6.82, 4.872, 6.962), Middle = Vector3.new(-0.688, 1.588, -0.012) },
+	Boulder2 = { Size = Vector3.new(8.568, 3.665, 5.243), Middle = Vector3.new(0.195, 1.717, 0.392) },
+	Boulder3 = { Size = Vector3.new(5.508, 7.231, 5.317), Middle = Vector3.new(-0.086, 2.643, 0.056) },
+	Bulbs1Glow = { Size = Vector3.new(4.566, 2.425, 4.482), Middle = Vector3.new(0.222, 3.162, -0.093) },
+	Bulbs1Stalk = { Size = Vector3.new(4.702, 4.92, 4.713), Middle = Vector3.new(0.286, 2.157, -0.078) },
+	Bulbs2Glow = { Size = Vector3.new(3.616, 3.504, 3.995), Middle = Vector3.new(0.076, 2.63, 0.194) },
+	Bulbs2Stalk = { Size = Vector3.new(3.757, 4.929, 4.176), Middle = Vector3.new(0.141, 2.154, 0.187) },
+	CargoMast = { Size = Vector3.new(4, 12.712, 5.012), Middle = Vector3.new(0, 6.056, 0.894) },
+	CargoRing = { Size = Vector3.new(18.8, 2.02, 18.8), Middle = Vector3.new(0, 0.41, 0) },
+	Coral1Glow = { Size = Vector3.new(3.35, 1.325, 3.274), Middle = Vector3.new(-0.179, 1.976, 0.066) },
+	Coral1Stalk = { Size = Vector3.new(3.19, 2.893, 3.121), Middle = Vector3.new(-0.167, 1.102, 0.066) },
+	Coral2Glow = { Size = Vector3.new(3.503, 2.276, 3.559), Middle = Vector3.new(0.149, 2.428, -0.1) },
+	Coral2Stalk = { Size = Vector3.new(3.331, 3.828, 3.382), Middle = Vector3.new(0.135, 1.569, -0.115) },
+	CrateBox = { Size = Vector3.new(3.4, 3.15, 3.4), Middle = Vector3.new(0, 1.725, 0) },
+	CrateFrame = { Size = Vector3.new(3.68, 3.49, 3.7), Middle = Vector3.new(0, 1.725, 0) },
+	Crystals1 = { Size = Vector3.new(8.715, 10.753, 9.657), Middle = Vector3.new(0.028, 4.731, 0.209) },
+	Crystals1Base = { Size = Vector3.new(10.311, 2.02, 9.671), Middle = Vector3.new(0.051, 0.21, -0.486) },
+	Crystals2 = { Size = Vector3.new(5.775, 7.549, 5.617), Middle = Vector3.new(-0.235, 3.171, 0.151) },
+	Crystals2Base = { Size = Vector3.new(6.82, 1.62, 5.938), Middle = Vector3.new(-0.512, 0.01, -0.072) },
+	Crystals3 = { Size = Vector3.new(11.4, 18.897, 11.04), Middle = Vector3.new(-0.646, 8.755, 0.241) },
+	Crystals3Base = { Size = Vector3.new(13.954, 2.52, 14.006), Middle = Vector3.new(-0.232, 0.46, -0.382) },
+	FloatRock1 = { Size = Vector3.new(16.128, 9.4, 15.365), Middle = Vector3.new(0.428, -4.05, 0.517) },
+	FloatRock2 = { Size = Vector3.new(10.814, 6.72, 9.278), Middle = Vector3.new(-0.338, -2.89, -0.225) },
+	GiantBall = { Size = Vector3.new(99.854, 100.02, 99.854), Middle = Vector3.new(0, 0.01, 0) },
+	GiantBands = { Size = Vector3.new(100.453, 91.236, 100.453), Middle = Vector3.new(0.05, 0, 0.007) },
+	GiantRings = { Size = Vector3.new(190, 0.3, 190), Middle = Vector3.new(0, 0, 0) },
+	LanderGlass = { Size = Vector3.new(8.849, 1.1, 4.315), Middle = Vector3.new(0, 9.55, -2.351) },
+	LanderGlow = { Size = Vector3.new(7.707, 10.34, 8.714), Middle = Vector3.new(0, 9.77, -0.503) },
+	LanderHull = { Size = Vector3.new(9.4, 8.42, 9.4), Middle = Vector3.new(0, 7.81, 0) },
+	LanderLegs = { Size = Vector3.new(14.338, 5.653, 18.285), Middle = Vector3.new(0, 2.813, -1.973) },
+	LanderTrim = { Size = Vector3.new(11.4, 14.06, 16.175), Middle = Vector3.new(0, 7.57, -2.411) },
+	PadDeck = { Size = Vector3.new(32.4, 0.3, 32.4), Middle = Vector3.new(0, 1.15, 0) },
+	PadEdge = { Size = Vector3.new(42.2, 3.7, 42.2), Middle = Vector3.new(0, 0.35, 0) },
+	Spire1 = { Size = Vector3.new(18.827, 34.02, 19.758), Middle = Vector3.new(-0.125, 15.51, 0.189) },
+	Spire2 = { Size = Vector3.new(16.284, 26.02, 16.482), Middle = Vector3.new(0.058, 11.51, -0.25) },
+	Spire3 = { Size = Vector3.new(23.66, 44.02, 23.403), Middle = Vector3.new(0.965, 20.51, 1.098) },
+	Tufts1 = { Size = Vector3.new(4.789, 1.941, 4.555), Middle = Vector3.new(-0.002, 0.82, 0.111) },
+	Tufts2 = { Size = Vector3.new(4.065, 1.867, 4.048), Middle = Vector3.new(0.061, 0.784, 0.162) },
+	Vent = { Size = Vector3.new(9.646, 3.4, 9.446), Middle = Vector3.new(0.34, 0.9, -0.012) },
+} :: { [string]: PlanetPiece }

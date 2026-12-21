@@ -12,6 +12,7 @@
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
+		PlanetHop (RemoteEvent)     () -- jump to the planet or back; only works in Studio
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		BuyMerchant (RemoteFunction) (itemId: string) -> (ok: boolean, message: string) -- only while the merchant is in the village
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
@@ -33,6 +34,7 @@
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
 		World events: Workspace attributes WorldEvent, WorldEventEndsAt, WorldEventSpot and MerchantStock (see Shared/WorldEvents)
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
+		World: attribute on each player, "Earth" or "Vesper" (nil = Earth). PlanetService sets it
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
@@ -63,6 +65,7 @@ export type Remotes = {
 	LightningStrike: RemoteEvent,
 	BookFind: RemoteEvent,
 	Launch: RemoteEvent,
+	PlanetHop: RemoteEvent,
 }
 
 local EVENTS = {
@@ -78,6 +81,7 @@ local EVENTS = {
 	"LightningStrike",
 	"BookFind",
 	"Launch",
+	"PlanetHop",
 }
 local FUNCTIONS =
 	{ "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode", "Cosmetic" }
@@ -107,6 +111,7 @@ local function build(folder: Instance): Remotes
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
 		BookFind = folder:WaitForChild("BookFind") :: RemoteEvent,
 		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
+		PlanetHop = folder:WaitForChild("PlanetHop") :: RemoteEvent,
 	}
 end
 

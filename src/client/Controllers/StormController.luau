@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WeatherController = require(script.Parent.WeatherController)
 local SoundMix = require(script.Parent.Parent.SoundMix)
@@ -128,7 +129,7 @@ end
 
 local function strike(value: any)
 	local camera = Workspace.CurrentCamera
-	if typeof(value) ~= "Vector3" or camera == nil then
+	if typeof(value) ~= "Vector3" or camera == nil or Planet.isAt(camera.CFrame.Position) then
 		return
 	end
 	local distance = value.Y
@@ -154,6 +155,9 @@ end
 local function strikeLand(spot: any, seed: any)
 	local camera = Workspace.CurrentCamera
 	if typeof(spot) ~= "Vector3" or typeof(seed) ~= "number" or camera == nil then
+		return
+	end
+	if not Planet.sameWorld(spot, camera.CFrame.Position) then
 		return
 	end
 	local random = Random.new(seed)

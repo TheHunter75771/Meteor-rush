@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
@@ -134,7 +135,10 @@ function WorldEventController.init()
 	local function update()
 		local giant = Workspace:GetAttribute("GiantPhase")
 		local giantHere = giant == "Warning" or giant == "Landed"
-		frame.Visible = WorldEvents.current() ~= nil and not giantHere
+		local from = rootPosition()
+		local away = from ~= nil and Planet.isAt(from) -- too far to take part
+		giantHere = giantHere and not away
+		frame.Visible = WorldEvents.current() ~= nil and not giantHere and not away
 		if not giantHere then -- GiantController moves these for its own bar
 			local drop = if frame.Visible then HEIGHT + 10 else 0
 			HudController.setMessageDrop(drop)
@@ -145,6 +149,10 @@ function WorldEventController.init()
 	Workspace:GetAttributeChangedSignal("WorldEvent"):Connect(update)
 	Workspace:GetAttributeChangedSignal("GiantPhase"):Connect(function()
 		task.defer(update) -- after GiantController is done
+	end)
+	player:GetAttributeChangedSignal("World"):Connect(function()
+		task.wait(0.5) -- once the character has arrived
+		update()
 	end)
 	update()
 

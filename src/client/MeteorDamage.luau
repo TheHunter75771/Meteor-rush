@@ -309,7 +309,9 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 	-- Painted rock meshes report a plain Color, so use a dark stone color,
 	-- except on Golden and rare meteors (gold, ice) and part-built ones (their own color).
 	local kind = meteor:GetAttribute("Kind")
-	local ownRock = kind == "Golden" or (typeof(kind) == "string" and Config.RareMeteors[kind] ~= nil)
+	local ownRock = kind == "Golden"
+		or kind == "Planet"
+		or (typeof(kind) == "string" and Config.RareMeteors[kind] ~= nil)
 	local plainRock = rock == meteor or ownRock
 	chunk.Color = if plainRock then rock.Color else Color3.fromRGB(55, 42, 38)
 	chunk.CanQuery = false

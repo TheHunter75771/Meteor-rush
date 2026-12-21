@@ -41,6 +41,13 @@ export type PlayerData = {
 	Ore: number, -- carried in the backpack
 	RefineryQueue: number, -- ore waiting in the player's refinery
 	OnBelt: number, -- ore on the way to the vault that isn't paid yet
+	-- Ore from the planet is worth more. It is counted as plain ore above, and what it
+	-- is worth on top of that, in plain ore, is kept here. It moves along with the ore.
+	Rich: { Bag: number, Queue: number, Belt: number },
+	Planet: {
+		Visited: boolean, -- has been there
+		Mined: { [string]: number }, -- ore mined there, by ore id
+	},
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
 	Charge: number, -- seconds of Overdrive carried in the backpack (see Shared/Overdrive)
@@ -94,6 +101,8 @@ local TEMPLATE = {
 	Ore = 0,
 	RefineryQueue = 0,
 	OnBelt = 0,
+	Rich = { Bag = 0, Queue = 0, Belt = 0 },
+	Planet = { Visited = false, Mined = {} },
 	Charge = 0,
 	Overdrive = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
@@ -310,6 +319,15 @@ local function sanitize(data: PlayerData)
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0
+	-- No ore can be worth more than the best kind.
+	local most = 0
+	for _, ore in Config.Planet.Ores do
+		most = math.max(most, ore.Worth - 1)
+	end
+	local rich = data.Rich
+	rich.Bag = math.clamp(rich.Bag, 0, data.Ore * most)
+	rich.Queue = math.clamp(rich.Queue + rich.Belt, 0, data.RefineryQueue * most)
+	rich.Belt = 0
 	data.Charge = Overdrive.add(data.Charge, 0)
 	data.Overdrive = Overdrive.add(data.Overdrive, 0)
 end
@@ -326,6 +344,7 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.Ore = 0
 	data.RefineryQueue = 0
 	data.OnBelt = 0
+	data.Rich = SaveSlots.copy(TEMPLATE.Rich)
 	data.Charge = 0
 	data.Overdrive = 0
 	data.OwnedPickaxes = SaveSlots.copy(TEMPLATE.OwnedPickaxes)

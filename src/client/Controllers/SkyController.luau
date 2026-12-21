@@ -81,9 +81,21 @@ local SPACE_HOUR = 16
 local SPACE_LIGHT = Color3.fromRGB(52, 58, 80)
 local inSpace = false
 local redraw: (() -> ())? = nil
+local planetLook: Look? = nil
+local planetHour = 0
 
 function SkyController.setSpace(on: boolean)
 	inSpace = on
+	if redraw then
+		redraw()
+	end
+end
+
+-- Shows the sky of another planet, or Earth's again (nil). It always stays the same
+-- hour there, and Earth's weather and showers don't reach it.
+function SkyController.setPlanet(look: Config.WorldLook?)
+	planetLook = look
+	planetHour = if look then look.ClockTime else 0
 	if redraw then
 		redraw()
 	end
@@ -236,6 +248,27 @@ function SkyController.init()
 				atmosphere.Glare = 0
 			end
 			updateStars(0, 0)
+			return
+		end
+		local there = planetLook
+		if there then
+			Lighting.ClockTime = planetHour
+			Lighting.Brightness = there.Brightness
+			Lighting.OutdoorAmbient = there.OutdoorAmbient
+			Lighting.ShadowSoftness = softness
+			tint.Saturation = 0.08
+			if atmosphere and atmosphere:IsA("Atmosphere") then
+				atmosphere.Density = there.AtmosphereDensity
+				atmosphere.Haze = there.AtmosphereHaze
+				atmosphere.Glare = there.AtmosphereGlare
+				atmosphere.Color = there.AtmosphereColor
+				atmosphere.Decay = there.AtmosphereDecay
+			end
+			local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+			if clouds then
+				clouds.Cover = there.Clouds
+			end
+			updateStars(1, os.clock())
 			return
 		end
 		local hour = DayCycle.hour()

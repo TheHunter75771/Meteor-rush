@@ -12,6 +12,8 @@
 	Ore gained = damage dealt x the pickaxe's OreYield x the meteor's ore multiplier
 	x the bonus of northern lights and a whetstone (see Shared/WorldEvents)
 	(1 normally, 2 for Shower meteors, 5 for Golden ones, more for obsidian).
+	Ore from the planet counts like any other in the backpack. What it is worth on top
+	of that is kept in data.Rich, which RefineryService pays out with it.
 	Giant meteors give no ore, so a full backpack doesn't matter there. GiantService
 	counts those hits and pays Coins.
 ]]
@@ -66,12 +68,14 @@ local function warnFull(player: Player)
 	end
 end
 
-local function warnTooHard(player: Player)
+local function warnTooHard(player: Player, meteor: MeteorService.Meteor)
 	local now = os.clock()
 	if now - (lastHardWarning[player] or 0) > 2 then
 		lastHardWarning[player] = now
-		local needed = Config.Pickaxes[Config.Weather.Obsidian.Pickaxe].DisplayName
-		Remotes.get().Notify:FireClient(player, `Obsidian is too hard! You need the {needed} or better.`, "bad")
+		local ore = meteor.Ore
+		local needed = Config.Pickaxes[if ore then ore.Pickaxe else Config.Weather.Obsidian.Pickaxe].DisplayName
+		local what = if ore then ore.DisplayName else "Obsidian"
+		Remotes.get().Notify:FireClient(player, `{what} is too hard! You need the {needed} or better.`, "bad")
 	end
 end
 
@@ -132,7 +136,7 @@ local function onMine(player: Player, meteorId: unknown)
 		return
 	end
 	if not MeteorService.canMine(meteor, pickaxe.Id) then
-		warnTooHard(player)
+		warnTooHard(player, meteor)
 		return
 	end
 
@@ -145,8 +149,14 @@ local function onMine(player: Player, meteorId: unknown)
 	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier * eventMultiplier
 	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
 	local dealt, broken = MeteorService.damage(meteor, maxDamage, player)
-	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
+	-- Ore is always a whole number, and every hit gives some.
+	local ore = math.min(math.max(1, math.round(dealt * orePerDamage)), space)
 	data.Ore += ore
+	if meteor.Ore then
+		local id = meteor.Ore.Id
+		data.Rich.Bag += ore * (meteor.Ore.Worth - 1)
+		data.Planet.Mined[id] = (data.Planet.Mined[id] or 0) + ore
+	end
 	-- Special meteors also charge the backpack, by how much of the meteor this was.
 	local charge = Overdrive.charge(meteor.Kind, meteor.Obsidian, dealt / meteor.MaxHealth)
 	data.Charge = Overdrive.add(data.Charge, charge)

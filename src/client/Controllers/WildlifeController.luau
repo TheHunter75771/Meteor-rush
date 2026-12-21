@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local NatureController = require(script.Parent.NatureController)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
@@ -760,6 +761,9 @@ function WildlifeController.init()
 			return
 		end
 		local player = root.Position
+		if Planet.isAt(player) then
+			return -- animals live on Earth
+		end
 		local now = os.clock()
 		elapsed += dt
 		if elapsed >= 1 then
