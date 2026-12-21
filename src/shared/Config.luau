@@ -341,22 +341,28 @@ Config.Effects = {
 -- Pickaxe swing (what it looks like; the server's cooldown is in Config.Pickaxes)
 
 Config.Swing = {
+	-- The uploaded swing animation, like "rbxassetid://123456". Blank = Studio
+	-- builds a temporary one from src/shared/Animations/PickaxeSwing, which
+	-- only works in Studio. See "Publishing the swing animation" in README.md.
+	AnimationId = "",
+	AnimationLength = 0.6, -- seconds the animation file lasts at normal speed
 	-- A swing lasts this share of the pickaxe's cooldown, so holding MINE
 	-- chains swings back to back. Faster picks swing faster.
 	CooldownFraction = 0.95,
 	MinDuration = 0.36, -- seconds: never faster than this
 	MaxDuration = 0.57, -- seconds: never slower than this
 	-- Points in the swing, as a share of its length (0 = start, 1 = end).
+	-- These three must match the key times in scripts/make-swing-animation.py.
 	WindupEnd = 0.36, -- pick is high behind the head
 	ImpactAt = 0.55, -- pick hits the rock (sparks and ore appear here)
-	HoldFraction = 0.1, -- short pause on the rock before pulling back
+	HoldFraction = 0.1, -- short bounce on the rock before pulling back
 	TurnSpeed = 18, -- how fast you turn to face the meteor (higher = snappier)
 	TrailLifetime = 0.16, -- seconds the trail behind the pick head lasts
 	TrailTransparency = 0.25, -- 0 = solid trail, 1 = invisible
 	WhooshVolume = 0.35,
 	WhooshPitch = 2.4, -- playback speed of the whoosh sound
 	WhooshLength = 0.22, -- seconds before the whoosh fades out
-	MaxAnimateDistance = 180, -- studs: players farther away than this aren't animated
+	MaxAnimateDistance = 180, -- studs: no trail or whoosh for players farther away than this
 }
 
 -- Sounds -----------------------------------------------------------------------
