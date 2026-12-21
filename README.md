@@ -109,6 +109,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Make every screen and button bigger or smaller | `Config.Ui` |
+| Change what the settings menu does and starts with | `Config.Settings` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
