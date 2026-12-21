@@ -1149,6 +1149,30 @@ def churn(name, radius):
     save(name, mesh)
 
 
+def puddle(name, stretch):
+    """Rainwater in a dip: a flat, winding outline about seven studs long, slightly
+    lower at the edge so it runs into the ground."""
+    rng = seeded(name)
+    mesh = Mesh()
+    waves = [(k, rng.uniform(0.05, 0.34) / k**0.6, rng.uniform(0, 6.28)) for k in range(2, 7)]
+    corners = 40
+    middle = mesh.vertex((0, 0.05, 0), (0, 1, 0))
+    rings = []
+    for share, height in ((0.86, 0.05), (1, 0.01)):
+        ring = []
+        for i in range(corners):
+            a = 2 * math.pi * i / corners
+            r = 2.6 * share * (1 + sum(size * math.sin(k * a + turn) for k, size, turn in waves))
+            ring.append(mesh.vertex((math.cos(a) * r * stretch, height, math.sin(a) * r / stretch), (0, 1, 0)))
+        rings.append(ring)
+    for i in range(corners):
+        j = (i + 1) % corners
+        mesh.triangles.append((middle, rings[0][j], rings[0][i]))
+        mesh.triangles.append((rings[0][i], rings[0][j], rings[1][j]))
+        mesh.triangles.append((rings[0][i], rings[1][j], rings[1][i]))
+    save(name, mesh)
+
+
 def waterfall(name, strands, wide, thin, drop):
     """Water going over an edge, 40 high and 20 wide. It pours towards -Z, and the
     origin is at the foot. Every strand has its own path, so the curtain is ragged."""
@@ -1237,6 +1261,8 @@ def main():
         shore_foam(f"FoamShore{k}")
         stream_foam(f"FoamStream{k}")
     churn("FoamChurn", 10)
+    for k in range(1, 4):
+        puddle(f"Puddle{k}", 0.95 + 0.13 * k)
     waterfall("FallBack", 9, (1.3, 2.0), 0.02, 0.95)
     waterfall("FallFront", 52, (0.04, 0.32), 0.01, 0.5)
     bird_body("Songbird", FLYING, 0.2, 0.75, False)

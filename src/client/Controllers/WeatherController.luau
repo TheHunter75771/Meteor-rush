@@ -30,6 +30,7 @@ local rng = Random.new()
 local rainNow, cloudsNow, fogNow, wetNow = 0, 0, 0, 0
 local wind = 3 -- studs per second, before gusts
 local gustNow = 0.2
+local inside = 0
 local windDirection = Vector3.new(0.8, 0, 0.6)
 
 local function published(name: string, fallback: number): number
@@ -54,6 +55,11 @@ end
 -- How wet the ground is, 0 to 1. It dries slowly after the rain.
 function WeatherController.wet(): number
 	return wetNow
+end
+
+-- 1 when the camera is under a roof, 0 outdoors, in between for a moment while you walk in.
+function WeatherController.inside(): number
+	return inside
 end
 
 -- How hard the wind blows right now, 0 (still) to 1.2 (storm), with gusts.
@@ -163,12 +169,8 @@ end
 local turnOf = 1 -- which square is measured next
 local lastX, lastZ = math.huge, math.huge -- the middle square last time
 
-local function updateRain(eye: Vector3, look: Vector3): boolean
+local function updateRain(eye: Vector3, look: Vector3)
 	local raining = rainNow > 0.02
-	if raining then
-		local character = Players.LocalPlayer.Character
-		roofRay.FilterDescendantsInstances = if character then { character, rainFolder } else { rainFolder }
-	end
 	local power = rainNow ^ 0.8
 	-- Drizzle is fine and slow; in a downpour the drops are big and fast.
 	local speed = 52 + 40 * rainNow
@@ -211,7 +213,14 @@ local function updateRain(eye: Vector3, look: Vector3): boolean
 		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1)
 	end
 	turnOf = turnOf % #cells + 8
-	return raining and cells[1].Fall <= HEIGHT - 2
+end
+
+-- Something solid above the camera. A hillside or a leafy tree doesn't count.
+local function underRoof(eye: Vector3): boolean
+	local character = Players.LocalPlayer.Character
+	roofRay.FilterDescendantsInstances = if character then { character, rainFolder } else { rainFolder }
+	local hit = Workspace:Raycast(eye, Vector3.yAxis * 90, roofRay)
+	return hit ~= nil and hit.Instance ~= Workspace.Terrain
 end
 
 -- Splashes ------------------------------------------------------------------------------
@@ -327,7 +336,6 @@ function WeatherController.init()
 	local stream = loop(Config.Sounds.Stream, 1)
 	local muffles = { muffle(windSound), muffle(rainSound) }
 	local volumes = Config.AmbientVolume
-	local inside = 0 -- 0 outdoors, 1 under a roof
 
 	follow(10) -- the right weather from the first moment
 	local elapsed = 0
@@ -346,7 +354,8 @@ function WeatherController.init()
 		elapsed = 0
 
 		follow(step)
-		local covered = updateRain(eye, look)
+		local covered = underRoof(eye)
+		updateRain(eye, look)
 		inside += ((if covered then 1 else 0) - inside) * math.min(1, step * 3)
 		for _, effect in muffles do
 			effect.MidGain = -5 * inside

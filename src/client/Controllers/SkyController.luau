@@ -198,6 +198,8 @@ function SkyController.init()
 	local shower = 0 -- how red the sky is, 0..1
 	local showerAir = SHOWER_AIR.Warning
 	local fog, rain, cloudy = 0, 0, 0
+	local shade = 0 -- a cloud in front of the sun, 0..1
+	local gloomy = false
 	local softness = Lighting.ShadowSoftness
 	local firstClouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 	local thickness = if firstClouds then firstClouds.Density else 0.6
@@ -223,6 +225,11 @@ function SkyController.init()
 		look.Clouds += (0.97 - look.Clouds) * cloudy + 0.1 * fog
 		-- Clouds take the sun away but spread its light, so shadows go soft and faint.
 		look.Brightness *= (1 - cloudy * 0.5) * (1 - rain * 0.3) * (1 - fog * 0.2)
+		-- Now and then a passing cloud covers the sun, and the land dims for a while.
+		local drifting = math.noise((Workspace:GetServerTimeNow() % 36000) / 26, 6.4) + look.Clouds * 0.35
+		local passing = math.clamp((drifting - 0.25) / 0.2, 0, 1) * (1 - cloudy) * (1 - darkness) * (1 - fog)
+		shade = approach(shade, passing, dt, 5)
+		look.Brightness *= 1 - 0.4 * shade
 		local grey = Color3.fromRGB(165, 172, 182):Lerp(Color3.fromRGB(62, 70, 96), darkness)
 		local soft = grey:Lerp(Color3.new(), 0.12 + rain * 0.2)
 		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(soft, cloudy * 0.55 * (1 - darkness * 0.6))
@@ -238,7 +245,7 @@ function SkyController.init()
 		Lighting.ClockTime = hour
 		Lighting.Brightness = look.Brightness
 		Lighting.OutdoorAmbient = look.OutdoorAmbient
-		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog)
+		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog, shade * 0.6)
 		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
 		if atmosphere and atmosphere:IsA("Atmosphere") then
 			atmosphere.Density = math.min(look.AtmosphereDensity, 0.6)
@@ -256,7 +263,9 @@ function SkyController.init()
 			clouds.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(95, 104, 130), heavy)
 		end
 		updateStars(darkness * (1 - 0.75 * math.max(cloudy, fog * 0.6)), os.clock())
-		setLamps(darkness > 0.35)
+		-- People light their lamps in a dark storm too.
+		gloomy = rain > (if gloomy then 0.55 else 0.8)
+		setLamps(darkness > 0.35 or gloomy)
 	end
 
 	updateAir(10) -- jump straight to the right sky when you join
