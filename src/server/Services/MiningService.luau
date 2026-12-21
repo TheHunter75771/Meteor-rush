@@ -9,8 +9,8 @@
 	  - they have backpack space,
 	  - the meteor exists, has landed, and is within Config.Mining.Range,
 	  - their pickaxe is strong enough, if the meteor hardened into obsidian.
-	Ore gained = damage dealt x the meteor's ore multiplier (1 normally,
-	2 for Shower meteors, 5 for Golden ones, more for obsidian).
+	Ore gained = damage dealt x the pickaxe's OreYield x the meteor's ore multiplier
+	(1 normally, 2 for Shower meteors, 5 for Golden ones, more for obsidian).
 ]]
 
 local Players = game:GetService("Players")
@@ -113,10 +113,11 @@ local function onMine(player: Player, meteorId: unknown)
 	lastSwing[player] = now
 
 	-- 5. Apply: ore gained is capped by backpack space.
-	-- Shower and Golden meteors give extra ore per point of damage.
-	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / meteor.OreMultiplier))
+	-- Better pickaxes, and Shower and Golden meteors, give extra ore per point of damage.
+	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier
+	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
 	local dealt, broken = MeteorService.damage(meteor, maxDamage)
-	local ore = math.min(dealt * meteor.OreMultiplier, space)
+	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
 	data.Ore += ore
 	data.Stats.OreMined += ore
 	if broken then

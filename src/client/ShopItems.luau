@@ -146,16 +146,17 @@ function ShopItems.stats(item: Item): { Stat }
 	local pickaxe = item.Pickaxe
 	if pickaxe then
 		local mine = equippedPickaxe() or pickaxe
-		local hits, damage, perSecond = 0, 0, 0
+		local ore, mineOre = pickaxe.Damage * pickaxe.OreYield, mine.Damage * mine.OreYield
+		local hits, mostOre, perSecond = 0, 0, 0
 		for _, other in Config.Pickaxes do
-			damage = math.max(damage, other.Damage)
+			mostOre = math.max(mostOre, other.Damage * other.OreYield)
 			hits = math.max(hits, 1 / other.SwingCooldown)
-			perSecond = math.max(perSecond, other.Damage / other.SwingCooldown)
+			perSecond = math.max(perSecond, other.Damage * other.OreYield / other.SwingCooldown)
 		end
 		return {
-			stat("Ore per hit", pickaxe.Damage, mine.Damage, damage),
+			stat("Ore per hit", ore, mineOre, mostOre),
 			stat("Hits per second", 1 / pickaxe.SwingCooldown, 1 / mine.SwingCooldown, hits),
-			stat("Ore per second", pickaxe.Damage / pickaxe.SwingCooldown, mine.Damage / mine.SwingCooldown, perSecond),
+			stat("Ore per second", ore / pickaxe.SwingCooldown, mineOre / mine.SwingCooldown, perSecond),
 		}
 	end
 	local levels = Config.Upgrades.Backpack.Levels
