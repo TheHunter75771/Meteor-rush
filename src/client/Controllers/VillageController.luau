@@ -6,6 +6,7 @@
 	- Workers do the job named on their VillagerSpot: farming, fishing, sweeping,
 	  hammering, selling, chatting, sitting, and children running about.
 	- Shopkeepers stand behind their counters and wave.
+	- Everyone blinks, and people who can look up from their work watch you go by.
 	- The windmill turns.
 	All of it is drawn on this device only and pauses when the camera is far away.
 ]]
@@ -19,8 +20,10 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Villager = require(script.Parent.Parent.Villager)
+local VillagerBody = require(script.Parent.Parent.VillagerBody)
 local VillagerLooks = require(script.Parent.Parent.VillagerLooks)
 local VillagerPoses = require(script.Parent.Parent.VillagerPoses)
+local VillagerTypes = require(script.Parent.Parent.VillagerTypes)
 
 local player = Players.LocalPlayer
 
@@ -47,13 +50,19 @@ type Worker = {
 	job: string,
 	spot: CFrame,
 	offset: number, -- so two people doing the same job don't move in step
+	glance: number, -- 0 = minding their work, 1 = looking at you
 }
 
 type Keeper = { villager: Villager.Villager, spot: CFrame, wave: number }
 
 local FLAT = Vector3.new(1, 0, 1)
 local FAR = 130 -- beyond this many studs from the camera, villagers move every third frame
+local DETAIL = 90 -- beyond this, eyes and buttons are hidden
+local GLANCE = 13 -- studs from which people look up at you
+local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
+local LOOKS_UP = { Talk = true, Listen = true, Sit = true, Seller = true, Serve = true, Sweep = true, Fish = true }
 local GREET_TIME = 2.6
+local EYES = Vector3.new(0, 1.5, 0) -- from the middle of a player to their face
 local GREET_REST = 14 -- seconds before the same villager waves again
 
 local walkers: { Walker } = {}
@@ -156,15 +165,26 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 	local facing = walker.facing:Lerp(wanted, math.min(1, dt * 6)) + right * 0.001
 	walker.facing = facing.Unit
 
-	local pose: Villager.Pose
+	local pose: VillagerTypes.Pose
 	if greeting or walker.wave > 0.02 then
 		pose = VillagerPoses.wave(now, walker.wave)
+		if visitor then
+			Villager.lookAt(
+				walker.villager,
+				CFrame.lookAt(position, position + walker.facing),
+				pose,
+				visitor + EYES,
+				walker.wave
+			)
+		end
 	elseif now < walker.pauseUntil then
 		pose = VillagerPoses.stand(now + walker.side * 9)
 	else
 		local speed = Config.Village.VillagerSpeed
 		walker.along += speed * dt
-		walker.stride += speed * dt * 1.35 / walker.villager.scale
+		-- Legs move just fast enough that the feet don't slide. Skirts take shorter steps.
+		local steps = if walker.villager.look.Dress then 2.6 else 1.4
+		walker.stride += speed * dt * steps / walker.villager.look.Scale
 		pose = VillagerPoses.walk(walker.stride, walker.carrying)
 		if walker.along >= length then
 			local came = walker.from
@@ -186,11 +206,14 @@ local function addWorker(marker: Instance, folder: Instance, random: Random)
 	if not marker:IsA("BasePart") or typeof(job) ~= "string" or workers[marker] then
 		return
 	end
+	local villager = Villager.new(VillagerLooks.forJob(job, random), folder)
+	villager.model:SetAttribute("Job", job)
 	workers[marker] = {
-		villager = Villager.new(VillagerLooks.forJob(job, random), folder),
+		villager = villager,
 		job = job,
 		spot = marker.CFrame,
 		offset = random:NextNumber(0, 20),
+		glance = 0,
 	}
 end
 
@@ -202,7 +225,17 @@ local function removeWorker(marker: Instance)
 	end
 end
 
-local function stepWorker(worker: Worker, now: number)
+-- Finds the water in front of someone fishing.
+local function findWater(spot: CFrame): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Workspace.Terrain }
+	local over = (spot * CFrame.new(0, 10, -6.5)).Position
+	local hit = Workspace:Raycast(over, Vector3.new(0, -40, 0), params)
+	return if hit and hit.Material == Enum.Material.Water then hit.Position.Y else nil
+end
+
+local function stepWorker(worker: Worker, dt: number, now: number, visitor: Vector3?)
 	local time = now + worker.offset
 	if worker.job == "Play" then
 		-- A child running round and round in a wobbly circle.
@@ -215,7 +248,20 @@ local function stepWorker(worker: Worker, now: number)
 		Villager.pose(worker.villager, at, pose)
 		return
 	end
-	Villager.pose(worker.villager, worker.spot, VillagerPoses.forJob(worker.job, time))
+	if worker.job == "Fish" and worker.villager.waterY == nil then
+		worker.villager.waterY = findWater(worker.spot)
+	end
+	local pose = VillagerPoses.forJob(worker.job, time)
+	if LOOKS_UP[worker.job] then
+		local there = if visitor then worker.spot:PointToObjectSpace(visitor) else nil
+		-- Only when you are close and not behind them.
+		local near = there ~= nil and there.Magnitude < GLANCE and there.Z < 2
+		worker.glance += math.clamp((if near then 1 else 0) - worker.glance, -dt * 1.5, dt * 1.5)
+		if visitor and worker.glance > 0 then
+			Villager.lookAt(worker.villager, worker.spot, pose, visitor + EYES, worker.glance)
+		end
+	end
+	Villager.pose(worker.villager, worker.spot, pose)
 end
 
 local function addKeeper(spot: Instance, folder: Instance, random: Random)
@@ -258,13 +304,33 @@ function VillageController.init()
 		end
 	end
 	watchTag("Village", readGround, function() end)
-	makeWalkers(folder, random)
-	watchTag("VillagerSpot", function(marker)
-		addWorker(marker, folder, random)
-	end, removeWorker)
-	watchTag("KeeperSpot", function(spot)
-		addKeeper(spot, folder, random)
-	end, removeKeeper)
+	task.spawn(function()
+		-- The server shares the modeled pieces once it has built the world. When some
+		-- aren't uploaded it says so, and the plain villagers come right away.
+		local giveUpAt = os.clock() + KIT_WAIT
+		while not VillagerBody.ready() and os.clock() < giveUpAt do
+			if ReplicatedStorage:GetAttribute("NoVillagerKit") then
+				break
+			end
+			task.wait(0.5)
+		end
+		makeWalkers(folder, random)
+		watchTag("VillagerSpot", function(marker)
+			addWorker(marker, folder, random)
+		end, removeWorker)
+		watchTag("KeeperSpot", function(spot)
+			addKeeper(spot, folder, random)
+		end, removeKeeper)
+	end)
+
+	-- Hides small details far away and keeps the near ones blinking.
+	local function tend(villager: Villager.Villager, at: Vector3, eye: Vector3, now: number)
+		local near = (at - eye).Magnitude < DETAIL
+		Villager.setDetailed(villager, near)
+		if near then
+			Villager.blinkEyes(villager, now)
+		end
+	end
 
 	local frame = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -288,17 +354,24 @@ function VillageController.init()
 
 		for _, walker in walkers do
 			stepWalker(walker, dt, now, random, visitor)
+			tend(walker.villager, walker.position or eye, eye, now)
 		end
 		for _, worker in workers do
 			if slow or (worker.spot.Position - eye).Magnitude < FAR then
-				stepWorker(worker, now)
+				stepWorker(worker, dt, now, visitor)
+				tend(worker.villager, worker.spot.Position, eye, now)
 			end
 		end
 		for _, keeper in keepers do
 			local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
 			if slow or near or keeper.wave > 0 then
 				keeper.wave += math.clamp((if near then 1 else 0) - keeper.wave, -dt * 3, dt * 3)
-				Villager.pose(keeper.villager, keeper.spot, VillagerPoses.wave(now, keeper.wave))
+				local pose = VillagerPoses.wave(now, keeper.wave)
+				if visitor and keeper.wave > 0 then
+					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.wave)
+				end
+				Villager.pose(keeper.villager, keeper.spot, pose)
+				tend(keeper.villager, keeper.spot.Position, eye, now)
 			end
 		end
 
