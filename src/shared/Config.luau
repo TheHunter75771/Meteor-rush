@@ -142,6 +142,14 @@ Config.Ui = {
 	MaxScale = 1.1,
 }
 
+-- The settings menu. What each choice does, and what a new player starts with.
+Config.Settings = {
+	StoreName = "PlayerSettings_v1", -- a new name forgets everyone's settings (never their save)
+	Defaults = { Effects = 10, Nature = 10, Graphics = "Auto", UiSize = "Normal" }, -- volumes go from 0 to 10
+	UiSizes = { Small = 0.85, Normal = 1, Big = 1.2 } :: { [string]: number }, -- times the normal size
+	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
+}
+
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
 Config.ShopView = {
 	GlideTime = 0.8, -- seconds for the camera to glide to an item
@@ -565,6 +573,19 @@ Config.Drones = {
 	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
 	DetailDistance = 220, -- rotors and sparks stop past this
+}
+
+-- Offline earnings ---------------------------------------------------------------
+-- The refinery keeps making some Coins while a player is away. Paid in minutes of
+-- their own refinery's income, so it stays worth coming back for.
+
+Config.Offline = {
+	MinutesPerHour = 2, -- minutes of refinery income for each hour away
+	MaxHours = 8, -- time away past this earns nothing more
+	MinAway = 10, -- minutes away before it pays anything
+	SettleTime = 5, -- seconds after joining before it is worked out (Roblox has to say which passes they own first)
+	SaveTime = 30, -- seconds between noting that a player is still here
+	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
 }
 
 -- Quests -------------------------------------------------------------------------

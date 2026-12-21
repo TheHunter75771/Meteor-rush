@@ -227,6 +227,7 @@ local function build(): Window
 	frame.ZIndex = 10
 	frame.Parent = Ui.getScreen()
 	Ui.chunky(frame, 24, 5)
+	Ui.fit(frame)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"

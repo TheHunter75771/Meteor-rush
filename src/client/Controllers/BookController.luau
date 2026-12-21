@@ -206,6 +206,7 @@ local function build()
 	panel.ZIndex = 10
 	panel.Parent = Ui.getScreen()
 	Ui.chunky(panel, 24, 5)
+	Ui.fit(panel)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"

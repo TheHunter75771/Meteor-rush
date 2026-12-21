@@ -72,6 +72,7 @@ function UpgradeController.init()
 	panel.ZIndex = 10
 	panel.Parent = screen
 	Ui.chunky(panel, 24, 5)
+	Ui.fit(panel)
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.Size = UDim2.new(1, -92, 0, 58)

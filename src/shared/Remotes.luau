@@ -14,8 +14,10 @@
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		Claim (RemoteFunction)      (what: "Offline") -> (ok: boolean, message: string) -- collect a reward that is waiting
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
+		SaveSettings (RemoteEvent)  (settings: table) -- see Shared/Settings; the server cleans it
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -39,9 +41,11 @@ export type Remotes = {
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
 	Rebirth: RemoteFunction,
+	Claim: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	BuyPass: RemoteEvent,
 	BeamHome: RemoteEvent,
+	SaveSettings: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
 	MeteorFalling: RemoteEvent,
@@ -56,6 +60,7 @@ local EVENTS = {
 	"EquipPickaxe",
 	"BuyPass",
 	"BeamHome",
+	"SaveSettings",
 	"Notify",
 	"MeteorHit",
 	"MeteorFalling",
@@ -64,7 +69,7 @@ local EVENTS = {
 	"BookFind",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "Claim" }
 
 local cached: Remotes? = nil
 
@@ -75,9 +80,11 @@ local function build(folder: Instance): Remotes
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
+		Claim = folder:WaitForChild("Claim") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
 		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,
+		SaveSettings = folder:WaitForChild("SaveSettings") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
