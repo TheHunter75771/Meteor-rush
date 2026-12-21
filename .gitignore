@@ -18,6 +18,8 @@ globalTypes.d.luau
 # Mesh files stay on Noah's PC. Only the upload record is committed.
 /meshes/**/*.fbx
 /meshes/**/*.glb
+# The warehouse pieces are part of the repo (made by scripts/make-refinery-kit.py).
+!/meshes/refinery/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx

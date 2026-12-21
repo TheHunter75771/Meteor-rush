@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MeshAssets: loads Noah's 3D meshes for meteors and pickaxes.
+	MeshAssets: loads the 3D meshes for meteors, pickaxes and the refineries.
 
 	Two sources, checked in this order:
 	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
@@ -160,6 +160,36 @@ function MeshAssets.clearTexture(part: MeshPart)
 		if item:IsA("SurfaceAppearance") then
 			item:Destroy()
 		end
+	end
+end
+
+-- The original of a refinery kit piece (clone it), or nil if it isn't uploaded
+-- or didn't load in time. World.MeshKit places the copies.
+function MeshAssets.kitPiece(name: string): MeshPart?
+	local modelId = MeshUploads.Refinery[name]
+	if modelId == nil then
+		return nil
+	end
+	return cache["model:" .. modelId] or nil
+end
+
+-- Loads the whole kit at once and waits for it, but never longer than
+-- Config.Refinery.MeshWait. Call this before building the plots.
+function MeshAssets.loadKit()
+	local left = 0
+	for _, modelId in MeshUploads.Refinery do
+		left += 1
+		task.spawn(function()
+			template({ MeshId = "", TextureId = "", ModelId = modelId })
+			left -= 1
+		end)
+	end
+	local giveUpAt = os.clock() + Config.Refinery.MeshWait
+	while left > 0 and os.clock() < giveUpAt do
+		task.wait()
+	end
+	if left > 0 then
+		warn(`[MeshAssets] {left} refinery pieces were too slow to load. Using plain stand-ins for them.`)
 	end
 end
 

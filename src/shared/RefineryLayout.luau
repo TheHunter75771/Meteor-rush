@@ -10,20 +10,28 @@
 
 local RefineryLayout = {}
 
--- The building.
-RefineryLayout.Width = 56
-RefineryLayout.BackZ = 44
-RefineryLayout.FrontZ = -32
-RefineryLayout.WallHeight = 21
-RefineryLayout.RidgeHeight = 27
+-- The warehouse. Its length is split into bays, with a steel frame between
+-- each. The kit pieces in meshes/refinery are made for these sizes.
+RefineryLayout.Width = 100
+RefineryLayout.BackZ = 54
+RefineryLayout.FrontZ = -46
+RefineryLayout.Bay = 20
+RefineryLayout.WallHeight = 34
+RefineryLayout.RidgeHeight = 42
 
--- The drop pad, just outside the back of the building.
-RefineryLayout.PadZ = 50
-RefineryLayout.BackGateWidth = 24
+-- Doors: one wide one at the back, two at the front with the vault between.
+RefineryLayout.DoorHeight = 20
+RefineryLayout.BackDoorWidth = 30
+RefineryLayout.FrontDoorWidth = 22
+RefineryLayout.FrontDoorX = 26
+
+-- The drop pad, just inside the back door.
+RefineryLayout.PadZ = 45.5
+RefineryLayout.BackGateWidth = 30
 
 -- The belt runs from the hopper (back) to the coin vault (front).
 RefineryLayout.BeltStartZ = 36
-RefineryLayout.BeltEndZ = -23
+RefineryLayout.BeltEndZ = -30
 RefineryLayout.BeltTop = 3
 RefineryLayout.BeltWidth = 6
 
@@ -31,10 +39,10 @@ RefineryLayout.BeltWidth = 6
 RefineryLayout.HopperZ = 33
 RefineryLayout.HopperMouthY = 12
 RefineryLayout.PortalY = 18
-RefineryLayout.CrusherZ = 17
-RefineryLayout.SmelterZ = 2
-RefineryLayout.PolisherZ = -12
-RefineryLayout.VaultZ = -27
+RefineryLayout.CrusherZ = 16
+RefineryLayout.SmelterZ = -1
+RefineryLayout.PolisherZ = -16
+RefineryLayout.VaultZ = -34
 
 -- How far the buy consoles stand from the middle of the belt.
 RefineryLayout.ConsoleX = 11

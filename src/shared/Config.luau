@@ -74,6 +74,9 @@ Config.Refinery = {
 	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
 	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
+	-- If the warehouse pieces all face backwards after an upload, change this to 180.
+	MeshTurn = 0, -- degrees
+	MeshWait = 10, -- seconds the server waits for the warehouse meshes before using plain stand-ins
 }
 
 -- Stations ---------------------------------------------------------------------

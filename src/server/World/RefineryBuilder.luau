@@ -2,9 +2,9 @@
 --[[
 	RefineryBuilder: the walk-in refinery on each plot.
 
-	A steel hall that is open at both ends. Players come in from the wilds at
-	the back, drop ore on the pad, follow it along the belt past each machine,
-	and leave at the front. Positions come from Shared.RefineryLayout, which
+	WarehouseBuilder makes the building. Players come in from the wilds at the
+	back, drop ore on the pad, follow it along the belt past each machine, and
+	leave at the front. Positions come from Shared.RefineryLayout, which
 	the client also uses to move ore along the belt.
 
 	Names other code looks for (children of the plot model):
@@ -23,6 +23,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local MeshKit = require(script.Parent.MeshKit)
+local WarehouseBuilder = require(script.Parent.WarehouseBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 
 local RefineryBuilder = {}
@@ -33,12 +35,14 @@ local PALE = Color3.fromRGB(158, 162, 178)
 local ORANGE = Color3.fromRGB(230, 120, 40)
 local YELLOW = Color3.fromRGB(255, 200, 60)
 local ORE = Color3.fromRGB(190, 120, 255)
-local WARM = Color3.fromRGB(255, 190, 110)
+local BELT_PAINT = Color3.fromRGB(58, 84, 104)
 
 local WORK_OFF = Color3.fromRGB(80, 66, 56)
 
 type Options = WorldParts.DetailOptions
 local add = WorldParts.detail
+local place = MeshKit.place
+local spin = MeshKit.spin
 
 local CYLINDER: Options = { Shape = Enum.PartType.Cylinder }
 local SOLID: Options = { Solid = true }
@@ -46,342 +50,9 @@ local SOLID_CYLINDER: Options = { Shape = Enum.PartType.Cylinder, Solid = true }
 -- Cylinders point along X. This stands one upright.
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
--- Lets clients turn `p` around the X axis of `pivot`, in radians per second.
-local function spin(p: Part, pivot: CFrame, speed: number)
-	p:SetAttribute("SpinPivot", pivot)
-	p:SetAttribute("SpinSpeed", speed)
-	CollectionService:AddTag(p, "RefinerySpin")
-end
-
 -- Marks something to be switched on only while the refinery has ore.
 local function onlyWhileWorking(instance: Instance)
 	instance:SetAttribute("WhileWorking", true)
-end
-
-local function smokeAt(parent: BasePart, name: string, color: Color3, size: number, rise: number)
-	local smoke = Instance.new("Smoke")
-	smoke.Name = name
-	smoke.Color = color
-	smoke.Opacity = 0.2
-	smoke.RiseVelocity = rise
-	smoke.Size = size
-	smoke.Enabled = false
-	smoke.Parent = parent
-	onlyWhileWorking(smoke)
-end
-
--- Building ---------------------------------------------------------------------
-
-local function buildHall(parent: Instance, base: CFrame, trim: Color3)
-	local halfWidth = Layout.Width / 2
-	local length = Layout.BackZ - Layout.FrontZ
-	local middle = (Layout.BackZ + Layout.FrontZ) / 2
-	local wall = Layout.WallHeight
-	local rise = Layout.RidgeHeight - wall
-	local slope = math.atan2(rise, halfWidth)
-	local rafterLength = math.sqrt(rise * rise + halfWidth * halfWidth)
-	local bays = 4
-	local bay = length / bays
-
-	add(
-		parent,
-		"FactoryFloor",
-		Vector3.new(Layout.Width, 0.2, length),
-		base * CFrame.new(0, 0.05, middle),
-		Color3.fromRGB(82, 86, 102),
-		Enum.Material.DiamondPlate,
-		SOLID
-	)
-	-- Painted walkway lines on both sides of the belt.
-	for _, side in { -1, 1 } do
-		for _, x in { 8.6, 19 } do
-			add(
-				parent,
-				"WalkLine",
-				Vector3.new(0.5, 0.06, length - 4),
-				base * CFrame.new(side * x, 0.17, middle),
-				YELLOW,
-				Enum.Material.SmoothPlastic
-			)
-		end
-	end
-
-	-- Steel frames across the hall.
-	for i = 0, bays do
-		local z = Layout.FrontZ + i * bay
-		for _, side in { -1, 1 } do
-			local x = side * (halfWidth - 0.8)
-			add(
-				parent,
-				"Column",
-				Vector3.new(1.6, wall, 1.6),
-				base * CFrame.new(x, wall / 2, z),
-				ORANGE,
-				Enum.Material.Metal,
-				SOLID
-			)
-			add(
-				parent,
-				"ColumnFoot",
-				Vector3.new(3, 1, 3),
-				base * CFrame.new(x, 0.5, z),
-				DARK,
-				Enum.Material.Metal,
-				SOLID
-			)
-			-- Diagonal brace under the roof.
-			add(
-				parent,
-				"Brace",
-				Vector3.new(0.7, 7, 0.7),
-				base * CFrame.new(side * (halfWidth - 3.6), wall - 2, z) * CFrame.Angles(0, 0, math.rad(side * -48)),
-				STEEL,
-				Enum.Material.Metal
-			)
-			add(
-				parent,
-				"Rafter",
-				Vector3.new(rafterLength + 0.8, 1.1, 1),
-				base * CFrame.new(side * halfWidth / 2, wall + rise / 2, z) * CFrame.Angles(0, 0, -side * slope),
-				ORANGE,
-				Enum.Material.Metal
-			)
-		end
-		-- Tie beam, so the frame reads as a truss.
-		add(
-			parent,
-			"TieBeam",
-			Vector3.new(Layout.Width - 2, 0.6, 0.6),
-			base * CFrame.new(0, wall, z),
-			STEEL,
-			Enum.Material.Metal
-		)
-		add(
-			parent,
-			"KingPost",
-			Vector3.new(0.6, rise, 0.6),
-			base * CFrame.new(0, wall + rise / 2, z),
-			STEEL,
-			Enum.Material.Metal
-		)
-	end
-
-	-- Roof: metal along the edges, glass above the belt so it stays bright.
-	for _, side in { -1, 1 } do
-		local slab = base
-			* CFrame.new(side * halfWidth / 2, wall + rise / 2 + 0.75, middle)
-			* CFrame.Angles(0, 0, -side * slope)
-		local metalWidth = rafterLength * 0.4
-		add(
-			parent,
-			"RoofMetal",
-			Vector3.new(metalWidth + 1.5, 0.3, length + 2),
-			slab * CFrame.new(side * (rafterLength / 2 - metalWidth / 2 + 0.75), 0, 0),
-			Color3.fromRGB(62, 66, 82),
-			Enum.Material.CorrodedMetal,
-			SOLID
-		)
-		local glassWidth = rafterLength - metalWidth
-		for i = 1, bays do
-			local glass = add(
-				parent,
-				"RoofGlass",
-				Vector3.new(glassWidth - 0.4, 0.2, bay - 0.6),
-				slab * CFrame.new(-side * (rafterLength / 2 - glassWidth / 2), 0, -length / 2 + (i - 0.5) * bay),
-				Color3.fromRGB(170, 215, 240),
-				Enum.Material.Glass,
-				{ Transparency = 0.65 }
-			)
-			glass.CastShadow = false
-		end
-		for _, along in { -0.32, 0.12 } do
-			add(
-				parent,
-				"Purlin",
-				Vector3.new(0.5, 0.5, length + 2),
-				slab * CFrame.new(side * along * rafterLength, -0.35, 0),
-				STEEL,
-				Enum.Material.Metal
-			)
-		end
-		-- Glowing edge in the plot's color.
-		add(
-			parent,
-			"EaveTrim",
-			Vector3.new(0.4, 0.5, length + 2),
-			base * CFrame.new(side * (halfWidth + 1.4), wall + 0.6, middle),
-			trim,
-			Enum.Material.Neon
-		)
-	end
-	add(
-		parent,
-		"RidgeCap",
-		Vector3.new(2.4, 0.7, length + 2),
-		base * CFrame.new(0, Layout.RidgeHeight + 1, middle),
-		DARK,
-		Enum.Material.Metal,
-		SOLID
-	)
-
-	-- Side walls. The second bay from the front is left open as a side door.
-	for _, side in { -1, 1 } do
-		for i = 1, bays do
-			if i == 2 then
-				continue
-			end
-			local z = Layout.FrontZ + (i - 0.5) * bay
-			local x = side * (halfWidth - 0.4)
-			add(
-				parent,
-				"WallPanel",
-				Vector3.new(0.8, 6, bay - 1.6),
-				base * CFrame.new(x, 3, z),
-				Color3.fromRGB(92, 97, 116),
-				Enum.Material.CorrodedMetal,
-				SOLID
-			)
-			add(
-				parent,
-				"WallTrim",
-				Vector3.new(1, 0.4, bay - 1.6),
-				base * CFrame.new(x, 6.2, z),
-				trim,
-				Enum.Material.Neon
-			)
-			add(
-				parent,
-				"WallGlass",
-				Vector3.new(0.3, 9, bay - 1.6),
-				base * CFrame.new(x, 10.9, z),
-				Color3.fromRGB(150, 205, 235),
-				Enum.Material.Glass,
-				{ Transparency = 0.6, Solid = true, Shadow = false }
-			)
-			for _, offset in { -bay / 6, bay / 6 } do
-				add(
-					parent,
-					"Mullion",
-					Vector3.new(0.5, 9, 0.4),
-					base * CFrame.new(x, 10.9, z + offset),
-					STEEL,
-					Enum.Material.Metal
-				)
-			end
-			add(
-				parent,
-				"WallRail",
-				Vector3.new(0.9, 0.6, bay - 1.6),
-				base * CFrame.new(x, 15.6, z),
-				STEEL,
-				Enum.Material.Metal
-			)
-		end
-		-- Pipes running the length of the hall, high on the wall.
-		for k, y in { 17, 18.6 } do
-			add(
-				parent,
-				"WallPipe",
-				Vector3.new(length - 3, 0.9, 0.9),
-				base * CFrame.new(side * (halfWidth - 2.2), y, middle) * CFrame.Angles(0, math.rad(90), 0),
-				if k == 1 then PALE else Color3.fromRGB(190, 95, 50),
-				Enum.Material.Metal,
-				CYLINDER
-			)
-			for i = 0, bays - 1 do
-				add(
-					parent,
-					"PipeCollar",
-					Vector3.new(0.6, 1.3, 1.3),
-					base
-						* CFrame.new(side * (halfWidth - 2.2), y, Layout.FrontZ + (i + 0.5) * bay)
-						* CFrame.Angles(0, math.rad(90), 0),
-					DARK,
-					Enum.Material.Metal,
-					CYLINDER
-				)
-			end
-		end
-	end
-
-	-- Hanging lamps over the walkways. Every other one carries a real light.
-	for i = 1, bays do
-		local z = Layout.FrontZ + (i - 0.5) * bay
-		for _, side in { -1, 1 } do
-			local lampY = wall - 4
-			add(
-				parent,
-				"LampRod",
-				Vector3.new(0.2, 6, 0.2),
-				base * CFrame.new(side * 14, lampY + 3.6, z),
-				DARK,
-				Enum.Material.Metal
-			)
-			add(
-				parent,
-				"LampShade",
-				Vector3.new(0.8, 3, 3),
-				base * CFrame.new(side * 14, lampY + 0.7, z) * UPRIGHT,
-				DARK,
-				Enum.Material.Metal,
-				CYLINDER
-			)
-			local bulb = add(
-				parent,
-				"LampBulb",
-				Vector3.new(0.4, 2.2, 2.2),
-				base * CFrame.new(side * 14, lampY + 0.2, z) * UPRIGHT,
-				WARM,
-				Enum.Material.Neon,
-				CYLINDER
-			)
-			if (i + side) % 2 == 0 then
-				WorldParts.light(bulb, WARM, 26, 1.1)
-			end
-		end
-	end
-end
-
--- Signs at each end of the hall.
-local function buildSigns(parent: Instance, base: CFrame, trim: Color3)
-	for _, spot in
-		{
-			{ Z = Layout.FrontZ - 1, Text = "REFINERY", Face = Enum.NormalId.Front },
-			{ Z = Layout.BackZ + 1, Text = "ORE DROP", Face = Enum.NormalId.Back },
-		}
-	do
-		local sign = add(
-			parent,
-			"HallSign",
-			Vector3.new(24, 4.4, 0.8),
-			base * CFrame.new(0, Layout.WallHeight + 0.4, spot.Z),
-			DARK,
-			Enum.Material.Metal,
-			SOLID
-		)
-		for _, y in { -2.4, 2.4 } do
-			add(
-				parent,
-				"HallSignTrim",
-				Vector3.new(24.6, 0.35, 1),
-				sign.CFrame * CFrame.new(0, y, 0),
-				trim,
-				Enum.Material.Neon
-			)
-		end
-		local gui = WorldParts.surfaceScreen(sign, "Paint", spot.Face)
-		gui.PixelsPerStud = 30
-		gui.MaxDistance = 300
-		WorldParts.screenText(
-			gui,
-			"Label",
-			spot.Text,
-			UDim2.fromScale(0.05, 0.1),
-			UDim2.fromScale(0.9, 0.8),
-			Color3.fromRGB(255, 170, 60),
-			Enum.Font.FredokaOne
-		)
-	end
 end
 
 -- Ore drop ----------------------------------------------------------------------
@@ -417,31 +88,20 @@ local function buildDropPad(plot: Model, parent: Instance, base: CFrame)
 			parent,
 			"Stripe",
 			Vector3.new(0.8, 0.06, 1.6),
-			base * CFrame.new(i * 1.2, 0.05, Layout.PadZ + 6.6) * CFrame.Angles(0, math.rad(35), 0),
+			base * CFrame.new(i * 1.2, 0.18, Layout.PadZ + 6.6) * CFrame.Angles(0, math.rad(35), 0),
 			if i % 2 == 0 then YELLOW else Color3.fromRGB(30, 30, 30),
 			Enum.Material.SmoothPlastic
 		)
 	end
-	-- Bollards with lights at the pad's corners.
-	for _, x in { -10, 10 } do
+	for _, x in { -10.4, 10.4 } do
 		for _, z in { -5, 5 } do
-			add(
+			place(
 				parent,
 				"Bollard",
-				Vector3.new(3, 1, 1),
-				padCFrame * CFrame.new(x, 1.4, z) * UPRIGHT,
+				padCFrame * CFrame.new(x, 0, z),
 				YELLOW,
 				Enum.Material.Metal,
-				SOLID_CYLINDER
-			)
-			add(
-				parent,
-				"BollardLight",
-				Vector3.new(0.4, 1.1, 1.1),
-				padCFrame * CFrame.new(x, 3.1, z) * UPRIGHT,
-				ORANGE,
-				Enum.Material.Neon,
-				CYLINDER
+				{ Solid = true, Shadow = true }
 			)
 		end
 	end
@@ -449,68 +109,55 @@ end
 
 -- Belt ----------------------------------------------------------------------------
 
-local function buildBelt(parent: Instance, base: CFrame, trim: Color3)
+local function buildBelt(parent: Instance, base: CFrame)
 	local length = Layout.BeltStartZ - Layout.BeltEndZ
 	local middle = (Layout.BeltStartZ + Layout.BeltEndZ) / 2
 	local belt = add(
 		parent,
 		"Belt",
-		Vector3.new(Layout.BeltWidth, 0.8, length),
-		base * CFrame.new(0, Layout.BeltTop - 0.4, middle),
-		Color3.fromRGB(32, 32, 38),
+		Vector3.new(Layout.BeltWidth, 0.4, length),
+		base * CFrame.new(0, Layout.BeltTop - 0.2, middle),
+		Color3.fromRGB(32, 32, 34),
 		Enum.Material.Rubber,
 		SOLID
 	)
 	belt.CanTouch = true
-	for _, z in { Layout.BeltStartZ, Layout.BeltEndZ } do
-		add(
-			parent,
-			"BeltDrum",
-			Vector3.new(Layout.BeltWidth + 0.6, 1.1, 1.1),
-			base * CFrame.new(0, Layout.BeltTop - 0.5, z),
-			PALE,
-			Enum.Material.Metal,
-			CYLINDER
-		)
-	end
-	for _, side in { -1, 1 } do
-		local x = side * (Layout.BeltWidth / 2 + 0.35)
-		add(
-			parent,
-			"BeltRail",
-			Vector3.new(0.7, 1.3, length + 1),
-			base * CFrame.new(x, Layout.BeltTop - 0.25, middle),
-			ORANGE,
-			Enum.Material.Metal,
-			SOLID
-		)
-		add(
-			parent,
-			"BeltTrim",
-			Vector3.new(0.15, 0.3, length),
-			base * CFrame.new(x + side * 0.4, Layout.BeltTop - 0.2, middle),
-			trim,
-			Enum.Material.Neon
-		)
-		for z = Layout.BeltEndZ + 2, Layout.BeltStartZ - 2, 9 do
-			add(
-				parent,
-				"BeltLeg",
-				Vector3.new(0.6, Layout.BeltTop - 0.8, 0.8),
-				base * CFrame.new(x, (Layout.BeltTop - 0.8) / 2, z),
-				STEEL,
-				Enum.Material.Metal
-			)
-		end
-	end
-	-- Shadowed underside, so you can't see straight through.
+	-- The belt coming back underneath.
 	add(
 		parent,
 		"BeltReturn",
-		Vector3.new(Layout.BeltWidth - 0.6, 0.3, length - 1),
-		base * CFrame.new(0, 1.2, middle),
-		Color3.fromRGB(24, 24, 28),
+		Vector3.new(Layout.BeltWidth - 0.2, 0.15, length),
+		base * CFrame.new(0, 1.45, middle),
+		Color3.fromRGB(26, 26, 28),
 		Enum.Material.Rubber
+	)
+	for _, side in { -1, 1 } do
+		-- Keeps players from walking through the frame.
+		add(
+			parent,
+			"BeltStop",
+			Vector3.new(0.5, 3.5, length),
+			base * CFrame.new(side * 3.45, 1.75, middle),
+			STEEL,
+			Enum.Material.Metal,
+			{ Solid = true, Transparency = 1, Shadow = false }
+		)
+	end
+	local stretches = math.round(length / 11)
+	for i = 1, stretches do
+		local at = base * CFrame.new(0, 0.12, Layout.BeltEndZ + (i - 0.5) * length / stretches)
+		local stretch: MeshKit.Options = { Scale = Vector3.new(1, 1, length / stretches / 11) }
+		place(parent, "BeltFrame", at, BELT_PAINT, Enum.Material.Metal, stretch)
+		place(parent, "BeltRollers", at, PALE, Enum.Material.Metal, stretch)
+	end
+	local drum = Layout.BeltTop - 0.75
+	place(parent, "BeltDrive", base * CFrame.new(0, drum, Layout.BeltEndZ), STEEL, Enum.Material.Metal)
+	place(
+		parent,
+		"BeltDrive",
+		base * CFrame.new(0, drum, Layout.BeltStartZ) * CFrame.Angles(0, math.pi, 0),
+		STEEL,
+		Enum.Material.Metal
 	)
 end
 
@@ -1205,9 +852,9 @@ end
 
 -- A raised walkway along the right wall with a ladder, for a view of the belt.
 local function buildCatwalk(parent: Instance, base: CFrame)
-	local x = 23.4
-	local y = 11
-	local from, to = -29, 9
+	local x = 44
+	local y = 14
+	local from, to = -38, 32
 	local middle = (from + to) / 2
 	add(
 		parent,
@@ -1229,7 +876,7 @@ local function buildCatwalk(parent: Instance, base: CFrame)
 			SOLID
 		)
 	end
-	for z = from, to, 9.5 do
+	for z = from, to, 10 do
 		add(
 			parent,
 			"CatwalkPost",
@@ -1250,8 +897,8 @@ local function buildCatwalk(parent: Instance, base: CFrame)
 	local ladder = Instance.new("TrussPart")
 	ladder.Name = "Ladder"
 	ladder.Anchored = true
-	ladder.Size = Vector3.new(2, 14, 2)
-	ladder.CFrame = base * CFrame.new(x, 7, to + 1.2)
+	ladder.Size = Vector3.new(2, 16, 2)
+	ladder.CFrame = base * CFrame.new(x, 8, to + 1.2)
 	ladder.Color = YELLOW
 	ladder.Material = Enum.Material.Metal
 	ladder.Parent = parent
@@ -1259,7 +906,7 @@ end
 
 -- A desk with monitors in the front left corner.
 local function buildControlDesk(parent: Instance, base: CFrame, trim: Color3)
-	local at = base * CFrame.new(-23.5, 0, -22) * CFrame.Angles(0, math.rad(-90), 0)
+	local at = base * CFrame.new(-44, 0, -30) * CFrame.Angles(0, math.rad(-90), 0)
 	add(parent, "Desk", Vector3.new(12, 3, 2.6), at * CFrame.new(0, 1.6, 0), STEEL, Enum.Material.Metal, SOLID)
 	add(parent, "DeskTop", Vector3.new(12.6, 0.4, 3.4), at * CFrame.new(0, 3.2, -0.3), DARK, Enum.Material.Metal, SOLID)
 	for i = -1, 1 do
@@ -1302,51 +949,6 @@ local function buildControlDesk(parent: Instance, base: CFrame, trim: Color3)
 			Enum.Material.Neon
 		)
 	end
-end
-
-local function buildChimney(parent: Instance, base: CFrame, trim: Color3)
-	local x, z = -31.5, 26
-	local height = 34
-	local chimney = add(
-		parent,
-		"Chimney",
-		Vector3.new(height, 4, 4),
-		base * CFrame.new(x, height / 2, z) * UPRIGHT,
-		Color3.fromRGB(110, 78, 66),
-		Enum.Material.Brick,
-		SOLID_CYLINDER
-	)
-	add(parent, "ChimneyFoot", Vector3.new(6, 3, 6), base * CFrame.new(x, 1.5, z), DARK, Enum.Material.Concrete, SOLID)
-	for _, y in { 12, 24, height - 0.6 } do
-		add(
-			parent,
-			"ChimneyBand",
-			Vector3.new(0.7, 4.5, 4.5),
-			base * CFrame.new(x, y, z) * UPRIGHT,
-			if y > 30 then trim else DARK,
-			if y > 30 then Enum.Material.Neon else Enum.Material.Metal,
-			CYLINDER
-		)
-	end
-	-- Smoke has to come from the top, not the middle of the stack.
-	local top = add(
-		parent,
-		"ChimneyTop",
-		Vector3.new(2, 0.4, 2),
-		chimney.CFrame * CFrame.new(height / 2, 0, 0) * UPRIGHT:Inverse(),
-		DARK,
-		Enum.Material.SmoothPlastic
-	)
-	smokeAt(top, "Smoke", Color3.fromRGB(200, 190, 210), 5, 8)
-	add(
-		parent,
-		"ChimneyDuct",
-		Vector3.new(6, 2.2, 2.2),
-		base * CFrame.new(x + 3.5, 17.6, z),
-		PALE,
-		Enum.Material.Metal,
-		CYLINDER
-	)
 end
 
 -- Machinery that grows with levels ---------------------------------------------------
@@ -1580,10 +1182,9 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	local factory = Instance.new("Folder")
 	factory.Name = "Factory"
 
-	buildHall(factory, base, trim)
-	buildSigns(factory, base, trim)
+	WarehouseBuilder.build(factory, base, trim)
 	buildDropPad(plot, factory, base)
-	buildBelt(factory, base, trim)
+	buildBelt(factory, base)
 	buildHopper(factory, base)
 	buildCrusher(factory, base)
 	buildSmelter(factory, base)
@@ -1592,7 +1193,6 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	buildScreen(factory, base)
 	buildCatwalk(factory, base)
 	buildControlDesk(factory, base, trim)
-	buildChimney(factory, base, trim)
 
 	factory.Parent = plot
 end
