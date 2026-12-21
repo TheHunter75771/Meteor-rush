@@ -77,6 +77,24 @@ Book.Pages = {
 				Hint = "Lands between showers. Help break one layer",
 				Color = Color3.fromRGB(230, 80, 60),
 			},
+			{
+				Id = "Moonlit",
+				Name = "Moonlit Meteor",
+				Hint = "Falls only at night",
+				Color = Color3.fromRGB(205, 216, 250),
+			},
+			{
+				Id = "Frozen",
+				Name = "Frozen Meteor",
+				Hint = "Falls around sunrise, or in thick fog",
+				Color = Color3.fromRGB(130, 222, 255),
+			},
+			{
+				Id = "Prism",
+				Name = "Prism Meteor",
+				Hint = "Very rare. Falls at any time",
+				Color = Color3.fromRGB(255, 130, 225),
+			},
 		},
 	},
 	{

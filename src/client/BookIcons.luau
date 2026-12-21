@@ -2,7 +2,10 @@
 -- Small pictures for the collection book, built from plain shapes: meteors, ores
 -- and the book itself. Something not found yet is drawn as a dark shape.
 
-local Book = require(game:GetService("ReplicatedStorage").Shared.Book)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Book = require(ReplicatedStorage.Shared.Book)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(script.Parent.Ui)
 
 local BookIcons = {}
@@ -58,7 +61,11 @@ local function meteor(parent: Frame, color: Color3, known: boolean, id: string)
 		shape(parent, 0.76, 0.44, 0.42, 0.14, paint(color), -45)
 		shape(parent, 0.56, 0.22, 0.42, 0.14, paint(color), -45)
 	end
-	local rock = if id == "Golden" or id == "Obsidian" then color else Color3.fromRGB(116, 86, 84):Lerp(color, 0.25)
+	local rock = if id == "Golden"
+			or id == "Obsidian"
+			or Config.RareMeteors[id]
+		then color
+		else Color3.fromRGB(116, 86, 84):Lerp(color, 0.25)
 	shape(parent, 0.4, 0.6, size, size, paint(rock), 0, 60)
 	if known then
 		shape(parent, 0.34, 0.52, 0.16, 0.14, rock:Lerp(BLACK, 0.35), 0, 20, false)

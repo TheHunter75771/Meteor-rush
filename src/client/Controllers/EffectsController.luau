@@ -183,6 +183,9 @@ local IMPACT_COLORS: { [string]: Color3 } = {
 	Shower = Color3.fromRGB(80, 170, 255),
 	Golden = Color3.fromRGB(255, 210, 60),
 	Giant = Color3.fromRGB(255, 90, 50),
+	Moonlit = Color3.fromRGB(205, 220, 255),
+	Frozen = Color3.fromRGB(120, 226, 255),
+	Prism = Color3.fromRGB(255, 150, 240),
 }
 
 -- `position` is the point on the ground where the meteor hit.
