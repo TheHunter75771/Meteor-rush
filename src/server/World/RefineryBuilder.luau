@@ -175,9 +175,7 @@ local function buildHall(parent: Instance, base: CFrame, trim: Color3)
 				parent,
 				"Rafter",
 				Vector3.new(rafterLength + 0.8, 1.1, 1),
-				base
-					* CFrame.new(side * halfWidth / 2, wall + rise / 2, z)
-					* CFrame.Angles(0, 0, -side * slope),
+				base * CFrame.new(side * halfWidth / 2, wall + rise / 2, z) * CFrame.Angles(0, 0, -side * slope),
 				ORANGE,
 				Enum.Material.Metal
 			)
@@ -203,7 +201,8 @@ local function buildHall(parent: Instance, base: CFrame, trim: Color3)
 
 	-- Roof: metal along the edges, glass above the belt so it stays bright.
 	for _, side in { -1, 1 } do
-		local slab = base * CFrame.new(side * halfWidth / 2, wall + rise / 2 + 0.75, middle)
+		local slab = base
+			* CFrame.new(side * halfWidth / 2, wall + rise / 2 + 0.75, middle)
 			* CFrame.Angles(0, 0, -side * slope)
 		local metalWidth = rafterLength * 0.4
 		add(
@@ -552,14 +551,8 @@ end
 
 -- A name board above a machine, readable from both ends of the hall.
 local function machineSign(parent: Instance, base: CFrame, z: number, y: number, text: string, color: Color3)
-	local board = add(
-		parent,
-		"MachineSign",
-		Vector3.new(11, 2.4, 0.5),
-		base * CFrame.new(0, y, z),
-		DARK,
-		Enum.Material.Metal
-	)
+	local board =
+		add(parent, "MachineSign", Vector3.new(11, 2.4, 0.5), base * CFrame.new(0, y, z), DARK, Enum.Material.Metal)
 	add(
 		parent,
 		"MachineSignTrim",
@@ -590,7 +583,15 @@ local function buildConsoles(parent: Instance, base: CFrame, z: number, upgradeI
 	for _, side in { -1, 1 } do
 		-- Faces away from the belt, toward whoever is on the walkway.
 		local at = base * CFrame.new(side * Layout.ConsoleX, 0, z) * CFrame.Angles(0, math.rad(side * -90), 0)
-		add(parent, "ConsoleFoot", Vector3.new(4.6, 0.5, 2.6), at * CFrame.new(0, 0.35, 0), DARK, Enum.Material.Metal, SOLID)
+		add(
+			parent,
+			"ConsoleFoot",
+			Vector3.new(4.6, 0.5, 2.6),
+			at * CFrame.new(0, 0.35, 0),
+			DARK,
+			Enum.Material.Metal,
+			SOLID
+		)
 		local console =
 			add(parent, "Console", Vector3.new(4, 3, 1.6), at * CFrame.new(0, 2, 0), STEEL, Enum.Material.Metal, SOLID)
 		console:SetAttribute("UpgradeId", upgradeId)
@@ -697,14 +698,7 @@ local function buildHopper(parent: Instance, base: CFrame)
 			Enum.Material.Metal,
 			{ Solid = true }
 		)
-		add(
-			parent,
-			"HopperLip",
-			Vector3.new(10.4, 0.7, 0.8),
-			face * CFrame.new(0, 2.7, 4.8),
-			DARK,
-			Enum.Material.Metal
-		)
+		add(parent, "HopperLip", Vector3.new(10.4, 0.7, 0.8), face * CFrame.new(0, 2.7, 4.8), DARK, Enum.Material.Metal)
 	end
 	add(
 		parent,
@@ -905,14 +899,7 @@ local function buildMachineSite(parent: Instance, base: CFrame, z: number, name:
 		end
 	end
 	for _, dz in { -3.4, 3.4 } do
-		add(
-			parent,
-			"SiteBeam",
-			Vector3.new(12.2, 0.6, 0.6),
-			at * CFrame.new(0, 9.2, dz),
-			YELLOW,
-			Enum.Material.Metal
-		)
+		add(parent, "SiteBeam", Vector3.new(12.2, 0.6, 0.6), at * CFrame.new(0, 9.2, dz), YELLOW, Enum.Material.Metal)
 	end
 	machineSign(parent, base, z, 11, name, Color3.fromRGB(200, 200, 210))
 end
@@ -926,14 +913,7 @@ local function buildScreen(parent: Instance, base: CFrame)
 		Color3.fromRGB(15, 15, 22),
 		Enum.Material.SmoothPlastic
 	)
-	add(
-		parent,
-		"ScreenFrame",
-		Vector3.new(19, 7.5, 0.4),
-		screen.CFrame,
-		ORANGE,
-		Enum.Material.Metal
-	)
+	add(parent, "ScreenFrame", Vector3.new(19, 7.5, 0.4), screen.CFrame, ORANGE, Enum.Material.Metal)
 	for _, x in { -7, 7 } do
 		add(
 			parent,
@@ -1176,15 +1156,7 @@ end
 local function buildControlDesk(parent: Instance, base: CFrame, trim: Color3)
 	local at = base * CFrame.new(-23.5, 0, -22) * CFrame.Angles(0, math.rad(-90), 0)
 	add(parent, "Desk", Vector3.new(12, 3, 2.6), at * CFrame.new(0, 1.6, 0), STEEL, Enum.Material.Metal, SOLID)
-	add(
-		parent,
-		"DeskTop",
-		Vector3.new(12.6, 0.4, 3.4),
-		at * CFrame.new(0, 3.2, -0.3),
-		DARK,
-		Enum.Material.Metal,
-		SOLID
-	)
+	add(parent, "DeskTop", Vector3.new(12.6, 0.4, 3.4), at * CFrame.new(0, 3.2, -0.3), DARK, Enum.Material.Metal, SOLID)
 	for i = -1, 1 do
 		local monitor = add(
 			parent,
@@ -1239,15 +1211,7 @@ local function buildChimney(parent: Instance, base: CFrame, trim: Color3)
 		Enum.Material.Brick,
 		SOLID_CYLINDER
 	)
-	add(
-		parent,
-		"ChimneyFoot",
-		Vector3.new(6, 3, 6),
-		base * CFrame.new(x, 1.5, z),
-		DARK,
-		Enum.Material.Concrete,
-		SOLID
-	)
+	add(parent, "ChimneyFoot", Vector3.new(6, 3, 6), base * CFrame.new(x, 1.5, z), DARK, Enum.Material.Concrete, SOLID)
 	for _, y in { 12, 24, height - 0.6 } do
 		add(
 			parent,
@@ -1294,7 +1258,15 @@ local function buildSilos(parent: Instance, base: CFrame, level: number)
 	}
 	for i = 1, math.min(level - 1, #spots) do
 		local at = base * CFrame.new(spots[i])
-		add(parent, "Silo", Vector3.new(11, 6.4, 6.4), at * CFrame.new(0, 6.7, 0) * UPRIGHT, PALE, Enum.Material.Metal, SOLID_CYLINDER)
+		add(
+			parent,
+			"Silo",
+			Vector3.new(11, 6.4, 6.4),
+			at * CFrame.new(0, 6.7, 0) * UPRIGHT,
+			PALE,
+			Enum.Material.Metal,
+			SOLID_CYLINDER
+		)
 		add(
 			parent,
 			"SiloBase",
@@ -1477,9 +1449,7 @@ function RefineryBuilder.setLevels(plot: Model, levels: Upgrades.Levels?)
 			set("Level", if levels then `Level {level} of {#upgrade.Levels}` else "No owner yet")
 			set(
 				"Change",
-				if nextLevel
-					then `{current} -> {nextLevel.Value} {upgrade.Unit}`
-					else `{current} {upgrade.Unit}`
+				if nextLevel then `{current} -> {nextLevel.Value} {upgrade.Unit}` else `{current} {upgrade.Unit}`
 			)
 			set("Price", if nextLevel then `{nextLevel.Price} Coins` else "MAX")
 		end

@@ -74,6 +74,13 @@ Config.Refinery = {
 	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
 }
 
+-- Stations ---------------------------------------------------------------------
+-- Shops and machines you must walk up to before you can buy from them.
+
+Config.Stations = {
+	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
+}
+
 -- Upgrades -------------------------------------------------------------------
 -- Each upgrade has levels. Level 1 is what every player starts with (Price 0).
 -- Value is what the level gives: backpack size, refinery ore per second, or
@@ -86,6 +93,7 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
+	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
 
@@ -116,6 +124,7 @@ Config.Upgrades = {
 		Unit = "ore/s",
 		Order = 2,
 		Color = Color3.fromRGB(255, 160, 60),
+		Station = "Crusher", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 1, Price = 0 },
 			{ Value = 1.5, Price = 150 },
@@ -135,6 +144,7 @@ Config.Upgrades = {
 		Unit = "ore",
 		Order = 3,
 		Color = Color3.fromRGB(90, 200, 255),
+		Station = "Hopper", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 500, Price = 0 },
 			{ Value = 800, Price = 300 },

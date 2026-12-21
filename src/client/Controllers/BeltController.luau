@@ -112,7 +112,11 @@ local function throwOre(view: View)
 	local now = os.clock()
 	for i = 1, count do
 		local from = if byBeacon
-			then view.base * Vector3.new(math.random(-20, 20) / 10, Layout.PortalY, Layout.HopperZ + math.random(-20, 20) / 10)
+			then view.base * Vector3.new(
+				math.random(-20, 20) / 10,
+				Layout.PortalY,
+				Layout.HopperZ + math.random(-20, 20) / 10
+			)
 			else view.base * Vector3.new(math.random(-40, 40) / 10, 3, Layout.PadZ + math.random(-20, 20) / 10)
 		table.insert(view.flights, {
 			part = takePart(view),
@@ -265,10 +269,7 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 			chunk.part.Color = CRUSHED_COLOR
 			chunk.part.Material = Enum.Material.Neon
 		end
-		move(
-			chunk.part,
-			view.base * CFrame.new(chunk.x, Layout.BeltTop + chunk.part.Size.Y / 2, chunk.z) * chunk.turn
-		)
+		move(chunk.part, view.base * CFrame.new(chunk.x, Layout.BeltTop + chunk.part.Size.Y / 2, chunk.z) * chunk.turn)
 	end
 
 	local length = Layout.BeltStartZ - Layout.BeltEndZ
@@ -378,10 +379,7 @@ function BeltController.init()
 			local view = spinner.plot and views[spinner.plot]
 			if view and view.running then
 				table.insert(parts, p)
-				table.insert(
-					cframes,
-					spinner.pivot * CFrame.Angles(spinAngle * spinner.speed, 0, 0) * spinner.offset
-				)
+				table.insert(cframes, spinner.pivot * CFrame.Angles(spinAngle * spinner.speed, 0, 0) * spinner.offset)
 			end
 		end
 		if #parts > 0 then

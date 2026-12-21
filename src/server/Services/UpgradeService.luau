@@ -22,6 +22,7 @@ local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
 local MapService = require(script.Parent.MapService)
 local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
+local StationService = require(script.Parent.StationService)
 
 local UpgradeService = {}
 
@@ -208,6 +209,9 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	if upgrade == nil then
 		return false, "That upgrade does not exist."
 	end
+	if upgrade.Station and not StationService.isNear(player, upgrade.Station) then
+		return false, `Walk up to where {upgrade.DisplayName} is sold to buy it.`
+	end
 	local data = DataService.getData(player)
 	if data == nil then
 		return false, "Your data is still loading."
@@ -234,8 +238,56 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	return true, `{upgrade.DisplayName} upgraded to level {level + 1}!`
 end
 
+-- Buying at a machine: the prompt runs on the server, which then makes the
+-- same checks as any other purchase (owner, distance, level, Coins).
+local lastMachineBuy: { [Player]: number } = {}
+
+local function connectMachines(plot: Model)
+	local factory = plot:FindFirstChild("Factory")
+	if factory == nil then
+		return
+	end
+	local function isOwner(player: Player): boolean
+		return PlotService.getOwner(plot) == player
+	end
+	for _, console in factory:GetChildren() do
+		local prompt = console:FindFirstChild("MachinePrompt")
+		local id = console:GetAttribute("UpgradeId")
+		if not console:IsA("BasePart") or prompt == nil or not prompt:IsA("ProximityPrompt") then
+			continue
+		end
+		local upgrade = if typeof(id) == "string" then Config.Upgrades[id] else nil
+		if upgrade == nil then
+			continue
+		end
+		if upgrade.Station then
+			StationService.register(upgrade.Station, console, isOwner)
+		end
+		prompt.Triggered:Connect(function(player)
+			local now = os.clock()
+			if now - (lastMachineBuy[player] or 0) < Config.Refinery.BuyCooldown then
+				return
+			end
+			lastMachineBuy[player] = now
+			if not isOwner(player) then
+				Remotes.get().Notify
+					:FireClient(player, "This refinery isn't yours. Upgrade the one on your plot!", "bad")
+				return
+			end
+			local ok, message = onBuy(player, upgrade.Id)
+			Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+		end)
+	end
+end
+
 function UpgradeService.init()
 	Remotes.get().BuyUpgrade.OnServerInvoke = onBuy
+
+	-- Before onLoaded, so an early player's levels aren't wiped by the empty look.
+	for _, plot in MapService.getPlots() do
+		RefineryBuilder.setLevels(plot, nil)
+		connectMachines(plot)
+	end
 
 	DataService.onLoaded(function(player)
 		refreshBackpack(player)
@@ -253,10 +305,12 @@ function UpgradeService.init()
 		onPlayerAdded(player)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		lastMachineBuy[player] = nil
+	end)
 
 	-- Clear a plot's machinery when its owner leaves.
 	for _, plot in MapService.getPlots() do
-		RefineryBuilder.setLevels(plot, nil)
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
 				RefineryBuilder.setLevels(plot, nil)
