@@ -112,6 +112,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make every screen and button bigger or smaller | `Config.Ui` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change the Coin bonus for playing with friends | `Config.FriendBoost` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out

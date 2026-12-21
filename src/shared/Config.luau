@@ -886,6 +886,14 @@ Config.Products = {
 	},
 } :: { ProductConfig }
 
+-- Extra Coins from refined ore for playing on the same server as Roblox friends.
+Config.FriendBoost = {
+	PercentPerFriend = 10, -- extra Coins for each friend on the server
+	MaxPercent = 20, -- the most a player can get this way
+	CheckEvery = 60, -- seconds between looks for new friendships (joins count at once)
+	StudioCount = 1, -- pretend friends in Studio, to test it (0 = same rules as the live game)
+}
+
 Config.ProductRules = {
 	BoostMultiplier = 2, -- what the Coin boost does to refinery Coins
 	MaxShowersWaiting = 2, -- called showers that can wait in line before nobody can buy another
