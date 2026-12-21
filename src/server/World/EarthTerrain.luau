@@ -4,8 +4,10 @@
 	mountains, the canyon arch).
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local EarthShape = require(script.Parent.EarthShape)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -47,11 +49,12 @@ local function setColors()
 	terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(150, 148, 140))
 	-- Blades of grass (Terrain.Decoration and GrassLength) are set in
 	-- default.project.json, because game scripts aren't allowed to change them.
-	terrain.WaterColor = Color3.fromRGB(44, 92, 98)
-	terrain.WaterTransparency = 0.55
-	terrain.WaterReflectance = 0.35
-	terrain.WaterWaveSize = 0.12
-	terrain.WaterWaveSpeed = 9
+	-- Clients change these with the light and the weather (WaterController).
+	terrain.WaterColor = Config.Water.DayColor
+	terrain.WaterTransparency = Config.Water.Clearness
+	terrain.WaterReflectance = Config.Water.Shine
+	terrain.WaterWaveSize = Config.Water.CalmWaves
+	terrain.WaterWaveSpeed = Config.Water.WaveSpeed
 end
 
 -- Canyon cliffs are built up in bands of lighter and darker stone, like real ones.

@@ -4,13 +4,13 @@
 	them up: bridges, fences, lanterns and signposts.
 
 	Forest: lookout tower (climb it) and a cabin with a campfire.
-	Lake:   waterfall, dock with rowboats.
+	Lake:   dock with rowboats (the waterfall is in EarthWater).
 	Canyon: rock arch (terrain, see EarthTerrain) and an old mine.
 	Meadow: windmill, and a farm with a barn, crops and hay.
 	Between regions: a ruined observatory and a giant old crater.
 
 	Tags other scripts use: WindmillBlades (spins), NightLamp and NightWindow
-	(light up at night), FishWater (fish jump there), StreamSound (running water).
+	(light up at night).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -411,7 +411,8 @@ local function buildDock(folder: Instance)
 	local spot = EarthShape.Sites.Dock.Spot
 	local ground = WorldParts.groundAt(spot.x, spot.z)
 	-- -Z points out over the water.
-	local y = EarthShape.WATER_LEVEL + 2.6
+	local surface = WorldParts.waterAt(lake.Spot.x, lake.Spot.z, EarthShape.WATER_LEVEL)
+	local y = surface + 2.6
 	local start = Vector3.new(spot.x, y, spot.z)
 	local toLake = CFrame.lookAt(start, Vector3.new(lake.Spot.x, y, lake.Spot.z))
 	-- Find how far the shore is, so the dock always reaches deep water.
@@ -432,109 +433,18 @@ local function buildDock(folder: Instance)
 	m.box("DockEnd", Vector3.new(18, 0.5, 9), CFrame.new(0, 0, -length - 3.5), WOOD)
 	for k = 0, 5 do
 		for _, x in { -1, 1 } do
-			m.post("DockPost", 0.9, 9, CFrame.new(x * 3.4, -2.8, -2 - k * 7.4), DARK_WOOD, Enum.Material.Wood)
+			m.post("DockPost", 0.9, 17, CFrame.new(x * 3.4, -6.8, -2 - k * 7.4), DARK_WOOD, Enum.Material.Wood)
 		end
 	end
 	for _, x in { -1, 1 } do
-		m.post("EndPost", 1, 13, CFrame.new(x * 8.4, -0.8, -length - 7), DARK_WOOD, Enum.Material.Wood)
+		m.post("EndPost", 1, 22, CFrame.new(x * 8.4, -5.3, -length - 7), DARK_WOOD, Enum.Material.Wood)
 		nightLamp(m, Vector3.new(1.2, 1.4, 1.2), CFrame.new(x * 8.4, 6.2, -length - 7), 26)
 	end
 	m.box("Barrel", Vector3.new(2.4, 3, 2.4), CFrame.new(6, 1.7, -length - 1.4), WOOD)
-	local boatY = EarthShape.WATER_LEVEL + 0.4 - y
+	local boatY = surface + 0.4 - y
 	buildRowboat(m, CFrame.new(7.4, boatY, -length + 9), Color3.fromRGB(190, 62, 52))
 	buildRowboat(m, CFrame.new(-7.4, boatY, -length + 14) * CFrame.Angles(0, 0.14, 0), Color3.fromRGB(58, 116, 170))
 	return ground
-end
-
-local function buildWaterfall(folder: Instance)
-	local fall = EarthShape.Waterfall
-	local water = EarthShape.WATER_LEVEL
-	local out = Vector3.new(fall.x, 0, fall.z).Unit
-	local base = Vector3.new(fall.x, water, fall.z) + out * 3
-	-- The top is wherever the cliff behind it is.
-	local behind = base + out * 14
-	local topY = WorldParts.groundAt(behind.X, behind.Z).Y
-	local height = math.clamp(topY - water, 30, 120)
-	local m = maker(folder, "Waterfall", CFrame.lookAt(base, Vector3.new(0, water, 0)))
-	for k, layer in { { 22, 0, 0.35 }, { 14, -1, 0.55 }, { 7, -1.8, 0.6 } } do
-		local sheet = m.box(
-			"WaterfallSheet",
-			Vector3.new(layer[1], height, 0.8),
-			CFrame.new((k - 2) * 2, height / 2, layer[2]),
-			Color3.fromRGB(150, 205, 235),
-			Enum.Material.Glass,
-			false
-		)
-		sheet.Transparency = layer[3]
-		sheet.CanQuery = false
-		sheet.CastShadow = false
-	end
-	-- White streaks running down the sheet.
-	local lip = m.box(
-		"WaterfallLip",
-		Vector3.new(24, 1.6, 8),
-		CFrame.new(0, height, 3.4),
-		Color3.fromRGB(150, 205, 235),
-		Enum.Material.Glass,
-		false
-	)
-	lip.Transparency = 0.3
-	for k = -2, 2 do
-		local from, to = Instance.new("Attachment"), Instance.new("Attachment")
-		from.WorldCFrame = CFrame.identity
-		from.Position = Vector3.new(k * 4.4, 0, -4.2)
-		to.Position = Vector3.new(k * 4.6, -height, -5.6)
-		from.Parent = lip
-		to.Parent = lip
-		local streak = Instance.new("Beam")
-		streak.Name = "WaterfallStreak"
-		streak.Attachment0 = from
-		streak.Attachment1 = to
-		streak.Width0 = 5
-		streak.Width1 = 6.5
-		streak.FaceCamera = true
-		streak.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		streak.TextureMode = Enum.TextureMode.Wrap
-		streak.TextureLength = 14
-		streak.TextureSpeed = 2.2 + (k % 2) * 0.5
-		streak.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
-		streak.Transparency = NumberSequence.new(0.25)
-		streak.LightInfluence = 1
-		streak.Segments = 1
-		streak.Parent = lip
-	end
-	-- Mist at the bottom.
-	local pool = m.box("Mist", Vector3.new(24, 1, 6), CFrame.new(0, 0.6, -4), Color3.new(1, 1, 1), nil, false)
-	pool.Transparency = 1
-	pool.CanQuery = false
-	local mist = Instance.new("ParticleEmitter")
-	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	mist.Color = ColorSequence.new(Color3.fromRGB(235, 245, 255))
-	mist.Size = NumberSequence.new(5, 13)
-	mist.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.2, 0.72),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	mist.Lifetime = NumberRange.new(2, 3.6)
-	mist.Rate = 12
-	mist.Speed = NumberRange.new(4, 9)
-	mist.SpreadAngle = Vector2.new(50, 50)
-	mist.Parent = pool
-	-- Boulders on both sides of the pool.
-	local random = Random.new(77)
-	for k = 1, 12 do
-		local side = if k % 2 == 0 then 1 else -1
-		local size = random:NextNumber(5, 12)
-		m.box(
-			"FallRock",
-			Vector3.new(size, size * 0.8, size),
-			CFrame.new(side * random:NextNumber(14, 24), random:NextNumber(-2, 2), random:NextNumber(-10, 2))
-				* CFrame.Angles(random:NextNumber(-0.4, 0.4), random:NextNumber(0, 6), random:NextNumber(-0.4, 0.4)),
-			Color3.fromRGB(112, 112, 112),
-			Enum.Material.Slate
-		)
-	end
 end
 
 -- Canyon -------------------------------------------------------------------------------
@@ -1306,39 +1216,10 @@ local function buildSigns(folder: Instance)
 	end
 end
 
--- Invisible markers that tell clients where the water is.
-local function markWater(folder: Instance)
-	local function marker(tag: string, x: number, z: number, radius: number)
-		local p = WorldParts.part({
-			Name = tag,
-			Size = Vector3.one,
-			CFrame = CFrame.new(x, EarthShape.WATER_LEVEL, z),
-			Color = Color3.new(1, 1, 1),
-			Transparency = 1,
-			CanCollide = false,
-			Parent = folder,
-		})
-		p.CanQuery = false
-		p.CanTouch = false
-		p:SetAttribute("Radius", radius)
-		CollectionService:AddTag(p, tag)
-	end
-	for _, lake in EarthShape.Lakes do
-		marker("FishWater", lake.Spot.x, lake.Spot.z, lake.Radius * 0.6)
-	end
-	for _, river in EarthShape.River do
-		for i = 4, #river, 9 do
-			marker("StreamSound", river[i].x, river[i].z, 0)
-		end
-	end
-end
-
 function EarthLandmarks.build(folder: Folder)
-	markWater(folder)
 	buildTower(folder)
 	buildCabin(folder)
 	buildDock(folder)
-	buildWaterfall(folder)
 	buildMine(folder)
 	buildWindmill(folder)
 	buildFarm(folder)

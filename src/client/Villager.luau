@@ -211,7 +211,7 @@ function Villager.new(look: Look, parent: Instance): Villager
 		end
 	elseif look.Tool == "Rod" then
 		add("RightElbow", Vector3.new(0.16, 0.16, 7), hand * at(0, 0, -3.2), WOOD, Enum.Material.Wood)
-		add("RightElbow", Vector3.new(0.04, 5.4, 0.04), hand * at(0, -2.7, -6.7), CREAM, fabric)
+		add("RightElbow", Vector3.new(0.04, 7.6, 0.04), hand * at(0, -3.8, -6.7), CREAM, fabric)
 	elseif look.Tool == "Hammer" then
 		add("RightElbow", Vector3.new(0.22, 0.22, 2.2), hand * at(0, 0, -0.8), WOOD, Enum.Material.Wood)
 		add("RightElbow", Vector3.new(0.55, 1.1, 0.55), hand * at(0, 0, -1.9), IRON, Enum.Material.Metal)

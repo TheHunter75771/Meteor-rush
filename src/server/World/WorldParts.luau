@@ -196,6 +196,23 @@ function WorldParts.groundAt(x: number, z: number): (Vector3, Vector3)
 	return Vector3.new(x, GROUND_TOP, z), Vector3.yAxis
 end
 
+-- The height of the water at (x, z), or `fallback` if there is none.
+function WorldParts.waterAt(x: number, z: number, fallback: number): number
+	local result = Workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -600, 0), groundParams)
+	return if result and result.Material == Enum.Material.Water then result.Position.Y else fallback
+end
+
+local bedParams = RaycastParams.new()
+bedParams.FilterType = Enum.RaycastFilterType.Include
+bedParams.FilterDescendantsInstances = { terrain }
+bedParams.IgnoreWater = true
+
+-- The ground at (x, z), looking straight through any water.
+function WorldParts.bedAt(x: number, z: number): Vector3
+	local result = Workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -600, 0), bedParams)
+	return if result then result.Position else Vector3.new(x, GROUND_TOP, z)
+end
+
 function WorldParts.polar(angle: number, distance: number): Vector3
 	return Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 end

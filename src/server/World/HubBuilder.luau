@@ -472,11 +472,11 @@ end
 
 local function buildMonument(parent: Instance)
 	-- A fountain pool, with the pedestal standing in the middle of it.
-	local water = Color3.fromRGB(78, 134, 148)
+	local water = Color3.fromRGB(44, 80, 84)
 	disc(parent, "PoolFloor", 18.4, ground + 1.1, C.DarkStone, M.Slate)
-	local pool = pillar(parent, "PoolWater", 0.5, 35.6, CFrame.new(0, ground + 1.35, 0), water, M.Glass)
-	pool.Transparency = 0.15
-	pool.Reflectance = 0.15
+	local pool = pillar(parent, "PoolWater", 0.8, 35.6, CFrame.new(0, ground + 1.5, 0), water, M.Glass)
+	pool.Transparency = 0.35
+	pool.Reflectance = 0.2
 	local modeled = Meshes.place(parent, "FountainRim", CFrame.new(0, ground, 0), C.Stone, M.Slate) ~= nil
 	for i = 0, if modeled then 23 else -1 do
 		Kit.stopper(parent, Vector3.new(4.95, 2.4, 1.6), facingIn(i * 15, 18.4) * CFrame.new(0, 1.2, 0))
@@ -517,6 +517,24 @@ local function buildMonument(parent: Instance)
 		-- The water is a cylinder on its end, so its +X side is the top.
 		spray.EmissionDirection = Enum.NormalId.Right
 		spray.Parent = jet
+		-- Rings spread where the drops land back in the pool.
+		local landing = deco(parent, "PoolRings", Vector3.new(6, 0.05, 6), at * CFrame.new(0, 1.95, 0), water, M.Glass)
+		landing.Transparency = 1
+		landing.CanQuery = false
+		local rings = Instance.new("ParticleEmitter")
+		rings.Texture = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
+		rings.Color = ColorSequence.new(Color3.fromRGB(206, 222, 226))
+		rings.LightInfluence = 1
+		-- Faces the way it moves (up, too slowly to notice), so it lies flat.
+		rings.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		rings.EmissionDirection = Enum.NormalId.Top
+		rings.Speed = NumberRange.new(0.01)
+		rings.SpreadAngle = Vector2.zero
+		rings.Size = NumberSequence.new(0.2, 2)
+		rings.Transparency = NumberSequence.new(0.5, 1)
+		rings.Lifetime = NumberRange.new(0.6, 1.1)
+		rings.Rate = 7
+		rings.Parent = landing
 	end
 	for i, step in { { 10.6, 2 }, { 9.4, 2.7 } } do
 		disc(parent, "MonumentStep", step[1], ground + step[2], if i == 1 then C.DarkStone else C.Stone, M.Cobblestone)
