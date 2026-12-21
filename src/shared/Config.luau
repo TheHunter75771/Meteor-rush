@@ -385,6 +385,7 @@ Config.Meshes = {
 
 -- How big pickaxes look on the character (1 = the original design size).
 Config.PickaxeScale = 0.6
+Config.EquipCooldown = 0.3 -- shortest time between two pickaxe switches, in seconds
 
 -- Pickaxes -------------------------------------------------------------------
 -- The first pickaxe is free and every player owns it from the start.
@@ -530,9 +531,8 @@ Config.Village = {
 	PromptDistance = 14, -- studs from a shop counter at which the Shop button appears (keep below Stations.Range)
 	VillagerCount = 14, -- villagers walking the streets, besides the ones at work (drawn on each player's device; 0 = none)
 	VillagerSpeed = 5, -- studs per second
-	VillagerRange = 320, -- villagers and the windmill stop moving when the camera is farther than this
+	VillagerRange = 320, -- villagers stop moving when the camera is farther than this
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
-	WindmillSpeed = 20, -- degrees per second
 }
 
 -- Quests -------------------------------------------------------------------------
@@ -967,6 +967,7 @@ Config.Shower = {
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
+	ViewDistance = 300, -- studs from the camera: other players' hits farther away make no sparks or sounds
 	CameraShakeRange = 70, -- studs: players closer than this feel a meteor land
 	CameraShakeStrength = 0.8, -- studs of camera wobble at the impact point
 	CameraShakeTime = 0.5, -- seconds

@@ -8,6 +8,7 @@
 	shop screen only asks; it never sets Coins.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -16,6 +17,9 @@ local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 
 local ShopService = {}
+
+-- When each player last switched pickaxes.
+local lastEquip: { [Player]: number } = {}
 
 local function validId(value: unknown): string?
 	if typeof(value) ~= "string" then
@@ -60,9 +64,15 @@ end
 local function onEquip(player: Player, rawId: unknown)
 	local id = validId(rawId)
 	local data = DataService.getData(player)
-	if id == nil or data == nil or not data.OwnedPickaxes[id] then
+	if id == nil or data == nil or not data.OwnedPickaxes[id] or data.EquippedPickaxe == id then
 		return
 	end
+	-- Every switch builds a new pickaxe that everyone has to load, so not too fast.
+	local now = os.clock()
+	if now - (lastEquip[player] or 0) < Config.EquipCooldown then
+		return
+	end
+	lastEquip[player] = now
 	data.EquippedPickaxe = id
 	DataService.sync(player)
 end
@@ -71,6 +81,9 @@ function ShopService.init()
 	local remotes = Remotes.get()
 	remotes.BuyPickaxe.OnServerInvoke = onBuy
 	remotes.EquipPickaxe.OnServerEvent:Connect(onEquip)
+	Players.PlayerRemoving:Connect(function(player)
+		lastEquip[player] = nil
+	end)
 end
 
 return ShopService

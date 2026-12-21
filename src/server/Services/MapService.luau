@@ -337,6 +337,8 @@ local function buildBeacons(map: Folder)
 
 		local beacon = Instance.new("Model")
 		beacon.Name = "Beacon" .. i
+		-- Always loaded for everyone: which ones are unlocked depends on all of them.
+		beacon.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 		local pad = part({
 			Name = "Pad",

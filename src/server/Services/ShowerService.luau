@@ -50,8 +50,7 @@ local function runShower(endsAt: number)
 	while Workspace:GetServerTimeNow() < endsAt do
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
 			local kind = if random:NextNumber() < Config.Shower.GoldenChance then "Golden" else "Shower"
-			MeteorService.spawn(kind)
-			if kind == "Golden" then
+			if MeteorService.spawn(kind) and kind == "Golden" then
 				notifyAll("A GOLDEN meteor is falling!", "good")
 			end
 		end

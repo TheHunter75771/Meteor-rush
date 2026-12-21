@@ -30,7 +30,6 @@ local MiningController = {}
 
 local lastRequest = 0
 local lastHint = 0
-local holding = false
 
 local function getRoot(): BasePart?
 	local character = player.Character
@@ -203,45 +202,52 @@ local function buildMineButton()
 		Parent = button,
 	})
 
+	-- What is being held down right now: a finger, the mouse button or E.
+	local held: InputObject? = nil
+	local presses = 0
+	local function letGo()
+		held = nil
+		presses += 1 -- ends the loop of the last press
+	end
+	local function hold(input: InputObject)
+		letGo()
+		held = input
+		local press = presses
+		task.spawn(function()
+			while presses == press do
+				requestMine(nil)
+				task.wait(0.05)
+			end
+		end)
+	end
+
 	button.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
-		end
-	end)
-	button.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			holding = false
+			hold(input)
 		end
 	end)
 	-- Keyboard players can also hold E.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
+			hold(input)
 		end
 	end)
+	-- Heard for the whole screen, so sliding off the button before letting go also stops.
 	UserInputService.InputEnded:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.E then
-			holding = false
+		if held == nil then
+			return
+		end
+		-- Another finger can lift while this one keeps mining.
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local same = input.UserInputType == held.UserInputType and input.KeyCode == held.KeyCode
+		if input == held or (same and not touch) then
+			letGo()
 		end
 	end)
+	UserInputService.WindowFocusReleased:Connect(letGo)
 end
 
 local function buildGuideBeam()

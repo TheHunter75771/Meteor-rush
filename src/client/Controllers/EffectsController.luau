@@ -310,6 +310,30 @@ local function kickCamera(strength: number)
 	end
 end
 
+-- The real size of each meteor that is being squashed right now. Hits overlap when
+-- several people mine one, so the current size can't be trusted.
+local squashed: { [BasePart]: Vector3 } = {}
+
+-- A quick squash that springs back.
+local function punch(meteor: BasePart)
+	local size = squashed[meteor] or meteor.Size
+	squashed[meteor] = size
+	meteor.Size = size * 0.93
+	local tween = TweenService:Create(meteor, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = size })
+	tween.Completed:Once(function(state)
+		-- A newer hit cancels this tween and still needs the size.
+		if state ~= Enum.PlaybackState.Cancelled then
+			squashed[meteor] = nil
+		end
+	end)
+	tween:Play()
+end
+
+local function isInView(position: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil and (position - camera.CFrame.Position).Magnitude < Config.Effects.ViewDistance
+end
+
 local function onMeteorHit(meteorId: string, minerUserId: number, amount: number, broken: boolean, position: Vector3)
 	local meteor = findMeteor(meteorId)
 	local miner = Players:GetPlayerByUserId(minerUserId)
@@ -317,6 +341,17 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	local minerRoot = getRoot(minerCharacter)
 	local radius = if meteor then meteor.Size.X / 2 else 3
 	local isMe = minerUserId == player.UserId
+
+	-- The server tells everyone about every hit. Someone mining across the map only
+	-- needs the cracks, which have to be there when you arrive.
+	if not isMe and not isInView(position) then
+		if meteor and not broken then
+			local from = if minerRoot then minerRoot.Position else position + Vector3.yAxis
+			local point, normal = MeteorDamage.surfacePoint(meteor, from)
+			MeteorDamage.onHit(meteor, point, normal, effectsFolder)
+		end
+		return
+	end
 
 	-- Wait for the pickaxe to come down so the hit lines up with the swing.
 	task.wait(SwingController.impactDelay(minerUserId))
@@ -357,9 +392,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 		highlight.OutlineTransparency = 1
 		highlight.Parent = meteor
 		Debris:AddItem(highlight, 0.07)
-		local original = meteor.Size
-		meteor.Size = original * 0.93
-		TweenService:Create(meteor, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = original }):Play()
+		punch(meteor)
 	end
 
 	if broken then
