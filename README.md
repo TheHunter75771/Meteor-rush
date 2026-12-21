@@ -76,6 +76,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make meteors bigger or tougher | `MinHealth` / `MaxHealth` |
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
+| Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
+| Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices or power | `Config.Pickaxes` |
@@ -84,7 +86,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
 | Change walk or sprint speed | `Config.Player.WalkSpeed` / `SprintSpeed` |
 | Move a player plot | `Config.Map.PlotSpots` (angle and distance; the land and trails follow) |
-| Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` |
+| Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` and `PlotLength` |
 | Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
 | Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
 | Move lakes, trails, the river or landmarks | the lists at the top of `src/server/World/EarthShape.luau` |
@@ -113,13 +115,14 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 src/
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
-    RefineryLayout.luau   where each machine stands inside a refinery
+    RefineryLayout.luau   where each machine and button stands inside a refinery
+    Building.luau  which warehouse pieces a player can buy next, and their bonus
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
-    World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder), plot grounds (YardBuilder)
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
-    Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Effects
+    Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
@@ -156,8 +159,8 @@ in `meshes/refinery`. They come with the repo, so there is nothing to download.
 2. Click **Push origin** in GitHub Desktop.
 3. Press Play. Until a piece is uploaded, a plain box stands in for it.
 
-If the pieces all face backwards in the game, set `MeshTurn` to 180 under
-`Config.Refinery`. To change a piece, edit `scripts/make-refinery-kit.py` and
+Roblox turns uploaded pieces half way around, so `MeshTurn` under
+`Config.Refinery` turns them back. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
 ## Adding 3D meshes (meteors and pickaxes)

@@ -6,15 +6,20 @@
 	   deposit beacons out in the wilds (they send the ore home). The server
 	   checks positions a few times a second (more reliable than Touched).
 	2. All ore in their backpack moves into their refinery queue.
-	3. Every second the refinery turns ore into
-	   Coins (Upgrades.coinsPerOre each), even while the player is away
-	   mining. The queue is saved, so it keeps going next session.
+	3. The refinery keeps putting ore on the belt, even while the player is
+	   away mining. When it reaches the vault at the other end, it turns into
+	   Coins (Upgrades.coinsPerOre each).
+	The queue and the ore on the belt are both saved. Ore still on the belt
+	when a player leaves goes back into the queue the next time they join.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Building = require(ReplicatedStorage.Shared.Building)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -25,10 +30,15 @@ local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 local RefineryService = {}
 
 local DEPOSIT_DEBOUNCE = 0.5 -- seconds
+-- How long ore rides from the hopper to the vault.
+local BELT_TIME = (Layout.HopperZ - Layout.BeltEndZ) / Config.Refinery.BeltSpeed
 
 local lastDeposit: { [Player]: number } = {}
 local refineProgress: { [Player]: number } = {}
 local coinRemainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
+-- Ore riding the belt: how much, and when it reaches the vault (oldest first).
+type Batch = { amount: number, arrives: number }
+local batches: { [Player]: { Batch } } = {}
 local lastFullHint: { [Player]: number } = {}
 
 -- The status screen above the coin vault has a display on each side.
@@ -53,7 +63,14 @@ local function setScreenText(display: SurfaceGui, name: string, text: string)
 	end
 end
 
-local function updateScreen(plot: Model, ownerName: string?, queue: number, levels: Upgrades.Levels)
+local function updateScreen(
+	plot: Model,
+	ownerName: string?,
+	queue: number,
+	onBelt: number,
+	levels: Upgrades.Levels,
+	buildingBonus: number
+)
 	local rate = Upgrades.value(levels, "RefinerySpeed")
 	local maxQueue = Upgrades.value(levels, "RefineryStorage")
 	-- Clients read these to move ore along the belt and fill the hopper.
@@ -63,9 +80,10 @@ local function updateScreen(plot: Model, ownerName: string?, queue: number, leve
 
 	local status = if ownerName == nil
 		then "Waiting for an owner"
-		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate)}s left)`
+		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate + BELT_TIME)}s left)`
+		elseif onBelt > 0 then `{onBelt} ore on the way to the vault`
 		else "Idle: bring ore to the pad"
-	local coinsPerSecond = math.round(rate * Upgrades.coinsPerOre(levels) * 10) / 10
+	local coinsPerSecond = math.round(rate * Upgrades.coinsPerOre(levels, buildingBonus) * 10) / 10
 	for _, display in getDisplays(plot) do
 		setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
 		setScreenText(display, "Status", status)
@@ -84,8 +102,8 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.Upgrades)
-	RefineryBuilder.setWorking(plot, data.RefineryQueue > 0)
+	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, Building.bonus(data.Building))
+	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
 end
 
 local function deposit(player: Player, viaBeacon: boolean)
@@ -194,26 +212,55 @@ local function checkDeposits(plots: { Model }, beaconPads: { BasePart }, beaconP
 	end
 end
 
+-- Pays for the ore that has reached the vault. Returns true if any did.
+local function payArrivals(player: Player, data: DataService.PlayerData, now: number): boolean
+	local list = batches[player]
+	local arrived = 0
+	while list and list[1] and list[1].arrives <= now do
+		arrived += (table.remove(list, 1) :: Batch).amount
+	end
+	-- Never more than what is on the books.
+	arrived = math.min(arrived, data.OnBelt)
+	if arrived <= 0 then
+		return false
+	end
+	local each = Upgrades.coinsPerOre(data.Upgrades, Building.bonus(data.Building))
+	local owed = arrived * each + (coinRemainder[player] or 0)
+	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
+	local coins = math.floor(owed + 1e-6)
+	coinRemainder[player] = math.max(0, owed - coins)
+	data.OnBelt -= arrived
+	data.Coins += coins
+	data.Stats.CoinsEarned += coins
+	return true
+end
+
 local function refineStep(dt: number)
+	local now = os.clock()
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
-		if data and data.RefineryQueue > 0 then
+		if data == nil then
+			continue
+		end
+		local changed = payArrivals(player, data, now)
+		if data.RefineryQueue > 0 then
 			local progress = (refineProgress[player] or 0) + Upgrades.value(data.Upgrades, "RefinerySpeed") * dt
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
-				local owed = whole * Upgrades.coinsPerOre(data.Upgrades) + (coinRemainder[player] or 0)
-				-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
-				local coins = math.floor(owed + 1e-6)
-				coinRemainder[player] = math.max(0, owed - coins)
+				local list = batches[player] or {}
+				batches[player] = list
+				table.insert(list, { amount = whole, arrives = now + BELT_TIME })
 				data.RefineryQueue -= whole
-				data.Coins += coins
-				data.Stats.CoinsEarned += coins
-				DataService.sync(player)
-				updateRefineryLabel(player)
+				data.OnBelt += whole
+				changed = true
 			end
 		else
 			refineProgress[player] = 0
+		end
+		if changed then
+			DataService.sync(player)
+			updateRefineryLabel(player)
 		end
 	end
 end
@@ -231,11 +278,11 @@ function RefineryService.init()
 		table.insert(beaconPositions, pad.Position)
 	end
 	for _, plot in plots do
-		updateScreen(plot, nil, 0, {})
+		updateScreen(plot, nil, 0, 0, {}, 0)
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0, {})
+				updateScreen(plot, nil, 0, 0, {}, 0)
 				RefineryBuilder.setWorking(plot, false)
 			end
 		end)
@@ -247,6 +294,7 @@ function RefineryService.init()
 		lastDeposit[player] = nil
 		refineProgress[player] = nil
 		coinRemainder[player] = nil
+		batches[player] = nil
 		lastWrongPadHint[player] = nil
 		lastFullHint[player] = nil
 	end)

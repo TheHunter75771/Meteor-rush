@@ -6,7 +6,7 @@
 	  the portal when it was sent by a beacon).
 	- Chunks ride the belt through the machines while the refinery works.
 	- Rollers, fans and flywheels turn, and the hopper shows how full it is.
-	- Only the owner sees the "Upgrade" prompts on their machines.
+	- What the ore turns into depends on which machines the owner has built.
 
 	All of this is for show. The server counts the ore and pays the Coins; it
 	only tells clients the numbers (attributes on each plot). Refineries far
@@ -15,15 +15,12 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
-
-local player = Players.LocalPlayer
 
 local BeltController = {}
 
@@ -34,32 +31,50 @@ local FLIGHT_TIME = 0.7 -- seconds for ore to fly from the pad to the hopper
 local FLIGHT_HEIGHT = 7
 local STORE = CFrame.new(0, -500, 0) -- where unused parts wait
 
-type Chunk = { part: Part, z: number, x: number, turn: CFrame, stage: number }
+type Chunk = { part: Part, z: number, x: number, turn: CFrame, passed: number }
 type Flight = { part: Part, from: Vector3, to: Vector3, startsAt: number, arc: number }
 
--- What ore turns into as it passes each machine, in belt order.
-type Stage = { z: number, size: Vector3, color: Color3, material: Enum.Material, turn: CFrame? }
+-- What ore turns into as it passes each machine, in belt order. A machine that
+-- isn't built is skipped.
+type Stage = { id: string, z: number, size: Vector3, color: Color3, material: Enum.Material, turn: CFrame? }
 local STAGES: { Stage } = {
-	{ z = math.huge, size = Vector3.zero, color = ORE_COLOR, material = Enum.Material.Slate }, -- raw
 	{
+		id = "RefinerySpeed", -- crushed small, still dirty
 		z = Layout.CrusherZ,
+		size = Vector3.new(1.05, 0.85, 0.95),
+		color = Color3.fromRGB(128, 92, 160),
+		material = Enum.Material.Slate,
+	},
+	{ -- washed clean, so it glows
+		id = "Washer",
+		z = Layout.WasherZ,
 		size = Vector3.new(1, 0.85, 0.95),
 		color = Color3.fromRGB(205, 150, 255),
 		material = Enum.Material.Neon,
 	},
 	{ -- glowing ingot, lying flat across the belt
+		id = "Smelter",
 		z = Layout.SmelterZ,
 		size = Vector3.new(1.9, 0.65, 0.9),
 		color = Color3.fromRGB(255, 170, 60),
 		material = Enum.Material.Neon,
 		turn = CFrame.new(),
 	},
-	{ -- polished gem, standing on a corner (only once the Polisher is bought)
+	{ -- polished gem, standing on a corner
+		id = "Polisher",
 		z = Layout.PolisherZ,
 		size = Vector3.new(1, 1, 1),
 		color = Color3.fromRGB(110, 235, 220),
 		material = Enum.Material.Neon,
 		turn = CFrame.Angles(math.rad(45), 0, math.rad(35)),
+	},
+	{ -- heavy pressed bar
+		id = "Press",
+		z = Layout.PressZ,
+		size = Vector3.new(2.6, 0.9, 1.3),
+		color = Color3.fromRGB(255, 205, 80),
+		material = Enum.Material.Foil,
+		turn = CFrame.new(),
 	},
 }
 
@@ -87,7 +102,14 @@ local spinners: { [BasePart]: Spinner } = {}
 local spinAngle = 0
 
 -- Parts that slide back and forth, like the crane.
-type Glider = { base: CFrame, offset: CFrame, reach: Vector3, time: Vector3, plot: Model? }
+type Glider = {
+	base: CFrame,
+	offset: CFrame,
+	reach: Vector3,
+	time: Vector3,
+	plot: Model?,
+	workOnly: boolean, -- stands still while the refinery has no ore
+}
 local gliders: { [BasePart]: Glider } = {}
 
 local function numberOf(instance: Instance, name: string): number
@@ -207,30 +229,30 @@ local function closeView(view: View)
 	views[view.plot] = nil
 end
 
--- Opens and closes views as the camera moves around the map.
 -- Hides what is inside a far-away warehouse, so many bases stay smooth.
 local hiddenInteriors: { [Instance]: boolean } = {}
 local function refreshInterior(plot: Instance, distance: number)
-	local factory = plot:FindFirstChild("Factory")
-	local interior = factory and factory:FindFirstChild("Interior")
-	if interior == nil then
-		return
-	end
+	local building = plot:FindFirstChild("Building")
 	local limit = Config.Refinery.InteriorViewDistance
-	local hidden = hiddenInteriors[interior] == true
-	-- The gap between the two limits stops it from flickering at the edge.
-	local hide = distance > (if hidden then limit - 20 else limit)
-	if hide == hidden then
-		return
-	end
-	hiddenInteriors[interior] = if hide then true else nil
-	for _, thing in interior:GetDescendants() do
-		if thing:IsA("BasePart") then
-			thing.LocalTransparencyModifier = if hide then 1 else 0
+	for _, piece in if building then building:GetChildren() else {} do
+		if piece:GetAttribute("Inside") ~= true then
+			continue
+		end
+		local hidden = hiddenInteriors[piece] == true
+		-- The gap between the two limits stops it from flickering at the edge.
+		local hide = distance > (if hidden then limit - 20 else limit)
+		if hide ~= hidden then
+			hiddenInteriors[piece] = if hide then true else nil
+			for _, thing in piece:GetDescendants() do
+				if thing:IsA("BasePart") then
+					thing.LocalTransparencyModifier = if hide then 1 else 0
+				end
+			end
 		end
 	end
 end
 
+-- Opens and closes views as the camera moves around the map.
 local function refreshViews()
 	local camera = Workspace.CurrentCamera
 	local map = Workspace:FindFirstChild("Map")
@@ -260,6 +282,11 @@ local function refreshViews()
 	for plot, view in views do
 		if plot.Parent == nil then
 			closeView(view)
+		end
+	end
+	for piece in hiddenInteriors do
+		if piece.Parent == nil then
+			hiddenInteriors[piece] = nil
 		end
 	end
 end
@@ -302,7 +329,7 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 				z = Layout.HopperZ,
 				x = (math.random() - 0.5) * 2.6,
 				turn = randomTurn(),
-				stage = 1,
+				passed = 0,
 			})
 		end
 	end
@@ -311,7 +338,6 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 		return
 	end
 	local distance = Config.Refinery.BeltSpeed * dt
-	local lastStage = if numberOf(view.plot, "PolisherLevel") > 1 then #STAGES else #STAGES - 1
 	for i = #view.chunks, 1, -1 do
 		local chunk = view.chunks[i]
 		chunk.z -= distance
@@ -320,13 +346,15 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 			givePart(view, chunk.part)
 			continue
 		end
-		local nextStage = STAGES[chunk.stage + 1]
-		if nextStage and chunk.z <= nextStage.z and chunk.stage < lastStage then
-			chunk.stage += 1
-			chunk.part.Size = nextStage.size
-			chunk.part.Color = nextStage.color
-			chunk.part.Material = nextStage.material
-			chunk.turn = nextStage.turn or chunk.turn
+		local stage = STAGES[chunk.passed + 1]
+		if stage and chunk.z <= stage.z then
+			chunk.passed += 1
+			if numberOf(view.plot, "Level" .. stage.id) > 1 then
+				chunk.part.Size = stage.size
+				chunk.part.Color = stage.color
+				chunk.part.Material = stage.material
+				chunk.turn = stage.turn or chunk.turn
+			end
 		end
 		move(chunk.part, view.base * CFrame.new(chunk.x, Layout.BeltTop + chunk.part.Size.Y / 2, chunk.z) * chunk.turn)
 	end
@@ -362,18 +390,7 @@ local function placeIdleCleats(view: View)
 	end
 end
 
--- Prompts and spinners -------------------------------------------------------------
-
-local function isMyPlot(instance: Instance): boolean
-	local plot = instance:FindFirstAncestorOfClass("Model")
-	return plot ~= nil and plot:GetAttribute("Index") == player:GetAttribute("PlotIndex")
-end
-
-local function refreshPrompt(prompt: Instance)
-	if prompt:IsA("ProximityPrompt") then
-		prompt.Enabled = isMyPlot(prompt)
-	end
-end
+-- Moving parts -------------------------------------------------------------
 
 local function addSpinner(instance: Instance)
 	if not instance:IsA("BasePart") then
@@ -406,6 +423,7 @@ local function addGlider(instance: Instance)
 		offset = base:ToObjectSpace(instance.CFrame),
 		reach = reach,
 		time = time,
+		workOnly = instance:GetAttribute("GlideWorking") == true,
 		plot = instance:FindFirstAncestorOfClass("Model"),
 	}
 end
@@ -458,15 +476,6 @@ function BeltController.init()
 		gliders[instance :: BasePart] = nil
 	end)
 
-	local function refreshPrompts()
-		for _, prompt in CollectionService:GetTagged("MachinePrompt") do
-			refreshPrompt(prompt)
-		end
-	end
-	refreshPrompts()
-	CollectionService:GetInstanceAddedSignal("MachinePrompt"):Connect(refreshPrompt)
-	player:GetAttributeChangedSignal("PlotIndex"):Connect(refreshPrompts)
-
 	local sinceRefresh = math.huge
 	RunService.Heartbeat:Connect(function(dt)
 		sinceRefresh += dt
@@ -497,7 +506,8 @@ function BeltController.init()
 		end
 		local now = Workspace:GetServerTimeNow() % 86400
 		for p, glider in gliders do
-			if glider.plot and views[glider.plot] then
+			local view = glider.plot and views[glider.plot]
+			if view and (view.running or not glider.workOnly) then
 				local shift = Vector3.new(
 					glider.reach.X * glideAt(glider.time.X, now),
 					glider.reach.Y * glideAt(glider.time.Y, now),

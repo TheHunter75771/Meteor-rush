@@ -179,14 +179,14 @@ local function buildTrails(): { Polyline }
 	for _, plot in Config.Map.PlotSpots do
 		-- Village streets end at every 30 degrees, so start at the nearest one.
 		local street = math.round(plot.Angle / 30) * 30
-		local front = plot.Distance - Config.Map.PlotSize / 2
-		local back = plot.Distance + Config.Map.PlotSize / 2
+		local front = plot.Distance - Config.Map.PlotLength / 2
+		local back = plot.Distance + Config.Map.PlotLength / 2
 		table.insert(
 			trails,
 			curve({
 				atStuds(street, LANE_END),
 				atStuds(street, HUB),
-				atStuds(plot.Angle, front - 30),
+				atStuds(plot.Angle, math.max(front - 30, HUB + 4)),
 				atStuds(plot.Angle, front),
 			})
 		)

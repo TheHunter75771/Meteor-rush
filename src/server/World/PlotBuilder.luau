@@ -30,7 +30,8 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	-- Local -Z faces the hub center (the plot's open front).
 	local facing = CFrame.lookAt(center, Vector3.zero)
 	local size = Config.Map.PlotSize
-	local half = size / 2
+	local length = Config.Map.PlotLength
+	local half = length / 2
 	local trimColor = Color3.fromHSV((index - 1) / Config.Map.PlotCount, 0.6, 1)
 
 	local plot = Instance.new("Model")
@@ -41,30 +42,21 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 
 	local floor = part({
 		Name = "Floor",
-		Size = Vector3.new(size, 1, size),
+		Size = Vector3.new(size, 1, length),
 		CFrame = facing * CFrame.new(0, GROUND_TOP + 0.5, 0),
 		Color = PLATE,
 		Material = Enum.Material.DiamondPlate,
 		Parent = plot,
 	})
 	plot.PrimaryPart = floor
+	local base = Layout.base(floor)
 
 	RefineryBuilder.build(plot, floor, trimColor)
 
 	YardBuilder.build(plot, floor, random)
 
 	local gate = Layout.BackGateWidth
-	-- Gate posts, and a ramp so the plot's edge isn't a step.
-	for _, side in { -1, 1 } do
-		part({
-			Name = "GatePost",
-			Size = Vector3.new(1.2, 8.6, 1.2),
-			CFrame = facing * CFrame.new(side * (gate / 2 + 0.9), GROUND_TOP + 5.3, half - 0.8),
-			Color = STEEL,
-			Material = Enum.Material.Metal,
-			Parent = plot,
-		})
-	end
+	-- A ramp at the back, so the plot's edge isn't a step.
 	local ramp = Instance.new("WedgePart")
 	ramp.Name = "GateRamp"
 	ramp.Anchored = true
@@ -79,7 +71,7 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	local sign = part({
 		Name = "Sign",
 		Size = Vector3.new(22, 7, 0.4),
-		CFrame = facing * CFrame.new(0, GROUND_TOP + 13.6, Layout.FrontZ - 1.6),
+		CFrame = base * CFrame.new(0, 12.6, Layout.FrontZ - 1.6),
 		Color = Color3.fromRGB(38, 40, 44),
 		Material = Enum.Material.Metal,
 		CanCollide = false,
@@ -98,7 +90,7 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 		part({
 			Name = "SignPost",
 			Size = Vector3.new(0.7, 17, 0.4),
-			CFrame = facing * CFrame.new(side * 9, GROUND_TOP + 9.5, Layout.FrontZ - 1.15),
+			CFrame = base * CFrame.new(side * 9, 8.5, Layout.FrontZ - 1.15),
 			Color = STEEL,
 			Material = Enum.Material.Metal,
 			Parent = plot,
@@ -106,11 +98,12 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	end
 	PlotSigns.mark(sign, index, Color3.fromRGB(240, 236, 224), Enum.Font.Oswald, 400)
 
-	-- Where the owner spawns (invisible, no collision).
+	-- Where the owner spawns: at the back gate, looking at the drop pad and the
+	-- first buttons (invisible, no collision).
 	part({
 		Name = "Spawn",
 		Size = Vector3.new(4, 1, 4),
-		CFrame = facing * CFrame.new(0, GROUND_TOP + 4, -half + 7),
+		CFrame = base * CFrame.new(0, 3, Layout.BackZ + 3),
 		Color = Color3.new(1, 1, 1),
 		Transparency = 1,
 		CanCollide = false,

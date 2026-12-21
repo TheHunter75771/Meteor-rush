@@ -2,7 +2,8 @@
 --[[
 	RefineryBuilder: the walk-in refinery on each plot.
 
-	WarehouseBuilder makes the building. Players come in from the wilds at the
+	A plot starts almost empty. refresh() adds what the owner has bought: pieces
+	of the warehouse and machines along the belt. Players come in from the wilds at the
 	back, drop ore on the pad, follow it along the belt past each machine, and
 	leave at the front. Positions come from Shared.RefineryLayout, which
 	the client also uses to move ore along the belt.
@@ -10,25 +11,30 @@
 	Names other code looks for (children of the plot model):
 	  DepositPad   RefineryService checks who is standing on it
 	  CoinVault    EffectsController shows "+Coins" above it
-	  Factory      everything else, with one Console per side of each machine
-	  Machines     parts that change with upgrade levels, rebuilt on purchase
+	  Factory      what every plot starts with: floor, belt, hopper, vault, screen
+	  Building     one folder per warehouse piece the owner has bought
+	  Machines     one folder per machine, rebuilt at every level
+	  Buttons      step-on buttons and displays; TycoonService does the buying
 
 	Moving parts carry the "RefinerySpin" tag. The client turns them, so they
 	cost the server nothing.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local ButtonBuilder = require(script.Parent.ButtonBuilder)
 local ExteriorBuilder = require(script.Parent.ExteriorBuilder)
 local InteriorBuilder = require(script.Parent.InteriorBuilder)
 local MachineBuilder = require(script.Parent.MachineBuilder)
 local MeshKit = require(script.Parent.MeshKit)
+local OfficeBuilder = require(script.Parent.OfficeBuilder)
 local WarehouseBuilder = require(script.Parent.WarehouseBuilder)
 local WorldParts = require(script.Parent.WorldParts)
+local YardBuilder = require(script.Parent.YardBuilder)
 
 local RefineryBuilder = {}
 
@@ -171,106 +177,7 @@ local function buildBelt(parent: Instance, base: CFrame)
 	)
 end
 
--- Machines --------------------------------------------------------------------------
-
--- Buy consoles for an upgrade, one on each side of the belt.
-local function buildConsoles(parent: Instance, base: CFrame, z: number, upgradeId: string)
-	local upgrade = Upgrades.get(upgradeId)
-	assert(upgrade, `Unknown upgrade {upgradeId}`)
-	for _, side in { -1, 1 } do
-		-- Faces away from the belt, toward whoever is on the walkway.
-		local at = base * CFrame.new(side * Layout.ConsoleX, 0.1, z) * CFrame.Angles(0, math.rad(side * -90), 0)
-		place(parent, "Console", at, Color3.fromRGB(88, 94, 102), Enum.Material.Metal, { Shadow = true })
-		-- The solid core. Players buy from this part, so it keeps the upgrade id.
-		local console = add(
-			parent,
-			"Console",
-			Vector3.new(4.6, 2.6, 1.3),
-			at * CFrame.new(0, 1.7, 0.35),
-			DARK,
-			Enum.Material.Metal,
-			SOLID
-		)
-		console:SetAttribute("UpgradeId", upgradeId)
-		add(
-			parent,
-			"ConsoleTrim",
-			Vector3.new(5.3, 0.16, 0.1),
-			at * CFrame.new(0, 7.55, -0.03),
-			upgrade.Color,
-			Enum.Material.Neon
-		)
-		-- Painted box on the floor that shows where to stand.
-		for _, edge in
-			{
-				{ Vector3.new(5.4, 0.05, 0.3), Vector3.new(0, 0.09, -4.6) },
-				{ Vector3.new(0.3, 0.05, 3), Vector3.new(-2.55, 0.09, -3.2) },
-				{ Vector3.new(0.3, 0.05, 3), Vector3.new(2.55, 0.09, -3.2) },
-			}
-		do
-			add(parent, "ConsoleMat", edge[1], at * CFrame.new(edge[2]), upgrade.Color, Enum.Material.SmoothPlastic)
-		end
-		local screen = add(
-			parent,
-			"ConsoleScreen",
-			Vector3.new(4.4, 3.1, 0.14),
-			at * CFrame.new(0, 5.5, 0.62) * CFrame.Angles(math.rad(-3.7), 0, 0),
-			Color3.fromRGB(12, 14, 18),
-			Enum.Material.SmoothPlastic
-		)
-		screen:SetAttribute("UpgradeId", upgradeId)
-		local gui = WorldParts.surfaceScreen(screen, "Display", Enum.NormalId.Front)
-		gui.PixelsPerStud = 60
-		gui.MaxDistance = 60
-		WorldParts.screenText(
-			gui,
-			"Title",
-			upgrade.DisplayName,
-			UDim2.fromScale(0.05, 0.04),
-			UDim2.fromScale(0.9, 0.25),
-			upgrade.Color,
-			Enum.Font.FredokaOne
-		)
-		WorldParts.screenText(
-			gui,
-			"Level",
-			"",
-			UDim2.fromScale(0.05, 0.3),
-			UDim2.fromScale(0.9, 0.15),
-			Color3.fromRGB(200, 200, 215),
-			Enum.Font.GothamBold
-		)
-		WorldParts.screenText(
-			gui,
-			"Change",
-			"",
-			UDim2.fromScale(0.05, 0.47),
-			UDim2.fromScale(0.9, 0.2),
-			Color3.new(1, 1, 1),
-			Enum.Font.GothamBold
-		)
-		WorldParts.screenText(
-			gui,
-			"Price",
-			"",
-			UDim2.fromScale(0.05, 0.71),
-			UDim2.fromScale(0.9, 0.24),
-			YELLOW,
-			Enum.Font.FredokaOne
-		)
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "MachinePrompt"
-		prompt.ObjectText = upgrade.DisplayName
-		prompt.ActionText = "Upgrade"
-		prompt.KeyboardKeyCode = Enum.KeyCode.F
-		prompt.MaxActivationDistance = 9
-		prompt.RequiresLineOfSight = false
-		prompt:SetAttribute("UpgradeId", upgradeId)
-		prompt.Parent = console
-		-- Clients switch these on for the owner only.
-		CollectionService:AddTag(prompt, "MachinePrompt")
-	end
-end
+-- Status screen ---------------------------------------------------------------------
 
 local function buildScreen(parent: Instance, base: CFrame)
 	local screen = add(
@@ -282,14 +189,16 @@ local function buildScreen(parent: Instance, base: CFrame)
 		Enum.Material.SmoothPlastic
 	)
 	add(parent, "ScreenFrame", Vector3.new(19, 7.5, 0.4), screen.CFrame, ORANGE, Enum.Material.Metal)
-	for _, x in { -7, 7 } do
+	-- It stands on two posts, because the vault is there before the roof is.
+	for _, x in { -9.1, 9.1 } do
 		add(
 			parent,
-			"ScreenHanger",
-			Vector3.new(0.2, 18, 0.2),
-			screen.CFrame * CFrame.new(x, 12.4, 0),
+			"ScreenPost",
+			Vector3.new(0.8, 20.6, 0.8),
+			base * CFrame.new(x, 10.4, Layout.VaultZ),
 			STEEL,
-			Enum.Material.Metal
+			Enum.Material.Metal,
+			SOLID
 		)
 	end
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
@@ -351,12 +260,6 @@ local function buildScreen(parent: Instance, base: CFrame)
 	end
 end
 
--- Extras ------------------------------------------------------------------------------
-
--- A raised walkway along the right wall with a ladder, for a view of the belt.
-
--- A desk with monitors in the front left corner.
-
 -- Switches smoke, sparks, lights and work-lamp colors in a folder on or off.
 local function applyWorking(container: Instance, working: boolean)
 	for _, child in container:GetDescendants() do
@@ -374,103 +277,289 @@ local function applyWorking(container: Instance, working: boolean)
 	end
 end
 
+-- What can be bought --------------------------------------------------------------------
+
+type Make = (parent: Instance, base: CFrame, plot: Model) -> ()
+
+local function trimOf(plot: Model): Color3
+	local trim = plot:GetAttribute("TrimColor")
+	return if typeof(trim) == "Color3" then trim else STEEL
+end
+
+local function indexOf(plot: Model): number
+	local index = plot:GetAttribute("Index")
+	return if typeof(index) == "number" then index else 1
+end
+
+-- One entry per piece in Config.Building.
+local PIECES: { [string]: Make } = {
+	Fence = function(parent, base)
+		YardBuilder.fence(parent, base)
+	end,
+	Frame = function(parent, base)
+		WarehouseBuilder.frame(parent, base)
+		MachineBuilder.chute(parent, base)
+		InteriorBuilder.floorWear(parent, base)
+	end,
+	Walls = function(parent, base, plot)
+		WarehouseBuilder.walls(parent, base, trimOf(plot), indexOf(plot))
+		ExteriorBuilder.wallPaint(parent, base, `{indexOf(plot)}`)
+		InteriorBuilder.wallSigns(parent, base)
+	end,
+	Doors = function(parent, base)
+		WarehouseBuilder.doors(parent, base)
+		ExteriorBuilder.canopies(parent, base)
+	end,
+	Roof = function(parent, base)
+		WarehouseBuilder.roof(parent, base)
+		InteriorBuilder.skylight(parent, base)
+	end,
+	Lights = function(parent, base)
+		WarehouseBuilder.lights(parent, base)
+	end,
+	Racks = function(parent, base)
+		InteriorBuilder.racks(parent, base)
+	end,
+	Stock = function(parent, base)
+		InteriorBuilder.stock(parent, base)
+	end,
+	Pipes = function(parent, base)
+		InteriorBuilder.pipes(parent, base)
+		ExteriorBuilder.wallUnits(parent, base)
+	end,
+	Workshop = function(parent, base)
+		InteriorBuilder.workshop(parent, base)
+	end,
+	Crane = function(parent, base)
+		InteriorBuilder.crane(parent, base)
+	end,
+	Office = function(parent, base, plot)
+		OfficeBuilder.office(parent, base, trimOf(plot))
+	end,
+	BreakRoom = function(parent, base, plot)
+		OfficeBuilder.breakRoom(parent, base, trimOf(plot))
+	end,
+	Walkways = function(parent, base)
+		InteriorBuilder.walkways(parent, base)
+	end,
+	Loading = function(parent, base)
+		InteriorBuilder.loading(parent, base)
+	end,
+	Rooftop = function(parent, base)
+		ExteriorBuilder.roof(parent, base)
+		ExteriorBuilder.yardPaint(parent, base)
+	end,
+}
+
+-- Seen from outside, so clients keep drawing these when the plot is far away.
+local OUTSIDE = { Fence = true, Frame = true, Walls = true, Doors = true, Roof = true, Rooftop = true }
+
+-- One entry per machine. Level 1 means it isn't built yet.
+local MACHINES: { [string]: (parent: Instance, base: CFrame, level: number) -> () } = {
+	RefineryStorage = MachineBuilder.silos,
+	RefinerySpeed = function(parent, base, level)
+		MachineBuilder.crusher(parent, base)
+		MachineBuilder.motors(parent, base, level)
+	end,
+	Washer = MachineBuilder.washer,
+	Smelter = function(parent, base, level)
+		MachineBuilder.smelter(parent, base)
+		MachineBuilder.burners(parent, base, level)
+		WarehouseBuilder.chimney(parent, base)
+		ExteriorBuilder.stackBands(parent, base)
+		-- The fire gets hotter with each level.
+		for _, child in parent:GetChildren() do
+			if child.Name == "SmelterGlow" then
+				child:SetAttribute("WorkColor", MachineBuilder.heat(level))
+			end
+		end
+	end,
+	Polisher = function(parent, base, level)
+		MachineBuilder.polisher(parent, base)
+		MachineBuilder.crystals(parent, base, level)
+	end,
+	Press = MachineBuilder.press,
+}
+
 -- Public ---------------------------------------------------------------------------
 
+export type State = { Levels: Upgrades.Levels, Owned: Building.Owned }
+
+-- The bare plot that everyone starts with.
 function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	local base = Layout.base(floor)
-	-- A Folder, not a Model, so the plot stays the nearest Model of every part.
+	-- Folders, not Models, so the plot stays the nearest Model of every part.
 	local factory = Instance.new("Folder")
 	factory.Name = "Factory"
-
-	local index = plot:GetAttribute("Index") :: number
-	WarehouseBuilder.build(factory, base, trim, index)
-	ExteriorBuilder.build(factory, base, `{index}`)
+	WarehouseBuilder.floor(factory, base)
+	ExteriorBuilder.ramps(factory, base)
 	buildDropPad(plot, factory, base)
 	buildBelt(factory, base)
 	MachineBuilder.hopper(factory, base)
-	MachineBuilder.crusher(factory, base)
-	MachineBuilder.smelter(factory, base)
-	MachineBuilder.polisher(factory, base)
 	MachineBuilder.vault(plot, factory, base, trim)
-	local consoleSpots: { [string]: number } = {
-		RefineryStorage = Layout.HopperZ,
-		RefinerySpeed = Layout.CrusherZ,
-		Smelter = Layout.SmelterZ,
-		Polisher = Layout.PolisherZ,
-	}
-	for id, z in consoleSpots do
-		buildConsoles(factory, base, z + Layout.ConsoleOffset, id)
-	end
 	buildScreen(factory, base)
-	InteriorBuilder.build(factory, base, trim)
-
+	InteriorBuilder.hum(factory, base)
 	factory.Parent = plot
+	for _, name in { "Building", "Machines", "Buttons" } do
+		local folder = Instance.new("Folder")
+		folder.Name = name
+		folder.Parent = plot
+	end
 end
 
--- Rebuilds the level-based machinery and updates every buy console.
--- Pass nil when the plot has no owner.
-function RefineryBuilder.setLevels(plot: Model, levels: Upgrades.Levels?)
-	local old = plot:FindFirstChild("Machines")
-	if old then
-		old:Destroy()
-	end
+local function baseOf(plot: Model): CFrame
 	local floor = plot:FindFirstChild("Floor")
-	local factory = plot:FindFirstChild("Factory")
-	if floor == nil or not floor:IsA("BasePart") or factory == nil then
+	assert(floor and floor:IsA("BasePart"), "plot has no floor")
+	return Layout.base(floor)
+end
+
+-- The buttons and displays an owner should see right now. A button that is
+-- already right is left alone.
+local function refreshButtons(plot: Model, state: State?)
+	local folder = plot:FindFirstChild("Buttons") :: Folder
+	local base = baseOf(plot)
+	local wanted: { [string]: (parent: Instance) -> () } = {}
+	if state then
+		for id, z in Layout.MachineZ do
+			local upgrade = Upgrades.get(id)
+			if upgrade == nil or not Upgrades.isUnlocked(state.Levels, id) then
+				continue
+			end
+			local level = Upgrades.levelOf(state.Levels, id)
+			local nextLevel = upgrade.Levels[level + 1]
+			wanted[`{id}_{level}`] = function(parent)
+				parent:SetAttribute("UpgradeId", id)
+				for _, side in { -1, 1 } do
+					-- Faces away from the belt, toward whoever is on the walkway.
+					local at = base
+						* CFrame.new(side * Layout.BoardX, 0.1, z + Layout.BoardOffset)
+						* CFrame.Angles(0, math.rad(side * -90), 0)
+					ButtonBuilder.machine(parent, at, Layout.ButtonX - Layout.BoardX, {
+						Title = upgrade.DisplayName,
+						Color = upgrade.Color,
+						Level = level,
+						MaxLevel = #upgrade.Levels,
+						Now = Upgrades.describe(id, level),
+						Next = if nextLevel then Upgrades.describe(id, level + 1) else nil,
+						Price = if nextLevel then nextLevel.Price else nil,
+					})
+				end
+			end
+		end
+		for _, piece in Building.available(state.Owned) do
+			local spot = Layout.PieceButtons[piece.Id]
+			wanted[piece.Id] = function(parent)
+				parent:SetAttribute("PieceId", piece.Id)
+				-- Reads right for someone who comes in from the ore drop.
+				local at = base * CFrame.new(spot.X, 0.15, spot.Y) * CFrame.Angles(0, math.pi, 0)
+				ButtonBuilder.piece(parent, at, piece.DisplayName, piece.Price, Config.Building.BonusPerPiece)
+			end
+		end
+	end
+	for _, old in folder:GetChildren() do
+		if wanted[old.Name] then
+			wanted[old.Name] = nil
+		else
+			old:Destroy()
+		end
+	end
+	for name, make in wanted do
+		local group = Instance.new("Folder")
+		group.Name = name
+		make(group)
+		group.Parent = folder
+	end
+end
+
+-- Counts up whenever a plot changes, so a slow rebuild knows it is out of date.
+local changes: { [Model]: number } = {}
+
+-- Makes the plot match what its owner has bought. Pass nil when it has no
+-- owner. `bought` is the id of a piece or upgrade that was just paid for: it
+-- appears at once, and clients drop it into place. The rest is spread out
+-- over several frames, because a full warehouse is about 3,000 parts.
+function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
+	local change = (changes[plot] or 0) + 1
+	changes[plot] = change
+	local base = baseOf(plot)
+	local building = plot:FindFirstChild("Building") :: Folder
+	local machines = plot:FindFirstChild("Machines") :: Folder
+
+	for _, piece in building:GetChildren() do
+		if state == nil or state.Owned[piece.Name] ~= true then
+			piece:Destroy()
+		end
+	end
+	for id in Layout.MachineZ do
+		local level = if state then Upgrades.levelOf(state.Levels, id) else 1
+		-- Clients read these to know what the ore on the belt turns into.
+		plot:SetAttribute("Level" .. id, level)
+		local old = machines:FindFirstChild(id)
+		if old and old:GetAttribute("Level") ~= level then
+			old:Destroy()
+		end
+	end
+	refreshButtons(plot, state)
+	if state == nil then
 		return
 	end
 
-	if levels then
-		local base = Layout.base(floor)
-		local machines = Instance.new("Folder")
-		machines.Name = "Machines"
-		MachineBuilder.silos(machines, base, Upgrades.levelOf(levels, "RefineryStorage"))
-		MachineBuilder.motors(machines, base, Upgrades.levelOf(levels, "RefinerySpeed"))
-		MachineBuilder.burners(machines, base, Upgrades.levelOf(levels, "Smelter"))
-		MachineBuilder.crystals(machines, base, Upgrades.levelOf(levels, "Polisher"))
-		machines.Parent = plot
+	local working = plot:GetAttribute("Working") == true
+	local function make(parent: Folder, id: string, fill: (group: Instance) -> ())
+		if parent:FindFirstChild(id) then
+			return
+		end
+		local group = Instance.new("Folder")
+		group.Name = id
+		fill(group)
+		applyWorking(group, working)
+		if id == bought then
+			group:SetAttribute("Fresh", true)
+		end
+		group.Parent = parent
+	end
+	local function makePiece(id: string)
+		make(building, id, function(group)
+			group:SetAttribute("Inside", OUTSIDE[id] ~= true)
+			PIECES[id](group, base, plot)
+		end)
+	end
+	local function makeMachine(id: string)
+		local level = Upgrades.levelOf(state.Levels, id)
+		if level > 1 then
+			make(machines, id, function(group)
+				group:SetAttribute("Level", level)
+				MACHINES[id](group, base, level)
+				InteriorBuilder.machineSigns(group, base, id)
+			end)
+		end
 	end
 
-	-- Clients turn ingots into gems on the belt once the Polisher is bought.
-	plot:SetAttribute("PolisherLevel", if levels then Upgrades.levelOf(levels, "Polisher") else 1)
-	local heat = MachineBuilder.heat(if levels then Upgrades.levelOf(levels, "Smelter") else 1)
-	for _, child in factory:GetChildren() do
-		if child.Name == "SmelterGlow" then
-			child:SetAttribute("WorkColor", heat)
+	if bought then
+		if PIECES[bought] then
+			makePiece(bought)
+		elseif MACHINES[bought] then
+			makeMachine(bought)
 		end
 	end
-	applyWorking(plot, plot:GetAttribute("Working") == true)
-
-	for _, child in factory:GetChildren() do
-		local id = child:GetAttribute("UpgradeId")
-		if typeof(id) ~= "string" then
-			continue
-		end
-		local upgrade = Upgrades.get(id)
-		if upgrade == nil then
-			continue
-		end
-		local level = if levels then Upgrades.levelOf(levels, id) else 1
-		local current = upgrade.Levels[level].Value
-		local nextLevel = upgrade.Levels[level + 1]
-		local prompt = child:FindFirstChild("MachinePrompt")
-		if prompt and prompt:IsA("ProximityPrompt") then
-			prompt.ActionText = if nextLevel then `Upgrade for {nextLevel.Price} Coins` else "Maxed out"
-		end
-		local display = child:FindFirstChild("Display")
-		if display then
-			local function set(name: string, text: string)
-				local label = display:FindFirstChild(name)
-				if label and label:IsA("TextLabel") then
-					label.Text = text
-				end
+	local function outOfDate(): boolean
+		task.wait()
+		return changes[plot] ~= change or plot.Parent == nil
+	end
+	for id in MACHINES do
+		if machines:FindFirstChild(id) == nil then
+			makeMachine(id)
+			if outOfDate() then
+				return
 			end
-			set("Level", if levels then `Level {level} of {#upgrade.Levels}` else "No owner yet")
-			set(
-				"Change",
-				if nextLevel then `{current} -> {nextLevel.Value} {upgrade.Unit}` else `{current} {upgrade.Unit}`
-			)
-			set("Price", if nextLevel then `{nextLevel.Price} Coins` else "MAX")
+		end
+	end
+	for _, piece in Config.Building.Pieces do
+		if state.Owned[piece.Id] == true and building:FindFirstChild(piece.Id) == nil then
+			makePiece(piece.Id)
+			if outOfDate() then
+				return
+			end
 		end
 	end
 end
