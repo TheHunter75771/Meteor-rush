@@ -11,6 +11,7 @@
 	  - DisplaySpot: where a pickaxe or backpack goes on show (attributes Kind, Id, Level)
 	  - WindmillBlades: a model the client spins
 	  - LeaderboardPanel: a leaderboard's board (attribute Stat)
+	  - CommunityPanel: the board with the likes and the boost they give
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -796,6 +797,44 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	model.Parent = folder
 end
 
+-- The Skin Stall -------------------------------------------------------------------------
+
+-- What a market stall needs to become the Skin Stall: a counter to use, a sign and
+-- pickaxes to look at. `at` is the stall's own spot (see VillageGrounds.stall).
+function VillageBuildings.skinStall(parent: Instance, at: CFrame, color: Color3)
+	local counter = marker(parent, "SkinCounter", "ShopStation", at * CFrame.new(0, 1.6, -0.6))
+	counter.Size = Vector3.new(9, 3.2, 4)
+	counter:SetAttribute("Station", "SkinStall")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ShopPrompt"
+	prompt.ActionText = "Skins"
+	prompt.ObjectText = "Skin Stall"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.MaxActivationDistance = Config.Village.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = counter
+
+	for i, show in { { "SkinRose", "Crystal" }, { "SkinGalaxy", "Starforged" }, { "SkinEmber", "Iron" } } do
+		local top = at * CFrame.new((i - 2) * 2.9, 3.3, -0.7)
+		pillar(parent, "SkinStand", 0.4, 1.7, top * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
+		pillar(parent, "SkinStandRim", 0.14, 1.9, top * CFrame.new(0, 0.42, 0), GOLD, M.Metal)
+		local spot = marker(
+			parent,
+			"SkinDisplay",
+			"DisplaySpot",
+			top * CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.rad(65), 0)
+		)
+		spot:SetAttribute("Kind", "Skin")
+		spot:SetAttribute("Id", show[1])
+		spot:SetAttribute("Pickaxe", show[2])
+	end
+
+	for _, x in { -3, 3 } do
+		deco(parent, "SkinSignPost", Vector3.new(0.4, 3, 0.4), at * CFrame.new(x, 10.2, -0.9), C.DarkTimber, M.Wood)
+	end
+	Kit.sign(parent, at * CFrame.new(0, 11.4, -1.2), 8, 2.2, "SKIN STALL", color)
+end
+
 -- Homes ----------------------------------------------------------------------------------
 
 export type CottageLook = {
@@ -1387,6 +1426,33 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 	for _, side in { -1, 1 } do
 		deco(model, "CupHandle", Vector3.new(0.8, 1, 0.3), cup * CFrame.new(side * 1.2, 2, 0), GOLD, M.Metal)
 	end
+	model.Parent = folder
+end
+
+-- A small two-sided notice board. CommunityService writes the likes, favorites and
+-- group members on it, and the boost they give.
+function VillageBuildings.communityBoard(folder: Instance, at: CFrame)
+	local model = Instance.new("Model")
+	model.Name = "CommunityBoard"
+	local W, H = 8.4, 6.6
+	for _, side in { -1, 1 } do
+		local x = side * (W / 2 + 0.5)
+		Kit.masonry(model, "BoardFoot", Vector3.new(1.5, 1, 1.8), at * CFrame.new(x, 0, 0), C.DarkStone)
+		block(model, "BoardPost", Vector3.new(0.7, H + 2.4, 0.7), at * CFrame.new(x, H / 2 + 1.2, 0), C.Timber, M.Wood)
+	end
+	local middle = at * CFrame.new(0, 1.7 + H / 2, 0)
+	block(model, "BoardFrame", Vector3.new(W + 0.6, H + 0.6, 0.5), middle, C.DarkTimber, M.Wood)
+	local panel = block(model, "Board", Vector3.new(W, H, 0.8), middle, Color3.fromRGB(44, 34, 32), M.Wood)
+	CollectionService:AddTag(panel, "CommunityPanel")
+	Kit.roof(
+		model,
+		3,
+		W + 1.8,
+		1.4,
+		at * CFrame.new(0, H + 2.3, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		Color3.fromRGB(206, 84, 110),
+		0.5
+	)
 	model.Parent = folder
 end
 

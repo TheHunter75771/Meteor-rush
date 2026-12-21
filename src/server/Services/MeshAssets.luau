@@ -188,6 +188,21 @@ function MeshAssets.backpack(level: number): Config.MeshEntry?
 	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
 end
 
+-- A pickaxe cut into the pieces that skins color (see scripts/make-skin-pieces.py):
+-- its grip, head and glowing bits. Nil until all three are uploaded.
+function MeshAssets.skinPieces(pickaxeId: string): { [string]: Config.MeshEntry }?
+	local uploads: { [string]: string } = (MeshUploads :: any).Skin or {}
+	local pieces: { [string]: Config.MeshEntry } = {}
+	for _, name in { "Grip", "Head", "Glow" } do
+		local modelId = uploads[pickaxeId .. name]
+		if modelId == nil then
+			return nil
+		end
+		pieces[name] = { MeshId = "", TextureId = "", ModelId = modelId }
+	end
+	return pieces
+end
+
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
 -- studs. Returns nil if the mesh is not set or failed to load. With
 -- `preciseCollision`, raycasts hit the mesh's real shape (used for meteors).

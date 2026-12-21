@@ -27,6 +27,7 @@
 local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
+local Community = require(script.Parent.Community)
 local Config = require(script.Parent.Config)
 local Rebirths = require(script.Parent.Rebirths)
 local Book = require(script.Parent.Book)
@@ -888,15 +889,17 @@ end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
 -- `pages` is the finished pages of their collection book.
+-- `extraPercent` is any other bonus, such as the worn skin's.
 function Quests.coinsPerOre(
 	levels: Upgrades.Levels,
 	owned: Building.Owned,
 	done: Done,
 	rebirths: number,
-	pages: { [string]: boolean }
+	pages: { [string]: boolean },
+	extraPercent: number?
 ): number
-	local bonus = Building.bonus(owned) + Quests.boost(done) + Book.bonus(pages)
-	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths)
+	local bonus = Building.bonus(owned) + Quests.boost(done) + Book.bonus(pages) + (extraPercent or 0)
+	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths) * Community.multiplier()
 end
 
 -- Coins the player's refinery makes in this many minutes, to the nearest 10.
@@ -928,6 +931,9 @@ end
 function Quests.describeReward(quest: Quest, dailyCoins: number): string
 	local numbers = Quests.numbers(quest)
 	local parts = { `{if Quests.isDaily(quest) then dailyCoins else numbers.Coins or 0} Coins` }
+	if Quests.isDaily(quest) then
+		table.insert(parts, `{Config.Cosmetics.DailyQuestShards} Star Shards`)
+	end
 	if numbers.Boost then
 		table.insert(parts, `+{numbers.Boost}% Coins for good`)
 	end

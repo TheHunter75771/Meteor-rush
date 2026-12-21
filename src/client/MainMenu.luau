@@ -40,6 +40,7 @@ type SlotInfo = {
 
 local SLOW_LOAD = 20 -- seconds after which the player is told why it takes long
 local SPAWN_TIMEOUT = 20 -- seconds to wait for the character before showing the world anyway
+local GIVE_UP = 15 -- seconds after which the game shows, even if something in it broke while starting
 local SETTLE_TIME = 0.5 -- seconds for the camera and the plot to fall into place
 local ROW_HEIGHT, ROW_GAP = 96, 10
 local WINDOW_WIDTH = 620
@@ -48,6 +49,7 @@ local PLAY_GREEN = Color3.fromRGB(80, 210, 120)
 local slots: { SlotInfo } = {}
 local orbit: RBXScriptConnection? = nil
 local picked = false
+local finished = false
 local busy = false
 local refresh: () -> () = function() end
 local say: (string) -> () = function() end
@@ -531,10 +533,15 @@ function MainMenu.run()
 	while player.Character == nil and os.clock() - started < SPAWN_TIMEOUT do
 		task.wait(0.1)
 	end
+	task.delay(GIVE_UP, MainMenu.finish)
 end
 
 -- Hands the screen and the camera to the game.
 function MainMenu.finish()
+	if finished then
+		return
+	end
+	finished = true
 	if orbit then
 		orbit:Disconnect()
 		orbit = nil

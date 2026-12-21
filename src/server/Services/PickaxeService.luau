@@ -19,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local SkinFinish = require(ReplicatedStorage.Shared.SkinFinish)
 local MeshAssets = require(script.Parent.MeshAssets)
 local VillageMeshes = require(script.Parent.Parent.World.VillageMeshes)
 
@@ -533,10 +535,86 @@ local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
 	return b.model
 end
 
+-- Skins --------------------------------------------------------------------------
+-- One copy of every pickaxe someone has held this session, ready for
+-- a skin. The Skin Stall screen uses these too, so they are kept in ReplicatedStorage.
+
+local skinModels = Instance.new("Folder")
+skinModels.Name = "SkinModels"
+local preparing: { [string]: boolean } = {}
+
+-- Swaps the painted mesh for the same pickaxe in three pieces, which can be colored
+-- one by one. Leaves the model alone if the pieces aren't uploaded.
+local function useSkinPieces(model: Model, pickaxeId: string)
+	local whole = model:FindFirstChild("Mesh")
+	local hold = whole and whole:FindFirstChildOfClass("Weld")
+	local entries = MeshAssets.skinPieces(pickaxeId)
+	if whole == nil or not whole:IsA("MeshPart") or hold == nil or entries == nil then
+		return
+	end
+	local pieces: { MeshPart } = {}
+	for name, entry in entries do
+		local piece = MeshAssets.make(entry, 1)
+		if piece == nil then
+			return
+		end
+		MeshAssets.clearTexture(piece)
+		piece.Name = "Mesh" .. name
+		piece.Size = whole.Size -- every piece is cut to fill the same box as the whole
+		piece.CanQuery = false
+		table.insert(pieces, piece)
+	end
+	for _, piece in pieces do
+		piece.Parent = model
+		weld(model.PrimaryPart :: BasePart, piece, hold.C0)
+	end
+	whole:Destroy()
+end
+
+-- Waits for the meshes to load the first time.
+local function skinnable(pickaxe: Config.PickaxeConfig): Model
+	while preparing[pickaxe.Id] do
+		task.wait()
+	end
+	local ready = skinModels:FindFirstChild(pickaxe.Id)
+	if ready and ready:IsA("Model") then
+		return ready
+	end
+	preparing[pickaxe.Id] = true
+	local ok, result = pcall(function(): Model
+		local model = buildPickaxe(pickaxe)
+		useSkinPieces(model, pickaxe.Id)
+		return model
+	end)
+	preparing[pickaxe.Id] = nil
+	if not ok then
+		error(result)
+	end
+	local model = result :: Model
+	model.Name = pickaxe.Id
+	model.Parent = skinModels
+	return model
+end
+
+local function buildSkinned(pickaxe: Config.PickaxeConfig, skin: Cosmetics.Skin?): Model
+	if skin == nil then
+		return buildPickaxe(pickaxe)
+	end
+	local model = skinnable(pickaxe):Clone()
+	model.Name = MODEL_NAME
+	SkinFinish.apply(model, skin)
+	return model
+end
+
 -- A copy of a pickaxe to show off in the shop. `scale` 1 = the size players
 -- hold. It hangs upright, centered on `cframe`. Waits for its mesh to load.
-function PickaxeService.display(pickaxe: Config.PickaxeConfig, scale: number, cframe: CFrame): Model
-	local model = buildPickaxe(pickaxe)
+function PickaxeService.display(
+	pickaxe: Config.PickaxeConfig,
+	scale: number,
+	cframe: CFrame,
+	skin: Cosmetics.Skin?
+): Model
+	local model = buildSkinned(pickaxe, skin)
 	model.Name = "Display" .. pickaxe.Id
 	scaleModel(model, scale)
 	local handle = model.PrimaryPart :: BasePart
@@ -564,26 +642,31 @@ local function equipVisual(player: Player)
 	if hand == nil or pickaxe == nil then
 		return
 	end
+	local worn = player:GetAttribute("WornSkin")
+	local skin = if typeof(worn) == "string" then Cosmetics.skin(worn) else nil
+	local skinId = if skin then skin.Id else ""
 
 	local old = character:FindFirstChild(MODEL_NAME)
 	if old then
-		if old:GetAttribute("PickaxeId") == pickaxe.Id then
+		if old:GetAttribute("PickaxeId") == pickaxe.Id and old:GetAttribute("SkinId") == skinId then
 			return
 		end
 		old:Destroy()
 	end
 
-	local model = buildPickaxe(pickaxe)
+	local model = buildSkinned(pickaxe, skin)
 	-- Loading the mesh can take a moment. Meanwhile the player may have switched
 	-- again, respawned, or been given this same pickaxe by another call.
 	if
 		player.Character ~= character
 		or player:GetAttribute("EquippedPickaxe") ~= pickaxe.Id
+		or player:GetAttribute("WornSkin") ~= worn
 		or character:FindFirstChild(MODEL_NAME)
 	then
 		model:Destroy()
 		return
 	end
+	model:SetAttribute("SkinId", skinId)
 	local handle = model.PrimaryPart :: BasePart
 	-- Held upright in the fist, head forward. The weld is named "Grip" so
 	-- clients can find it to play the swing.
@@ -592,6 +675,7 @@ local function equipVisual(player: Player)
 	local grip = weld(hand, handle, CFrame.new(gripOffset) * CFrame.Angles(math.rad(-90), 0, 0))
 	grip.Name = "Grip"
 	model.Parent = character
+	skinnable(pickaxe) -- so the Skin Stall can show it
 end
 
 local function onPlayerAdded(player: Player)
@@ -603,15 +687,18 @@ local function onPlayerAdded(player: Player)
 			equipVisual(player)
 		end
 	end)
-	player:GetAttributeChangedSignal("EquippedPickaxe"):Connect(function()
-		equipVisual(player)
-	end)
+	for _, name in { "EquippedPickaxe", "WornSkin" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			equipVisual(player)
+		end)
+	end
 	if player.Character then
 		equipVisual(player)
 	end
 end
 
 function PickaxeService.init()
+	skinModels.Parent = ReplicatedStorage
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end

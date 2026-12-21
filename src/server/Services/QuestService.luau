@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 local EarthShape = require(script.Parent.Parent.World.EarthShape)
@@ -169,6 +170,7 @@ local function handIn(
 	data.Quests.Active[quest.Id] = nil
 	if Quests.isDaily(quest) then
 		coins = dailyCoins
+		CosmeticService.dailyDone(data, giver.Id, Quests.today())
 		data.Quests.Daily[giver.Id] = Quests.today()
 		local known = told[player]
 		if known then

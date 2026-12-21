@@ -116,13 +116,19 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the settings menu does and starts with | `Config.Settings` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change Star Shard prices, rewards or skin bonuses | `Config.Cosmetics` |
+| Add or recolor a skin, trail or paint | `src/shared/Cosmetics.luau` |
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
+| Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
+| Change how many save slots a player has | `Config.SaveSlots.Count` |
+| Change the main menu's camera | `Config.Menu` |
 
 ## How the code is laid out
 
 ```
 src/
+  first/         The loading page, shown before anything else has loaded (ReplicatedFirst.Loading)
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
     RefineryLayout.luau   where each machine and button stands inside a refinery
@@ -131,14 +137,17 @@ src/
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    Services/      Map, Data (saves), Slot (the save slots on the main menu), Spawn (characters appear after Play), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
+    MainMenu.luau  the main screen with the save slots
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
 
 Player data is saved with [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), which locks each save so two servers can't overwrite each other.
+
+A player has one save file with up to three slots in it. In `DataService`, a new field goes in `TEMPLATE` if each slot has its own (Coins, gear) and in `SHARED` if the player keeps it across slots (purchases, skins).
 
 ## Checks
 
@@ -159,6 +168,20 @@ selene src          # find common mistakes
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
 - **Output says `[MeshAssets] Could not load mesh model:...`:** Roblox may still be reviewing a new upload. Wait a few minutes and press Play again. If it keeps failing, check the model shows up under *Creations > Development Items > Models* on the Creator Dashboard.
 - **`upload-meshes.cmd` says the key was not accepted:** run `upload-meshes.cmd -ResetKey` and paste the key again, or make a new key.
+
+## The community boost
+
+Likes, favorites and group members earn everyone more Coins. Roblox doesn't let a
+game read its own likes, so GitHub does it: `.github/workflows/community-counts.yml`
+asks Roblox twice an hour and saves the numbers on the `community-counts` branch.
+The game reads that file, so the repo has to stay public. To switch it on:
+
+1. In Studio, press Play and copy the line that starts with `[Community]` from the
+   Output. Put its number in `Config.Community.UniverseId`.
+2. Turn on *Game Settings > Security > Allow HTTP Requests*, then click Save.
+3. Once there is a Roblox group, put its number in `Config.Community.GroupId`.
+
+Studio uses the pretend numbers in `Config.Community.StudioCounts`.
 
 ## The warehouse pieces
 
@@ -241,6 +264,23 @@ send players on to the planet, add it to `land` in
 | Cameras and how the rocket flies | `src/shared/Launch.luau` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
+
+## The Skin Stall
+
+The purple stall in the village market sells looks for Star Shards: 12 pickaxe
+skins, 6 swing trails and 6 warehouse paints. Rare, Epic and Legendary skins add a
+few percent to refinery Coins while worn; only the worn one counts.
+
+Star Shards come from breaking shower and Golden meteors (with a limit per shower)
+and from daily quests. They are never sold. A shower called with Robux gives none,
+because then shards would count as bought. Studio gives 20 times more, for testing.
+
+A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). They
+are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
+`upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
+color, with bands on the handle.
+
+Never rename the id of a look: players' saves remember what they own by it.
 
 ## Adding 3D meshes (meteors and pickaxes)
 

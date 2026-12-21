@@ -1,0 +1,49 @@
+name: Community counts
+
+# Saves the game's likes, favorites and group members on the community-counts
+# branch, where the game reads them (see CommunityService). Needs no keys: the
+# numbers are public, and the ids are in Config.Community.
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-counts
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Count and save
+        env:
+          BRANCH: community-counts
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The branch holds only the counts file, so it shares no history with main.
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            git fetch --depth 1 origin "$BRANCH"
+            git worktree add -B "$BRANCH" ../counts FETCH_HEAD
+          else
+            git worktree add --detach ../counts
+            git -C ../counts checkout --orphan "$BRANCH"
+            git -C ../counts rm -rfq .
+          fi
+          python3 scripts/community-counts.py ../counts/counts.json
+          cd ../counts
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -qm "Update the community counts"
+            git push origin "$BRANCH"
+          fi

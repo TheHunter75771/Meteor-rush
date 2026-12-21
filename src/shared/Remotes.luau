@@ -15,6 +15,7 @@
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		SaveSlot (RemoteFunction)   (action: "List" | "Play" | "Erase" | "Restore", slot: number?) -> (ok: boolean, message: string, slots: { SlotInfo }) -- main menu only
+		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
 		RedeemCode (RemoteFunction) (code: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
@@ -42,6 +43,7 @@ export type Remotes = {
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
+	Cosmetic: RemoteFunction,
 	Rebirth: RemoteFunction,
 	SaveSlot: RemoteFunction,
 	Claim: RemoteFunction,
@@ -73,7 +75,7 @@ local EVENTS = {
 	"BookFind",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode", "Cosmetic" }
 
 local cached: Remotes? = nil
 
@@ -83,6 +85,7 @@ local function build(folder: Instance): Remotes
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
+		Cosmetic = folder:WaitForChild("Cosmetic") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		SaveSlot = folder:WaitForChild("SaveSlot") :: RemoteFunction,
 		Claim = folder:WaitForChild("Claim") :: RemoteFunction,

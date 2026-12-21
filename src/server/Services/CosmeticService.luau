@@ -1,0 +1,211 @@
+--!strict
+--[[
+	CosmeticService: Star Shards, and buying and wearing looks.
+
+	- Shards come from meteor shower meteors (with a limit per shower) and daily
+	  quests. They are never sold, so showers called with Robux give none: otherwise
+	  crates that cost shards would count as random items bought with Robux.
+	- Buying and changing looks happens at the Skin Stall in the village. The client
+	  only asks; the server checks where the player is, the price and what they own.
+	- PickaxeService puts the worn skin on the pickaxe and clients draw the worn
+	  trail. This service paints the warehouse.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(script.Parent.DataService)
+local MapService = require(script.Parent.MapService)
+local PlotService = require(script.Parent.PlotService)
+local StationService = require(script.Parent.StationService)
+
+local CosmeticService = {}
+
+-- Star Shards ---------------------------------------------------------------------
+
+local fromShower: { [Player]: number } = {} -- shards from meteors since the last shower began
+
+-- The caller syncs the data afterwards. Returns how many were added.
+function CosmeticService.addShards(data: DataService.PlayerData, amount: number): number
+	local added = if RunService:IsStudio() then amount * Config.Cosmetics.StudioMultiplier else amount
+	data.Cosmetics.Shards += added
+	return added
+end
+
+-- Shards for a daily quest. The day is kept with the looks, not with the quests, so one
+-- villager pays shards only once a day even for a player with more than one save.
+function CosmeticService.dailyDone(data: DataService.PlayerData, giverId: string, today: number)
+	if data.Cosmetics.Daily[giverId] ~= today then
+		data.Cosmetics.Daily[giverId] = today
+		CosmeticService.addShards(data, Config.Cosmetics.DailyQuestShards)
+	end
+end
+
+-- Called for the player who breaks a meteor. The caller syncs the data afterwards.
+function CosmeticService.meteorBroken(player: Player, data: DataService.PlayerData, kind: string)
+	if Workspace:GetAttribute("ShowerCalled") then
+		return
+	end
+	local worth = if kind == "Golden"
+		then Config.Cosmetics.GoldenMeteorShards
+		elseif kind == "Shower" then Config.Cosmetics.ShowerMeteorShards
+		else 0
+	local soFar = fromShower[player] or 0
+	local amount = math.min(worth, Config.Cosmetics.MaxShardsPerShower - soFar)
+	if amount <= 0 then
+		return
+	end
+	fromShower[player] = soFar + amount
+	local added = CosmeticService.addShards(data, amount)
+	Remotes.get().Notify:FireClient(player, `+{added} Star Shards! Spend them at the Skin Stall.`, "good")
+end
+
+-- Warehouse paint --------------------------------------------------------------------
+
+-- Which color of a paint each part gets. The names come from World/WarehouseBuilder.
+local PAINTED: { [string]: string } = {
+	WallCore = "Wall",
+	WallSheet = "Wall",
+	GableSheet = "Wall",
+	GableCore = "Wall",
+	RoofPanel = "Roof",
+	RoofSkylight = "Roof",
+	RidgeVent = "Roof",
+	WallKick = "Trim",
+	WallSill = "Trim",
+	RakeTrim = "Trim",
+	CornerTrim = "Trim",
+	Gutter = "Trim",
+}
+-- The brightest a part of each role is before painting. Duller parts stay duller.
+local BRIGHTEST: { [string]: number } = { Wall = 164, Roof = 116, Trim = 112 }
+
+local function paintPart(part: Instance, paint: Cosmetics.Paint?)
+	local role = PAINTED[part.Name]
+	-- Rust shows through any paint.
+	if role == nil or not part:IsA("BasePart") or part.Material == Enum.Material.CorrodedMetal then
+		return
+	end
+	local original = part:GetAttribute("Unpainted")
+	if typeof(original) ~= "Color3" then
+		if paint == nil then
+			return
+		end
+		original = part.Color
+		part:SetAttribute("Unpainted", original)
+	end
+	local before = original :: Color3
+	if paint then
+		local shade = math.clamp(math.max(before.R, before.G, before.B) * 255 / BRIGHTEST[role], 0.5, 1)
+		local color = if role == "Wall" then paint.Wall elseif role == "Roof" then paint.Roof else paint.Trim
+		part.Color = Color3.new():Lerp(color, shade)
+	else
+		part.Color = before
+	end
+end
+
+local function wornPaint(plot: Model): Cosmetics.Paint?
+	local owner = PlotService.getOwner(plot)
+	local data = if owner then DataService.getData(owner) else nil
+	return if data then Cosmetics.paint(data.Cosmetics.Worn.Paint) else nil
+end
+
+local function paintPlot(plot: Model)
+	local paint = wornPaint(plot)
+	for _, part in plot:GetDescendants() do
+		paintPart(part, paint)
+	end
+end
+
+-- Buying and wearing ------------------------------------------------------------------
+
+local function wear(player: Player, data: DataService.PlayerData, kind: Cosmetics.Kind, id: string)
+	data.Cosmetics.Worn[kind] = id
+	if kind == "Paint" then
+		local plot = PlotService.getPlot(player)
+		if plot then
+			paintPlot(plot)
+		end
+	end
+end
+
+local function onCosmetic(player: Player, action: unknown, rawId: unknown): (boolean, string)
+	local item = if typeof(rawId) == "string" then Cosmetics.get(rawId) else nil
+	if item == nil then
+		return false, "That look does not exist."
+	end
+	local data = DataService.getData(player)
+	if data == nil then
+		return false, "Your data is still loading."
+	end
+	if not StationService.isNear(player, "SkinStall") then
+		return false, "Walk up to the Skin Stall in the village market first."
+	end
+
+	local mine = data.Cosmetics
+	local message
+	if action == "Buy" then
+		if mine.Owned[item.Id] then
+			return false, "You already own this."
+		end
+		local price = Cosmetics.price(item)
+		if mine.Shards < price then
+			return false, `You need {price - mine.Shards} more Star Shards.`
+		end
+		mine.Shards -= price
+		mine.Owned[item.Id] = true
+		wear(player, data, item.Kind, item.Id) -- put the new one on right away
+		message = `{item.DisplayName} is yours!`
+	elseif action == "Wear" then
+		if not mine.Owned[item.Id] then
+			return false, "You don't own this yet."
+		end
+		wear(player, data, item.Kind, item.Id)
+		message = `{item.DisplayName} is on.`
+	elseif action == "TakeOff" then
+		if mine.Worn[item.Kind] ~= item.Id then
+			return false, "You aren't using this."
+		end
+		wear(player, data, item.Kind, "")
+		message = `{item.DisplayName} is off.`
+	else
+		return false, "That can't be done."
+	end
+	DataService.sync(player)
+	return true, message
+end
+
+function CosmeticService.init()
+	Remotes.get().Cosmetic.OnServerInvoke = onCosmetic
+
+	for _, plot in MapService.getPlots() do
+		-- Warehouse pieces arrive already colored, one whole piece at a time.
+		plot.DescendantAdded:Connect(function(part)
+			if PAINTED[part.Name] then
+				paintPart(part, wornPaint(plot))
+			end
+		end)
+	end
+	DataService.onLoaded(function(player)
+		local plot = PlotService.getPlot(player)
+		if plot then
+			paintPlot(plot)
+		end
+	end)
+
+	Workspace:GetAttributeChangedSignal("ShowerPhase"):Connect(function()
+		if Workspace:GetAttribute("ShowerPhase") == "Active" then
+			table.clear(fromShower)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		fromShower[player] = nil
+	end)
+end
+
+return CosmeticService

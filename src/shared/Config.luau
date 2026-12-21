@@ -919,6 +919,35 @@ Config.Leaderboards = {
 	} :: { LeaderboardConfig },
 }
 
+-- Skins, trails and paint ----------------------------------------------------------
+-- The looks themselves (names and colors) are in Shared/Cosmetics. They cost Star
+-- Shards, which only come from playing and are never sold for Robux or Coins.
+
+export type RarityConfig = {
+	Order: number,
+	Color: Color3,
+	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
+	Shards: number, -- price of one exact skin
+}
+
+Config.Cosmetics = {
+	Rarities = {
+		Common = { Order = 1, Color = Color3.fromRGB(150, 214, 130), CoinBonus = 0, Shards = 40 },
+		Rare = { Order = 2, Color = Color3.fromRGB(74, 172, 255), CoinBonus = 2, Shards = 80 },
+		Epic = { Order = 3, Color = Color3.fromRGB(198, 108, 255), CoinBonus = 4, Shards = 160 },
+		Legendary = { Order = 4, Color = Color3.fromRGB(255, 190, 50), CoinBonus = 6, Shards = 320 },
+	} :: { [string]: RarityConfig },
+	TrailShards = 60, -- price of any swing trail
+	PaintShards = 80, -- price of any warehouse paint
+
+	-- Where Star Shards come from.
+	ShowerMeteorShards = 2, -- for breaking a blue meteor from a shower
+	GoldenMeteorShards = 6, -- for breaking a Golden meteor
+	MaxShardsPerShower = 15, -- most a player can get from meteors between one shower's start and the next
+	DailyQuestShards = 4,
+	StudioMultiplier = 20, -- everything above gives this many times more in Studio, for testing
+}
+
 -- Game passes ---------------------------------------------------------------------
 -- Shown in the village's game pass shop. An Id of 0 means it isn't on Roblox yet, so
 -- the shop says "Opening soon". In Studio you can then tap its button to try it for
@@ -1051,7 +1080,7 @@ Config.Products = {
 		Robux = 49,
 		Kind = "Shower",
 		DisplayName = "Call a Meteor Shower",
-		Description = "A meteor shower for the whole server",
+		Description = "A shower for the whole server (no Star Shards)",
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }
@@ -1062,6 +1091,26 @@ Config.FriendBoost = {
 	MaxPercent = 20, -- the most a player can get this way
 	CheckEvery = 60, -- seconds between looks for new friendships (joins count at once)
 	StudioCount = 1, -- pretend friends in Studio, to test it (0 = same rules as the live game)
+}
+
+-- Likes, favorites and group members earn everyone more Coins, on every server.
+-- Each of the three gives +PerStep for every 10 up to 1,000, then for every 100 up
+-- to 10,000, every 1,000 up to 100,000, and so on. Added up, they multiply refined ore.
+-- Never offer a player something for their own like, favorite or join: this is for the total only.
+Config.Community = {
+	-- Which game to count. 0 = not set yet, so there is no boost. Studio prints the number to use.
+	-- .github/workflows/community-counts.yml reads both ids from here.
+	UniverseId = 0,
+	GroupId = 0, -- the Roblox group, 0 = no group yet
+	PerStep = 0.01, -- how much each step adds (0.01 = 1% of a new player's Coins)
+	FirstStep = 10, -- how many likes the first steps take
+	StepsPerSize = 100, -- a step gets 10 times bigger at this many of the current size (10 x 100 = 1,000)
+	-- Written twice an hour by the workflow above. Roblox doesn't let a game read its own likes.
+	Url = "https://raw.githubusercontent.com/TheHunter75771/Meteor-rush/community-counts/counts.json",
+	CheckEvery = 300, -- seconds between looks at the file
+	RetryAfter = 30, -- seconds until it looks again when that failed
+	-- Pretend numbers in Studio, to test it (set them all to 0 for no boost).
+	StudioCounts = { Likes = 47, Favorites = 23, Members = 12 } :: { [string]: number },
 }
 
 Config.ProductRules = {
