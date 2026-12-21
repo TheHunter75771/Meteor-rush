@@ -1,6 +1,7 @@
 --!strict
 --[[
-	PassService: game passes, Coin packs, the Coin boost and paid meteor showers.
+	PassService: game passes, Coin packs, the Coin boost, paid meteor showers and
+	pickaxe skins sold for Robux.
 
 	- Asks Roblox which passes each player owns, and marks them on the player
 	  (see Shared/Passes). Nothing about passes is saved: Roblox remembers them.
@@ -23,8 +24,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
 local PlotSigns = require(script.Parent.Parent.World.PlotSigns)
 local RefineryService = require(script.Parent.RefineryService)
@@ -143,13 +146,19 @@ end
 
 -- Products ------------------------------------------------------------------------------
 
--- Gives a Coin pack or a boost. Bought Coins don't count for quests or leaderboards.
+-- Gives a Coin pack, a skin or a boost. Bought Coins don't count for quests or leaderboards.
 local function give(player: Player, data: DataService.PlayerData, product: Config.ProductConfig)
 	local message
 	if product.Kind == "Coins" then
 		local coins = Passes.packCoins(product, RefineryService.coinsPerSecond(player, data))
 		data.Coins += coins
 		message = `You got {coins} Coins. Thank you!`
+	elseif product.Kind == "Skin" then
+		local skin = CosmeticService.giveSkin(player, data, product.Key)
+		message = if skin == nil
+			then "You already own every skin like this. Thank you!"
+			elseif skin.Id ~= product.Key then `You already own {product.DisplayName}, so you got {skin.DisplayName}!`
+			else `{skin.DisplayName} is yours. Thank you!`
 	else
 		data.BoostLeft += (product.Minutes or 0) * 60
 		message = `{product.DisplayName} is on for {math.ceil(data.BoostLeft / 60)} minutes. Thank you!`
@@ -180,6 +189,16 @@ end
 -- receipt waits for the same shower instead of calling another one.
 local calls: { [string]: ShowerService.Request } = {}
 
+local function skinProduct(productId: number): Config.ProductConfig?
+	for _, skin in Cosmetics.Skins do
+		local product = Cosmetics.product(skin.Id)
+		if product and product.Id ~= 0 and product.Id == productId then
+			return product
+		end
+	end
+	return nil
+end
+
 local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseDecision
 	local product: Config.ProductConfig? = nil
 	for _, candidate in Config.Products do
@@ -187,6 +206,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 			product = candidate
 		end
 	end
+	product = product or skinProduct(receipt.ProductId)
 	if product == nil then
 		warn(`[PassService] Unknown product {receipt.ProductId}`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -236,6 +256,14 @@ local function buyProduct(player: Player, product: Config.ProductConfig)
 		Remotes.get().Notify:FireClient(player, "Showers are already on their way. Try again after them!", "info")
 		return
 	end
+	if product.Kind == "Skin" then
+		local data = DataService.getData(player)
+		-- isBuying: a skin that was just paid for may not have arrived yet.
+		if data == nil or data.Cosmetics.Owned[product.Key] or CosmeticService.isBuying(player) then
+			return
+		end
+		CosmeticService.setBuying(player, product.Id ~= 0)
+	end
 	if product.Id ~= 0 then
 		MarketplaceService:PromptProductPurchase(player, product.Id)
 	elseif RunService:IsStudio() then
@@ -258,7 +286,7 @@ local function onBuy(player: Player, key: unknown)
 	end
 	lastPrompt[player] = now
 
-	local product = Passes.product(key)
+	local product = Passes.product(key) or Cosmetics.product(key)
 	if product then
 		buyProduct(player, product)
 		return
@@ -328,6 +356,12 @@ function PassService.init()
 				setPass(player, pass.Key, true)
 				Remotes.get().Notify:FireClient(player, `{pass.DisplayName} is yours. Thank you!`, "good")
 			end
+		end
+	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, bought)
+		local player = Players:GetPlayerByUserId(userId)
+		if player and not bought and skinProduct(productId) then
+			CosmeticService.setBuying(player, false)
 		end
 	end)
 	MarketplaceService.ProcessReceipt = processReceipt

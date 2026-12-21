@@ -944,6 +944,7 @@ export type RarityConfig = {
 	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
 	Shards: number, -- price of one exact skin
 	CrateOdds: number, -- % of Star Crates with a skin of this rarity. All rarities together must be 100
+	Robux: number, -- a note of the Robux price to set on Roblox for one exact skin
 	Duplicate: number, -- Star Shards back when a crate has a skin you already own
 }
 
@@ -955,6 +956,7 @@ Config.Cosmetics = {
 			CoinBonus = 0,
 			Shards = 40,
 			CrateOdds = 55,
+			Robux = 29,
 			Duplicate = 4,
 		},
 		Rare = {
@@ -963,6 +965,7 @@ Config.Cosmetics = {
 			CoinBonus = 2,
 			Shards = 80,
 			CrateOdds = 28,
+			Robux = 59,
 			Duplicate = 6,
 		},
 		Epic = {
@@ -971,6 +974,7 @@ Config.Cosmetics = {
 			CoinBonus = 4,
 			Shards = 160,
 			CrateOdds = 13,
+			Robux = 99,
 			Duplicate = 9,
 		},
 		Legendary = {
@@ -979,9 +983,26 @@ Config.Cosmetics = {
 			CoinBonus = 6,
 			Shards = 320,
 			CrateOdds = 4,
+			Robux = 199,
 			Duplicate = 12,
 		},
 	} :: { [string]: RarityConfig },
+	-- The developer product that sells each skin for Robux. While an id is 0 that skin
+	-- isn't for sale: nobody in the live game sees the button, and Studio gives it free.
+	SkinProducts = {
+		SkinMoss = 0,
+		SkinCopper = 0,
+		SkinCandy = 0,
+		SkinMidnight = 0,
+		SkinEmber = 0,
+		SkinGlacier = 0,
+		SkinGilded = 0,
+		SkinToxic = 0,
+		SkinThunder = 0,
+		SkinRose = 0,
+		SkinSupernova = 0,
+		SkinGalaxy = 0,
+	} :: { [string]: number },
 	CrateShards = 12, -- price of a Star Crate: one random skin
 	CrateOpenTime = 2.6, -- seconds the opening takes on screen
 	TrailShards = 60, -- price of any swing trail
@@ -1069,7 +1090,7 @@ export type ProductConfig = {
 	Key: string,
 	Id: number, -- from the Creator Dashboard, 0 = not made yet
 	Robux: number,
-	Kind: "Coins" | "Boost" | "Shower",
+	Kind: "Coins" | "Boost" | "Shower" | "Skin", -- Skin: see Cosmetics.product
 	DisplayName: string,
 	Description: string,
 	Color: Color3,

@@ -10,6 +10,7 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -88,6 +89,39 @@ local function describe(item: Cosmetics.Item): string
 		return if bonus > 0 then `{skin.Rarity}: +{bonus}% Coins` else `{skin.Rarity}: no bonus`
 	end
 	return if item.Kind == "Trail" then "Follows your swings" else "For your warehouse"
+end
+
+-- Robux prices, as set on Roblox -----------------------------------------------------
+
+local robux: { [string]: string } = {} -- skin id -> what the button says
+
+-- The Robux button of a skin, or nil if it isn't for sale.
+local function robuxText(skinId: string): string?
+	local product = Cosmetics.product(skinId)
+	if product == nil then
+		return nil
+	end
+	if product.Id == 0 then
+		return if RunService:IsStudio() then "ROBUX TEST" else nil
+	end
+	return robux[skinId] or "ROBUX"
+end
+
+local function loadPrices(done: () -> ())
+	for _, skin in Cosmetics.Skins do
+		local product = Cosmetics.product(skin.Id)
+		if product and product.Id ~= 0 then
+			task.spawn(function()
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(product.Id, Enum.InfoType.Product)
+				end)
+				if ok and info and typeof(info.PriceInRobux) == "number" then
+					robux[skin.Id] = `{info.PriceInRobux} ROBUX`
+					done()
+				end
+			end)
+		end
+	end
 end
 
 -- Small pictures ------------------------------------------------------------------
@@ -428,17 +462,26 @@ function CosmeticsController.init()
 		Parent = side,
 	})
 
-	-- Shares the bottom with the other button after a crate had a new skin.
-	local wearFound = Ui.button({
-		Name = "WearFound",
-		Text = "WEAR",
+	-- Shares the bottom with the other button: WEAR after a crate had a new skin, or
+	-- the Robux price of a skin.
+	local second = Ui.button({
+		Name = "Second",
+		Text = "",
 		Size = UDim2.new(0.5, -17, 0, 68),
 		Position = UDim2.new(0, 12, 1, -12),
 		AnchorPoint = Vector2.new(0, 1),
 		Color = Ui.Colors.Info,
 		Parent = side,
 	})
-	wearFound.Visible = false
+	second.Visible = false
+	local function setSecond(text: string?, color: Color3?)
+		local both = text ~= nil
+		second.Visible = both
+		second.Text = text or ""
+		second.BackgroundColor3 = color or Ui.Colors.Info
+		action.Size = if both then UDim2.new(0.5, -17, 0, 68) else UDim2.new(1, -24, 0, 68)
+		action.Position = if both then UDim2.new(0.5, 5, 1, -12) else UDim2.new(0, 12, 1, -12)
+	end
 
 	-- A copy of the pickaxe you use, wearing the picked skin.
 	local model: Model? = nil
@@ -485,9 +528,7 @@ function CosmeticsController.init()
 		local price = Config.Cosmetics.CrateShards
 		local short = price - shards()
 		local canWear = found ~= nil and shardsBack == 0 and not isWorn(found)
-		wearFound.Visible = canWear
-		action.Size = if canWear then UDim2.new(0.5, -17, 0, 68) else UDim2.new(1, -24, 0, 68)
-		action.Position = if canWear then UDim2.new(0.5, 5, 1, -12) else UDim2.new(0, 12, 1, -12)
+		setSecond(if canWear then "WEAR" else nil)
 		action.BackgroundColor3 = if short > 0 then Ui.Colors.Bad else Ui.Colors.Good
 		if found then
 			nameLabel.Text = found.DisplayName
@@ -521,9 +562,7 @@ function CosmeticsController.init()
 			refreshCrate()
 			return
 		end
-		wearFound.Visible = false
-		action.Size = UDim2.new(1, -24, 0, 68)
-		action.Position = UDim2.new(0, 12, 1, -12)
+		setSecond(if owns(picked.Id) then nil else robuxText(picked.Id), Ui.Colors.Accent)
 		for _, card in cards do
 			local on = card.item.Id == picked.Id
 			Ui.stroke(card.button, if on then Color3.new(1, 1, 1) else Ui.Colors.Outline, 3)
@@ -708,9 +747,7 @@ function CosmeticsController.init()
 
 	local function openCrate()
 		rolling = true
-		wearFound.Visible = false
-		action.Size = UDim2.new(1, -24, 0, 68)
-		action.Position = UDim2.new(0, 12, 1, -12)
+		setSecond(nil)
 		action.Text = "OPENING..."
 		action.BackgroundColor3 = GRAY
 		local ok, message, skinId, back = ask("OpenCrate")
@@ -754,11 +791,17 @@ function CosmeticsController.init()
 			press(if isWorn(picked) then "TakeOff" elseif owns(picked.Id) then "Wear" else "Buy", picked.Id)
 		end
 	end)
-	wearFound.Activated:Connect(function()
-		if found then
-			press("Wear", found.Id)
+	second.Activated:Connect(function()
+		if kind == "Crate" then
+			if found then
+				press("Wear", found.Id)
+			end
+		elseif not busy then
+			-- Roblox's own window asks for the money.
+			Remotes.get().BuyPass:FireServer(picked.Id)
 		end
 	end)
+	loadPrices(refresh)
 
 	for _, name in { "Shards", "OwnedCosmetics", "WornSkin", "WornTrail", "WornPaint" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
