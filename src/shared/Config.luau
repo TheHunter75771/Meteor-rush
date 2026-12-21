@@ -911,6 +911,9 @@ export type PlanetOre = {
 	Rock: Color3,
 }
 
+export type PlanetPlace = { X: number, Z: number, Radius: number }
+export type PlanetMesa = { X: number, Z: number, Radius: number, Height: number }
+
 Config.Planet = {
 	Name = "Vesper",
 	StudioKey = Enum.KeyCode.P, -- in Studio, this key jumps to the planet and back
@@ -969,15 +972,72 @@ Config.Planet = {
 	-- How much there is to see. If phones struggle, lower Density first.
 	Density = 1,
 	Seed = 77, -- same number = same planet on every server
-	Craters = 26,
-	Crystals = 74,
+	Craters = 20,
+	Crystals = 80,
+	WallCrystals = 22, -- the huge ones in the mountains
 	Spires = 26,
 	Arches = 5,
 	Boulders = 80,
-	Plants = 150,
-	Tufts = 170,
+	Plants = 110,
 	Vents = 10,
-	FloatingRocks = 14,
+	FloatingRocks = 16,
+	LanternTrees = 30, -- the giant mushrooms of the glow forest
+	Drifters = 12, -- the glowing creatures in the air
+	GroundCover = 0.8, -- how much of the ground around you has small things on it (0 to 1)
+	Spores = 14, -- glowing specks in the air per second (0 = none)
+
+	-- The special places, in studs from the middle. Radius is the room each one gets.
+	Places = {
+		Heart = { X = 0, Z = 20, Radius = 58 }, -- the crystal 120 studs tall
+		Forest = { X = -235, Z = 60, Radius = 80 },
+		Ruins = { X = 240, Z = 40, Radius = 52 },
+		Pools = { X = 215, Z = -200, Radius = 62 },
+		Bones = { X = -210, Z = -215, Radius = 66 },
+		Outpost = { X = -62, Z = 246, Radius = 30 },
+	} :: { [string]: PlanetPlace },
+	PlateauHeight = 14, -- the ruins stand this high
+	-- Rocks with a flat top and steps you can jump up in low gravity.
+	Mesas = {
+		{ X = 135, Z = -95, Radius = 38, Height = 33 },
+		{ X = -115, Z = -80, Radius = 34, Height = 33 },
+		{ X = 335, Z = -75, Radius = 42, Height = 44 },
+		{ X = -335, Z = 185, Radius = 36, Height = 33 },
+		{ X = -340, Z = -105, Radius = 38, Height = 44 },
+		{ X = 150, Z = 310, Radius = 34, Height = 22 },
+		{ X = -150, Z = 335, Radius = 32, Height = 22 },
+	} :: { PlanetMesa },
+	-- The glowing river, from the fall in the west to the lake in the east. The bridge
+	-- is where it crosses X = 0.
+	River = {
+		Vector3.new(-425, 0, -20),
+		Vector3.new(-335, 0, 25),
+		Vector3.new(-290, 0, 118),
+		Vector3.new(-200, 0, 162),
+		Vector3.new(-105, 0, 128),
+		Vector3.new(0, 0, 135),
+		Vector3.new(105, 0, 112),
+		Vector3.new(195, 0, 135),
+		Vector3.new(290, 0, 185),
+		Vector3.new(372, 0, 168),
+	},
+	RiverWidth = 20,
+	LakeRadius = 30,
+	-- Paths with lamps, from the landing site to the special places.
+	Trails = {
+		{ Vector3.new(0, 0, 212), Vector3.new(0, 0, 135), Vector3.new(0, 0, 82) },
+		{
+			Vector3.new(0, 0, 82),
+			Vector3.new(58, 0, 58),
+			Vector3.new(68, 0, 0),
+			Vector3.new(38, 0, -92),
+			Vector3.new(0, 0, -196),
+		},
+		{ Vector3.new(58, 0, 58), Vector3.new(120, 0, 38), Vector3.new(222, 0, 40) },
+		{ Vector3.new(0, 0, 82), Vector3.new(-80, 0, 72), Vector3.new(-150, 0, 52), Vector3.new(-250, 0, 52) },
+		{ Vector3.new(0, 0, -196), Vector3.new(-90, 0, -190), Vector3.new(-160, 0, -205) },
+		{ Vector3.new(0, 0, -196), Vector3.new(90, 0, -205), Vector3.new(190, 0, -198) },
+	} :: { { Vector3 } },
+	LampSpacing = 34, -- studs between the lamps along them
 
 	Look = {
 		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
