@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
+local VillageLayout = require(ReplicatedStorage.Shared.VillageLayout)
 
 export type Region = "Forest" | "Lake" | "Canyon" | "Meadow"
 export type Spot = { x: number, z: number }
@@ -123,6 +124,13 @@ EarthShape.Lakes = {
 	{ Spot = at(287, 395), Radius = 24 },
 	{ Spot = at(243, 650), Radius = 20 },
 } :: { { Spot: Spot, Radius: number } }
+
+-- The village's pond. It is dug here so it has a real bed and real water.
+local POND_LOT = table.find(VillageLayout.OuterLots, "Pond") or 1
+EarthShape.DuckPond = {
+	Spot = atStuds(VillageLayout.outerAngle(POND_LOT), VillageLayout.OuterLotRadius + 2),
+	Radius = 21,
+}
 
 EarthShape.Waterfall = at(153, 800)
 local RIVER_HALF_WIDTH = 9
@@ -325,6 +333,7 @@ local function plan()
 
 	local crater = EarthShape.Crater
 	local fall = EarthShape.Waterfall
+	local duckPond = EarthShape.DuckPond
 
 	for cz = 0, N - 1 do
 		local z = ORIGIN + (cz + 0.5) * CELL
@@ -341,6 +350,14 @@ local function plan()
 				-- The hub is perfectly flat. Trails cross it only at the gates.
 				local onTrail = buffer.readf32(trailDistance, i * 4) < 5
 				buffer.writeu8(materials, i, if onTrail then G.Trail else G.Grass)
+				-- The duck pond: a sandy bowl.
+				local fromPond = math.sqrt((x - duckPond.Spot.x) ^ 2 + (z - duckPond.Spot.z) ^ 2) / duckPond.Radius
+				if fromPond < 1.02 then
+					local bed = lerp(EarthShape.WATER_LEVEL - 5, 0, smooth(0.34, 1, fromPond))
+					buffer.writef32(heights, i * 4, bed)
+					buffer.writeu8(materials, i, if fromPond < 0.6 then G.Mud else G.Sand)
+					buffer.writeu8(wet, i, if bed < EarthShape.WATER_LEVEL then 1 else 0)
+				end
 				continue
 			end
 
@@ -403,7 +420,9 @@ local function plan()
 			-- Banks slope down to the water, then the bed drops away.
 			if water < 36 then
 				h = lerp(0.8, h, smooth(3, 36, water))
-				h = lerp(h, EarthShape.WATER_LEVEL - 7, smooth(2, -8, water))
+				-- A shallow shelf you can see the bottom of, then deep, dark water.
+				h = lerp(h, EarthShape.WATER_LEVEL - 3.5, smooth(2, -5, water))
+				h = lerp(h, EarthShape.WATER_LEVEL - 11, smooth(-7, -30, water))
 			end
 			-- Level ground for each plot, blending back into the hills around it.
 			if plotAway < 60 then
@@ -429,7 +448,14 @@ local function plan()
 			elseif fromCrater < 1.08 then
 				material = if fromCrater < 0.45 then G.Scorched else G.Rock
 			elseif water < 5 + patch * 2 then
-				material = if forest > 0.5 then G.Mud else G.Sand
+				-- Silt in the deep, stones and sand in the shallows.
+				if water < -16 + patch * 6 then
+					material = G.Mud
+				elseif water < 1 and noise(x, z, 13, 21) > 0.12 then
+					material = G.Rock
+				else
+					material = if forest > 0.5 then G.Mud else G.Sand
+				end
 			elseif plotAway < 5 + patch * 2 then
 				material = G.Dirt -- no grass blades next to the floor
 			elseif trail < 4.2 + fray * 1.8 then

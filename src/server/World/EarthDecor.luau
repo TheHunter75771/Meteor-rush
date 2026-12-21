@@ -506,8 +506,8 @@ end
 -- Water plants -----------------------------------------------------------------------
 
 local function buildLakeLife(folder: Instance, random: Random)
-	local waterY = EarthShape.WATER_LEVEL + 0.1
 	for _, lake in EarthShape.Lakes do
+		local waterY = WorldParts.waterAt(lake.Spot.x, lake.Spot.z, EarthShape.WATER_LEVEL) + 0.1
 		for _ = 1, math.floor(lake.Radius / 4 * Config.Earth.Density) do
 			local a = random:NextNumber(0, 6.28)
 			local r = lake.Radius * random:NextNumber(0.55, 0.85)
