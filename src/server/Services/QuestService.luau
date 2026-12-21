@@ -7,6 +7,7 @@
 	- Quest (RemoteFunction): the client asks to accept or hand in. The server
 	  works out which quest that villager is on, and checks the player is standing
 	  there and the goal is met. The client never names a quest or a reward.
+	- Radio quests start, and most also pay, by themselves (see settleRadio).
 	- Visit goals: the server looks where players are once in a while.
 	- Copies quest progress to the "Quests" attribute for the player's screen, and
 	  shows titles over players' heads.
@@ -33,6 +34,9 @@ local VISIT_CHECK = 0.5 -- seconds between looking who has found their place
 
 -- Quests a player has been told are finished, so they're told once.
 local told: { [Player]: { [string]: boolean } } = {}
+
+-- Players whose radio quest is about to pay or start.
+local settling: { [Player]: boolean } = {}
 
 local function stationOf(giverId: string): string
 	return "Giver" .. giverId
@@ -68,6 +72,8 @@ local function isReady(quest: Quests.Quest, data: DataService.PlayerData): boole
 	return counted ~= nil and Quests.progress(quest, counted, data.OwnedPickaxes, data.Upgrades) >= Quests.target(quest)
 end
 
+local settleRadio: (player: Player) -> ()
+
 -- Copies progress to the player's screen, and says so when a quest is finished.
 local function publish(player: Player, data: DataService.PlayerData)
 	local active: Quests.Active = {}
@@ -79,9 +85,17 @@ local function publish(player: Player, data: DataService.PlayerData)
 			continue -- taken out of the game for now. The save keeps it.
 		end
 		active[id] = Quests.progress(quest, counted, data.OwnedPickaxes, data.Upgrades)
-		if not known[id] and isReady(quest, data) then
+		if not known[id] and quest.Radio ~= "Both" and isReady(quest, data) then
 			known[id] = true
 			Remotes.get().Notify:FireClient(player, `Quest done: {quest.Title}! Go back for your reward.`, "good")
+		end
+	end
+	-- A short wait, so the last one can sink in before the next one starts.
+	local _, radio = Quests.radio(data.Quests)
+	if radio and not settling[player] then
+		if data.Quests.Active[radio.Id] == nil or (radio.Radio == "Both" and isReady(radio, data)) then
+			settling[player] = true
+			task.delay(Config.FirstSteps.RadioDelay, settleRadio, player)
 		end
 	end
 	player:SetAttribute(
@@ -185,6 +199,31 @@ local function handIn(
 		QuestService.giveTitle(player, data, numbers.Title)
 	end
 	return true, `You got {Quests.describeReward(quest, dailyCoins)}!`
+end
+
+-- Pays for a radio quest that is finished and starts the next one. The server
+-- does this by itself; no client asks for it.
+function settleRadio(player: Player)
+	settling[player] = nil
+	local data = DataService.getData(player)
+	if data == nil then
+		return
+	end
+	local changed = false
+	local giver, quest = Quests.radio(data.Quests)
+	if giver and quest and quest.Radio == "Both" and isReady(quest, data) then
+		local _, message = handIn(player, data, giver, quest)
+		Remotes.get().Notify:FireClient(player, `{quest.Title}: {message}`, "good")
+		changed = true
+		giver, quest = Quests.radio(data.Quests)
+	end
+	if quest and data.Quests.Active[quest.Id] == nil then
+		data.Quests.Active[quest.Id] = 0
+		changed = true
+	end
+	if changed then
+		DataService.sync(player)
+	end
 end
 
 local function onQuest(player: Player, action: unknown, giverId: unknown): (boolean, string)
@@ -291,6 +330,7 @@ function QuestService.init()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		told[player] = nil
+		settling[player] = nil
 	end)
 
 	task.spawn(function()
