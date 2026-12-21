@@ -582,13 +582,15 @@ Config.Sounds = {
 	Stream = "rbxassetid://9119646409", -- Stream Bed 1
 }
 
--- Loudness of the background sounds (0 = silent).
+-- Loudness of the background sounds (0 = silent). They should sit well under
+-- the mining and meteor sounds. Master turns all of them up or down at once.
 Config.AmbientVolume = {
-	Wind = 0.05, -- in a strong wind; quieter when calm
-	Rain = 0.12,
-	Birds = 0.25,
-	Crickets = 0.2,
-	Stream = 0.35,
+	Master = 1,
+	Wind = 0.012, -- in a strong wind; quieter when calm
+	Rain = 0.035,
+	Birds = 0.045,
+	Crickets = 0.035,
+	Stream = 0.07, -- right next to the water
 }
 
 -- Data -----------------------------------------------------------------------
