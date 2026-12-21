@@ -22,6 +22,7 @@ local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 local BeaconController = require(script.Parent.BeaconController)
+local SwingController = require(script.Parent.SwingController)
 
 local player = Players.LocalPlayer
 
@@ -101,21 +102,27 @@ local function requestMine(meteorId: string?)
 	end
 
 	-- Quick local check so players get instant feedback. The server checks again.
-	local inRange = false
+	-- Also finds the meteor you'll hit (the nearest one when none was tapped),
+	-- so your character can turn to face it.
+	local target: BasePart? = nil
+	local targetDistance = math.huge
 	for _, meteor in landedMeteors() do
 		local matches = meteorId == nil or meteor:GetAttribute("MeteorId") == meteorId
-		if matches and surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
-			inRange = true
-			break
+		local distance = surfaceDistance(meteor, root.Position)
+		if matches and distance <= Config.Mining.Range and distance < targetDistance then
+			target = meteor
+			targetDistance = distance
 		end
 	end
-	if not inRange then
+	if target == nil then
 		hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
 		return
 	end
 
 	lastRequest = now
 	Remotes.get().Mine:FireServer(meteorId)
+	-- Start the swing now instead of waiting for the server, so it feels instant.
+	SwingController.playLocal(target.Position)
 end
 
 local function meteorAtScreenPoint(screenPoint: Vector2): string?

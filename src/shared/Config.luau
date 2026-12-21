@@ -335,8 +335,28 @@ Config.Effects = {
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
 	MaxCracksPerMeteor = 8, -- glowing crack marks left on a meteor
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
-	HitDelay = 0.16, -- seconds: hit effects wait for the pickaxe to land
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- Pickaxe swing (what it looks like; the server's cooldown is in Config.Pickaxes)
+
+Config.Swing = {
+	-- A swing lasts this share of the pickaxe's cooldown, so holding MINE
+	-- chains swings back to back. Faster picks swing faster.
+	CooldownFraction = 0.95,
+	MinDuration = 0.36, -- seconds: never faster than this
+	MaxDuration = 0.57, -- seconds: never slower than this
+	-- Points in the swing, as a share of its length (0 = start, 1 = end).
+	WindupEnd = 0.36, -- pick is high behind the head
+	ImpactAt = 0.55, -- pick hits the rock (sparks and ore appear here)
+	HoldFraction = 0.1, -- short pause on the rock before pulling back
+	TurnSpeed = 18, -- how fast you turn to face the meteor (higher = snappier)
+	TrailLifetime = 0.16, -- seconds the trail behind the pick head lasts
+	TrailTransparency = 0.25, -- 0 = solid trail, 1 = invisible
+	WhooshVolume = 0.35,
+	WhooshPitch = 2.4, -- playback speed of the whoosh sound
+	WhooshLength = 0.22, -- seconds before the whoosh fades out
+	MaxAnimateDistance = 180, -- studs: players farther away than this aren't animated
 }
 
 -- Sounds -----------------------------------------------------------------------
@@ -350,6 +370,8 @@ Config.Sounds = {
 	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
+	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
+	Swing = "rbxasset://sounds/action_falling.ogg",
 }
 
 -- Data -----------------------------------------------------------------------
