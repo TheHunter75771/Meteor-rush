@@ -127,9 +127,9 @@ end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
 -- meteors, and off rock outcrops). With `near` (the middle of a plot) it lands
--- just outside that plot instead. Returns the ground point, or nil when there is no
--- free ground.
-local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
+-- just outside that plot instead, and with `ahead` close to its back gate. Returns
+-- the ground point, or nil when there is no free ground.
+local function pickLandingSpot(radius: number, near: Vector3?, ahead: boolean?): Vector3?
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
 	local outer = Config.Map.ArenaRadius - radius - 12
 	for attempt = 1, 160 do
@@ -144,7 +144,14 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
 		local spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
 		if near then
 			local from = Config.Map.PlotSize / 2 + radius * 1.5
-			local away = random:NextNumber(from, from + Config.Meteor.NearZoneWidth)
+			local width = Config.Meteor.NearZoneWidth
+			if ahead then
+				-- Every plot faces the village, so out of the back gate is away from it.
+				local spread = math.rad(Config.FirstSteps.MeteorSpread)
+				theta = math.atan2(near.Z, near.X) + random:NextNumber(-spread, spread)
+				width = Config.FirstSteps.MeteorRange
+			end
+			local away = random:NextNumber(from, from + width)
 			spot = near + Vector3.new(math.cos(theta) * away, 0, math.sin(theta) * away)
 		end
 		local clear = spot.Magnitude > inner
@@ -725,10 +732,18 @@ end
 -- Drops one meteor of the given kind somewhere in the wilds.
 -- `near` = the middle of a plot: land just outside it, a short walk away.
 -- `giant` is only for a Giant: the ground point from reserveGiantSpot, and its health.
+-- `first` is only for a new player's first one: small, and right outside the back gate.
 -- Returns the meteor, or nil when there is no free ground for it right now.
-function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: Vector3, Health: number }?): Meteor?
+function MeteorService.spawn(
+	kind: MeteorKind,
+	near: Vector3?,
+	giant: { Ground: Vector3, Health: number }?,
+	first: boolean?
+): Meteor?
 	local look = KIND_LOOKS[kind]
-	local health = random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
+	local health = if first
+		then Config.FirstSteps.MeteorHealth
+		else random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
 	if kind == "Golden" then
 		health = math.floor(health * Config.Shower.GoldenHealthMultiplier)
 	end
@@ -753,7 +768,10 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 		elseif rare then rare.Ore
 		else 1
 
-	local free = if giant then giant.Ground else pickLandingSpot(radius, near)
+	local free = if giant then giant.Ground else pickLandingSpot(radius, near, first)
+	if free == nil and first then
+		free = pickLandingSpot(radius, near)
+	end
 	if free == nil and near then
 		free = pickLandingSpot(radius, nil) -- it's full around that plot
 	end

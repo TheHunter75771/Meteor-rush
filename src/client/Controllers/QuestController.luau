@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Quests = require(ReplicatedStorage.Shared.Quests)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local MiningController = require(script.Parent.MiningController)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -76,6 +77,8 @@ function QuestController.status(giver: Quests.Giver): (Status, Quests.Quest?)
 		return "Finished", nil
 	elseif not Quests.isOpen(giver, state.Done) then
 		return "Locked", nil
+	elseif quest.Radio and (state.Active[quest.Id] == nil or quest.Radio == "Both") then
+		return "Working", quest -- starts and pays by itself, so there is nothing to talk about
 	elseif state.Active[quest.Id] == nil then
 		return "Offer", quest
 	end
@@ -93,6 +96,20 @@ end
 
 function QuestController.rewardText(quest: Quests.Quest): string
 	return Quests.describeReward(quest, dailyCoins)
+end
+
+-- The radio quest the player is on, how far along it is, and what is done already.
+function QuestController.radio(): (Quests.Giver?, Quests.Quest?, number)
+	local giver, quest = Quests.radio(state)
+	local count = quest and state.Active[quest.Id]
+	if quest == nil or count == nil then
+		return nil, nil, 0
+	end
+	return giver, quest, count
+end
+
+function QuestController.isDone(questId: string): boolean
+	return state.Done[questId] == true
 end
 
 -- Runs `callback` whenever quest progress changes.
@@ -117,26 +134,47 @@ local function myPlotPart(name: string): Vector3?
 	return if part and part:IsA("BasePart") then part.Position else nil
 end
 
-local function placeFor(giver: Quests.Giver, quest: Quests.Quest?, from: Vector3): Vector3?
-	if quest == nil or state.Active[quest.Id] == nil or isReady(quest) then
-		return placeNamed("Giver" .. giver.Id)
-	elseif quest.Goal == "Pickaxe" then
-		return placeNamed("PickaxeShop")
+-- Coins the player still needs before they can buy the pickaxe a quest asks for.
+local function coinsShort(quest: Quests.Quest): number
+	local pickaxe = if quest.Goal == "Pickaxe" then Config.Pickaxes[quest.PickaxeId or ""] else nil
+	local coins = player:GetAttribute("Coins")
+	if pickaxe == nil or typeof(coins) ~= "number" or isReady(quest) then
+		return 0
+	end
+	return math.max(0, Rebirths.price(pickaxe.Price, Rebirths.of(player)) - coins)
+end
+
+local function taskText(quest: Quests.Quest): string
+	local short = coinsShort(quest)
+	if short > 0 then
+		return `Earn {Ui.formatNumber(short)} more Coins for the {Config.Pickaxes[quest.PickaxeId or ""].DisplayName}`
+	end
+	return quest.Task
+end
+
+-- Where to go, and whether that is a meteor.
+local function placeFor(giver: Quests.Giver, quest: Quests.Quest?, from: Vector3): (Vector3?, boolean)
+	local canPay = quest ~= nil and coinsShort(quest) == 0
+	local left = if quest then Quests.target(quest) - (state.Active[quest.Id] or 0) else 0
+	if quest == nil or (quest.Radio ~= "Both" and (state.Active[quest.Id] == nil or isReady(quest))) then
+		return placeNamed("Giver" .. giver.Id), false
+	elseif quest.Goal == "Pickaxe" and canPay then
+		return placeNamed("PickaxeShop"), false
 	elseif quest.Goal == "Upgrade" then
 		local upgrade = Config.Upgrades[quest.UpgradeId or ""]
-		return if upgrade and upgrade.Station then placeNamed(upgrade.Station) else nil
+		return if upgrade and upgrade.Station then placeNamed(upgrade.Station) else nil, false
 	elseif quest.Goal == "Visit" then
-		return placeNamed(quest.Place or "")
+		return placeNamed(quest.Place or ""), false
 	end
 	local ore, capacity = player:GetAttribute("Ore"), player:GetAttribute("Capacity")
 	local carried = if typeof(ore) == "number" then ore else 0
 	local full = typeof(capacity) == "number" and carried >= capacity
 	local delivering = quest.Goal == "Drop" or quest.Goal == "Earn"
 	-- With a full backpack, or enough ore for a delivery, it's time to go home.
-	if full or (delivering and carried >= Quests.target(quest) - (state.Active[quest.Id] or 0)) then
-		return myPlotPart("DepositPad")
+	if full or (delivering and carried >= left) then
+		return myPlotPart("DepositPad"), false
 	end
-	return MiningController.nearestMeteor(from, WANTED_METEORS[quest.Goal])
+	return MiningController.nearestMeteor(from, WANTED_METEORS[quest.Goal]), true
 end
 
 -- Markers over villagers -------------------------------------------------------------
@@ -320,7 +358,7 @@ local function refreshTracker()
 			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
 		elseif quest and status == "Working" then
 			local share = (state.Active[quest.Id] or 0) / Quests.target(quest)
-			show(giver, quest, quest.Title, quest.Task, share)
+			show(giver, quest, quest.Title, taskText(quest), share)
 		end
 	end
 	if index == 0 then
@@ -363,12 +401,22 @@ end
 local function findPlaces()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local guide: Vector3? = nil
 	for _, row in rows do
 		local giver = row.giver
 		if giver and root and root:IsA("BasePart") then
-			row.place = placeFor(giver, row.quest, root.Position)
+			local place, isMeteor = placeFor(giver, row.quest, root.Position)
+			row.place = place
+			if row.quest and row.quest.Radio and not isMeteor then
+				guide = place
+			end
+			if row.quest and not isReady(row.quest) then
+				row.task.Text = taskText(row.quest) -- the Coins still needed change all the time
+			end
 		end
 	end
+	-- For a new player the beam goes the same way as the arrow.
+	MiningController.setGuide(guide)
 end
 
 local function buildTracker()
