@@ -10,13 +10,15 @@
 	The world is a circle. Four regions sit around the hub, one per ore beacon:
 	  Forest (45 degrees), Lake (135), Canyon (225) and Meadow (315).
 	Positions below are written as { degrees, studs from the center }.
-	Trails start where the village lanes end (the six gaps between plots) and
-	behind each plot's back gate, and a ring trail joins the four beacons.
+	Trails start at the edge of the village. Six lead into the wilds and six to
+	the front of each plot, then on from its back gate to the ring trail, which
+	joins the four beacons.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 
 export type Region = "Forest" | "Lake" | "Canyon" | "Meadow"
 export type Spot = { x: number, z: number }
@@ -32,8 +34,8 @@ local EDGE = ARENA + 112 -- the ground (mountains) reaches this far
 local N = math.ceil(EDGE * 2 / CELL / 2) * 2 -- cells per side, always even
 local ORIGIN = -N * CELL / 2
 local BEACON_RING = Config.Map.BeaconRingRadius
--- The village lanes end at the inner edge of the plots; trails start there.
-local LANE_END = Config.Map.PlotRingRadius - Config.Map.PlotSize / 2
+-- The village lanes end here; trails start there.
+local LANE_END = Config.Map.VillageRadius
 
 EarthShape.CELL = CELL
 EarthShape.CELLS = N
@@ -153,7 +155,7 @@ EarthShape.River = {
 local function buildTrails(): { Polyline }
 	local trails: { Polyline } = {}
 	local b = BEACON_RING
-	-- From the six gaps between plots (where the village lanes end).
+	-- Into the wilds, between the plots.
 	table.insert(trails, curve({ atStuds(30, LANE_END), atStuds(30, HUB), atStuds(34, (HUB + b) / 2), atStuds(45, b) }))
 	table.insert(
 		trails,
@@ -172,11 +174,22 @@ local function buildTrails(): { Polyline }
 		curve({ atStuds(90, LANE_END), atStuds(90, HUB), at(87, 380), at(92, 480), at(88, 580), at(90, 672) })
 	)
 	table.insert(trails, curve({ atStuds(270, LANE_END), atStuds(270, HUB), at(274, 380), at(267, 480), at(270, 556) }))
-	-- From each plot's back gate, straight out to the ring trail.
-	for i = 0, Config.Map.PlotCount - 1 do
-		local angle = i / Config.Map.PlotCount * 360
-		local start = Config.Map.PlotRingRadius + Config.Map.PlotSize / 2
-		table.insert(trails, curve({ atStuds(angle, start), atStuds(angle, HUB + 30), atStuds(angle, b) }))
+	-- To the front of each plot, then from its back gate out to the ring trail.
+	for _, plot in Config.Map.PlotSpots do
+		-- Village streets end at every 30 degrees, so start at the nearest one.
+		local street = math.round(plot.Angle / 30) * 30
+		local front = plot.Distance - Config.Map.PlotSize / 2
+		local back = plot.Distance + Config.Map.PlotSize / 2
+		table.insert(
+			trails,
+			curve({
+				atStuds(street, LANE_END),
+				atStuds(street, HUB),
+				atStuds(plot.Angle, front - 30),
+				atStuds(plot.Angle, front),
+			})
+		)
+		table.insert(trails, curve({ atStuds(plot.Angle, back), atStuds(plot.Angle, math.max(back + 10, b)) }))
 	end
 	-- From the beacons out to the landmarks.
 	table.insert(trails, curve({ atStuds(45, b), at(40, 550), at(48, 636) }))
@@ -354,7 +367,8 @@ local function plan()
 				end
 			end
 			buffer.writef32(waterDistance, i * 4, water)
-			mesa *= smooth(8, 34, water)
+			local plotAway = PlotSpots.distance(x, z)
+			mesa *= smooth(8, 34, water) * smooth(20, 60, plotAway)
 
 			-- The mountains around the edge. The cliff at the waterfall is sheer.
 			local peak = 78 + noise(x, z, 95, 7) * 34 + math.abs(noise(x, z, 40, 8)) * 26
@@ -386,6 +400,13 @@ local function plan()
 				h = lerp(0.8, h, smooth(3, 36, water))
 				h = lerp(h, EarthShape.WATER_LEVEL - 7, smooth(2, -8, water))
 			end
+			-- Level ground for each plot, blending back into the hills around it.
+			if plotAway < 60 then
+				h = lerp(0, h, smooth(12, 60, plotAway))
+				if plotAway < -6 then
+					h = -2 -- well below the floor, so nothing pokes through
+				end
+			end
 			h += mountain * smooth(0, 14, water + (if r > ARENA then 40 else 0))
 			local isWet = water < 2 and h < EarthShape.WATER_LEVEL
 			buffer.writeu8(wet, i, if isWet then 1 else 0)
@@ -403,6 +424,8 @@ local function plan()
 				material = if fromCrater < 0.45 then G.Scorched else G.Rock
 			elseif water < 5 + patch * 2 then
 				material = if forest > 0.5 then G.Mud else G.Sand
+			elseif plotAway < 5 + patch * 2 then
+				material = G.Dirt -- no grass blades next to the floor
 			elseif trail < 4.5 + patch then
 				material = G.Trail
 			elseif canyon > 0.5 + patch * 0.15 then
@@ -451,9 +474,12 @@ function EarthShape.slopeAt(x: number, z: number, reach: number): number
 end
 
 -- True if a player can walk to this spot and stand there with `radius` studs
--- of dry, fairly level ground around it.
+-- of dry, fairly level ground around it. Plots don't count as open.
 function EarthShape.isOpen(x: number, z: number, radius: number): boolean
 	if x * x + z * z > (ARENA - radius) ^ 2 or EarthShape.waterDistanceAt(x, z) < radius then
+		return false
+	end
+	if PlotSpots.distance(x, z) < radius + 4 then
 		return false
 	end
 	for i = 0, 8 do
