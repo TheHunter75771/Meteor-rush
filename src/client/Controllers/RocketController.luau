@@ -144,8 +144,13 @@ end
 
 -- What stands on the site --------------------------------------------------------------
 
+local landed: { [string]: boolean } = {} -- groups to put back without lowering them
 local first = true
+local held = false -- a launch is on (LaunchController), which draws the rocket itself
 local function refresh(site: Instance)
+	if held then
+		return
+	end
 	local wanted = Rocket.groups(Rocket.unpack(player:GetAttribute("RocketOwned")))
 	for name, model in shown do
 		if not wanted[name] then
@@ -165,7 +170,7 @@ local function refresh(site: Instance)
 		end
 		local copy = original:Clone() :: Model
 		shown[name] = copy
-		if first or name == "Ruin" then
+		if first or name == "Ruin" or landed[name] then
 			copy.Parent = folder
 			continue
 		end
@@ -177,6 +182,45 @@ local function refresh(site: Instance)
 		turn += 1
 	end
 	first = false
+	table.clear(landed)
+end
+
+-- Groups a launch draws for itself, because they move.
+local MOVING = { "Tower", "Umbilicals", table.unpack(Rocket.Flying) }
+
+-- Steps aside for a launch: takes down what the launch draws, and what isn't there
+-- once a rocket is finished. Returns the groups that still stand.
+function RocketController.hold(): { [string]: boolean }
+	held = true
+	local complete: Rocket.Owned = {}
+	for _, piece in tuning.Pieces do
+		complete[piece.Id] = true
+	end
+	local finished = Rocket.groups(complete)
+	local standing: { [string]: boolean } = {}
+	for name, model in shown do
+		if finished[name] and not table.find(MOVING, name) then
+			standing[name] = true
+		else
+			model:Destroy()
+			shown[name] = nil
+		end
+	end
+	return standing
+end
+
+-- After a launch: a new rocket is lowered onto the pad, everything else is back at once.
+function RocketController.release()
+	held = false
+	for _, name in Rocket.Groups do
+		if not table.find(Rocket.Flying, name) then
+			landed[name] = true
+		end
+	end
+	local site = ReplicatedStorage:FindFirstChild("RocketSite")
+	if site then
+		refresh(site)
+	end
 end
 
 -- Signs and buttons ---------------------------------------------------------------------

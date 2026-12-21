@@ -1,6 +1,6 @@
 --!strict
 --[[
-	WorldSound: plays the game's own sounds (footsteps and thunder).
+	WorldSound: plays the game's own sounds (footsteps, thunder, the launch).
 
 	They all sit in one file, meshes/sounds/World.ogg, made by
 	scripts/make-sounds.py. upload-meshes.cmd uploads it. Until that has
@@ -38,6 +38,15 @@ end
 
 function WorldSound.ready(): boolean
 	return probe ~= nil and probe.IsLoaded and probe.TimeLength > 0
+end
+
+-- Whether the uploaded file has this sound. An older upload lacks the newest ones.
+function WorldSound.has(name: string): boolean
+	local versions = Regions[name]
+	return versions ~= nil
+		and probe ~= nil
+		and WorldSound.ready()
+		and probe.TimeLength >= versions[#versions].Max - 0.05
 end
 
 -- A sound that plays pieces of the file. Give it to play() again and again.

@@ -20,7 +20,8 @@ import random
 from pathlib import Path
 
 import bpy  # noqa: F401  first: it makes bmesh and mathutils importable
-from mathutils import Matrix, Vector
+import bmesh
+from mathutils import Matrix, Vector, noise
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("village_kit", HERE / "make-village-kit.py")
@@ -937,6 +938,132 @@ def GateFrame(m, r):  # posts and a truss over the path, 22 wide
 def Bollard(m, r):  # a short post with a cap, for the edge of the site
     m.revolve([(0, 0), (0.75, 0), (0.75, 0.3), (0.5, 0.45), (0.5, 3.0), (0.62, 3.1), (0.62, 3.4), (0.4, 3.6), (0, 3.7)],
               sides=18)
+
+
+@piece
+def CapsuleShield(m, r):  # under the capsule, seen once it has left the body; top at the origin
+    m.revolve([(0, -0.9), (2.2, -0.82), (3.6, -0.55), (4.4, -0.1), (4.4, 0.05), (0, 0.05)], sides=ROUND)
+    ring(m, 2.7, 2.95, -0.95, -0.6)
+    for k in range(24):  # tiles
+        a = k * 15
+        m.beam(spot(a, 0.9, -0.88), spot(a, 4.1, -0.3), 0.07, 0.12)
+    for a in (45, 135, 225, 315):  # small engines
+        p = spot(a, 1.6, 0)
+        m.revolve([(0.2, -0.8), (0.32, -1.15), (0.6, -1.9), (0.5, -1.9), (0.22, -1.2), (0, -1.15)], p, 16)
+
+
+# --- Space, for the end of the launch -----------------------------------------------------------------
+
+EARTH, PLANET = 180.0, 50.0  # radius of each
+
+
+def globe(radius, detail):
+    """Points and faces of an even ball."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=radius)
+    points = [v.co.copy() for v in bm.verts]
+    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return points, faces
+
+
+def patches(m, radius, detail, amount):
+    """The parts of a ball where `amount`, which gets a direction, is above 0.
+    Triangles on the edge are cut where it reaches 0, so coasts are smooth."""
+    points, faces = globe(1, detail)
+    values = [amount(p) for p in points]
+    made, index = [], {}
+
+    def corner(i, k):  # a point of the ball, or the coast between two of them
+        key = (min(i, k), max(i, k))
+        if key not in index:
+            t = 0 if i == k else values[key[0]] / (values[key[0]] - values[key[1]])
+            made.append(points[key[0]].lerp(points[key[1]], t).normalized() * radius)
+            index[key] = len(made) - 1
+        return index[key]
+
+    kept = []
+    for face in faces:
+        outline = []
+        for n, i in enumerate(face):
+            k = face[(n + 1) % len(face)]
+            if values[i] > 0:
+                outline.append(corner(i, i))
+            if (values[i] > 0) != (values[k] > 0):
+                outline.append(corner(i, k))
+        if len(outline) > 2:
+            kept.append(outline)
+    m.faces(made, kept)
+
+
+@piece
+def EarthSea(m, r):  # the upper part of a ball, which is all the camera sees
+    patches(m, EARTH, 6, lambda d: d.y - 0.1)
+
+
+@piece
+def EarthLand(m, r):  # the land, just above the sea
+    at = Vector((r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(-9, 9)))
+    patches(m, EARTH + 0.6, 6, lambda d: min(d.y - 0.3, noise.fractal(d * 2.3 + at, 0.75, 2.1, 7) + 0.02))
+
+
+@piece
+def EarthClouds(m, r):  # bands of cloud above the land
+    at = Vector((r.uniform(-9, 9), r.uniform(-9, 9), r.uniform(-9, 9)))
+
+    def cloudy(d):
+        swirl = noise.noise_vector(d * 1.6 + at) * 0.5
+        q = Vector((d.x * 4, d.y * 9, d.z * 4)) + swirl * 3.4 + at
+        return min(d.y - 0.3, noise.fractal(q, 0.75, 2.1, 6) - 0.3)
+
+    patches(m, EARTH + 2.5, 6, cloudy)
+
+
+def craters(r):
+    """The planet's craters: (direction, size). They face -Z and all around it."""
+    found = []
+    while len(found) < 46:
+        d = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized()
+        size = 0.05 + 0.24 * r.random() ** 2.6
+        if all((d - other).length > size + s * 0.8 for other, s in found):
+            found.append((d, size))
+    return found
+
+
+HOLES = craters(random.Random("craters"))
+
+
+def ground(d):
+    """How far the planet's surface is from its middle in a direction."""
+    high = noise.fractal(d * 2.2, 1.0, 2.0, 5) * 0.022
+    for hole, size in HOLES:
+        x = (d - hole).length / size
+        if x < 1.5:
+            bowl = min(0, x * x - 1) * 0.2
+            rim = 0.055 * math.exp(-((x - 1.02) / 0.17) ** 2)
+            high += (bowl + rim) * size
+    return PLANET * (1 + high)
+
+
+@piece
+def PlanetRock(m, r):  # the first planet, seen from -Z; its far side is left out
+    points, faces = globe(1, 6)
+    kept = [f for f in faces if sum(points[i].z for i in f) / len(f) < 0.12]
+    used = {i: n for n, i in enumerate(sorted({i for f in kept for i in f}))}
+    m.faces([points[i] * ground(points[i].normalized()) for i in used], [[used[i] for i in f] for f in kept])
+
+
+@piece
+def PlanetCrystals(m, r):  # glowing crystals in some of the craters
+    for hole, size in HOLES:
+        if hole.z > -0.15 or r.random() < 0.45:
+            continue
+        for _ in range(7):
+            d = (hole + Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))) * size * 0.3).normalized()
+            foot = d * (ground(d) - 0.3)
+            tall = PLANET * size * r.uniform(0.16, 0.42)
+            m.cyl(foot, foot + d * tall * 0.6, tall * 0.13, 6, tall * 0.16)
+            m.cyl(foot + d * tall * 0.6, foot + d * tall, tall * 0.16, 6, tall * 0.01)
 
 
 if __name__ == "__main__":

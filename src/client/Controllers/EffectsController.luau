@@ -169,6 +169,11 @@ local function shakeCamera(strength: number, duration: number?)
 	end)
 end
 
+-- For other controllers, such as the rocket launch.
+function EffectsController.shake(strength: number, duration: number)
+	shakeCamera(strength, duration)
+end
+
 -- Meteor landing ---------------------------------------------------------------
 
 -- Glow color of the impact for each kind of meteor.

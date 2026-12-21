@@ -73,6 +73,19 @@ local function getAmount(name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
+-- While the camera is in space the sky has no air, and the sun is low and bright.
+local SPACE_HOUR = 16
+local SPACE_LIGHT = Color3.fromRGB(52, 58, 80)
+local inSpace = false
+local redraw: (() -> ())? = nil
+
+function SkyController.setSpace(on: boolean)
+	inSpace = on
+	if redraw then
+		redraw()
+	end
+end
+
 -- Bright stars ----------------------------------------------------------------------
 
 local starParts: { BasePart } = {}
@@ -208,6 +221,19 @@ function SkyController.init()
 	tint.Parent = Lighting
 
 	local function updateAir(dt: number)
+		if inSpace then
+			Lighting.ClockTime = SPACE_HOUR
+			Lighting.Brightness = 3
+			Lighting.OutdoorAmbient = SPACE_LIGHT
+			tint.Saturation = 0
+			if atmosphere and atmosphere:IsA("Atmosphere") then
+				atmosphere.Density = 0
+				atmosphere.Haze = 0
+				atmosphere.Glare = 0
+			end
+			updateStars(0, 0)
+			return
+		end
 		local hour = DayCycle.hour()
 		local darkness = DayCycle.darkness(hour)
 		local look = mix(day, sunset, DayCycle.glow(hour))
@@ -268,6 +294,9 @@ function SkyController.init()
 		setLamps(darkness > 0.35 or gloomy)
 	end
 
+	redraw = function()
+		updateAir(0)
+	end
 	updateAir(10) -- jump straight to the right sky when you join
 	local elapsed = 0
 	RunService.RenderStepped:Connect(function(dt)

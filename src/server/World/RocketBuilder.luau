@@ -118,6 +118,7 @@ local function capsule(m: Instance, at: CFrame)
 	place(m, "CapsuleTip", at, RED, M.SmoothPlastic)
 	place(m, "CapsuleTrim", at, DARK, M.Metal)
 	place(m, "CapsuleGlass", at, GLASS, M.Glass)
+	place(m, "CapsuleShield", at, DARK, M.Slate)
 	for _, angle in { 0, 45 } do
 		solid(m, Vector3.new(7.2, 14, 7.2), at * CFrame.new(0, 7, 0) * turn(angle))
 	end
@@ -325,16 +326,20 @@ function GROUPS.Tower(m, base)
 	climb.Parent = m
 
 	local bridge = top * CFrame.new(-6, 0, 0)
-	place(m, "ArmBridge", bridge, TOWER_RED, M.Metal)
-	place(m, "ArmRoom", bridge, WHITE, M.SmoothPlastic)
-	solid(m, Vector3.new(16.6, 0.4, 5), bridge * CFrame.new(-8.3, -0.2, 0))
+	-- Its own model, because it swings aside for a launch (LaunchStage).
+	local arm = Instance.new("Model")
+	arm.Name = "Arm"
+	arm.Parent = m
+	place(arm, "ArmBridge", bridge, TOWER_RED, M.Metal)
+	place(arm, "ArmRoom", bridge, WHITE, M.SmoothPlastic)
+	solid(arm, Vector3.new(16.6, 0.4, 5), bridge * CFrame.new(-8.3, -0.2, 0))
 	for _, side in { -1, 1 } do
-		solid(m, Vector3.new(16.6, 7.6, 0.3), bridge * CFrame.new(-8.3, 3.8, side * 2.45))
+		solid(arm, Vector3.new(16.6, 7.6, 0.3), bridge * CFrame.new(-8.3, 3.8, side * 2.45))
 	end
 	-- Closes the open end, so nobody walks off while the capsule isn't there.
-	solid(m, Vector3.new(0.3, 7.6, 5), bridge * CFrame.new(-16.7, 3.8, 0))
+	solid(arm, Vector3.new(0.3, 7.6, 5), bridge * CFrame.new(-16.7, 3.8, 0))
 	local lamp = detail(
-		m,
+		arm,
 		"RoomLamp",
 		Vector3.new(2.6, 0.16, 0.7),
 		bridge * CFrame.new(-13.8, 7.9, 0),
@@ -468,6 +473,51 @@ function GROUPS.Umbilicals(m, base)
 	place(m, "Umbilicals", base * PAD, DARK, M.Rubber)
 end
 
+-- Earth and the first planet, for the end of a launch (LaunchSpace). Nobody sees
+-- these until then. Both are measured from their own middle.
+local EARTH_SIZE, PLANET_SIZE = 180, 50 -- radius, the same as in make-rocket-kit.py
+
+local function buildSpace(): Folder
+	local folder = Instance.new("Folder")
+	folder.Name = "Space"
+	local function globe(name: string, radius: number, color: Color3, material: Enum.Material): Model
+		local model = Instance.new("Model")
+		model.Name = name
+		detail(
+			model,
+			"Globe",
+			Vector3.one * radius * 2,
+			CFrame.identity,
+			color,
+			material,
+			{ Shape = Enum.PartType.Ball, Shadow = false }
+		)
+		model.WorldPivot = CFrame.identity
+		model.Parent = folder
+		return model
+	end
+	-- The meshes are only the sides you see, so the balls inside them are smaller.
+	local sea = Color3.fromRGB(32, 92, 168)
+	local earth = globe("Earth", EARTH_SIZE * 0.97, sea, M.SmoothPlastic)
+	place(earth, "EarthSea", CFrame.identity, sea, M.SmoothPlastic)
+	place(earth, "EarthLand", CFrame.identity, Color3.fromRGB(86, 134, 70), M.SmoothPlastic)
+	local clouds = place(earth, "EarthClouds", CFrame.identity, Color3.fromRGB(244, 247, 250), M.SmoothPlastic)
+	if clouds then
+		clouds.Transparency = 0.2
+	end
+	local planet = globe("Planet", PLANET_SIZE * 0.95, Color3.fromRGB(116, 92, 148), M.Slate)
+	place(planet, "PlanetRock", CFrame.identity, Color3.fromRGB(140, 112, 172), M.Slate)
+	place(planet, "PlanetCrystals", CFrame.identity, Color3.fromRGB(110, 230, 255), M.Neon)
+	for _, model in { earth, planet } do
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				part.CastShadow = false
+			end
+		end
+	end
+	return folder
+end
+
 -- What everyone sees the same ----------------------------------------------------------------
 
 -- A step-on button with a sign behind it. RocketController fills in the sign and
@@ -589,11 +639,19 @@ function RocketBuilder.build(map: Instance)
 		GROUPS[name](model, base)
 		model.Parent = groups
 	end
+	buildSpace().Parent = groups
 	groups.Parent = ReplicatedStorage
 
 	local folder = Instance.new("Folder")
 	folder.Name = "LaunchSite"
 	buildShared(folder, base)
+	-- Where things are, for the launch.
+	local bridge = base * TOWER * CFrame.new(-6, TOWER_TOP, 0)
+	folder:SetAttribute("PadAt", base * PAD)
+	folder:SetAttribute("RocketAt", base * ENGINE_AT)
+	folder:SetAttribute("CapsuleAt", base * CAPSULE_AT)
+	folder:SetAttribute("ArmHinge", bridge * CFrame.new(0, 0, -2.5))
+	folder:SetAttribute("HatchAt", bridge * CFrame.new(-13.8, 3, 0))
 	folder.Parent = map
 end
 
