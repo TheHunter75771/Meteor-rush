@@ -96,8 +96,11 @@ local function newBuilder(pickaxe: Config.PickaxeConfig, handleColor: Color3, ha
 		return p
 	end
 
-	-- The "Head" part must exist: clients aim hit effects from it.
-	local head = add("Head", Vector3.new(0.45, 0.45, 2.4), pickaxe.Color, Enum.Material.Metal, CFrame.new(0, 1.5, 0))
+	-- The "PickHead" part must exist: clients aim hit effects and the swing
+	-- trail from it. It must NOT be called "Head": the character already has a
+	-- Head, and two parts with that name make the swing animation warn.
+	local head =
+		add("PickHead", Vector3.new(0.45, 0.45, 2.4), pickaxe.Color, Enum.Material.Metal, CFrame.new(0, 1.5, 0))
 	return { model = model, handle = handle, head = head, add = add }
 end
 

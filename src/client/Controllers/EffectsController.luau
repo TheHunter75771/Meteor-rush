@@ -359,7 +359,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	-- the pickaxe head (or the miner), and take the point on the surface.
 	local aimFrom: Vector3? = nil
 	local pickaxe = minerCharacter and minerCharacter:FindFirstChild("PickaxeModel")
-	local head = pickaxe and pickaxe:FindFirstChild("Head")
+	local head = pickaxe and pickaxe:FindFirstChild("PickHead")
 	if head and head:IsA("BasePart") then
 		aimFrom = head.Position
 	elseif minerRoot then
