@@ -452,14 +452,14 @@ function CosmeticsController.init()
 				Name = "Name",
 				Text = item.DisplayName,
 				Size = UDim2.new(1, -12, 0, 21),
-				Position = UDim2.new(0, 6, 0, 71),
+				Position = UDim2.fromOffset(6, 71),
 				Parent = button,
 			})
 			local state = Ui.label({
 				Name = "State",
 				Text = "",
 				Size = UDim2.new(1, -12, 0, 18),
-				Position = UDim2.new(0, 6, 0, 94),
+				Position = UDim2.fromOffset(6, 94),
 				Parent = button,
 			})
 			table.insert(cards, { button = button, state = state, item = item })
