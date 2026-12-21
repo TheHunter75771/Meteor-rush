@@ -10,6 +10,7 @@ local Services = script.Services
 Remotes.get()
 
 require(Services.MapService).init() -- builds the world first
+require(Services.SkyService).init() -- day and night, weather
 require(Services.MeshAssets).init() -- starts loading 3D meshes in the background
 require(Services.DataService).init()
 require(Services.PlotService).init()

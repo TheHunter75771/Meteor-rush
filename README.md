@@ -87,6 +87,12 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
 | Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
 | Move lakes, trails, the river or landmarks | the lists at the top of `src/server/World/EarthShape.luau` |
+| Make days or nights longer, or turn the cycle off | `Config.DayCycle.DayLength` / `NightLength` / `Enabled` (`StudioSpeed` is for testing) |
+| Change how many stars there are | `Config.Stars.Count` (big ones meteors fall from) / `SkyStars` (tiny ones) |
+| Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
+| Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
+| Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
+| Change background sounds | `Config.Sounds` (ids) / `Config.AmbientVolume` (loudness) |
 | Look at the space (Moon) map in Studio | set `Config.Map.World = "Moon"` (players start on `"Earth"`) |
 | Change the sky, time of day or clouds for a world | `Config.Worlds` |
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |

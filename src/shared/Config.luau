@@ -38,8 +38,9 @@ Config.Meteor = {
 	MinHealth = 40, -- weakest meteor (also the smallest)
 	MaxHealth = 120, -- toughest meteor (also the biggest)
 	Lifetime = 180, -- seconds before an unmined meteor fades away
-	FallTime = 1.5, -- seconds for the meteor to drop from the sky
-	FallHeight = 120, -- studs above the ground where the meteor appears
+	FlareTime = 1.1, -- seconds the star flares up before it falls
+	FallTime = 2.6, -- seconds from the star to the ground
+	BurnFrom = 0.35, -- how far down (0..1) the burning layer lights up around it
 	MinSize = 5, -- studs (diameter) of a MinHealth meteor
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
@@ -432,6 +433,75 @@ Config.Earth = {
 	LanternSpacing = 95, -- studs between lanterns along the trails
 }
 
+-- Day and night (Earth only) -----------------------------------------------------
+
+Config.DayCycle = {
+	Enabled = true, -- false = always the daytime look in Config.Worlds.Earth
+	DayLength = 8 * 60, -- seconds of daylight
+	NightLength = 4 * 60, -- seconds of night
+	StudioSpeed = 3, -- days go this many times faster when testing in Studio
+	StartHour = 9, -- a new server starts at this hour of the day (0 to 24)
+	-- The sky at sunrise and sunset, and in the middle of the night.
+	Sunset = {
+		Brightness = 2.4,
+		OutdoorAmbient = Color3.fromRGB(140, 112, 118),
+		AtmosphereDensity = 0.34,
+		AtmosphereHaze = 1.8,
+		AtmosphereGlare = 0.6,
+		AtmosphereColor = Color3.fromRGB(255, 190, 150),
+		AtmosphereDecay = Color3.fromRGB(190, 96, 90),
+		Clouds = 0.5,
+	},
+	Night = {
+		Brightness = 1.7,
+		OutdoorAmbient = Color3.fromRGB(84, 94, 138), -- raise this if nights are too dark
+		AtmosphereDensity = 0.2,
+		AtmosphereHaze = 0.4,
+		AtmosphereGlare = 0,
+		AtmosphereColor = Color3.fromRGB(70, 84, 130),
+		AtmosphereDecay = Color3.fromRGB(26, 32, 66),
+		Clouds = 0.12, -- few clouds, so the stars show
+	},
+}
+
+Config.Stars = {
+	Count = 110, -- big bright stars that meteors can fall from
+	SkyStars = 5000, -- small background stars (Roblox allows up to 5000)
+	Distance = 620, -- studs away the bright stars are drawn (keep above 500)
+	Size = 2.4, -- studs, average bright star
+}
+
+-- Weather and wildlife -------------------------------------------------------------
+-- Weather is the same for everyone; it stays clear during meteor showers.
+-- Wildlife only exists on each player's own device, close to them. If a
+-- device runs slowly, the game cuts these numbers down on that device by itself.
+
+Config.Weather = {
+	MinTime = 90, -- seconds a kind of weather lasts
+	MaxTime = 210,
+	StudioTime = 40, -- when testing in Studio
+	-- How often each one is picked (bigger = more often).
+	Chances = { Clear = 5, Breezy = 3, Fog = 1, Rain = 2 } :: { [string]: number },
+	RainRate = 260, -- raindrops per second around you
+	Wind = { Clear = 3, Breezy = 14, Fog = 1.5, Rain = 8 } :: { [string]: number }, -- studs per second
+}
+
+Config.Life = {
+	Amount = 1, -- scales all wildlife below (0 = none)
+	Range = 130, -- studs: animals appear and disappear at about this distance
+	BirdFlocks = 2,
+	BirdsPerFlock = 5,
+	Butterflies = 7,
+	Deer = 3,
+	Rabbits = 4,
+	Tumbleweeds = 3, -- canyon, when it's windy
+	FleeDistance = 26, -- animals run when you get this close
+	FishJumpEvery = 5, -- seconds between jumping fish at a lake near you
+	SwayRange = 95, -- studs: trees closer than this move in the wind
+	SwayTrees = 22, -- most trees moving at once
+	SlowFps = 32, -- below this many frames per second, wildlife is cut down
+}
+
 -- Meteor shower ----------------------------------------------------------------
 
 Config.Shower = {
@@ -501,6 +571,24 @@ Config.Sounds = {
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	Swing = "rbxasset://sounds/action_falling.ogg",
+	-- Background sounds. Wind and rain reuse the rushing-air sound at a low
+	-- volume. Birds, Crickets and Stream are from Pro Sound Effects on the
+	-- Roblox Creator Store. "" turns a sound off.
+	Wind = "rbxasset://sounds/action_falling.ogg",
+	Rain = "rbxasset://sounds/action_falling.ogg",
+	Splash = "rbxasset://sounds/impact_water.mp3",
+	Birds = "rbxassetid://9112832081", -- Morning Forest Birds 3
+	Crickets = "rbxassetid://9112764040", -- Crickets Canyon 1
+	Stream = "rbxassetid://9119646409", -- Stream Bed 1
+}
+
+-- Loudness of the background sounds (0 = silent).
+Config.AmbientVolume = {
+	Wind = 0.05, -- in a strong wind; quieter when calm
+	Rain = 0.12,
+	Birds = 0.25,
+	Crickets = 0.2,
+	Stream = 0.35,
 }
 
 -- Data -----------------------------------------------------------------------

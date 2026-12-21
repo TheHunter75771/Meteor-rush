@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Stars = require(ReplicatedStorage.Shared.Stars)
 local MapService = require(script.Parent.MapService)
 local MeshAssets = require(script.Parent.MeshAssets)
 
@@ -30,6 +31,7 @@ export type Meteor = {
 	MaxHealth: number,
 	Radius: number,
 	Landed: boolean,
+	Landing: Vector3, -- where it comes to rest (its Part waits in the sky until then)
 	Crater: Crater?,
 }
 
@@ -76,7 +78,7 @@ local function pickLandingSpot(radius: number, near: boolean): Vector3
 		local clear = not MapService.isNearBeacon(spot, 34) and not MapService.isBlocked(spot, room)
 		if clear then
 			for _, other in meteors do
-				local flat = other.Part.Position * Vector3.new(1, 0, 1)
+				local flat = other.Landing * Vector3.new(1, 0, 1)
 				-- Far enough apart that their craters never overlap.
 				if (flat - spot).Magnitude < (other.Radius + radius) * 3.4 + 8 then
 					clear = false
@@ -581,9 +583,11 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 	local ground = pickLandingSpot(radius, near == true)
 	-- Sits down in its hole (see digCrater).
 	local landing = ground - Vector3.new(0, radius * 0.3, 0)
-	-- Fall at an angle from a random direction, so it streaks across the sky.
-	local streak = random:NextNumber() * math.pi * 2
-	local start = landing + Vector3.new(math.cos(streak) * 70, Config.Meteor.FallHeight, math.sin(streak) * 70)
+	-- Every meteor starts as one of the bright stars in the sky. Each player's
+	-- device draws the fall itself (MeteorFallController), so it is smooth and
+	-- really leaves the star they see. Here it only waits up there until it lands.
+	local star = random:NextInteger(1, Stars.count())
+	local start = landing + Stars.direction(star) * Config.Stars.Distance
 
 	local part = Instance.new("Part")
 	part.Name = "Meteor"
@@ -648,19 +652,17 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 		MaxHealth = health,
 		Radius = radius,
 		Landed = false,
+		Landing = landing,
 	}
 	meteors[id] = meteor
 
-	local fall = TweenService:Create(
-		part,
-		TweenInfo.new(Config.Meteor.FallTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ CFrame = CFrame.new(landing) }
-	)
-	fall:Play()
-	fall.Completed:Once(function()
+	local fallsAt = Workspace:GetServerTimeNow() + Config.Meteor.FlareTime
+	Remotes.get().MeteorFalling:FireAllClients(id, star, landing, size, kind, fallsAt)
+	task.delay(Config.Meteor.FlareTime + Config.Meteor.FallTime, function()
 		if meteors[id] == nil then
 			return
 		end
+		part.CFrame = CFrame.new(landing)
 		meteor.Landed = true
 		updateHealthBar(meteor)
 		part.CanCollide = true
@@ -697,7 +699,7 @@ end
 local function countNear(): number
 	local n = 0
 	for _, meteor in meteors do
-		local flat = meteor.Part.Position * Vector3.new(1, 0, 1)
+		local flat = meteor.Landing * Vector3.new(1, 0, 1)
 		if flat.Magnitude < Config.Map.HubRadius + 40 + Config.Meteor.NearZoneWidth then
 			n += 1
 		end

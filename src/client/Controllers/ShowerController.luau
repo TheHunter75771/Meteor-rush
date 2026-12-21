@@ -6,8 +6,8 @@
 	ShowerStartsAt, ShowerEndsAt) and:
 	- keeps a countdown pill in the top left ("Shower in 12:34"),
 	- shows a big pulsing banner during the warning and the shower,
-	- turns the sky red during the warning and deep red-purple during the
-	  shower, then fades it back.
+	- tints the screen red during the warning and red-purple during the
+	  shower, then fades it back. (SkyController colors the air.)
 
 	All of this is visual and local. The server decides when showers happen.
 ]]
@@ -28,9 +28,6 @@ type SkyLook = {
 	Tint: Color3,
 	Saturation: number,
 	Contrast: number,
-	AtmosphereColor: Color3,
-	AtmosphereDecay: Color3,
-	Density: number,
 }
 
 local SKY_LOOKS: { [string]: SkyLook } = {
@@ -38,25 +35,16 @@ local SKY_LOOKS: { [string]: SkyLook } = {
 		Tint = Color3.new(1, 1, 1),
 		Saturation = 0,
 		Contrast = 0,
-		AtmosphereColor = Config.Worlds[Config.Map.World].AtmosphereColor,
-		AtmosphereDecay = Config.Worlds[Config.Map.World].AtmosphereDecay,
-		Density = Config.Worlds[Config.Map.World].AtmosphereDensity,
 	},
 	Warning = {
 		Tint = Color3.fromRGB(255, 190, 180),
 		Saturation = 0.15,
 		Contrast = 0.1,
-		AtmosphereColor = Color3.fromRGB(220, 80, 60),
-		AtmosphereDecay = Color3.fromRGB(140, 30, 30),
-		Density = 0.4,
 	},
 	Active = {
 		Tint = Color3.fromRGB(255, 170, 190),
 		Saturation = 0.3,
 		Contrast = 0.15,
-		AtmosphereColor = Color3.fromRGB(230, 60, 110),
-		AtmosphereDecay = Color3.fromRGB(110, 20, 90),
-		Density = 0.45,
 	},
 }
 
@@ -157,14 +145,6 @@ function ShowerController.init()
 			Saturation = look.Saturation,
 			Contrast = look.Contrast,
 		}):Play()
-		local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-		if atmosphere then
-			TweenService:Create(atmosphere, info, {
-				Color = look.AtmosphereColor,
-				Decay = look.AtmosphereDecay,
-				Density = look.Density,
-			}):Play()
-		end
 	end
 
 	local currentPhase = ""
