@@ -10,11 +10,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local VillagerItems = require(ReplicatedStorage.Shared.VillagerItems)
 local VillagerPieces = require(ReplicatedStorage.Shared.VillagerPieces)
 local VillagerTypes = require(script.Parent.VillagerTypes)
 
 local VillagerBody = {}
 
+local ALONG = CFrame.Angles(0, math.rad(90), 0) -- points a round part along the tool
+local BAMBOO = Color3.fromRGB(196, 158, 92)
 local TURN = CFrame.Angles(0, math.rad(Config.Refinery.MeshTurn), 0)
 local M = Enum.Material
 local BLACK = Color3.new(0, 0, 0)
@@ -28,6 +31,7 @@ local STRAW = Color3.fromRGB(206, 178, 112)
 local IRON = Color3.fromRGB(92, 94, 100)
 local WOOD = Color3.fromRGB(134, 100, 68)
 local WICKER = Color3.fromRGB(158, 120, 76)
+local CORK = Color3.fromRGB(190, 146, 98)
 local BLOOD = Color3.fromRGB(168, 62, 54) -- what makes lips and noses redder than the rest
 
 function VillagerBody.rig(look: VillagerTypes.Look): VillagerTypes.Rig
@@ -80,6 +84,29 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		p.CastShadow = not detail and info.Size.Magnitude > 1
 		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail)
 		return p
+	end
+
+	-- Puts a painted item in a hand. False if it isn't uploaded yet.
+	local items = ReplicatedStorage:FindFirstChild("VillagerItems")
+	local function hold(limb: string, name: string): boolean
+		local original = items and items:FindFirstChild(name)
+		if original == nil then
+			return false
+		end
+		local p = (original :: MeshPart):Clone()
+		addPart(limb, p, VillagerItems.fit(name, p), false)
+		return true
+	end
+
+	-- A plain round part along the tool.
+	local function round(limb: string, long: number, wide: number, at: CFrame, color: Color3, material: Enum.Material)
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(long, wide, wide)
+		p.Color = color
+		p.Material = material
+		p.CastShadow = false
+		addPart(limb, p, at, true)
 	end
 
 	local woman = look.Torso == "Woman"
@@ -191,9 +218,12 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 	end
 
 	-- Things they hold.
-	if look.Carry == "Basket" then
+	if look.Carry == "Basket" and not hold("LeftHang", "ShoppingBasket") then
 		add("LeftHang", "HandBasket", WICKER, M.Wood)
 		add("LeftHang", "BasketGoods", Color3.fromRGB(172, 58, 44), skin)
+	end
+	if look.Tool and look.Tool ~= "Rod" and hold("Tool", look.Tool) then
+		return
 	end
 	if look.Tool == "Hoe" then
 		add("Tool", "Staff", WOOD, M.Wood)
@@ -203,7 +233,15 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		add("Tool", "BroomStraw", STRAW, M.Wood)
 		add("Tool", "BroomTies", LEATHER, nil, nil, nil, true)
 	elseif look.Tool == "Rod" then
-		add("Tool", "Rod", WOOD, M.Wood)
+		add("Tool", "Rod", BAMBOO, M.SmoothPlastic)
+		-- Cork above and below the hands, and a brass reel under the rod.
+		round("Tool", 0.95, 0.17, CFrame.new(0, 0, 0.15) * ALONG, CORK, M.Sand)
+		round("Tool", 0.1, 0.19, CFrame.new(0, 0, -0.36) * ALONG, BRASS, M.Metal)
+		round("Tool", 0.14, 0.24, CFrame.new(0, -0.22, -0.62), LINEN, M.Fabric)
+		for _, x in { -0.09, 0.09 } do
+			round("Tool", 0.03, 0.34, CFrame.new(x, -0.22, -0.62), BRASS, M.Metal)
+		end
+		round("Tool", 0.12, 0.05, CFrame.new(0.16, -0.33, -0.62), IRON, M.Metal)
 	elseif look.Tool == "Hammer" then
 		add("Tool", "HammerHandle", WOOD, M.Wood)
 		add("Tool", "HammerHead", IRON, M.Metal)

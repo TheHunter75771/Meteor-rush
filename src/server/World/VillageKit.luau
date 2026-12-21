@@ -15,6 +15,10 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
+local VillagerItems = require(ReplicatedStorage.Shared.VillagerItems)
 local NatureKit = require(script.Parent.NatureKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
@@ -717,6 +721,27 @@ function VillageKit.barrel(parent: Instance, at: CFrame, filling: Color3?)
 	if filling then
 		pillar(parent, "BarrelTop", 0.3, 2.1, at * CFrame.new(0, 3, 0), filling, M.Neon)
 	end
+end
+
+-- Stands one of the painted items on the ground at `at`, or returns false if it
+-- isn't uploaded. `size` stretches it evenly (1 = as listed in VillagerItems).
+function VillageKit.item(parent: Instance, name: string, at: CFrame, size: number?): boolean
+	local original = MeshAssets.kitPiece(name, "Items")
+	if original == nil then
+		return false
+	end
+	local by = size or 1
+	local part = original:Clone()
+	local offset = VillagerItems.fit(name, part)
+	part.Size *= by
+	part.Name = name
+	part.CFrame = at * CFrame.new(offset.Position * by) * offset.Rotation
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Parent = parent
+	return true
 end
 
 function VillageKit.crate(parent: Instance, at: CFrame, size: number)

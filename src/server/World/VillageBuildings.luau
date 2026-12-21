@@ -188,19 +188,26 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		end
 		-- An anvil and a glowing forge behind the counter.
 		local anvil = back * CFrame.new(-16.5, 0.8, -6)
-		pillar(parent, "AnvilStump", 2.4, 2.2, anvil * CFrame.new(0, 1.2, 0), C.Timber, M.Wood)
-		deco(parent, "Anvil", Vector3.new(3.2, 0.9, 1.3), anvil * CFrame.new(0, 3.2, 0), C.Iron, M.Metal)
-		deco(parent, "AnvilNeck", Vector3.new(1.4, 0.6, 1), anvil * CFrame.new(0, 2.6, 0), C.Iron, M.Metal)
+		if not Kit.item(parent, "Anvil", anvil) then
+			pillar(parent, "AnvilStump", 2.4, 2.2, anvil * CFrame.new(0, 1.2, 0), C.Timber, M.Wood)
+			deco(parent, "Anvil", Vector3.new(3.2, 0.9, 1.3), anvil * CFrame.new(0, 3.2, 0), C.Iron, M.Metal)
+			deco(parent, "AnvilNeck", Vector3.new(1.4, 0.6, 1), anvil * CFrame.new(0, 2.6, 0), C.Iron, M.Metal)
+		end
 		local forge = back * CFrame.new(16.8, 0.8, -3.6)
-		deco(parent, "Forge", Vector3.new(4, 3, 4), forge * CFrame.new(0, 1.5, 0), C.DarkStone, M.Cobblestone)
+		local modeled = Kit.item(parent, "Forge", forge)
+		if not modeled then
+			deco(parent, "Forge", Vector3.new(4, 3, 4), forge * CFrame.new(0, 1.5, 0), C.DarkStone, M.Cobblestone)
+		end
+		-- The model has painted coals, so there it's only the glow above them.
 		local coals = deco(
 			parent,
 			"Coals",
-			Vector3.new(2.8, 0.4, 2.8),
-			forge * CFrame.new(0, 3.1, 0),
+			if modeled then Vector3.new(2, 0.2, 1) else Vector3.new(2.8, 0.4, 2.8),
+			forge * CFrame.new(0, if modeled then 3.4 else 3.1, if modeled then -0.6 else 0),
 			Color3.fromRGB(255, 120, 40),
 			M.Neon
 		)
+		coals.Transparency = if modeled then 1 else 0
 		WorldParts.light(coals, Color3.fromRGB(255, 140, 60), 12, 1.2)
 	end,
 	BackpackShop = function(parent, back)
@@ -462,26 +469,34 @@ end
 local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 	PickaxeShop = function(parent, at)
 		-- A grindstone and a pile of ore, with a smith at work.
-		pillar(
-			parent,
-			"Grindstone",
-			0.9,
-			3,
-			at * CFrame.new(1, 2.4, 2) * CFrame.Angles(0, 0, math.rad(90)),
-			C.Stone,
-			M.Slate
-		)
-		for _, x in { 0.1, 1.9 } do
-			deco(parent, "GrindstoneLeg", Vector3.new(0.4, 2.6, 1.8), at * CFrame.new(x, 1.3, 2), C.Timber, M.Wood)
+		if not Kit.item(parent, "Grindstone", at * CFrame.new(1, 0, 2)) then
+			pillar(
+				parent,
+				"Grindstone",
+				0.9,
+				3,
+				at * CFrame.new(1, 2.4, 2) * CFrame.Angles(0, 0, math.rad(90)),
+				C.Stone,
+				M.Slate
+			)
+			for _, x in { 0.1, 1.9 } do
+				deco(parent, "GrindstoneLeg", Vector3.new(0.4, 2.6, 1.8), at * CFrame.new(x, 1.3, 2), C.Timber, M.Wood)
+			end
 		end
-		pillar(parent, "AnvilStump", 1.8, 2.2, at * CFrame.new(1, 0.9, -4.5), C.Timber, M.Wood, true)
-		deco(parent, "Anvil", Vector3.new(1.2, 0.6, 1.2), at * CFrame.new(1, 2.1, -4.5), C.Iron, M.Metal)
-		deco(parent, "Anvil", Vector3.new(3, 0.8, 1.3), at * CFrame.new(1, 2.7, -4.5), C.Iron, M.Metal)
+		-- The smith's hammer comes down on the hot iron (see Smith in VillagerPoses).
+		local anvil = at * CFrame.new(1, 0, -5)
+		if Kit.item(parent, "Anvil", anvil) then
+			Kit.stopper(parent, Vector3.new(2, 2.9, 2), anvil * CFrame.new(0, 1.45, 0))
+		else
+			pillar(parent, "AnvilStump", 1.6, 2.2, anvil * CFrame.new(0, 0.8, 0), C.Timber, M.Wood, true)
+			deco(parent, "Anvil", Vector3.new(1.2, 0.6, 1.2), anvil * CFrame.new(0, 1.85, 0), C.Iron, M.Metal)
+			deco(parent, "Anvil", Vector3.new(3, 0.8, 1.3), anvil * CFrame.new(0, 2.5, 0), C.Iron, M.Metal)
+		end
 		deco(
 			parent,
 			"HotIron",
-			Vector3.new(1.8, 0.25, 0.4),
-			at * CFrame.new(0.6, 3.2, -4.5),
+			Vector3.new(1.4, 0.14, 0.26),
+			anvil * CFrame.new(0.35, 2.97, 0) * CFrame.Angles(0, 0.12, 0),
 			Color3.fromRGB(255, 130, 50),
 			M.Neon
 		)
@@ -499,6 +514,9 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 		-- Baskets of wool and leather stretched on a frame.
 		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(90, 140, 200), Color3.fromRGB(230, 200, 110) } do
 			local basket = at * CFrame.new(1 + (i % 2) * 2.8, 0, -5 + i * 2.2)
+			if Kit.item(parent, "WoolBasket", basket * CFrame.Angles(0, i * 2, 0)) then
+				continue
+			end
 			Kit.basket(parent, basket)
 			for j = 0, 2 do
 				deco(
@@ -513,6 +531,9 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 			end
 		end
 		local frame = at * CFrame.new(5.6, 0, 2.6)
+		if Kit.item(parent, "HideFrame", frame) then
+			return
+		end
 		for _, x in { -1.8, 1.8 } do
 			deco(parent, "HideFrame", Vector3.new(0.35, 5, 0.35), frame * CFrame.new(x, 2.5, 0), C.Timber, M.Wood)
 		end
@@ -530,20 +551,25 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 	end,
 	UpgradeShop = function(parent, at)
 		-- A workbench with half-built machines.
-		block(parent, "Workbench", Vector3.new(6, 0.5, 2.8), at * CFrame.new(3, 3, 1.4), C.Plank, M.WoodPlanks)
-		for _, x in { 0.5, 5.5 } do
-			deco(parent, "WorkbenchLeg", Vector3.new(0.6, 2.8, 2.4), at * CFrame.new(x, 1.4, 1.4), C.Timber, M.Wood)
-		end
-		for i = 0, 2 do
-			pillar(
-				parent,
-				"Gear",
-				0.35,
-				1.6 - i * 0.3,
-				at * CFrame.new(1.2 + i * 1.5, 3.45, 1.2),
-				if i == 1 then GOLD else C.Iron,
-				M.Metal
-			)
+		local bench = at * CFrame.new(3, 0, 1.4)
+		if Kit.item(parent, "Workbench", bench) then
+			Kit.stopper(parent, Vector3.new(6, 3.4, 2.8), bench * CFrame.new(0, 1.7, 0))
+		else
+			block(parent, "Workbench", Vector3.new(6, 0.5, 2.8), at * CFrame.new(3, 3, 1.4), C.Plank, M.WoodPlanks)
+			for _, x in { 0.5, 5.5 } do
+				deco(parent, "WorkbenchLeg", Vector3.new(0.6, 2.8, 2.4), at * CFrame.new(x, 1.4, 1.4), C.Timber, M.Wood)
+			end
+			for i = 0, 2 do
+				pillar(
+					parent,
+					"Gear",
+					0.35,
+					1.6 - i * 0.3,
+					at * CFrame.new(1.2 + i * 1.5, 3.45, 1.2),
+					if i == 1 then GOLD else C.Iron,
+					M.Metal
+				)
+			end
 		end
 		local coil = at * CFrame.new(5.2, 3.2, 1.6)
 		pillar(parent, "Coil", 1.8, 0.8, coil * CFrame.new(0, 0.9, 0), C.Iron, M.Metal)
@@ -555,7 +581,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 			Config.Upgrades.Beacons.Color,
 			M.Neon
 		)
-		pillar(parent, "OilDrum", 3.2, 2.4, at * CFrame.new(2, 1.6, -3.4), Color3.fromRGB(62, 108, 84), M.Metal, true)
+		Kit.barrel(parent, at * CFrame.new(2, 0, -3.4))
 	end,
 	PassShop = function(parent, at)
 		-- Tall banners and golden rope posts.
