@@ -5,6 +5,9 @@
 	The server puts one of each piece in ReplicatedStorage.VillagerKit. Each piece
 	is one mesh without a texture that gets its color and material here, so the
 	same few meshes make people who all look different.
+
+	Pieces named Trim... are extras: stripes, stitches, laces and so on. They are
+	hidden far away, and left out if they aren't uploaded yet.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,7 +35,17 @@ local IRON = Color3.fromRGB(92, 94, 100)
 local WOOD = Color3.fromRGB(134, 100, 68)
 local WICKER = Color3.fromRGB(158, 120, 76)
 local CORK = Color3.fromRGB(190, 146, 98)
+local SOLE = Color3.fromRGB(46, 34, 28)
+local LACE = Color3.fromRGB(178, 146, 102)
+local NAIL = Color3.fromRGB(246, 214, 200)
+local FRECKLE = Color3.fromRGB(140, 74, 40)
 local BLOOD = Color3.fromRGB(168, 62, 54) -- what makes lips and noses redder than the rest
+
+-- Stripes are light on dark cloth and dark on light cloth.
+local function patternColor(cloth: Color3): Color3
+	local _, _, value = cloth:ToHSV()
+	return if value > 0.62 then cloth:Lerp(Color3.fromRGB(96, 62, 50), 0.5) else cloth:Lerp(LINEN, 0.5)
+end
 
 function VillagerBody.rig(look: VillagerTypes.Look): VillagerTypes.Rig
 	local woman = look.Torso == "Woman"
@@ -55,12 +68,7 @@ function VillagerBody.ready(): boolean
 	if kit == nil then
 		return false
 	end
-	for piece in VillagerPieces do
-		if kit:FindFirstChild(piece) == nil then
-			return false
-		end
-	end
-	return true
+	return #kit:GetChildren() >= (kit:GetAttribute("Pieces") :: number? or math.huge)
 end
 
 function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.AddPart)
@@ -84,6 +92,20 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		p.CastShadow = not detail and info.Size.Magnitude > 1
 		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail)
 		return p
+	end
+
+	-- Something small in a color of its own on top of another piece.
+	local function trim(
+		limb: string,
+		piece: string,
+		color: Color3,
+		material: Enum.Material?,
+		scale: Vector3?,
+		offset: CFrame?
+	)
+		if kit:FindFirstChild("Trim" .. piece) then
+			add(limb, "Trim" .. piece, color, material, scale, offset, true)
+		end
 	end
 
 	-- Puts a painted item in a hand. False if it isn't uploaded yet.
@@ -118,47 +140,99 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 	-- Bibs and straps are made to fit the wider torso.
 	local fitted = if woman then wide * Vector3.new(0.84, 1, 0.94) else wide
 
+	local sex = if woman then "Woman" else "Man"
+	local thread = look.Shirt:Lerp(BLACK, 0.4)
+	local legThread = look.Trousers:Lerp(LINEN, 0.55)
+	local print = if look.Pattern then patternColor(look.Shirt) else look.Shirt
+
 	-- Legs.
 	add("Hips", "Hips", look.Trousers, nil, wide)
+	if not look.Dress then
+		trim("Hips", "Hips", legThread, nil, wide)
+	end
 	for _, side in { "Left", "Right" } do
 		if not look.Dress then
 			add(side .. "Leg", "Thigh", look.Trousers, nil, legs)
+			trim(side .. "Leg", "Thigh", legThread, nil, legs)
+			trim(side .. "Knee", "Shin", legThread, nil, legs)
+			if look.Patch == side then
+				trim(side .. "Leg", "Patch", look.Accent:Lerp(LINEN, 0.15), nil, legs)
+				trim(side .. "Leg", "PatchStitch", LINEN, nil, legs)
+			end
 		end
 		add(side .. "Knee", "Shin", if look.Dress then look.Trousers:Lerp(BLACK, 0.45) else look.Trousers, nil, legs)
 		add(side .. "Foot", "Boot", BOOT, M.Leather)
+		trim(side .. "Foot", "Sole", SOLE, M.Leather)
+		trim(side .. "Foot", "Laces", LACE, nil)
 	end
 	if look.Dress then
 		add("Hips", "Skirt", look.Trousers, nil, wide)
+		trim("Hips", "Skirt", look.Accent:Lerp(LINEN, 0.35), nil, wide)
+		trim("Hips", "Petticoat", LINEN, nil, wide)
 	end
 
 	-- Upper body.
 	add("Body", if woman then "TorsoWoman" else "TorsoMan", look.Shirt, nil, wide)
+	if look.Pattern then
+		trim("Body", "Stripe" .. sex, print, nil, wide)
+		if look.Pattern == "Check" then
+			trim("Body", "Check" .. sex, print:Lerp(look.Shirt, 0.35), nil, wide)
+		end
+	end
+	trim("Body", "Seam" .. sex, thread, nil, wide)
 	add("Body", "Collar", look.Shirt:Lerp(LINEN, 0.55), nil, fitted)
 	if look.Vest then
 		add("Body", if woman then "VestWoman" else "VestMan", look.Vest, nil, wide)
+		if not woman then
+			trim("Body", "VestMan", look.Vest:Lerp(BLACK, 0.35), nil, wide)
+			trim("Body", "VestButtons", BRASS, M.Metal, wide)
+		end
 	end
 	if not woman and not look.Apron then
 		add("Body", "Buttons", LINEN, skin, wide, nil, true)
+		if not (look.Vest or look.Shawl) then
+			trim("Body", "Pocket", look.Shirt:Lerp(BLACK, 0.1), nil, wide)
+			trim("Body", "PocketStitch", look.Shirt:Lerp(LINEN, 0.6), nil, wide)
+		end
+	end
+	if woman and not (look.Shawl or look.Scarf) and look.Necklace then
+		trim("Body", "Necklace", look.Accent, skin, wide)
 	end
 	if look.Suspenders then
 		add("Body", "Suspenders", LEATHER, M.Leather, wide)
+		trim("Body", "Braces", BRASS, M.Metal, wide)
 	end
 	if look.Apron then
 		local cloth = if look.LeatherApron then M.Leather else M.Fabric
 		add("Body", "ApronBib", look.Apron, cloth, fitted)
 		add("Hips", if look.Dress then "ApronLong" else "ApronShort", look.Apron, cloth, wide)
+		local seam = if look.LeatherApron then STRAW else look.Apron:Lerp(BLACK, 0.45)
+		trim("Body", "Bib", seam, nil, fitted)
+		if look.LeatherApron then
+			trim("Body", "Rivets", BRASS, M.Metal, fitted)
+		end
+		local band = if look.LeatherApron then look.Apron:Lerp(BLACK, 0.35) else look.Accent
+		trim("Hips", if look.Dress then "ApronLong" else "ApronShort", band, nil, wide)
 	elseif not look.Vest then
 		add("Hips", "Belt", BOOT, M.Leather, wide)
 		add("Hips", "Buckle", BRASS, M.Metal, wide, nil, true)
+		if not look.Dress then
+			trim("Hips", "BeltLoops", look.Trousers:Lerp(BLACK, 0.12), nil, wide)
+		end
 	end
 	if look.Shawl then
 		add("Body", "Shawl", look.Shawl, nil, fitted)
+		trim("Body", "Shawl", look.Shawl:Lerp(LINEN, 0.6), nil, fitted)
 	elseif look.Scarf then
 		add("Body", "Scarf", look.Accent, nil, fitted)
+		trim("Body", "Scarf", look.Accent:Lerp(LINEN, 0.6), nil, fitted)
 	end
 	if look.Carry == "Satchel" then
 		add("Body", "SatchelStrap", LEATHER, M.Leather, fitted)
-		add("Hips", "Satchel", LEATHER, M.Leather, nil, CFrame.new((look.Build - 1) * 0.7, 0, 0))
+		local out = CFrame.new((look.Build - 1) * 0.7, 0, 0)
+		add("Hips", "Satchel", LEATHER, M.Leather, nil, out)
+		trim("Hips", "Satchel", STRAW, nil, nil, out)
+		trim("Hips", "SatchelBuckle", BRASS, M.Metal, nil, out)
 	end
 
 	-- Arms. A hand that holds something is a fist.
@@ -168,14 +242,28 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 	}
 	for _, side in { "Left", "Right" } do
 		add(side .. "Arm", "UpperArm", look.Shirt, nil, arms)
+		if look.Pattern then
+			trim(side .. "Arm", "StripeUpperArm", print, nil, arms)
+			if look.Pattern == "Check" then
+				trim(side .. "Arm", "CheckUpperArm", print:Lerp(look.Shirt, 0.35), nil, arms)
+			end
+		end
 		if look.Rolled then
 			add(side .. "Elbow", "Forearm", look.Skin, skin, arms)
 			add(side .. "Elbow", "SleeveRoll", look.Shirt:Lerp(LINEN, 0.2), nil, arms)
 		else
 			add(side .. "Elbow", "Sleeve", look.Shirt, nil, arms)
+			trim(side .. "Elbow", "Cuff", thread, nil, arms)
+			if look.Pattern then
+				trim(side .. "Elbow", "StripeSleeve", print, nil, arms)
+				if look.Pattern == "Check" then
+					trim(side .. "Elbow", "CheckSleeve", print:Lerp(look.Shirt, 0.35), nil, arms)
+				end
+			end
 		end
-		local hand = "Hand" .. (if grips[side] then "Grip" else "Open") .. side:sub(1, 1)
-		add(side .. "Elbow", hand, look.Skin, skin, nil, CFrame.new(0, -0.71, 0))
+		local pose = (if grips[side] then "Grip" else "Open") .. side:sub(1, 1)
+		add(side .. "Elbow", "Hand" .. pose, look.Skin, skin, nil, CFrame.new(0, -0.71, 0))
+		trim(side .. "Elbow", "Nails" .. pose, look.Skin:Lerp(NAIL, 0.4), skin, nil, CFrame.new(0, -0.71, 0))
 	end
 
 	-- Head. Every face shares the same eyes, so the pieces fit them all.
@@ -183,10 +271,19 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 	add("Head", "Head" .. look.Head, look.Skin, skin, big)
 	add("Head", "EyeWhites", WHITE, skin, big, nil, true)
 	add("Head", "Iris", look.Eyes, skin, big, nil, true)
+	trim("Head", "Iris", look.Eyes:Lerp(BLACK, 0.5), skin, big)
 	add("Head", "Pupils", PUPIL, skin, big, nil, true)
 	add("Head", "EyeShine", Color3.new(1, 1, 1), M.Neon, big, nil, true)
 	if woman or look.Head == "Child" then
 		add("Head", "Lashes", PUPIL, skin, big, nil, true)
+	else
+		add("Head", "Lashes", look.Skin:Lerp(BLACK, 0.55), skin, big, nil, true)
+	end
+	if look.Freckles then
+		trim("Head", "Freckles", look.Skin:Lerp(FRECKLE, 0.45), skin, big)
+	end
+	if look.Earrings then
+		trim("Head", "Earrings", BRASS, M.Metal, big)
 	end
 	add("Head", "Eyelids", look.Skin:Lerp(BLOOD, 0.06), skin, big, nil, true)
 	local man = look.Head == "Man" or look.Head == "Broad" or (look.Head == "Old" and not woman)
@@ -200,6 +297,7 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		nil,
 		true
 	)
+	trim("Head", "MouthLine", look.Skin:Lerp(BLOOD, 0.4):Lerp(BLACK, 0.55), skin, big)
 	if look.HairStyle ~= "Bald" then
 		add("Head", "Hair" .. look.HairStyle, look.Hair, skin, big)
 	end
@@ -208,13 +306,19 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 	end
 	if look.Hat == "Straw" then
 		add("Head", "HatStraw", STRAW, nil, big)
+		trim("Head", "Straw", STRAW:Lerp(BOOT, 0.4), nil, big)
 		add("Head", "HatBand", look.Accent, nil, big, nil, true)
+		if look.Feather then
+			trim("Head", "Feather", look.Feather, nil, big)
+		end
 	elseif look.Hat == "Cap" then
 		add("Head", "HatCap", look.Accent, nil, big)
+		trim("Head", "Cap", look.Accent:Lerp(LINEN, 0.4), nil, big)
 	elseif look.Hat == "Baker" then
 		add("Head", "HatBaker", LINEN, nil, big)
 	elseif look.Hat == "Kerchief" then
 		add("Head", "Kerchief", look.Accent, nil, big)
+		trim("Head", "Kerchief", LINEN, nil, big)
 	end
 
 	-- Things they hold.

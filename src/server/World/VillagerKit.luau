@@ -5,7 +5,8 @@
 
 	The pieces are made by scripts/make-villager-kit.py and uploaded with
 	upload-meshes.cmd. If any is missing, the attribute NoVillagerKit tells the
-	devices to draw their plain villagers instead.
+	devices to draw their plain villagers instead. Pieces named Trim... are small
+	extras, so the villagers simply go without the ones that are missing.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +50,9 @@ function VillagerKit.share()
 	folder.Name = "VillagerKit"
 	for piece in VillagerPieces do
 		local original = MeshAssets.kitPiece(piece, "Villagers")
+		if original == nil and piece:sub(1, 4) == "Trim" then
+			continue
+		end
 		if original == nil then
 			ReplicatedStorage:SetAttribute("NoVillagerKit", true)
 			folder:Destroy()
@@ -63,6 +67,7 @@ function VillagerKit.share()
 		p.CanTouch = false
 		p.Parent = folder
 	end
+	folder:SetAttribute("Pieces", #folder:GetChildren()) -- so devices know when all have arrived
 	ReplicatedStorage:SetAttribute("NoVillagerKit", nil)
 	folder.Parent = ReplicatedStorage
 end
