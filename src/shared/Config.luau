@@ -562,6 +562,51 @@ Config.Quests = {
 	} :: { [string]: QuestNumbers },
 }
 
+-- Rocket ------------------------------------------------------------------------
+-- The launch site in the meadow. Finishing a villager's quest line unlocks one
+-- piece, and the player then pays its price on a step-on button at the site.
+-- Everyone shares the site but sees their own rocket. Never rename an Id:
+-- saves remember them.
+export type RocketPiece = {
+	Id: string,
+	DisplayName: string,
+	Price: number, -- Coins
+	Quest: string, -- the quest that unlocks it (ids from Shared/Quests)
+	Giver: string, -- whose quests those are, for the sign
+}
+
+Config.Rocket = {
+	-- In Studio every piece is unlocked and free, starts unbuilt and is never
+	-- saved, so the whole site can be looked at. false = same rules as the live game.
+	StudioTest = true,
+	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
+	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
+	-- When several move at once, each starts LowerGap seconds after the one below it.
+	LowerHeight = 36,
+	LowerTime = 3.2,
+	LowerGap = 1.4,
+	Pieces = {
+		{ Id = "Plans", DisplayName = "Control room", Price = 15000, Quest = "Elder5", Giver = "Elder Maren" },
+		{ Id = "Foundation", DisplayName = "Launch pad", Price = 200000, Quest = "Farmer5", Giver = "Odo" },
+		{
+			Id = "Wiring",
+			DisplayName = "Power and lights",
+			Price = 300000,
+			Quest = "Seller5",
+			Giver = "Tilly",
+		},
+		{ Id = "Frame", DisplayName = "Tower and body", Price = 400000, Quest = "Smith5", Giver = "Bram" },
+		{
+			Id = "StarChart",
+			DisplayName = "Crew capsule",
+			Price = 550000,
+			Quest = "Innkeeper5",
+			Giver = "Juniper",
+		},
+		{ Id = "Engine", DisplayName = "Engines and fuel", Price = 700000, Quest = "Angler5", Giver = "Finn" },
+	} :: { RocketPiece },
+}
+
 -- Leaderboards ------------------------------------------------------------------
 -- The boards in the village square. They rank every player of the game, on all
 -- servers, by the all-time stats in their save.

@@ -26,6 +26,8 @@ globalTypes.d.luau
 !/meshes/nature/*.glb
 # The villagers (made by scripts/make-villager-kit.py).
 !/meshes/villagers/*.glb
+# The rocket and its launch site (made by scripts/make-rocket-kit.py).
+!/meshes/rocket/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx

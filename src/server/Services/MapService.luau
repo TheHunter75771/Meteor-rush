@@ -33,6 +33,7 @@ local EarthTerrain = require(World.EarthTerrain)
 local EarthWater = require(World.EarthWater)
 local HubBuilder = require(World.HubBuilder)
 local NatureKit = require(World.NatureKit)
+local RocketBuilder = require(World.RocketBuilder)
 local VillagerKit = require(World.VillagerKit)
 local PlotBuilder = require(World.PlotBuilder)
 local WorldParts = require(World.WorldParts)
@@ -572,6 +573,9 @@ function MapService.init()
 		stage("landmarks", function()
 			EarthLandmarks.build(decor)
 		end)
+		stage("launch site", function()
+			RocketBuilder.build(map)
+		end)
 		stage("water", function()
 			EarthWater.build(decor)
 		end)
@@ -607,8 +611,17 @@ function MapService.isBlocked(position: Vector3, radius: number): boolean
 	if PlotSpots.distance(position.X, position.Z) < radius + 4 then
 		return true
 	end
-	if Config.Map.World == "Earth" and not EarthShape.isOpen(position.X, position.Z, radius) then
-		return true
+	if Config.Map.World == "Earth" then
+		if not EarthShape.isOpen(position.X, position.Z, radius) then
+			return true
+		end
+		local pad = EarthShape.Sites.LaunchPad
+		if
+			(Vector2.new(position.X, position.Z) - Vector2.new(pad.Spot.x, pad.Spot.z)).Magnitude
+			< pad.Radius + radius
+		then
+			return true
+		end
 	end
 	local map = Workspace:FindFirstChild("Map")
 	local decor = map and map:FindFirstChild("Decor")

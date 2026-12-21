@@ -1,0 +1,153 @@
+--!strict
+--[[
+	RocketService: building the rocket at the launch site.
+
+	- Each piece has a step-on button (RocketBuilder makes them). A piece can be
+	  bought once the quest line that unlocks it is finished.
+	- The server checks where players stand, whether they may buy and what it
+	  costs. Clients never ask for a purchase.
+	- Everyone shares the site, so each player's device draws their own rocket
+	  (RocketController). These attributes on the player tell it what to draw:
+	    RocketOwned  pieces bought, like "Plans,Frame"
+	    RocketOpen   pieces whose quests are finished
+	    RocketFree   true while testing in Studio (Config.Rocket.StudioTest)
+
+	Launching isn't part of the game yet. It stays closed to players until there
+	is a planet to fly to.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Rocket = require(ReplicatedStorage.Shared.Rocket)
+local DataService = require(script.Parent.DataService)
+local StepOn = require(script.Parent.StepOn)
+
+local RocketService = {}
+
+local CHECK_EVERY = 0.12 -- seconds
+local TESTING = Config.Rocket.StudioTest and RunService:IsStudio()
+
+local buttons: { [string]: BasePart } = {}
+-- The button a player is standing on. It stays set until they leave it, so one
+-- step buys one thing.
+local standingOn: { [Player]: string } = {}
+-- What players have built while testing in Studio. Never saved.
+local testOwned: { [Player]: Rocket.Owned } = {}
+
+local function ownedBy(player: Player, data: DataService.PlayerData): Rocket.Owned
+	if not TESTING then
+		return data.Rocket
+	end
+	local owned = testOwned[player]
+	if owned == nil then
+		owned = {}
+		testOwned[player] = owned
+	end
+	return owned
+end
+
+local function isOpen(data: DataService.PlayerData, piece: Config.RocketPiece): boolean
+	return TESTING or data.Quests.Done[piece.Quest] == true
+end
+
+local function publish(player: Player, data: DataService.PlayerData)
+	local open: Rocket.Owned = {}
+	for _, piece in Config.Rocket.Pieces do
+		open[piece.Id] = isOpen(data, piece)
+	end
+	player:SetAttribute("RocketOwned", Rocket.pack(ownedBy(player, data)))
+	player:SetAttribute("RocketOpen", Rocket.pack(open))
+	player:SetAttribute("RocketFree", TESTING)
+end
+
+local function buy(player: Player, id: string): (boolean, string)
+	local piece = Rocket.get(id)
+	local data = DataService.getData(player)
+	if piece == nil or data == nil then
+		return false, "That can't be built right now."
+	end
+	local owned = ownedBy(player, data)
+	if owned[id] == true then
+		return false, `{piece.DisplayName} is already built.`
+	end
+	if not isOpen(data, piece) then
+		return false, `{piece.DisplayName}: finish {piece.Giver}'s quests first.`
+	end
+	local price = if TESTING then 0 else piece.Price
+	if data.Coins < price then
+		return false, `{piece.DisplayName}: you need {price - data.Coins} more Coins.`
+	end
+	data.Coins -= price
+	owned[id] = true
+	DataService.sync(player) -- also runs publish
+	if Rocket.isComplete(owned) then
+		return true, "The rocket is finished! It stands ready for launch day."
+	end
+	return true, `{piece.DisplayName} built! {Rocket.count(owned)} of {#Config.Rocket.Pieces} rocket pieces done.`
+end
+
+local function checkPlayer(player: Player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
+		standingOn[player] = nil
+		return
+	end
+	for id, button in buttons do
+		if StepOn.isOn(button, root.Position) then
+			if standingOn[player] ~= id then
+				standingOn[player] = id
+				local ok, message = buy(player, id)
+				Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+			end
+			return
+		end
+	end
+	standingOn[player] = nil
+end
+
+function RocketService.init()
+	local map = Workspace:FindFirstChild("Map")
+	local site = map and map:FindFirstChild("LaunchSite")
+	if site == nil then
+		return -- not on this world
+	end
+	for _, thing in site:GetDescendants() do
+		local id = thing:GetAttribute("RocketPiece")
+		if thing:IsA("BasePart") and typeof(id) == "string" then
+			buttons[id] = thing
+		end
+	end
+
+	DataService.onSync(publish)
+	DataService.onLoaded(function(player)
+		local data = DataService.getData(player)
+		if data then
+			publish(player, data)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		standingOn[player] = nil
+		testOwned[player] = nil
+	end)
+
+	local sinceCheck = 0
+	RunService.Heartbeat:Connect(function(dt)
+		sinceCheck += dt
+		if sinceCheck < CHECK_EVERY then
+			return
+		end
+		sinceCheck = 0
+		for _, player in Players:GetPlayers() do
+			checkPlayer(player)
+		end
+	end)
+end
+
+return RocketService
