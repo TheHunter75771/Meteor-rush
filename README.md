@@ -81,6 +81,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |

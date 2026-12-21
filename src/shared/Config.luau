@@ -89,6 +89,29 @@ Config.Refinery = {
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
 }
 
+-- Overdrive -------------------------------------------------------------------
+-- Bringing home ore from special meteors makes the refinery line faster and its
+-- ore worth more for a while. The time only runs while there is ore to refine.
+
+Config.Overdrive = {
+	-- Seconds from a whole meteor, by kind. Players who share one share these too.
+	Seconds = {
+		Shower = 6,
+		Golden = 30,
+		Obsidian = 30,
+	} :: { [string]: number },
+	MaxSeconds = 180, -- the most a player can store
+	Strength = 50, -- % faster the line runs
+	CoinShare = 0.5, -- ore pays this much of Strength extra (0.5 x 50% = 25% more Coins)
+	MaxBeltSpeed = 1.5, -- the belt itself never moves more than this many times faster, so players can still walk on it
+	Color = Color3.fromRGB(255, 200, 50), -- lamps and belt during Overdrive
+	-- A line that keeps running gets faster, up to WarmBonus % after WarmTime seconds.
+	WarmBonus = 10,
+	WarmTime = 600,
+	HumSpeed = 1.5, -- the machines sound this many times higher
+	Sparks = 60, -- gold sparks per second along the belt
+}
+
 -- Building --------------------------------------------------------------------
 -- The warehouse itself, bought piece by piece with step-on buttons. The next
 -- few pieces in this order get a button (see ButtonsShown). `Needs` lists
@@ -1300,6 +1323,7 @@ Config.Sounds = {
 	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
+	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
 	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",
 	-- Background sounds: real recordings by Pro Sound Effects on the Roblox
