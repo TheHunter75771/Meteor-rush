@@ -303,7 +303,7 @@ function WaterController.init()
 		local eye = camera.CFrame.Position
 		slow += dt
 		if slow >= 0.5 then
-			updateLook(slow)
+			updateLook()
 			pickFoam(eye)
 			findRiver(eye)
 			updateRings(ringPart, rings, eye)
