@@ -24,6 +24,7 @@ local MachineBuilder = {}
 local add = WorldParts.detail
 local place = MeshKit.place
 local spin = MeshKit.spin
+local stopper = MeshKit.stopper
 
 local METAL = Enum.Material.Metal
 local PAINT = Enum.Material.SmoothPlastic
@@ -56,21 +57,6 @@ end
 
 local function onlyWhileWorking(instance: Instance)
 	instance:SetAttribute("WhileWorking", true)
-end
-
--- An unseen part that stops players from walking through a machine. When the
--- machine's mesh is missing it shows instead, as the machine's lower half.
-local function stopper(parent: Instance, piece: string, color: Color3, size: Vector3, cframe: CFrame)
-	local hidden = MeshKit.has(piece)
-	add(
-		parent,
-		"MachineStop",
-		size,
-		cframe,
-		color,
-		METAL,
-		{ Solid = true, Transparency = if hidden then 1 else 0, Shadow = not hidden }
-	)
 end
 
 local function sparkle(parent: BasePart, name: string, color: Color3, rate: number, rise: number)

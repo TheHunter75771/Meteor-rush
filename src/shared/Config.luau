@@ -73,10 +73,16 @@ Config.Refinery = {
 	-- The ore on the belt is only for show. Lower these if phones lag.
 	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
+	InteriorViewDistance = 280, -- studs: racks, office and other indoor detail aren't drawn past this
 	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
 	-- If the warehouse pieces all face backwards after an upload, change this to 180.
 	MeshTurn = 0, -- degrees
-	MeshWait = 10, -- seconds the server waits for the warehouse meshes before using plain stand-ins
+	-- The overhead crane: how far it rolls each way (studs), and seconds for a round trip.
+	Crane = { Along = 25, AlongTime = 74, Across = 8, AcrossTime = 41 },
+	DustRate = 45, -- specks of dust per second in the air of each warehouse
+	HumVolume = 0.22, -- loudness of the machines while they work
+	HumSpeed = 0.42, -- playback speed; lower sounds deeper
+	MeshWait = 15, -- seconds the server waits for the warehouse meshes before using plain stand-ins
 }
 
 -- Stations ---------------------------------------------------------------------
@@ -603,6 +609,7 @@ Config.Sounds = {
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
+	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",
 	-- Background sounds: real recordings by Pro Sound Effects on the Roblox
 	-- Creator Store. "" turns a sound off.
