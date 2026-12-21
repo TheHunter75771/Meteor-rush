@@ -234,10 +234,24 @@
                     },
                     {
                         "kind":  "nature",
+                        "name":  "Oak3Wood",
+                        "file":  "nature/Oak3Wood.glb",
+                        "hash":  "a1d319bb4ed34c61e0294ff64c9cc24465b8d39bac53f15236e8daafe8a698c6",
+                        "modelId":  "121604973216623"
+                    },
+                    {
+                        "kind":  "nature",
                         "name":  "Paving1",
                         "file":  "nature/Paving1.glb",
                         "hash":  "cbc086064bdea2448abc3c3bbe9fef08edb5dd91d33eaa8cb0de1e5bc32ee591",
                         "modelId":  "97865397352778"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Paving2",
+                        "file":  "nature/Paving2.glb",
+                        "hash":  "59a0527d54594c3f2acfebff719f87701bbb17e535d95c9228049a739cab28b4",
+                        "modelId":  "103167516153417"
                     },
                     {
                         "kind":  "nature",

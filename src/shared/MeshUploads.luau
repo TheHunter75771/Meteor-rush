@@ -154,7 +154,9 @@ return {
 		Oak2Wood = "80859090484792", -- nature/Oak2Wood.glb
 		Oak3Shade = "137054347640444", -- nature/Oak3Shade.glb
 		Oak3Sun = "133352337781683", -- nature/Oak3Sun.glb
+		Oak3Wood = "121604973216623", -- nature/Oak3Wood.glb
 		Paving1 = "97865397352778", -- nature/Paving1.glb
+		Paving2 = "103167516153417", -- nature/Paving2.glb
 		Pine1Shade = "120921804175722", -- nature/Pine1Shade.glb
 		Pine1Sun = "82778174910320", -- nature/Pine1Sun.glb
 		Pine1Wood = "73234132608536", -- nature/Pine1Wood.glb
