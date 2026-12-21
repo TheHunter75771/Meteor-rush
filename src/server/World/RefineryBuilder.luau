@@ -46,6 +46,7 @@ local PALE = Color3.fromRGB(158, 162, 178)
 local ORANGE = Color3.fromRGB(230, 120, 40)
 local YELLOW = Color3.fromRGB(255, 200, 60)
 local ORE = Color3.fromRGB(190, 120, 255)
+local FRESH_TIME = 5 -- seconds in which a new piece still drops in for players who load it
 local BELT_PAINT = Color3.fromRGB(58, 84, 104)
 
 type Options = WorldParts.DetailOptions
@@ -523,7 +524,11 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 		fill(group)
 		applyWorking(group, working)
 		if id == bought then
+			-- Players who see it now watch it drop in. Players who only come near later don't.
 			group:SetAttribute("Fresh", true)
+			task.delay(FRESH_TIME, function()
+				group:SetAttribute("Fresh", nil)
+			end)
 		end
 		group.Parent = parent
 	end

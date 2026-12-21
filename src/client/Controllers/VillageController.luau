@@ -9,8 +9,9 @@
 	  hammering, selling, chatting, sitting, and children running about.
 	- Shopkeepers stand behind their counters and wave.
 	- Everyone blinks.
-	- The windmill turns.
 	All of it is drawn on this device only and pauses when the camera is far away.
+	Villagers you can hardly see move less often, which saves phones a lot of work.
+	(NatureController turns the windmill, because it follows the wind.)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -22,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Quests = require(ReplicatedStorage.Shared.Quests)
+local NatureController = require(script.Parent.NatureController)
 local Villager = require(script.Parent.Parent.Villager)
 local VillagerBody = require(script.Parent.Parent.VillagerBody)
 local VillagerLooks = require(script.Parent.Parent.VillagerLooks)
@@ -33,8 +35,15 @@ local player = Players.LocalPlayer
 
 local VillageController = {}
 
+-- How often someone is moved: see due().
+type Pace = {
+	turn: number, -- spreads the villagers over the frames, so they don't all move in the same one
+	waited: number, -- seconds since their last move. Endless until their first one
+}
+
 type Walker = {
 	villager: Villager.Villager,
+	pace: Pace,
 	carrying: boolean,
 	from: Layout.Node,
 	to: Layout.Node,
@@ -53,6 +62,7 @@ type Walker = {
 
 type Worker = {
 	villager: Villager.Villager,
+	pace: Pace,
 	job: string,
 	spot: CFrame,
 	clock: number, -- time spent working. It stops while you are close
@@ -61,10 +71,15 @@ type Worker = {
 	turn: number, -- how far they have turned from their work, in radians
 }
 
-type Keeper = { villager: Villager.Villager, spot: CFrame, wave: number }
+type Keeper = { villager: Villager.Villager, pace: Pace, spot: CFrame, wave: number }
 
 local FLAT = Vector3.new(1, 0, 1)
 local FAR = 130 -- beyond this many studs from the camera, villagers move every third frame
+local VERY_FAR = 220 -- beyond this, every sixth frame
+local BESIDE = 30 -- within this many studs, someone counts as in view even behind the camera
+local VIEW = math.cos(math.rad(72)) -- in view = this close to where the camera points (wide phones see 60 degrees)
+local SLOW_DEVICE = 0.5 -- at this NatureController.quality() or less, only villagers this close move every frame:
+local SLOW_CLOSE = 45
 local DETAIL = 90 -- beyond this, eyes and buttons are hidden
 local LEAVE = 3 -- studs past GreetDistance at which they go back to what they were doing
 local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
@@ -77,6 +92,39 @@ local walkers: { Walker } = {}
 local workers: { [Instance]: Worker } = {}
 local keepers: { [Instance]: Keeper } = {}
 local groundY = 0
+
+local turns = 0
+
+local function newPace(): Pace
+	turns += 1
+	return { turn = turns, waited = math.huge }
+end
+
+-- Is it this villager's turn to move? Returns the seconds since they last did, or
+-- nil when it isn't. Close up it is every frame.
+local function due(pace: Pace, at: Vector3, camera: Camera, frame: number, dt: number): number?
+	pace.waited += dt
+	local first = pace.waited == math.huge -- always runs, so nobody is left in a heap at the origin
+	local eye = camera.CFrame
+	local away = at + EYES - eye.Position
+	local distance = away.Magnitude
+	local every = 1
+	if distance > BESIDE and away:Dot(eye.LookVector) < distance * VIEW then
+		every = 6 -- behind you
+	elseif distance > VERY_FAR then
+		every = 6
+	elseif distance > FAR then
+		every = 3
+	elseif distance > SLOW_CLOSE and NatureController.quality() <= SLOW_DEVICE then
+		every = 2
+	end
+	if not first and (frame + pace.turn) % every ~= 0 then
+		return nil
+	end
+	local waited = pace.waited
+	pace.waited = 0
+	return math.min(waited, 0.25) -- after a hitch or a long time away, don't leap ahead
+end
 
 -- Walking the roads ------------------------------------------------------------------
 
@@ -156,6 +204,7 @@ local function makeWalkers(folder: Instance, random: Random)
 		introduce(villager, nil, nil, random)
 		table.insert(walkers, {
 			villager = villager,
+			pace = newPace(),
 			carrying = look.Carry == "Basket",
 			from = from,
 			to = to,
@@ -258,6 +307,7 @@ local function addWorker(marker: Instance, folder: Instance, random: Random)
 	introduce(villager, giver, job, random)
 	workers[marker] = {
 		villager = villager,
+		pace = newPace(),
 		job = job,
 		spot = marker.CFrame,
 		clock = random:NextNumber(0, 20), -- so two people doing the same job don't move in step
@@ -343,7 +393,7 @@ local function addKeeper(spot: Instance, folder: Instance, random: Random)
 	end
 	local color = spot:GetAttribute("Color")
 	local look = VillagerLooks.shopkeeper(if typeof(color) == "Color3" then color else Color3.new(1, 1, 1), random)
-	keepers[spot] = { villager = Villager.new(look, folder), spot = spot.CFrame, wave = 0 }
+	keepers[spot] = { villager = Villager.new(look, folder), pace = newPace(), spot = spot.CFrame, wave = 0 }
 end
 
 local function removeKeeper(spot: Instance)
@@ -412,34 +462,36 @@ function VillageController.init()
 			return
 		end
 		frame += 1
-		-- The village is in the middle of the world. The first frames always run,
-		-- so nobody is left in a heap at the origin.
+		-- The village is in the middle of the world.
 		local eye = camera.CFrame.Position
-		if frame > 3 and eye.Magnitude > Config.Village.VillagerRange then
+		if eye.Magnitude > Config.Village.VillagerRange then
 			return
 		end
 		local now = os.clock()
-		local slow = frame % 3 == 0 or frame <= 3
 
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local visitor = if root and root:IsA("BasePart") then root.Position else nil
 
 		for _, walker in walkers do
-			stepWalker(walker, dt, now, random, visitor)
-			tend(walker.villager, walker.position or eye, eye, now)
+			local waited = due(walker.pace, walker.position or eye, camera, frame, dt)
+			if waited then
+				stepWalker(walker, waited, now, random, visitor)
+				tend(walker.villager, walker.position or eye, eye, now)
+			end
 		end
 		for _, worker in workers do
-			local close = (worker.spot.Position - eye).Magnitude < FAR
-			if slow or close then
-				stepWorker(worker, if close then dt else dt * 3, now, visitor)
+			local waited = due(worker.pace, worker.spot.Position, camera, frame, dt)
+			if waited then
+				stepWorker(worker, waited, now, visitor)
 				tend(worker.villager, worker.spot.Position, eye, now)
 			end
 		end
 		for _, keeper in keepers do
-			local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
-			if slow or near or keeper.wave > 0 then
-				keeper.wave += math.clamp((if near then 1 else 0) - keeper.wave, -dt * 3, dt * 3)
+			local waited = due(keeper.pace, keeper.spot.Position, camera, frame, dt)
+			if waited then
+				local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
+				keeper.wave = fade(keeper.wave, near, waited * 3)
 				local pose = VillagerPoses.wave(now, keeper.wave)
 				if visitor and keeper.wave > 0 then
 					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.wave)
@@ -449,12 +501,6 @@ function VillageController.init()
 			end
 		end
 
-		for _, blades in CollectionService:GetTagged("WindmillBlades") do
-			local hub = blades:GetAttribute("Hub")
-			if blades:IsA("Model") and typeof(hub) == "CFrame" then
-				blades:PivotTo(hub * CFrame.Angles(0, 0, math.rad(now * Config.Village.WindmillSpeed % 360)))
-			end
-		end
 		-- The ring and the loose rock around the meteor in the square.
 		for _, part in CollectionService:GetTagged("MonumentSpin") do
 			local hub, speed = part:GetAttribute("Hub"), part:GetAttribute("Speed")

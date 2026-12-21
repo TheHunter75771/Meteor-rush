@@ -32,6 +32,7 @@ function WorldParts.part(props: {
 	p.Material = props.Material or Enum.Material.SmoothPlastic
 	p.Shape = props.Shape or Enum.PartType.Block
 	p.CanCollide = if props.CanCollide == nil then true else props.CanCollide
+	p.CanTouch = false -- nothing in the game listens for touches, so the engine needn't look for them
 	p.Transparency = props.Transparency or 0
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth

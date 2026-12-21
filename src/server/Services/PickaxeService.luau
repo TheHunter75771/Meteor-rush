@@ -574,6 +574,16 @@ local function equipVisual(player: Player)
 	end
 
 	local model = buildPickaxe(pickaxe)
+	-- Loading the mesh can take a moment. Meanwhile the player may have switched
+	-- again, respawned, or been given this same pickaxe by another call.
+	if
+		player.Character ~= character
+		or player:GetAttribute("EquippedPickaxe") ~= pickaxe.Id
+		or character:FindFirstChild(MODEL_NAME)
+	then
+		model:Destroy()
+		return
+	end
 	local handle = model.PrimaryPart :: BasePart
 	-- Held upright in the fist, head forward. The weld is named "Grip" so
 	-- clients can find it to play the swing.
