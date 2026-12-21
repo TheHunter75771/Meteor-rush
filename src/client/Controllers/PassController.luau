@@ -23,8 +23,10 @@ local player = Players.LocalPlayer
 
 local PassController = {}
 
-local WIDTH, HEIGHT = 660, 540
-local CARD_WIDTH, CARD_HEIGHT, GAP = 304, 132, 12
+-- Tall enough that the second heading shows, so players see there is more below.
+local WIDTH, HEIGHT = 600, 512
+local ROW_WIDTH, ROW_HEIGHT, GAP = 556, 60, 9
+local BUTTON_WIDTH = 168
 
 local panel: Frame? = nil
 local prices: { [number]: string } = {}
@@ -89,30 +91,26 @@ end
 
 type Offer = { Key: string, Id: number, DisplayName: string, Description: string, Color: Color3 }
 
-local function addCard(
-	parent: Instance,
-	x: number,
-	y: number,
-	offer: Offer,
-	describe: () -> string,
-	owned: () -> boolean
-)
+local function addRow(parent: Instance, y: number, offer: Offer, describe: () -> string, owned: () -> boolean)
 	local card = Instance.new("Frame")
 	card.Name = offer.Key
-	card.Size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT)
-	card.Position = UDim2.fromOffset(x, y)
+	card.Size = UDim2.fromOffset(ROW_WIDTH, ROW_HEIGHT)
+	card.Position = UDim2.fromOffset(3, y)
 	card.BackgroundColor3 = Ui.Colors.Well
 	card.Parent = parent
-	Ui.corner(card, 18)
+	Ui.corner(card, 14)
 	Ui.stroke(card, offer.Color, 3)
 
-	addText(card, "Name", offer.DisplayName, 28, 10, offer.Color)
-	local description = addText(card, "Description", "", 20, 42, Ui.Colors.Soft)
+	local name = addText(card, "Name", offer.DisplayName, 26, 6, offer.Color)
+	name.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 26)
+	local description = addText(card, "Description", "", 19, 34, Ui.Colors.Soft)
+	description.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 19)
 	local button = Ui.button({
 		Name = "Buy",
 		Text = "",
-		Size = UDim2.new(1, -28, 0, 50),
-		Position = UDim2.new(0, 14, 1, -60),
+		Size = UDim2.fromOffset(BUTTON_WIDTH, 44),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
 		Color = Ui.Colors.Good,
 		Parent = card,
 	})
@@ -147,8 +145,8 @@ end
 local function build(frame: Frame)
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(14, 78)
-	list.Size = UDim2.new(1, -28, 1, -92)
+	list.Position = UDim2.fromOffset(14, 70)
+	list.Size = UDim2.new(1, -28, 1, -84)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 8
@@ -160,16 +158,15 @@ local function build(frame: Frame)
 		addText(list, "Heading", value, 28, y, Ui.Colors.Gold)
 		y += 38
 	end
-	-- Two cards to a row.
-	local function place(i: number): (number, number)
-		local column, row = (i - 1) % 2, (i - 1) // 2
-		return 3 + column * (CARD_WIDTH + GAP), y + row * (CARD_HEIGHT + GAP)
+	local function nextRow(): number
+		local top = y
+		y += ROW_HEIGHT + GAP
+		return top
 	end
 
 	heading("Keep forever")
-	for i, pass in Config.GamePasses do
-		local x, top = place(i)
-		addCard(list, x, top, pass, function()
+	for _, pass in Config.GamePasses do
+		addRow(list, nextRow(), pass, function()
 			return pass.Description
 		end, function()
 			return Passes.has(player, pass.Key)
@@ -179,12 +176,11 @@ local function build(frame: Frame)
 		end
 		player:GetAttributeChangedSignal(Passes.attribute(pass.Key)):Connect(refreshAll)
 	end
-	y += math.ceil(#Config.GamePasses / 2) * (CARD_HEIGHT + GAP) + 6
+	y += 6
 
 	heading("Boosts and Coins")
-	for i, product in Config.Products do
-		local x, top = place(i)
-		addCard(list, x, top, product, function()
+	for _, product in Config.Products do
+		addRow(list, nextRow(), product, function()
 			-- Always the exact number of Coins, before anyone pays.
 			return if product.Kind == "Coins"
 				then `{Ui.formatNumber(Passes.packCoins(product, income()))} Coins for you`
@@ -196,7 +192,6 @@ local function build(frame: Frame)
 			loadPrice(product.Id, Enum.InfoType.Product)
 		end
 	end
-	y += math.ceil(#Config.Products / 2) * (CARD_HEIGHT + GAP)
 	list.CanvasSize = UDim2.fromOffset(0, y)
 
 	player:GetAttributeChangedSignal("RefineryIncome"):Connect(function()
@@ -223,12 +218,12 @@ function PassController.init()
 	Ui.shade(frame, 0.72)
 	panel = frame
 
-	local title = addText(frame, "Title", "Game Pass Shop", 44, 16, Ui.Colors.Gold)
-	title.Size = UDim2.new(1, -110, 0, 44)
+	local title = addText(frame, "Title", "Game Pass Shop", 40, 16, Ui.Colors.Gold)
+	title.Size = UDim2.new(1, -100, 0, 40)
 	Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(54, 54),
+		Size = UDim2.fromOffset(48, 48),
 		Position = UDim2.new(1, -12, 0, 12),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
