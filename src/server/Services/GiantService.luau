@@ -140,7 +140,7 @@ function GiantService.hit(player: Player, meteor: MeteorService.Meteor)
 		giant.Layer += 1
 		giant.Left = giant.LayerHits[giant.Layer]
 		giant.Hits = {}
-		MeteorService.shrinkGiant(meteor, giant.Ground, layers[giant.Layer].Size)
+		MeteorService.shrinkGiant(meteor, giant.Ground, layers[giant.Layer].Size, (giant.Layer - 1) / (#layers - 1))
 	end
 	publish(giant)
 end

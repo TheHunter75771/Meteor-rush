@@ -89,6 +89,29 @@ Config.Refinery = {
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
 }
 
+-- Overdrive -------------------------------------------------------------------
+-- Bringing home ore from special meteors makes the refinery line faster and its
+-- ore worth more for a while. The time only runs while there is ore to refine.
+
+Config.Overdrive = {
+	-- Seconds from a whole meteor, by kind. Players who share one share these too.
+	Seconds = {
+		Shower = 6,
+		Golden = 30,
+		Obsidian = 30,
+	} :: { [string]: number },
+	MaxSeconds = 180, -- the most a player can store
+	Strength = 50, -- % faster the line runs
+	CoinShare = 0.5, -- ore pays this much of Strength extra (0.5 x 50% = 25% more Coins)
+	MaxBeltSpeed = 1.5, -- the belt itself never moves more than this many times faster, so players can still walk on it
+	Color = Color3.fromRGB(255, 200, 50), -- lamps and belt during Overdrive
+	-- A line that keeps running gets faster, up to WarmBonus % after WarmTime seconds.
+	WarmBonus = 10,
+	WarmTime = 600,
+	HumSpeed = 1.5, -- the machines sound this many times higher
+	Sparks = 60, -- gold sparks per second along the belt
+}
+
 -- Building --------------------------------------------------------------------
 -- The warehouse itself, bought piece by piece with step-on buttons. The next
 -- few pieces in this order get a button (see ButtonsShown). `Needs` lists
@@ -140,6 +163,14 @@ Config.Ui = {
 	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
 	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
 	MaxScale = 1.1,
+}
+
+-- The settings menu. What each choice does, and what a new player starts with.
+Config.Settings = {
+	StoreName = "PlayerSettings_v1", -- a new name forgets everyone's settings (never their save)
+	Defaults = { Effects = 10, Nature = 10, Graphics = "Auto", UiSize = "Normal" }, -- volumes go from 0 to 10
+	UiSizes = { Small = 0.85, Normal = 1, Big = 1.2 } :: { [string]: number }, -- times the normal size
+	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -550,6 +581,7 @@ Config.Drones = {
 	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
 	MaxCount = 4, -- drones a player can have
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
+	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 3, -- seconds, even for a meteor right by the base
@@ -565,6 +597,32 @@ Config.Drones = {
 	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
 	DetailDistance = 220, -- rotors and sparks stop past this
+	Size = 0.85, -- how big the drones are (1 = about 7.5 studs wide)
+	HumDistance = 60, -- studs from which a drone can be heard
+	HumVolume = 0.12, -- loudness right next to one (0 = silent)
+}
+
+-- Offline earnings ---------------------------------------------------------------
+-- The refinery keeps making some Coins while a player is away. Paid in minutes of
+-- their own refinery's income, so it stays worth coming back for.
+
+Config.Offline = {
+	MinutesPerHour = 2, -- minutes of refinery income for each hour away
+	MaxHours = 8, -- time away past this earns nothing more
+	MinAway = 10, -- minutes away before it pays anything
+	SettleTime = 5, -- seconds after joining before it is worked out (Roblox has to say which passes they own first)
+	SaveTime = 30, -- seconds between noting that a player is still here
+	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
+}
+
+-- Daily streak --------------------------------------------------------------------
+-- A reward for each day a player comes back. After the last day it starts over.
+
+Config.Streak = {
+	Minutes = { 2, 3, 4, 5, 6, 8, 12 }, -- minutes of refinery income paid on each day
+	MissedDays = 1, -- days in a row a player can miss without starting over
+	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
+	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
 }
 
 -- Quests -------------------------------------------------------------------------
@@ -872,6 +930,14 @@ Config.Products = {
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }
+
+-- Extra Coins from refined ore for playing on the same server as Roblox friends.
+Config.FriendBoost = {
+	PercentPerFriend = 10, -- extra Coins for each friend on the server
+	MaxPercent = 20, -- the most a player can get this way
+	CheckEvery = 60, -- seconds between looks for new friendships (joins count at once)
+	StudioCount = 1, -- pretend friends in Studio, to test it (0 = same rules as the live game)
+}
 
 Config.ProductRules = {
 	BoostMultiplier = 2, -- what the Coin boost does to refinery Coins
@@ -1183,6 +1249,14 @@ Config.Giant = {
 	CorePlayers = 2, -- the core only cracks while at least this many players are hitting it
 	ShakeScale = 5, -- its landing is felt this many times farther than a normal one
 	CoreMemory = 15, -- seconds that a player still counts as hitting it after a swing
+	Effects = { -- only looks and sounds; lower the counts if phones lag
+		Plates = 14, -- pieces that fly off when a layer breaks
+		Boulders = 12, -- rocks thrown out of the crater when it lands
+		DustPuffs = 12, -- clouds of dust around the rim when it lands
+		BoomVolume = 1.4,
+		IncomingVolume = 0.7, -- the far-off thunder when the warning starts
+		HearRange = 900, -- studs: how far away you can hear it land and break
+	},
 }
 
 -- World events -------------------------------------------------------------------
@@ -1327,6 +1401,7 @@ Config.Sounds = {
 	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
+	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
 	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",
 	-- Background sounds: real recordings by Pro Sound Effects on the Roblox

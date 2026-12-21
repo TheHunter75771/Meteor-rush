@@ -16,11 +16,12 @@ local Workspace = game:GetService("Workspace")
 
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local Options = require(script.Parent.Parent.Options)
 local Ui = require(script.Parent.Parent.Ui)
 
 local AuroraController = {}
 
-local STRIPS = 28 -- per curtain
+local STRIPS = 28 -- per curtain, with full graphics
 local STEP = 1 / 20 -- seconds between moves
 
 -- Middle and width of each curtain in degrees around you, how high it hangs
@@ -51,9 +52,10 @@ local function build(): Part
 	part.CanTouch = false
 	part.Transparency = 1
 	part.Size = Vector3.one
+	local count = math.max(12, math.round(STRIPS * Options.quality()))
 	for i, curtain in CURTAINS do
-		local width = math.rad(curtain.Spread) * curtain.Away / STRIPS
-		for k = 1, STRIPS do
+		local width = math.rad(curtain.Spread) * curtain.Away / count
+		for k = 1, count do
 			local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
 			bottom.Parent = part
 			top.Parent = part
@@ -74,7 +76,7 @@ local function build(): Part
 				Bottom = bottom,
 				Top = top,
 				Curtain = i,
-				Along = (k - 0.5) / STRIPS,
+				Along = (k - 0.5) / count,
 			})
 		end
 	end
