@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -123,6 +124,9 @@ local function onMine(player: Player, meteorId: unknown)
 	local dealt, broken = MeteorService.damage(meteor, maxDamage)
 	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
 	data.Ore += ore
+	-- Special meteors also charge the backpack, by how much of the meteor this was.
+	local charge = Overdrive.charge(meteor.Kind, meteor.Obsidian, dealt / meteor.MaxHealth)
+	data.Charge = Overdrive.add(data.Charge, charge)
 	data.Stats.OreMined += math.ceil(ore / passMultiplier) -- the leaderboard counts mining, not passes
 	if broken then
 		data.Stats.MeteorsBroken += 1
@@ -147,6 +151,13 @@ local function onMine(player: Player, meteorId: unknown)
 	if character then
 		local swings = character:GetAttribute("Swings")
 		character:SetAttribute("Swings", (if typeof(swings) == "number" then swings else 0) + 1)
+	end
+	if broken and charge > 0 then
+		Remotes.get().Notify:FireClient(
+			player,
+			`Backpack charged: {Overdrive.clock(data.Charge)} of Overdrive. Take it to your refinery!`,
+			"good"
+		)
 	end
 	if data.Ore >= capacity then
 		warnFull(player)

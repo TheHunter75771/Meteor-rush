@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
@@ -35,6 +36,8 @@ export type PlayerData = {
 	OnBelt: number, -- ore on the way to the vault that isn't paid yet
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
+	Charge: number, -- seconds of Overdrive carried in the backpack (see Shared/Overdrive)
+	Overdrive: number, -- seconds of Overdrive the refinery has left
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
@@ -60,6 +63,8 @@ local TEMPLATE: PlayerData = {
 	Ore = 0,
 	RefineryQueue = 0,
 	OnBelt = 0,
+	Charge = 0,
+	Overdrive = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
 	EquippedPickaxe = Config.StarterPickaxe,
 	Upgrades = {
@@ -234,6 +239,8 @@ local function sanitize(data: PlayerData)
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0
+	data.Charge = Overdrive.add(data.Charge, 0)
+	data.Overdrive = Overdrive.add(data.Overdrive, 0)
 end
 
 -- A deep copy, so changing one never changes the other.
@@ -273,6 +280,8 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.Ore = 0
 	data.RefineryQueue = 0
 	data.OnBelt = 0
+	data.Charge = 0
+	data.Overdrive = 0
 	data.OwnedPickaxes = copy(TEMPLATE.OwnedPickaxes)
 	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
 	data.Upgrades = copy(TEMPLATE.Upgrades)

@@ -216,6 +216,7 @@ Launching isn't in the game yet: it waits for the first planet.
 | To change | Edit |
 | --- | --- |
 | Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
+| Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 
