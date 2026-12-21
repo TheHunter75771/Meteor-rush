@@ -17,8 +17,8 @@ local WorldParts = require(script.Parent.WorldParts)
 local VillageKit = {}
 
 VillageKit.Colors = {
-	Timber = Color3.fromRGB(92, 62, 40),
-	DarkTimber = Color3.fromRGB(62, 42, 30),
+	Timber = Color3.fromRGB(108, 73, 47),
+	DarkTimber = Color3.fromRGB(78, 53, 38),
 	Plank = Color3.fromRGB(150, 108, 68),
 	Plaster = Color3.fromRGB(236, 222, 192),
 	Stone = Color3.fromRGB(140, 136, 130),
@@ -189,7 +189,7 @@ function VillageKit.roof(
 				Vector3.new(rowLength + 0.5, 0.35, depth + over * 2 + 0.3),
 				down * CFrame.new(side * (i - 0.5) * rowLength, 0.72, 0) * CFrame.Angles(0, 0, side * math.rad(3.5)),
 				shade,
-				M.Slate
+				M.RoofShingles
 			)
 		end
 	end
@@ -281,9 +281,10 @@ function VillageKit.window(
 	flowers: Color3?
 )
 	local glass =
-		deco(parent, "Window", Vector3.new(width, height, 0.2), cframe, Color3.fromRGB(255, 222, 150), M.Glass)
-	-- Glows at night, but casts no light of its own: there are too many windows.
-	CollectionService:AddTag(glass, "NightLight")
+		deco(parent, "Window", Vector3.new(width, height, 0.2), cframe, Color3.fromRGB(120, 150, 170), M.Glass)
+	-- Sky-colored by day and glowing at night (see SkyController). It casts no
+	-- light of its own: there are too many windows.
+	CollectionService:AddTag(glass, "NightWindow")
 	for _, side in { -1, 1 } do
 		deco(
 			parent,
@@ -488,12 +489,26 @@ end
 function VillageKit.tree(parent: Instance, at: CFrame, scale: number, leaves: Color3?)
 	local color = leaves or C.Leaf
 	pillar(parent, "Trunk", 9 * scale, 1.8 * scale, at * CFrame.new(0, 4.5 * scale, 0), C.Timber, M.Wood, true)
-	for i, blob in
+	-- Two roots and a branch, then the canopy: dark underneath, light on top.
+	for _, root in { { 1, 0.6 }, { -0.8, 2.9 } } do
+		deco(
+			parent,
+			"Root",
+			Vector3.new(0.9, 0.8, 2.6) * scale,
+			at * CFrame.Angles(0, root[2], 0) * CFrame.new(0, 0.25 * scale, -1.2 * scale) * CFrame.Angles(-0.3, 0, 0),
+			C.Timber,
+			M.Wood
+		)
+	end
+	for _, blob in
 		{
-			{ 0, 11, 0, 9 },
-			{ 3, 9.5, 1.5, 6.5 },
-			{ -2.8, 9.8, -1.6, 7 },
-			{ -0.6, 9, 3, 6 },
+			{ 0, 10.4, 0, 8.6, 0 },
+			{ 3.2, 9, 1.4, 6.2, -0.16 },
+			{ -3, 9.2, -1.5, 6.6, -0.12 },
+			{ -0.8, 8.8, 3.2, 5.8, -0.16 },
+			{ 1.2, 9, -3.1, 5.6, -0.08 },
+			{ -0.9, 13.2, 0.4, 5.6, 0.12 },
+			{ 1.9, 12, -0.6, 5, 0.18 },
 		}
 	do
 		deco(
@@ -501,8 +516,10 @@ function VillageKit.tree(parent: Instance, at: CFrame, scale: number, leaves: Co
 			"Leaves",
 			Vector3.one * blob[4] * scale,
 			at * CFrame.new(blob[1] * scale, blob[2] * scale, blob[3] * scale),
-			if i % 2 == 0 then color:Lerp(Color3.new(), 0.12) else color,
-			M.Grass,
+			if blob[5] < 0
+				then color:Lerp(Color3.new(), -blob[5])
+				else color:Lerp(Color3.fromRGB(255, 250, 190), blob[5]),
+			M.LeafyGrass,
 			Enum.PartType.Ball
 		)
 	end
@@ -537,63 +554,64 @@ function VillageKit.bush(parent: Instance, at: CFrame, size: number, flowers: Co
 	end
 end
 
--- Wild flowers growing in the grass, with a few leaves under them.
+-- A low clump of flowers.
 function VillageKit.flowers(parent: Instance, at: CFrame, color: Color3, random: Random)
-	deco(
-		parent,
-		"FlowerLeaves",
-		Vector3.new(2.6, 0.7, 2.2),
-		at * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, random:NextNumber(0, 3), 0),
-		C.DarkLeaf,
-		M.Grass
-	)
-	for i = 1, 4 do
-		local a = i * 1.571 + random:NextNumber(-0.4, 0.4)
-		local reach = random:NextNumber(0.5, 1.5)
+	local turn = at * CFrame.Angles(0, random:NextNumber(0, 6), 0)
+	for i, clump in { { 0, 0, 1.9 }, { 1, 0.6, 1.4 } } do
+		deco(
+			parent,
+			"FlowerLeaves",
+			Vector3.one * clump[3],
+			turn * CFrame.new(clump[1], -0.1, clump[2]),
+			if i == 1 then C.DarkLeaf else C.Leaf,
+			M.LeafyGrass,
+			Enum.PartType.Ball
+		)
+	end
+	for i, flower in { { 0.2, 0.95, -0.4, 0.75 }, { -0.7, 0.7, 0.3, 0.65 }, { 1.2, 0.75, 0.5, 0.7 } } do
 		deco(
 			parent,
 			"Flower",
-			Vector3.new(0.6, random:NextNumber(0.9, 1.5), 0.6),
-			at * CFrame.new(math.cos(a) * reach, 0.6, math.sin(a) * reach) * CFrame.Angles(0.15, a, 0.1),
-			if i == 1 then Color3.fromRGB(255, 248, 235) else color,
-			M.SmoothPlastic
+			Vector3.one * flower[4],
+			turn * CFrame.new(flower[1], flower[2], flower[3]),
+			if i == 2 then Color3.fromRGB(255, 248, 235) else color,
+			M.SmoothPlastic,
+			Enum.PartType.Ball
 		)
 	end
 end
 
+-- A mossy boulder, mostly sunk into the grass.
 function VillageKit.rock(parent: Instance, at: CFrame, size: number, turn: number)
-	block(
-		parent,
-		"Rock",
-		Vector3.new(size, size * 0.7, size * 0.8),
-		at * CFrame.new(0, size * 0.18, 0) * CFrame.Angles(0.2, turn, 0.15),
-		C.Stone,
-		M.Slate
-	)
-	deco(
-		parent,
-		"Rock",
-		Vector3.new(size * 0.6, size * 0.5, size * 0.5),
-		at * CFrame.Angles(0, turn, 0) * CFrame.new(size * 0.6, size * 0.1, size * 0.2) * CFrame.Angles(0.3, 0.6, 0),
-		C.DarkStone,
-		M.Slate
-	)
+	local spun = at * CFrame.Angles(0, turn, 0)
+	for i, lump in { { 0, 0.05, 0, 1 }, { 0.5, -0.05, 0.2, 0.72 }, { -0.35, -0.08, 0.35, 0.6 } } do
+		local p = deco(
+			parent,
+			"Rock",
+			Vector3.one * size * lump[4],
+			spun * CFrame.new(lump[1] * size, lump[2] * size, lump[3] * size),
+			if i == 3 then C.DarkStone:Lerp(C.DarkLeaf, 0.45) else C.Stone:Lerp(C.DarkStone, (i - 1) * 0.6),
+			M.Slate,
+			Enum.PartType.Ball
+		)
+		p.CanCollide = i == 1
+	end
 end
 
 -- Ivy climbing one side of a wall. `cframe` is the wall's bottom corner on the
 -- outside, with -Z pointing away from the wall. The ivy spreads toward +X.
 function VillageKit.ivy(parent: Instance, cframe: CFrame, width: number, height: number, random: Random)
-	local rows = math.floor(height / 1.4)
+	local rows = math.floor(height / 1.9)
 	for row = 0, rows do
 		-- Thinner toward the top.
 		local reach = width * (1 - row / (rows + 1)) * random:NextNumber(0.75, 1.1)
-		for i = 0, math.floor(reach / 1.7) do
+		for i = 0, math.floor(reach / 2.3) do
 			deco(
 				parent,
 				"Ivy",
-				Vector3.new(random:NextNumber(1.6, 2.2), random:NextNumber(1.4, 1.9), 0.5),
+				Vector3.new(random:NextNumber(2.2, 3), random:NextNumber(1.9, 2.6), 0.5),
 				cframe
-					* CFrame.new(i * 1.6 + random:NextNumber(-0.2, 0.2), 0.7 + row * 1.4, -0.35)
+					* CFrame.new(i * 2.2 + random:NextNumber(-0.2, 0.2), 1 + row * 1.9, -0.35)
 					* CFrame.Angles(0, 0, random:NextNumber(-0.5, 0.5)),
 				C.DarkLeaf:Lerp(C.Leaf, random:NextNumber()),
 				M.LeafyGrass
@@ -625,13 +643,13 @@ end
 function VillageKit.planter(parent: Instance, at: CFrame, width: number, flowers: Color3)
 	block(parent, "Planter", Vector3.new(width, 1.5, 2.4), at * CFrame.new(0, 0.75, 0), C.Stone, M.Cobblestone)
 	deco(parent, "PlanterLeaves", Vector3.new(width - 0.5, 0.8, 1.9), at * CFrame.new(0, 1.7, 0), C.Leaf, M.Grass)
-	local count = math.floor(width / 1.3)
+	local count = math.floor(width / 1.7)
 	for i = 0, count - 1 do
 		deco(
 			parent,
 			"Flower",
-			Vector3.one * 0.75,
-			at * CFrame.new((i - (count - 1) / 2) * 1.2, 2.3, (i % 2) * 0.8 - 0.4),
+			Vector3.one * 0.95,
+			at * CFrame.new((i - (count - 1) / 2) * 1.6, 2.3, (i % 2) * 0.8 - 0.4),
 			if i % 3 == 0 then Color3.fromRGB(255, 248, 235) else flowers,
 			M.SmoothPlastic,
 			Enum.PartType.Ball

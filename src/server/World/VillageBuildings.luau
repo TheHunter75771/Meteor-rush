@@ -314,6 +314,126 @@ local function hangingSign(parent: Instance, cframe: CFrame, text: string, color
 	end
 end
 
+-- Small goods laid out along each shop's counter. `top` is the middle of the
+-- counter top, with -Z facing the customer.
+local COUNTER_GOODS: { [string]: (parent: Instance, top: CFrame) -> () } = {
+	PickaxeShop = function(parent, top)
+		-- Stacked ingots and a dish of crystals.
+		for i, spot in { { -9.6, 0 }, { -8.4, 0 }, { -9, 0.45 } } do
+			deco(
+				parent,
+				"Ingot",
+				Vector3.new(1, 0.45, 2),
+				top * CFrame.new(spot[1], 0.22 + spot[2], 0),
+				if i == 3 then GOLD else Color3.fromRGB(176, 186, 200),
+				M.Metal
+			)
+		end
+		pillar(parent, "Dish", 0.3, 2.2, top * CFrame.new(9, 0.15, 0), C.DarkTimber, M.Wood)
+		for i, color in { Color3.fromRGB(110, 200, 255), Color3.fromRGB(255, 140, 60), Color3.fromRGB(230, 100, 210) } do
+			deco(
+				parent,
+				"Crystal",
+				Vector3.new(0.5, 1.5, 0.5),
+				top * CFrame.new(8.4 + i * 0.32, 0.8, (i % 2) * 0.6 - 0.3) * CFrame.Angles(i * 0.3 - 0.6, i, 0.3),
+				color,
+				M.Neon
+			)
+		end
+	end,
+	BackpackShop = function(parent, top)
+		-- Folded cloth and spools of thread.
+		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(230, 200, 110), Color3.fromRGB(90, 140, 200) } do
+			deco(
+				parent,
+				"FoldedCloth",
+				Vector3.new(2.4, 0.42, 1.7),
+				top * CFrame.new(-9, i * 0.42 - 0.2, 0) * CFrame.Angles(0, i * 0.12 - 0.2, 0),
+				color,
+				M.Fabric
+			)
+			local spool = top * CFrame.new(7.6 + i * 0.9, 0.5, (i % 2) * 0.6 - 0.3)
+			pillar(parent, "Spool", 1, 0.7, spool, C.Plank, M.Wood)
+			pillar(parent, "Thread", 0.7, 0.82, spool, color, M.Fabric)
+		end
+	end,
+	UpgradeShop = function(parent, top)
+		-- Glass jars that glow, and a rolled-up plan.
+		for i = 0, 2 do
+			local jar = top * CFrame.new(-9.8 + i * 1.3, 0.75, (i % 2) * 0.5 - 0.2)
+			local glow = if i == 1 then Color3.fromRGB(120, 240, 160) else Config.Upgrades.Beacons.Color
+			pillar(parent, "Jar", 1.5, 0.95, jar, glow, M.Neon)
+			pillar(parent, "JarLid", 0.3, 1.05, jar * CFrame.new(0, 0.85, 0), C.Iron, M.Metal)
+		end
+		deco(
+			parent,
+			"Blueprint",
+			Vector3.new(3.4, 0.08, 2),
+			top * CFrame.new(8.8, 0.05, 0) * CFrame.Angles(0, 0.15, 0),
+			Color3.fromRGB(60, 104, 170),
+			M.SmoothPlastic
+		)
+		deco(
+			parent,
+			"BlueprintRoll",
+			Vector3.new(2.1, 0.45, 0.45),
+			top * CFrame.new(10.4, 0.24, -0.2) * CFrame.Angles(0, 0.15 + math.pi / 2, 0),
+			WHITE,
+			M.SmoothPlastic,
+			Enum.PartType.Cylinder
+		)
+	end,
+	PassShop = function(parent, top)
+		-- A fan of golden tickets and a trophy.
+		for i = -2, 2 do
+			deco(
+				parent,
+				"Ticket",
+				Vector3.new(0.9, 0.06, 1.9),
+				top
+					* CFrame.new(-9 + i * 0.5, 0.05 + (i + 2) * 0.05, math.abs(i) * 0.12)
+					* CFrame.Angles(0, -i * 0.22, 0),
+				if i % 2 == 0 then GOLD else Color3.fromRGB(255, 226, 140),
+				M.SmoothPlastic
+			)
+		end
+		local cup = top * CFrame.new(9, 0, 0)
+		pillar(parent, "TrophyBase", 0.4, 1.3, cup * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
+		pillar(parent, "TrophyStem", 0.8, 0.4, cup * CFrame.new(0, 0.8, 0), GOLD, M.Metal)
+		pillar(parent, "TrophyBowl", 1, 1.3, cup * CFrame.new(0, 1.6, 0), GOLD, M.Metal)
+	end,
+}
+
+-- Shelves on both side walls inside a shop, with jars, boxes and books on them.
+-- `floor` is the middle of the shop floor; `reach` is how far out the walls are.
+local function sideShelves(parent: Instance, floor: CFrame, reach: number, color: Color3, random: Random)
+	for _, side in { -1, 1 } do
+		for _, y in { 5, 7.8 } do
+			local shelf = floor * CFrame.new(side * (reach - 0.8), y, 1)
+			deco(parent, "WallShelf", Vector3.new(1.6, 0.3, 8), shelf, C.Plank, M.WoodPlanks)
+			for i = -1, 1 do
+				local spot = shelf * CFrame.new(0, 0.15, i * 2.4)
+				local shade = color:Lerp(WHITE, random:NextNumber(0, 0.6))
+				if (i + y) % 2 < 1 then
+					pillar(parent, "ShelfJar", 1.3, 1, spot * CFrame.new(0, 0.65, 0), shade, M.SmoothPlastic)
+				else
+					deco(
+						parent,
+						"ShelfBox",
+						Vector3.new(1.1, random:NextNumber(0.9, 1.5), 1.6),
+						spot * CFrame.new(0, 0.55, 0),
+						if i == 0 then C.Timber else shade,
+						M.WoodPlanks
+					)
+				end
+			end
+		end
+	end
+	-- A round rug behind the counter.
+	pillar(parent, "Rug", 0.12, 10, floor * CFrame.new(0, 0.2, 1.5), color, M.Fabric)
+	pillar(parent, "Rug", 0.14, 7.6, floor * CFrame.new(0, 0.22, 1.5), color:Lerp(WHITE, 0.55), M.Fabric)
+end
+
 -- What each shop keeps outside, beside the way in. `at` is the ground at the
 -- front corner of the shop, with -Z facing the square.
 local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
@@ -605,6 +725,8 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		-- Signs you can read while walking along the street beside the shop.
 		hangingSign(model, walls[i].cframe * CFrame.new(0, 10.6, -0.3), shop.SignText, shop.Color)
 	end
+	COUNTER_GOODS[shop.Id](model, base * CFrame.new(0, 3.4, front + 0.4))
+	sideShelves(model, base, W / 2 - 0.8, shop.Color, random)
 	OUTSIDE[shop.Id](model, at * CFrame.new(W / 2 + 4, 0, front + 1))
 	-- A welcome mat in front of the counter shows where to stand.
 	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), shop.Color, M.Fabric)
@@ -655,7 +777,25 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	)
 	local sides = faces(base, W, D)
 	for _, face in sides do
-		timberFace(model, face.cframe, face.width, H, not look.Stone)
+		-- One frame per floor, so the slanted braces stay clear of the windows.
+		timberFace(model, face.cframe, face.width, 10, false)
+		if look.Tall then
+			timberFace(model, face.cframe * CFrame.new(0, 10, 0), face.width, H - 10, false)
+		end
+		if not look.Stone then
+			-- Short braces in the top corners.
+			for _, side in { -1, 1 } do
+				beam(
+					model,
+					"Timber",
+					(face.cframe * CFrame.new(side * (face.width / 2 - 0.5), H - 2.6, -0.1)).Position,
+					(face.cframe * CFrame.new(side * (face.width / 2 - 2.4), H - 0.4, -0.1)).Position,
+					0.45,
+					C.Timber,
+					M.Wood
+				)
+			end
+		end
 	end
 
 	local front = sides[1].cframe
@@ -958,15 +1098,15 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 		end
 	end
 	local roofColor = Color3.fromRGB(150, 74, 52)
-	for i = 0, 5 do
+	for i = 0, 9 do
 		pillar(
 			model,
 			"Cap",
-			1.3,
-			12.6 - i * 2.1,
-			at * CFrame.new(0, 30.5 + i * 1.25, 0),
-			roofColor:Lerp(WHITE, (i % 2) * 0.08),
-			M.Slate
+			0.8,
+			13 * (1 - (i / 10) ^ 1.25) + 0.6,
+			at * CFrame.new(0, 30.3 + i * 0.75, 0),
+			roofColor:Lerp(WHITE, (i % 2) * 0.05),
+			M.RoofShingles
 		)
 	end
 	deco(model, "CapBall", Vector3.one * 1.6, at * CFrame.new(0, 38, 0), GOLD, M.Metal, BALL)
@@ -1095,15 +1235,29 @@ function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 	deco(model, "BellClapper", Vector3.one, bell * CFrame.new(0, -1, 0), C.Iron, M.Metal, BALL)
 	-- Stepped pointed roof.
 	local roofColor = Color3.fromRGB(66, 92, 128)
-	for i = 0, 7 do
-		local size = 16.5 - i * 2.05
+	local steps = 13
+	for i = 0, steps - 1 do
+		local size = 17 * (1 - i / steps) + 0.6
 		deco(
 			model,
 			"Spire",
-			Vector3.new(size, 1.7, size),
-			at * CFrame.new(0, 41.9 + i * 1.65, 0),
-			roofColor:Lerp(WHITE, (i % 2) * 0.08),
-			M.Slate
+			Vector3.new(size, 1.06, size),
+			at * CFrame.new(0, 41.5 + i, 0),
+			roofColor:Lerp(WHITE, (i % 2) * 0.05),
+			M.RoofShingles
+		)
+	end
+	-- Ridges down the four corners, which hide the steps.
+	for i = 0, 3 do
+		local corner = at * CFrame.Angles(0, math.rad(45 + i * 90), 0)
+		beam(
+			model,
+			"SpireRidge",
+			(corner * CFrame.new(0, 40.9, -12.6)).Position,
+			(corner * CFrame.new(0, 54.4, -0.3)).Position,
+			0.9,
+			C.DarkTimber,
+			M.Wood
 		)
 	end
 	deco(model, "SpireBall", Vector3.one * 1.5, at * CFrame.new(0, 54.9, 0), GOLD, M.Metal, BALL)
