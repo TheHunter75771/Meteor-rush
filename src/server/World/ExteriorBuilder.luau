@@ -17,7 +17,6 @@ local place = MeshKit.place
 local METAL = Enum.Material.Metal
 local PAINT = Enum.Material.SmoothPlastic
 local NEON = Enum.Material.Neon
-local CONCRETE = Enum.Material.Concrete
 
 local STEEL = Color3.fromRGB(72, 80, 88)
 local PALE = Color3.fromRGB(172, 176, 178)
@@ -26,7 +25,7 @@ local YELLOW = Color3.fromRGB(222, 172, 44)
 local WHITE = Color3.fromRGB(226, 224, 214)
 local RED = Color3.fromRGB(176, 44, 38)
 local LAMP = Color3.fromRGB(255, 232, 190)
-local SLAB = Color3.fromRGB(134, 132, 126)
+local PLATE = Color3.fromRGB(112, 118, 126)
 
 local CYLINDER: WorldParts.DetailOptions = { Shape = Enum.PartType.Cylinder }
 local SHADOW: MeshKit.Options = { Shadow = true }
@@ -102,8 +101,8 @@ local function buildDoors(parent: Instance, base: CFrame)
 		ramp.CanTouch = false
 		ramp.Size = Vector3.new(Layout.FrontDoorWidth, 1, 5)
 		ramp.CFrame = base * CFrame.new(x, -0.5, -YARD - 2.5)
-		ramp.Color = SLAB
-		ramp.Material = CONCRETE
+		ramp.Color = PLATE
+		ramp.Material = Enum.Material.DiamondPlate
 		ramp.Parent = parent
 		for _, side in { -1, 1 } do
 			add(
@@ -177,7 +176,7 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 			30,
 			7,
 			Enum.NormalId.Front,
-			`REFINERY {number}`,
+			`PLOT {number}`,
 			WHITE
 		)
 	end

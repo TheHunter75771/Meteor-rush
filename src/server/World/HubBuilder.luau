@@ -21,6 +21,7 @@ local Buildings = require(script.Parent.VillageBuildings)
 local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
+local PlotSigns = require(script.Parent.PlotSigns)
 local WorldParts = require(script.Parent.WorldParts)
 
 local HubBuilder = {}
@@ -268,10 +269,20 @@ local function buildRoads(parent: Instance)
 	end
 end
 
+-- The plot at the end of a road, if there is one.
+local function plotOnRoad(degrees: number): number?
+	for index, spot in Config.Map.PlotSpots do
+		if math.round(spot.Angle / 30) * 30 % 360 == degrees % 360 then
+			return index
+		end
+	end
+	return nil
+end
+
 -- An arch over each road out of the village.
-local function buildArch(parent: Instance, degrees: number, toPlot: boolean)
+local function buildArch(parent: Instance, degrees: number, plot: number?)
 	local at = facingIn(degrees, EDGE - 5)
-	local reach = if toPlot then 9.5 else 7.5
+	local reach = if plot then 9.5 else 7.5
 	for _, side in { -1, 1 } do
 		local x = side * reach
 		if Meshes.place(parent, "StonePier", at * CFrame.new(x, -1, 0), C.Stone, M.Slate) then
@@ -327,15 +338,18 @@ local function buildArch(parent: Instance, degrees: number, toPlot: boolean)
 	-- One side greets people coming in; the other points the way out.
 	local outside = at * CFrame.Angles(0, math.pi, 0)
 	Kit.sign(parent, outside * CFrame.new(0, 16, -0.4), 13, 2.8, "METEOR VILLAGE", Color3.fromRGB(150, 74, 52), 160)
-	Kit.sign(
+	local way = Kit.sign(
 		parent,
-		at * CFrame.new(0, 16, -0.4),
+		at * CFrame.new(0, if plot then 16.4 else 16, -0.4),
 		13,
-		2.8,
-		if toPlot then "TO THE REFINERIES" else "TO THE METEORS",
-		if toPlot then Color3.fromRGB(150, 96, 40) else Color3.fromRGB(66, 92, 128),
+		if plot then 3.8 else 2.8,
+		"TO THE METEORS",
+		if plot then Color3.fromRGB(150, 96, 40) else Color3.fromRGB(66, 92, 128),
 		160
 	)
+	if plot then
+		PlotSigns.mark(way, plot, Color3.fromRGB(255, 250, 235), Enum.Font.FredokaOne, 220)
+	end
 end
 
 -- The square ---------------------------------------------------------------------------
@@ -938,7 +952,7 @@ function HubBuilder.build(map: Folder)
 	buildSquare(folder)
 	buildRoads(folder)
 	for spoke = 0, 11 do
-		buildArch(folder, spoke * 30, spoke % 2 == 0)
+		buildArch(folder, spoke * 30, plotOnRoad(spoke * 30))
 	end
 	for i, lot in Layout.InnerLots do
 		local degrees = Layout.innerAngle(i)
