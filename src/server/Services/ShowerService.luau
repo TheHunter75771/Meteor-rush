@@ -30,7 +30,8 @@ local ShowerService = {}
 
 local random = Random.new()
 
-local function interval(): number
+-- Seconds from the start of one shower to the start of the next.
+function ShowerService.interval(): number
 	return if RunService:IsStudio() then Config.Shower.StudioInterval else Config.Shower.Interval
 end
 
@@ -63,7 +64,7 @@ end
 
 function ShowerService.init()
 	task.spawn(function()
-		local nextStart = Workspace:GetServerTimeNow() + interval()
+		local nextStart = Workspace:GetServerTimeNow() + ShowerService.interval()
 		setPhase("Idle", nextStart)
 		while true do
 			-- Idle until the warning.
@@ -80,9 +81,9 @@ function ShowerService.init()
 			runShower(nextStart + Config.Shower.Duration)
 
 			-- Schedule the next one, start to start.
-			nextStart += interval()
+			nextStart += ShowerService.interval()
 			if nextStart < Workspace:GetServerTimeNow() + Config.Shower.WarningTime then
-				nextStart = Workspace:GetServerTimeNow() + interval()
+				nextStart = Workspace:GetServerTimeNow() + ShowerService.interval()
 			end
 			setPhase("Idle", nextStart)
 		end

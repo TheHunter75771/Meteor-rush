@@ -77,6 +77,15 @@ local function playSound(speed: number)
 	end)
 end
 
+local banner: TextLabel? = nil
+
+-- Moves the big banner down when something else sits under the top bar.
+function ShowerController.setBannerDrop(pixels: number)
+	if banner then
+		banner.Position = UDim2.new(0.5, 0, 0.24, pixels)
+	end
+end
+
 function ShowerController.init()
 	local screen = Ui.getScreen()
 
@@ -105,7 +114,7 @@ function ShowerController.init()
 	pillLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	-- Big banner ------------------------------------------------------------
-	local banner = Ui.label({
+	local bigText = Ui.label({
 		Name = "ShowerBanner",
 		Text = "",
 		Size = UDim2.fromOffset(560, 70),
@@ -114,10 +123,11 @@ function ShowerController.init()
 		Color = Color3.fromRGB(255, 90, 70),
 		Parent = screen,
 	})
-	banner.Visible = false
-	Ui.outline(banner, 4)
+	bigText.Visible = false
+	banner = bigText
+	Ui.outline(bigText, 4)
 	local bannerScale = Instance.new("UIScale")
-	bannerScale.Parent = banner
+	bannerScale.Parent = bigText
 	local bannerPulse = TweenService:Create(
 		bannerScale,
 		TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
@@ -148,15 +158,15 @@ function ShowerController.init()
 		currentPhase = phase
 		applySky(phase)
 		if phase == "Idle" then
-			banner.Visible = false
+			bigText.Visible = false
 			bannerPulse:Cancel()
 			bannerScale.Scale = 1
 			pill.BackgroundColor3 = IDLE_COLOR
 		else
-			banner.Visible = true
+			bigText.Visible = true
 			bannerPulse:Play()
 			local color = if phase == "Warning" then Color3.fromRGB(255, 90, 70) else Color3.fromRGB(120, 200, 255)
-			banner.TextColor3 = color
+			bigText.TextColor3 = color
 			pill.BackgroundColor3 = if phase == "Warning" then Ui.Colors.Bad else Color3.fromRGB(64, 156, 255)
 			playSound(if phase == "Warning" then 0.5 else 0.7)
 		end
@@ -177,11 +187,11 @@ function ShowerController.init()
 		if phase == "Active" then
 			local left = getNumber("ShowerEndsAt") - now
 			pillLabel.Text = `Shower! {formatTime(left)}`
-			banner.Text = `METEOR SHOWER! {formatTime(left)}`
+			bigText.Text = `METEOR SHOWER! {formatTime(left)}`
 		elseif phase == "Warning" then
 			local left = getNumber("ShowerStartsAt") - now
 			pillLabel.Text = `Shower in {formatTime(left)}`
-			banner.Text = `METEOR SHOWER IN {formatTime(left)}`
+			bigText.Text = `METEOR SHOWER IN {formatTime(left)}`
 		else
 			local startsAt = getNumber("ShowerStartsAt")
 			pillLabel.Text = if startsAt > 0 then `Shower in {formatTime(startsAt - now)}` else "Shower in --:--"

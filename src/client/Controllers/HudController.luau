@@ -17,6 +17,8 @@ local player = Players.LocalPlayer
 
 local HudController = {}
 
+local MESSAGES_TOP = 102 -- just under the top bar
+
 local toastFrame: Frame
 
 local function attrNumber(name: string): number
@@ -71,6 +73,11 @@ function HudController.notify(text: string, kind: string?)
 			toast:Destroy()
 		end
 	end)
+end
+
+-- Moves the messages down when something else sits under the top bar.
+function HudController.setMessageDrop(pixels: number)
+	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP + pixels)
 end
 
 function HudController.init()
@@ -161,7 +168,7 @@ function HudController.init()
 	toastFrame = Instance.new("Frame")
 	toastFrame.Name = "Toasts"
 	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
-	toastFrame.Position = UDim2.new(0.5, 0, 0, 102)
+	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP)
 	toastFrame.Size = UDim2.fromOffset(440, 146)
 	toastFrame.BackgroundTransparency = 1
 	toastFrame.Parent = Ui.getMessageScreen()

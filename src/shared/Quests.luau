@@ -889,10 +889,16 @@ function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done
 	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done))
 end
 
+-- Coins the player's refinery makes in this many minutes, to the nearest 10.
+-- Rewards that should stay worth doing for everyone are counted this way.
+function Quests.refineryCoins(minutes: number, levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
+	local perSecond = Upgrades.value(levels, "RefinerySpeed") * Quests.coinsPerOre(levels, owned, done)
+	return math.floor(perSecond * minutes * 60 / 10 + 0.5) * 10
+end
+
 -- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
 function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
-	local perSecond = Upgrades.value(levels, "RefinerySpeed") * Quests.coinsPerOre(levels, owned, done)
-	return math.floor(perSecond * Config.Quests.DailyMinutes * 60 / 10 + 0.5) * 10
+	return Quests.refineryCoins(Config.Quests.DailyMinutes, levels, owned, done)
 end
 
 -- What a quest pays, in words, such as "150 Coins and the title Stargazer".
