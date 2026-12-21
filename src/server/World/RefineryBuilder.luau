@@ -37,41 +37,8 @@ local WARM = Color3.fromRGB(255, 190, 110)
 
 local WORK_OFF = Color3.fromRGB(80, 66, 56)
 
-type Options = {
-	Shape: Enum.PartType?,
-	Solid: boolean?, -- can players bump into it? (default: no)
-	Transparency: number?,
-	Shadow: boolean?, -- casts a shadow (default: only solid parts do)
-}
-
--- Shorthand for WorldParts.part. Decoration is non-solid and casts no shadow
--- unless asked, which keeps a detailed refinery cheap on phones.
-local function add(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	cframe: CFrame,
-	color: Color3,
-	material: Enum.Material,
-	options: Options?
-): Part
-	local o: Options = options or {}
-	local solid = o.Solid == true
-	local p = WorldParts.part({
-		Name = name,
-		Size = size,
-		CFrame = cframe,
-		Color = color,
-		Material = material,
-		Shape = o.Shape,
-		CanCollide = solid,
-		Transparency = o.Transparency,
-		Parent = parent,
-	})
-	p.CastShadow = if o.Shadow == nil then solid else o.Shadow
-	p.CanTouch = false
-	return p
-end
+type Options = WorldParts.DetailOptions
+local add = WorldParts.detail
 
 local CYLINDER: Options = { Shape = Enum.PartType.Cylinder }
 local SOLID: Options = { Solid = true }

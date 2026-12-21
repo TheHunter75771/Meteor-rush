@@ -103,6 +103,7 @@ src/
     RefineryLayout.luau   where each machine stands inside a refinery
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
+    World/         builds the map in code: hub, plots, refineries (RefineryBuilder), plot grounds (YardBuilder)
     Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades
   client/        Runs on each player's device (StarterPlayerScripts.Client)
     Controllers/   HUD, Mining input, Sprint, Shower timer, Shop and Upgrades screens, refinery Belt, Effects
