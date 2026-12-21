@@ -240,6 +240,52 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 			),
 		}
 	end,
+	-- Looking up at the northern lights. Now and then an arm goes up to point.
+	Gaze = function(t)
+		local pose = VillagerPoses.stand(t)
+		local point = ease(math.clamp(sin(t * 0.42) * 4 - 2.6, 0, 1))
+		pose.Lean = -0.09
+		pose.HeadNod = -0.52 + sin(t * 0.4) * 0.06
+		pose.HeadTurn = sin(t * 0.23) * 0.3
+		if point > 0.02 then
+			pose.RightHand = Vector3.new(0.92, -0.2 + point * 2.4, -0.1 - point * 0.95)
+		end
+		return pose
+	end,
+	-- The same, sitting on a blanket and leaning back on both hands.
+	GazeSit = function(t)
+		return {
+			Seat = 0.42,
+			Lean = -0.34 + sin(t * 0.8) * 0.012,
+			HeadNod = -0.34 + sin(t * 0.4) * 0.05,
+			HeadTurn = sin(t * 0.27) * 0.3,
+			HeadTip = sin(t * 0.33) * 0.06,
+			LeftArm = -0.55,
+			RightArm = -0.55,
+			LeftOut = 0.3,
+			RightOut = 0.3,
+			LeftElbow = 0.1,
+			RightElbow = 0.1,
+			LeftLeg = pi / 2 - 0.04,
+			RightLeg = pi / 2 + 0.52,
+			LeftKnee = -0.05,
+			RightKnee = -1.12 + sin(t * 1.1) * 0.03,
+		}
+	end,
+	-- Bent over the eyepiece of a telescope.
+	Stargaze = function(t)
+		return {
+			Lean = 0.4 + sin(t * 0.7) * 0.02,
+			HeadNod = -0.42,
+			HeadTip = 0.12,
+			LeftHand = Vector3.new(-0.3, 1.05, -1.05),
+			RightHand = Vector3.new(0.34, 0.9 + sin(t * 0.9) * 0.03, -1.15),
+			LeftLeg = 0.3,
+			LeftKnee = -0.32,
+			RightLeg = -0.16,
+			RightKnee = -0.1,
+		}
+	end,
 	Serve = function(t)
 		local pose = VillagerPoses.stand(t)
 		pose.HeadTurn = sin(t * 0.5) * 0.5
@@ -248,6 +294,8 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 		return pose
 	end,
 }
+
+JOBS.GazeChild = JOBS.Gaze
 
 function VillagerPoses.forJob(job: string, time: number): Pose
 	local pose = JOBS[job]

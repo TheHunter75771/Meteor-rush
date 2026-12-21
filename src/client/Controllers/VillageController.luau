@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Quests = require(ReplicatedStorage.Shared.Quests)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local NatureController = require(script.Parent.NatureController)
 local Villager = require(script.Parent.Parent.Villager)
 local VillagerBody = require(script.Parent.Parent.VillagerBody)
@@ -83,7 +84,7 @@ local SLOW_CLOSE = 45
 local DETAIL = 90 -- beyond this, eyes and buttons are hidden
 local LEAVE = 3 -- studs past GreetDistance at which they go back to what they were doing
 local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
-local SEATED = { Sit = true, Fish = true } -- these only turn their head
+local SEATED = { Sit = true, Fish = true, GazeSit = true } -- these only turn their head
 local GREET_TIME = 2.6
 local EYES = Vector3.new(0, 1.5, 0) -- from the middle of a player to their face
 local GREET_REST = 14 -- seconds before the same villager waves again
@@ -266,7 +267,8 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 			then VillagerPoses.wave(now, walker.wave)
 			else VillagerPoses.attend(now, nil, talking)
 	elseif now < walker.pauseUntil then
-		pose = VillagerPoses.stand(now + walker.side * 9)
+		local clock = now + walker.side * 9
+		pose = if WorldEvents.isOn("Aurora") then VillagerPoses.forJob("Gaze", clock) else VillagerPoses.stand(clock)
 	else
 		local speed = Config.Village.VillagerSpeed
 		walker.along += speed * dt
@@ -279,8 +281,11 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 			walker.from = walker.to
 			walker.to = chooseNext(walker.from, came, random)
 			walker.along = 0
-			if random:NextNumber() < 0.25 then
-				walker.pauseUntil = now + random:NextNumber(2, 6) -- stop and look around
+			-- Stop and look around. Under the northern lights nearly everyone does.
+			if WorldEvents.isOn("Aurora") and random:NextNumber() < 0.8 then
+				walker.pauseUntil = now + random:NextNumber(8, 20)
+			elseif random:NextNumber() < 0.25 then
+				walker.pauseUntil = now + random:NextNumber(2, 6)
 			end
 		end
 	end

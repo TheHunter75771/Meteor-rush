@@ -2,12 +2,16 @@
 --[[
 	AuroraController: northern lights, on this device only.
 
-	Each curtain is a row of tall strips of light (Beams) that hang side by side in
-	the sky. The row bends slowly and the strips brighten and fade one by one, which
-	makes the light ripple along it. Like the stars, the curtains stay at the same
-	distance from the camera, so nobody can walk up to them.
+	Each curtain is a row of tall strips of light (Beams) that hang edge to edge
+	along a line in the sky. The line folds over itself and drifts, rays run along
+	it, and every strip has its own height and colors: green at the foot, then
+	blue, violet and pink, with a pink hem where the light is strongest. Like the
+	stars, the curtains stay at the same distance from the camera, so nobody can
+	walk up to them. Small sparks of light drift down around you.
 
-	SkyController clears the clouds and gives the land a green shine.
+	SkyController clears the clouds and gives the land a green shine, the village
+	puts out lanterns (AuroraNight, server) and SkyLanternController lets more of
+	them float up.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,32 +21,62 @@ local Workspace = game:GetService("Workspace")
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
-local Options = require(script.Parent.Parent.Options)
+local NatureController = require(script.Parent.NatureController)
 local Ui = require(script.Parent.Parent.Ui)
 
 local AuroraController = {}
 
-local STRIPS = 40 -- per curtain, with full graphics
-local STEP = 1 / 20 -- seconds between moves
+local STEP = 1 / 15 -- seconds between moves
+local RECOLOR = 24 -- a strip gets new colors every this many moves
+local FEWEST = 0.4 -- share of the strips on the slowest devices
 
--- Middle and width of each curtain in degrees around you, how high it hangs
--- (studs), how tall it is, and how far away.
-local CURTAINS = {
-	{ Middle = 270, Spread = 130, Up = 170, Tall = 230, Away = 560, Strength = 1 },
-	{ Middle = 235, Spread = 90, Up = 270, Tall = 190, Away = 500, Strength = 0.75 },
-	{ Middle = 60, Spread = 110, Up = 190, Tall = 200, Away = 570, Strength = 0.8 },
+type Curtain = {
+	Middle: number, -- degrees around you
+	Spread: number, -- degrees from end to end
+	Up: number, -- studs above you
+	Tall: number,
+	Away: number,
+	Strength: number,
+	Fold: number, -- degrees; how far the line swings from side to side
+	Strips: number, -- with full graphics
+	Hue: number, -- 0 = mostly green, 1 = mostly violet
 }
-local COLORS = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(190, 255, 170)),
-	ColorSequenceKeypoint.new(0.14, Color3.fromRGB(60, 255, 140)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(50, 200, 200)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 70, 235)),
-})
 
-type Strip = { Beam: Beam, Bottom: Attachment, Top: Attachment, Curtain: number, Along: number }
+local CURTAINS: { Curtain } = {
+	-- The big one, a second one behind it, one on the other side of the sky, and a
+	-- faint violet veil high above.
+	{ Middle = 262, Spread = 165, Up = 150, Tall = 330, Away = 620, Strength = 1, Fold = 9, Strips = 84, Hue = 0.1 },
+	{ Middle = 228, Spread = 105, Up = 300, Tall = 250, Away = 570, Strength = 0.7, Fold = 8, Strips = 46, Hue = 0.45 },
+	{ Middle = 62, Spread = 125, Up = 175, Tall = 270, Away = 620, Strength = 0.8, Fold = 9, Strips = 52, Hue = 0.25 },
+	{ Middle = 285, Spread = 170, Up = 330, Tall = 380, Away = 680, Strength = 0.4, Fold = 5, Strips = 30, Hue = 1 },
+}
+
+local GREEN = {
+	Color3.fromRGB(150, 255, 150),
+	Color3.fromRGB(66, 255, 140),
+	Color3.fromRGB(38, 214, 176),
+	Color3.fromRGB(112, 92, 240),
+}
+local VIOLET = {
+	Color3.fromRGB(150, 255, 226),
+	Color3.fromRGB(70, 196, 255),
+	Color3.fromRGB(148, 100, 255),
+	Color3.fromRGB(255, 84, 190),
+}
+local HEM = Color3.fromRGB(255, 70, 160)
+
+type Strip = { Beam: Beam, Bottom: Attachment, Top: Attachment, Curtain: number, First: number, Last: number }
 
 local strips: { Strip } = {}
 local anchor: Part? = nil
+local moves = 0
+
+-- Where the line of a curtain runs: degrees around you, and studs away.
+local function lineAt(curtain: Curtain, along: number, now: number, seed: number): (number, number)
+	local swing = math.sin(along * 11 + now * 0.1 + seed) + 0.35 * math.sin(along * 27 - now * 0.17 + seed)
+	local depth = math.cos(along * 11 + now * 0.1 + seed)
+	return curtain.Middle + (along - 0.5) * curtain.Spread + swing * curtain.Fold, curtain.Away * (1 + 0.07 * depth)
+end
 
 local function build(): Part
 	local part = Instance.new("Part")
@@ -53,9 +87,9 @@ local function build(): Part
 	part.CanTouch = false
 	part.Transparency = 1
 	part.Size = Vector3.one
-	local count = math.max(18, math.round(STRIPS * Options.quality()))
+	local quality = NatureController.quality()
 	for i, curtain in CURTAINS do
-		local width = math.rad(curtain.Spread) * curtain.Away / count
+		local count = math.round(curtain.Strips * math.clamp(quality, FEWEST, 1))
 		for k = 1, count do
 			local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
 			bottom.Parent = part
@@ -63,13 +97,10 @@ local function build(): Part
 			local beam = Instance.new("Beam")
 			beam.Attachment0 = bottom
 			beam.Attachment1 = top
-			beam.Width0 = width * 2.6 -- wide enough to melt into the next ones
-			beam.Width1 = width * 3.2
 			beam.Segments = 1
 			beam.FaceCamera = true
 			beam.LightEmission = 1
 			beam.LightInfluence = 0
-			beam.Color = COLORS
 			beam.Transparency = NumberSequence.new(1)
 			beam.Parent = part
 			table.insert(strips, {
@@ -77,45 +108,107 @@ local function build(): Part
 				Bottom = bottom,
 				Top = top,
 				Curtain = i,
-				Along = (k - 0.5) / count,
+				First = (k - 1) / count,
+				Last = k / count,
 			})
 		end
 	end
 	return part
 end
 
+local function colorsOf(hue: number, bright: number): ColorSequence
+	local mixed = {}
+	for k = 1, 4 do
+		mixed[k] = GREEN[k]:Lerp(VIOLET[k], hue)
+	end
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, mixed[1]:Lerp(HEM, math.clamp(bright * 1.5 - 0.45, 0, 0.9))),
+		ColorSequenceKeypoint.new(0.09, mixed[1]),
+		ColorSequenceKeypoint.new(0.2, mixed[2]),
+		ColorSequenceKeypoint.new(0.5, mixed[3]),
+		ColorSequenceKeypoint.new(1, mixed[4]),
+	})
+end
+
 local function move(now: number, strength: number)
-	for _, strip in strips do
+	moves += 1
+	for index, strip in strips do
 		local curtain = CURTAINS[strip.Curtain]
-		local along = strip.Along
 		local seed = strip.Curtain * 9.7
-		-- Two slow waves bend the curtain, and the whole of it drifts.
-		local bend = math.sin(along * 9 + now * 0.16 + seed) * 7 + math.sin(along * 21 - now * 0.23 + seed) * 2.5
-		local angle = math.rad(curtain.Middle + (along - 0.5) * curtain.Spread + bend * 0.5)
-		local away = curtain.Away + bend * 5
-		local up = curtain.Up + math.sin(along * 6 - now * 0.11 + seed) * 32
-		local tall = curtain.Tall * (0.8 + 0.4 * math.noise(along * 5, now * 0.12, seed))
+		local along = (strip.First + strip.Last) / 2
+		local first, away0 = lineAt(curtain, strip.First, now, seed)
+		local last, away1 = lineAt(curtain, strip.Last, now, seed)
+		local angle, away = math.rad((first + last) / 2), (away0 + away1) / 2
+
+		-- Long waves of light travel along the curtain, with fine rays inside them.
+		local wave = 0.5 + math.noise(along * 6 - now * 0.09, now * 0.05, seed)
+		local ray = 0.5 + math.noise(along * 30 + now * 0.18, now * 0.3, seed)
+		local bright = math.clamp(wave * 0.75 + ray * 0.5 - 0.1, 0.05, 1)
+
+		local up = curtain.Up + math.sin(along * 5 - now * 0.07 + seed) * 36 + math.sin(along * 23 + now * 0.2) * 5
+		local tall = curtain.Tall * (0.45 + 0.5 * wave + 0.35 * ray)
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		strip.Bottom.Position = out * away + Vector3.new(0, up, 0)
-		strip.Top.Position = out * (away * 0.93) + Vector3.new(0, up + tall, 0)
+		strip.Top.Position = out * (away * 0.94) + Vector3.new(0, up + tall, 0)
 
-		-- Rays run along the curtain, and its ends melt into the dark.
-		local rays = 0.62 + 0.9 * math.noise(along * 17 + now * 0.21, now * 0.35, seed)
-		local ends = math.clamp(math.min(along, 1 - along) * 5, 0, 1)
-		local glow = math.clamp(rays, 0.12, 1) * ends * curtain.Strength * strength
+		-- Each strip reaches over both neighbors, so the steps between them don't
+		-- show. Where the line folds, strips pile up; each then gives less light.
+		local even = curtain.Spread * (strip.Last - strip.First)
+		local wide = math.max(math.abs(last - first), even * 0.4)
+		local width = math.rad(wide) * away
+		strip.Beam.Width0 = width * 3
+		strip.Beam.Width1 = width * 3.2
+
+		local ends = math.clamp(math.min(along, 1 - along) * 4.5, 0, 1)
+		local glow = bright * math.clamp(wide / even, 0.45, 1.15) * ends * curtain.Strength * strength
 		strip.Beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.07, 1 - 0.36 * glow),
-			NumberSequenceKeypoint.new(0.3, 1 - 0.24 * glow),
-			NumberSequenceKeypoint.new(0.65, 1 - 0.1 * glow),
+			NumberSequenceKeypoint.new(0.05, 1 - math.min(0.2 * glow, 1)),
+			NumberSequenceKeypoint.new(0.13, 1 - math.min(0.31 * glow, 1)),
+			NumberSequenceKeypoint.new(0.35, 1 - math.min(0.16 * glow, 1)),
+			NumberSequenceKeypoint.new(0.7, 1 - math.min(0.075 * glow, 1)),
 			NumberSequenceKeypoint.new(1, 1),
 		})
+		if (moves + index) % RECOLOR == 0 or moves == 1 then
+			local hue = math.clamp(curtain.Hue + math.noise(along * 4 + now * 0.03, seed) * 0.9, 0, 1)
+			strip.Beam.Color = colorsOf(hue, bright)
+		end
 	end
+end
+
+-- Sparks of light in the air around you.
+local function buildSparks(): (Part, ParticleEmitter)
+	local box = Instance.new("Part")
+	box.Name = "AuroraSparks"
+	box.Anchored = true
+	box.CanCollide = false
+	box.CanQuery = false
+	box.CanTouch = false
+	box.Transparency = 1
+	box.Size = Vector3.new(110, 34, 110)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(GREEN[2], VIOLET[3])
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.32),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Lifetime = NumberRange.new(4, 8)
+	sparks.Speed = NumberRange.new(0.2, 0.9)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Acceleration = Vector3.new(0, -0.12, 0)
+	sparks.Rate = 22 * NatureController.quality()
+	sparks.Parent = box
+	return box, sparks
 end
 
 function AuroraController.init()
 	local shown = 0 -- 0 = dark, 1 = full brightness
 	local elapsed = 0
+	local sparkBox: Part? = nil
+	local sparks: ParticleEmitter? = nil
 	RunService.RenderStepped:Connect(function(dt)
 		local on = WorldEvents.isOn("Aurora")
 		if shown == 0 and not on then
@@ -125,14 +218,25 @@ function AuroraController.init()
 		shown = if target > shown then math.min(target, shown + dt / 8) else math.max(target, shown - dt / 6)
 		local part = anchor or build()
 		anchor = part
+		if sparkBox == nil then
+			sparkBox, sparks = buildSparks()
+		end
 		-- A shop or the launch may use the camera somewhere the sky doesn't belong.
 		local camera = Workspace.CurrentCamera
-		local away = camera ~= nil and Planet.isAt(camera.CFrame.Position)
-		part.Parent = if shown > 0 and not away and not Ui.isFocused() then Workspace else nil
-		if part.Parent == nil or camera == nil then
+		local elsewhere = camera ~= nil and Planet.isAt(camera.CFrame.Position)
+		local parent = if shown > 0 and not elsewhere and not Ui.isFocused() then Workspace else nil
+		part.Parent = parent
+		if sparkBox then
+			sparkBox.Parent = parent
+		end
+		if parent == nil or camera == nil then
 			return
 		end
 		part.CFrame = CFrame.new(camera.CFrame.Position)
+		if sparkBox and sparks then
+			sparkBox.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 8, 0))
+			sparks.Enabled = shown > 0.4
+		end
 		elapsed += dt
 		if elapsed >= STEP then
 			elapsed = 0

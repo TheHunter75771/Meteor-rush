@@ -2,7 +2,8 @@
 --[[
 	BloomController: how the canyon's bloom crystals look on this device. They
 	push out of the ground when they appear, sparkle while they stand, and burst
-	when someone gathers them. BloomService (server) owns the crystals.
+	when someone gathers them. A shaft of light and floating sparks rise from the
+	middle of the patch. BloomService (server) owns the crystals.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -12,6 +13,8 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+
+local NatureController = require(script.Parent.NatureController)
 
 local BloomController = {}
 
@@ -84,13 +87,64 @@ local function added(model: Instance)
 	tween:Play()
 end
 
+-- The shaft of light shows the way from far off; the sparks fill the air close by.
+local function addHeart(heart: Instance)
+	if not heart:IsA("BasePart") then
+		return
+	end
+	for _, shaft in
+		{
+			{ Width = 20, Glow = 0.03 },
+			{ Width = 14, Glow = 0.04 },
+			{ Width = 9, Glow = 0.05 },
+			{ Width = 4, Glow = 0.08 },
+		}
+	do
+		local foot, top = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Position = Vector3.new(0, 150, 0)
+		foot.Parent = heart
+		top.Parent = heart
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = foot
+		beam.Attachment1 = top
+		beam.Width0 = shaft.Width
+		beam.Width1 = shaft.Width * 1.8
+		beam.Segments = 1
+		beam.FaceCamera = true
+		beam.LightEmission = 1
+		beam.LightInfluence = 0
+		beam.Color = COLORS
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1 - shaft.Glow),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		beam.Parent = heart
+	end
+	local quality = NatureController.quality()
+	local motes = sparkles()
+	motes.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.5),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	motes.Rate = 26 * quality
+	motes.Lifetime = NumberRange.new(4, 9)
+	motes.Speed = NumberRange.new(0.4, 1.6)
+	motes.Acceleration = Vector3.new(0, 0.35, 0)
+	motes.Parent = heart
+end
+
 function BloomController.init()
+	CollectionService:GetInstanceAddedSignal("BloomHeart"):Connect(addHeart)
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(added)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(model)
 		if model:IsA("Model") then
 			burst(model:GetPivot().Position + Vector3.new(0, 2, 0), 34)
 		end
 	end)
+	for _, heart in CollectionService:GetTagged("BloomHeart") do
+		addHeart(heart)
+	end
 	for _, model in CollectionService:GetTagged(TAG) do
 		task.spawn(added, model)
 	end
