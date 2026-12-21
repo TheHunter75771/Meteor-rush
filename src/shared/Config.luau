@@ -875,25 +875,27 @@ Config.Rocket = {
 		Volume = 0.9,
 		SoundRange = 1400, -- studs
 	},
+	-- 10,550,000 Coins in all. Players reach this after three rebirths, when Coins
+	-- come in fast, so each piece should still take a while to save up for.
 	Pieces = {
-		{ Id = "Plans", DisplayName = "Control room", Price = 15000, Quest = "Elder5", Giver = "Elder Maren" },
-		{ Id = "Foundation", DisplayName = "Launch pad", Price = 200000, Quest = "Farmer5", Giver = "Odo" },
+		{ Id = "Plans", DisplayName = "Control room", Price = 50000, Quest = "Elder5", Giver = "Elder Maren" },
+		{ Id = "Foundation", DisplayName = "Launch pad", Price = 1000000, Quest = "Farmer5", Giver = "Odo" },
 		{
 			Id = "Wiring",
 			DisplayName = "Power and lights",
-			Price = 300000,
+			Price = 1500000,
 			Quest = "Seller5",
 			Giver = "Tilly",
 		},
-		{ Id = "Frame", DisplayName = "Tower and body", Price = 400000, Quest = "Smith5", Giver = "Bram" },
+		{ Id = "Frame", DisplayName = "Tower and body", Price = 2000000, Quest = "Smith5", Giver = "Bram" },
 		{
 			Id = "StarChart",
 			DisplayName = "Crew capsule",
-			Price = 550000,
+			Price = 2500000,
 			Quest = "Innkeeper5",
 			Giver = "Juniper",
 		},
-		{ Id = "Engine", DisplayName = "Engines and fuel", Price = 700000, Quest = "Angler5", Giver = "Finn" },
+		{ Id = "Engine", DisplayName = "Engines and fuel", Price = 3500000, Quest = "Angler5", Giver = "Finn" },
 	} :: { RocketPiece },
 }
 
