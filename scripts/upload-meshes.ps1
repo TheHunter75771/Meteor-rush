@@ -163,12 +163,14 @@ function Write-Manifest($entries) {
 }
 
 # Builds src/shared/MeshUploads.luau, formatted the way StyLua expects.
+# Returns true if the file on disk was out of date (or had merge conflict marks in it).
 function Write-Luau($entries) {
     $meteors = @($entries | Where-Object { $_.kind -eq "meteor" } | Sort-Object name)
     $pickaxes = @($entries | Where-Object { $_.kind -eq "pickaxe" } | Sort-Object name)
     $lines = @(
         "--!strict"
-        "-- Written by upload-meshes.cmd from meshes/uploads.json. Don't edit by hand."
+        "-- Written by upload-meshes.cmd from meshes/uploads.json. Don't edit by hand:"
+        "-- a change here from anyone else causes a merge conflict on the uploading PC."
         "-- Model ids of the meshes uploaded to Roblox through Open Cloud."
         ""
         "return {"
@@ -200,7 +202,11 @@ function Write-Luau($entries) {
         }
     }
     $lines += "}"
-    Write-Utf8 $LuauFile (($lines -join "`n") + "`n")
+    $text = ($lines -join "`n") + "`n"
+    $old = if (Test-Path $LuauFile) { [IO.File]::ReadAllText($LuauFile).Replace("`r`n", "`n") } else { "" }
+    if ($old -ceq $text) { return $false }
+    Write-Utf8 $LuauFile $text
+    return $true
 }
 
 # The pickaxe ids in Config.Pickaxes, so a misspelled file name is caught.
@@ -344,12 +350,17 @@ foreach ($entry in @($entries)) {
 
 if ($changes.Count -eq 0) {
     Write-Host "`nNothing new to upload." -ForegroundColor Green
+    # The game file is always rebuilt from uploads.json, so it can't stay broken or behind.
+    if (Write-Luau $entries) {
+        Write-Host "Rebuilt src/shared/MeshUploads.luau from meshes/uploads.json."
+        Save-ToGit "rebuild MeshUploads.luau"
+    }
     exit 0
 }
 
 Step "Saving the ids"
 Write-Manifest $entries
-Write-Luau $entries
+[void](Write-Luau $entries)
 Write-Host "Updated meshes/uploads.json and src/shared/MeshUploads.luau."
 Save-ToGit ($changes -join ", ")
 Write-Host "`nIf Rojo is running, the game picks up the new meshes the next time you press Play."

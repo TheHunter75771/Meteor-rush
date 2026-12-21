@@ -163,17 +163,21 @@ function MeshAssets.clearTexture(part: MeshPart)
 	end
 end
 
--- Pieces made by scripts, by kit.
+-- Pieces made by scripts, by kit. Only the uploader writes MeshUploads, so a kit
+-- can be missing there until its first upload. Never add an empty one by hand.
+local function kit(name: string): { [string]: string }
+	return (MeshUploads :: any)[name] or {}
+end
 local KITS: { [string]: { [string]: string } } = {
-	Refinery = MeshUploads.Refinery,
-	Village = MeshUploads.Village,
-	Nature = MeshUploads.Nature,
+	Refinery = kit("Refinery"),
+	Village = kit("Village"),
+	Nature = kit("Nature"),
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
 -- load in time. World.MeshKit and World.VillageMeshes place the copies.
-function MeshAssets.kitPiece(name: string, kit: string?): MeshPart?
-	local modelId = KITS[kit or "Refinery"][name]
+function MeshAssets.kitPiece(name: string, kitName: string?): MeshPart?
+	local modelId = KITS[kitName or "Refinery"][name]
 	if modelId == nil then
 		return nil
 	end
