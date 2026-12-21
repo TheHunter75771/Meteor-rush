@@ -14,7 +14,6 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -25,6 +24,7 @@ local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
+local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local VillagerPeople = require(script.Parent.Parent.VillagerPeople)
 
@@ -68,7 +68,7 @@ local function close()
 	end
 	talkingTo = nil
 	panel.Visible = false
-	ProximityPromptService.Enabled = true
+	PromptLock.set("Talk", false)
 end
 
 -- Shows one page, with a button for each choice.
@@ -185,7 +185,7 @@ local function open(model: Model)
 	nameLabel.Text = text(model, "DisplayName")
 	jobLabel.Text = text(model, "JobTitle")
 	panel.Visible = true
-	ProximityPromptService.Enabled = false -- no other buttons while talking
+	PromptLock.set("Talk", true) -- no other buttons while talking
 	local giver = giverOf(model)
 	if giver then
 		talkAboutQuests(giver)

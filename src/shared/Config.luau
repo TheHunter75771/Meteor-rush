@@ -135,6 +135,34 @@ Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
 }
 
+-- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
+Config.ShopView = {
+	GlideTime = 0.8, -- seconds for the camera to glide to an item
+	Fov = 50,
+	MaxFov = 80, -- the lens widens up to this when a narrow screen needs more room
+	Fill = 0.72, -- how much of the free part of the screen an item fills
+	MinDistance = 6, -- studs
+	MaxDistance = 9.5, -- studs; the shopkeeper stands just behind this
+	PickaxeSize = Vector2.new(5, 5.8), -- studs across and up that must fit on screen
+	BackpackSize = Vector2.new(5, 5.2),
+	StepForward = 1.1, -- studs an item moves off the wall while you look at it
+	TurnDegrees = 24, -- how far it turns to each side
+	TurnTime = 6, -- seconds for a full turn there and back
+	WalkAway = 4, -- studs you can move before the shop closes
+	-- Card color for each backpack level, picked to match the bag.
+	BackpackColors = {
+		Color3.fromRGB(168, 118, 78),
+		Color3.fromRGB(214, 104, 52),
+		Color3.fromRGB(128, 150, 62),
+		Color3.fromRGB(60, 150, 235),
+		Color3.fromRGB(92, 196, 240),
+		Color3.fromRGB(190, 84, 240),
+		Color3.fromRGB(255, 112, 40),
+		Color3.fromRGB(134, 74, 240),
+		Color3.fromRGB(240, 180, 50),
+	},
+}
+
 -- Upgrades -------------------------------------------------------------------
 -- Each upgrade has levels. Level 1 is what every player starts with (Price 0).
 -- Value is what the level gives: backpack size, refinery ore per second, or

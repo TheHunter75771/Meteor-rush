@@ -37,6 +37,7 @@ local function showPickaxe(spot: BasePart)
 			light:Destroy() -- a wall of glowing pickaxes would wash out the shop
 		end
 	end
+	model:SetAttribute("ShopItem", "Pickaxe" .. pickaxe.Id)
 	model.Parent = spot.Parent
 end
 
@@ -71,6 +72,7 @@ local function showBackpack(spot: BasePart)
 	local middle, scaled = stand:GetBoundingBox()
 	local bottom = middle.Position.Y - scaled.Y / 2
 	stand:PivotTo(stand:GetPivot() + Vector3.new(0, spot.Position.Y - SHELF_DROP - bottom, 0))
+	stand:SetAttribute("ShopItem", "Backpack" .. level) -- last, so the shop screen never sees it half built
 end
 
 function VillageService.init()
@@ -82,6 +84,9 @@ function VillageService.init()
 	end
 	for _, spot in CollectionService:GetTagged("DisplaySpot") do
 		if spot:IsA("BasePart") then
+			-- The shop screen finds the spot and its item by this name (see ShopItems on the client).
+			local kind = spot:GetAttribute("Kind")
+			spot:SetAttribute("ShopItem", `{kind}{spot:GetAttribute(if kind == "Pickaxe" then "Id" else "Level")}`)
 			-- Pickaxe meshes take a moment to load, so don't hold up the server.
 			task.spawn(if spot:GetAttribute("Kind") == "Pickaxe" then showPickaxe else showBackpack, spot)
 		end
