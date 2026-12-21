@@ -156,15 +156,16 @@ end
 
 function MODELS.Geode(parent, at, s)
 	-- Half a rock, open to the front, full of crystals.
-	for k = 1, 9 do
-		local angle = (k - 0.5) / 9 * math.pi * 2
+	for k = 1, 13 do
+		local angle = (k - 0.5) / 13 * math.pi * 2
 		local rim = at
-			* CFrame.new(math.cos(angle) * 0.72 * s, (0.95 + math.sin(angle) * 0.72) * s, 0.1 * s)
-			* CFrame.Angles(k * 0.7, k * 1.3, angle)
+			* CFrame.new(math.cos(angle) * 0.8 * s, (0.98 + math.sin(angle) * 0.8) * s, 0.12 * s)
+			* CFrame.Angles(0, 0, angle)
+			* CFrame.Angles(k * 0.23 % 0.4, k * 0.31 % 0.5, 0)
 		local shade = ROCK:Lerp(Color3.new(), k % 3 * 0.08)
-		add(parent, "GeodeRock", Vector3.new(0.62, 0.66, 0.9) * s, rim, shade, M.Slate)
+		add(parent, "GeodeRock", Vector3.new(0.4 + k % 2 * 0.1, 0.5, 0.85) * s, rim, shade, M.Slate)
 	end
-	local back = at * CFrame.new(0, 0.95 * s, 0.34 * s)
+	local back = at * CFrame.new(0, 0.98 * s, 0.34 * s)
 	add(
 		parent,
 		"GeodeBack",
@@ -184,15 +185,15 @@ function MODELS.Geode(parent, at, s)
 		CYLINDER
 	)
 	WorldParts.light(glow, AMETHYST, 8 * s, 1)
-	for k = 1, 11 do
+	for k = 1, 16 do
 		local angle = k * 2.39996
-		local out = math.sqrt(k / 11) * 0.56
+		local out = math.sqrt(k / 16) * 0.58
 		local lean = CFrame.Angles(math.sin(angle) * -0.5, math.cos(angle) * -0.5, 0)
-		local shard = back * CFrame.new(math.cos(angle) * out * s, math.sin(angle) * out * s, -0.45 * s) * lean
+		local shard = back * CFrame.new(math.cos(angle) * out * s, math.sin(angle) * out * s, -0.5 * s) * lean
 		add(
 			parent,
 			"GeodeCrystal",
-			Vector3.new(0.17, 0.17, 0.34 + k % 3 * 0.12) * s,
+			Vector3.new(0.2, 0.2, 0.5 + k % 3 * 0.18) * s,
 			shard * CFrame.Angles(0, 0, k),
 			AMETHYST:Lerp(Color3.new(1, 1, 1), k % 4 * 0.14),
 			M.Glass,
@@ -213,7 +214,7 @@ function MODELS.Idol(parent, at, s)
 	)
 	local middle = at * CFrame.new(0, 1.12 * s, 0) * CFrame.Angles(0.3, 0.6, 0.2)
 	if
-		not NatureKit.place(parent, "Rock2", middle * CFrame.new(0, -0.7 * s, 0), Vector3.one * 0.62 * s, GOLD, M.Metal)
+		not NatureKit.place(parent, "Rock2", middle * CFrame.new(0, -0.5 * s, 0), Vector3.one * 0.4 * s, GOLD, M.Metal)
 	then
 		add(parent, "Idol", Vector3.one * 1.3 * s, middle, GOLD, M.Metal, BALL)
 	end

@@ -121,16 +121,8 @@ function MerchantCart.build(at: CFrame): (Model, BasePart)
 		for _, side in { -1, 1 } do
 			local sheet = at * CFrame.new(x, EAVES + rise / 2, side * reach / 2) * CFrame.Angles(side * slope, 0, 0)
 			deco(model, "Canvas", Vector3.new(each, 0.16, length), sheet, color, M.Fabric)
-			local flap = at * CFrame.new(x, EAVES - 0.35, side * reach) * CFrame.Angles(0, math.rad(90), 0)
-			deco(
-				model,
-				"CanvasFlap",
-				Vector3.new(0.14, each * 0.96, each * 0.96),
-				flap,
-				color,
-				M.Fabric,
-				Enum.PartType.Cylinder
-			)
+			local flap = at * CFrame.new(x, EAVES - 0.45, side * reach)
+			deco(model, "CanvasFlap", Vector3.new(each * 0.94, 0.8, 0.12), flap, color, M.Fabric)
 		end
 	end
 	deco(

@@ -1261,7 +1261,7 @@ Config.Giant = {
 
 -- World events -------------------------------------------------------------------
 -- Now and then something special happens for everyone, one thing at a time and
--- never during a shower or a giant meteor: northern lights over the whole map,
+-- never during a shower: northern lights over the whole map,
 -- crystals that bloom in the canyon, or a merchant who visits the village.
 
 export type CharmConfig = { Id: string, DisplayName: string, Text: string }
@@ -1269,13 +1269,13 @@ export type KeepsakeConfig = { Id: string, DisplayName: string, Text: string, Pr
 
 Config.WorldEvents = {
 	Enabled = true,
-	Gap = 45, -- seconds between a shower, a giant or another event and the next event, at least
+	Gap = 45, -- seconds between a shower or another event and the next event, at least
 	-- For testing in Studio: events follow each other this many seconds apart, also
 	-- during showers. The northern lights still wait for the night.
 	StudioGap = 15,
 
 	Aurora = {
-		Length = 150, -- seconds; it also ends at dawn
+		Length = 120, -- seconds; it also ends at dawn
 		OreBonus = 25, -- percent more ore from every hit while it lasts
 	},
 

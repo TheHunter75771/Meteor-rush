@@ -4,7 +4,8 @@
 
 	One event at a time, and it only starts when there is room for all of it before
 	the next giant meteor or shower:
-	  Aurora    northern lights on a clear night. More ore from every hit.
+	  Aurora    northern lights on a clear night. More ore from every hit. They are
+	            only in the sky, so a giant meteor may fall under them.
 	  Bloom     crystals grow in the canyon (BloomService).
 	  Merchant  a traveling merchant visits the village (MerchantService). Not in a storm.
 	Of the events that are possible, the one that was seen longest ago comes next.
@@ -99,23 +100,36 @@ local RULES: { [WorldEvents.Event]: EventRules } = {
 	},
 }
 
--- Seconds until the next giant or shower is announced; 0 while one is going on.
-local function freeTime(): number
-	if Workspace:GetAttribute("ShowerPhase") ~= "Idle" or Workspace:GetAttribute("GiantPhase") ~= "Idle" then
+-- Seconds until the next shower is announced; 0 while one is going on.
+local function untilShower(): number
+	if STUDIO then
+		return math.huge
+	elseif Workspace:GetAttribute("ShowerPhase") ~= "Idle" then
 		return 0
 	end
-	local untilShower = getNumber("ShowerStartsAt") - Workspace:GetServerTimeNow() - Config.Shower.WarningTime
-	return math.max(0, math.min(untilShower, GiantService.nextIn() or math.huge))
+	local left = getNumber("ShowerStartsAt") - Workspace:GetServerTimeNow() - Config.Shower.WarningTime
+	return math.max(0, left)
+end
+
+-- The same for the next giant meteor.
+local function untilGiant(): number
+	if STUDIO then
+		return math.huge
+	elseif Workspace:GetAttribute("GiantPhase") ~= "Idle" then
+		return 0
+	end
+	return GiantService.nextIn() or math.huge
 end
 
 local lastSeen: { [WorldEvents.Event]: number } = {}
 
-local function pick(free: number): WorldEvents.Event?
+local function pick(): WorldEvents.Event?
 	local best: WorldEvents.Event? = nil
 	local bestSeen = math.huge
 	for _, event in ORDER do
 		local rules = RULES[event]
 		local seen = lastSeen[event] or 0
+		local free = math.min(untilShower(), if event == "Aurora" then math.huge else untilGiant())
 		if seen < bestSeen and rules.Length <= free and rules.canStart() then
 			best = event
 			bestSeen = seen
@@ -150,15 +164,14 @@ function WorldEventService.init()
 	end
 
 	task.spawn(function()
-		local quietFor = 0 -- seconds since the last shower, giant or event
+		local quietFor = 0 -- seconds since the last shower or event
 		while true do
 			quietFor += task.wait(1)
-			local free = if STUDIO then math.huge else freeTime()
-			if free <= 0 or #Players:GetPlayers() == 0 then
+			if untilShower() <= 0 or #Players:GetPlayers() == 0 then
 				quietFor = 0
 				continue
 			end
-			local event = if quietFor >= (if STUDIO then settings.StudioGap else settings.Gap) then pick(free) else nil
+			local event = if quietFor >= (if STUDIO then settings.StudioGap else settings.Gap) then pick() else nil
 			if event then
 				local ok, problem = pcall(run, event)
 				if not ok then

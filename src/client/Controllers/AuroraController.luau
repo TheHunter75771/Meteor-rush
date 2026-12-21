@@ -21,7 +21,7 @@ local Ui = require(script.Parent.Parent.Ui)
 
 local AuroraController = {}
 
-local STRIPS = 28 -- per curtain, with full graphics
+local STRIPS = 40 -- per curtain, with full graphics
 local STEP = 1 / 20 -- seconds between moves
 
 -- Middle and width of each curtain in degrees around you, how high it hangs
@@ -52,7 +52,7 @@ local function build(): Part
 	part.CanTouch = false
 	part.Transparency = 1
 	part.Size = Vector3.one
-	local count = math.max(12, math.round(STRIPS * Options.quality()))
+	local count = math.max(18, math.round(STRIPS * Options.quality()))
 	for i, curtain in CURTAINS do
 		local width = math.rad(curtain.Spread) * curtain.Away / count
 		for k = 1, count do
@@ -62,8 +62,8 @@ local function build(): Part
 			local beam = Instance.new("Beam")
 			beam.Attachment0 = bottom
 			beam.Attachment1 = top
-			beam.Width0 = width * 1.3
-			beam.Width1 = width * 1.7
+			beam.Width0 = width * 2.6 -- wide enough to melt into the next ones
+			beam.Width1 = width * 3.2
 			beam.Segments = 1
 			beam.FaceCamera = true
 			beam.LightEmission = 1
@@ -99,14 +99,14 @@ local function move(now: number, strength: number)
 		strip.Top.Position = out * (away * 0.93) + Vector3.new(0, up + tall, 0)
 
 		-- Rays run along the curtain, and its ends melt into the dark.
-		local rays = 0.62 + 0.9 * math.noise(along * 13 + now * 0.21, now * 0.35, seed)
+		local rays = 0.62 + 0.9 * math.noise(along * 17 + now * 0.21, now * 0.35, seed)
 		local ends = math.clamp(math.min(along, 1 - along) * 5, 0, 1)
 		local glow = math.clamp(rays, 0.12, 1) * ends * curtain.Strength * strength
 		strip.Beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.07, 1 - 0.62 * glow),
-			NumberSequenceKeypoint.new(0.3, 1 - 0.4 * glow),
-			NumberSequenceKeypoint.new(0.65, 1 - 0.17 * glow),
+			NumberSequenceKeypoint.new(0.07, 1 - 0.36 * glow),
+			NumberSequenceKeypoint.new(0.3, 1 - 0.24 * glow),
+			NumberSequenceKeypoint.new(0.65, 1 - 0.1 * glow),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 	end
