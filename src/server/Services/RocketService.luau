@@ -13,8 +13,7 @@
 	    RocketRebirths  rebirths still needed before building (0 = none)
 	    RocketFree   true while testing in Studio (Config.Rocket.StudioTest)
 
-	Launching isn't part of the game yet. It stays closed to players until there
-	is a planet to fly to.
+	LaunchService launches the finished rocket.
 ]]
 
 local Players = game:GetService("Players")
@@ -73,6 +72,11 @@ local function publish(player: Player, data: DataService.PlayerData)
 	player:SetAttribute("RocketOpen", Rocket.pack(open))
 	player:SetAttribute("RocketRebirths", rebirthsLeft(data))
 	player:SetAttribute("RocketFree", TESTING)
+end
+
+function RocketService.isComplete(player: Player): boolean
+	local data = DataService.getData(player)
+	return data ~= nil and Rocket.isComplete(ownedBy(player, data))
 end
 
 local function buy(player: Player, id: string): (boolean, string)

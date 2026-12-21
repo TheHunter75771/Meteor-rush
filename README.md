@@ -221,11 +221,18 @@ then, plain shapes stand in.
 
 In Studio every piece is unlocked and free, and nothing built there is saved. Set
 `StudioTest = false` under `Config.Rocket` to test the real prices and quests.
-Launching isn't in the game yet: it waits for the first planet.
+
+A finished rocket can be launched from the hatch on the tower's bridge, but only in
+Studio: `Config.Rocket.Launch.Open` stays `false` until there is a planet to land on.
+In Studio, press **L** anywhere to watch the launch without building anything. To
+send players on to the planet, add it to `land` in
+`src/server/Services/LaunchService.luau`.
 
 | To change | Edit |
 | --- | --- |
 | Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
+| How long each part of the launch takes, shake, loudness | `Config.Rocket.Launch` |
+| Cameras and how the rocket flies | `src/shared/Launch.luau` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 

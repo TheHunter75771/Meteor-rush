@@ -71,6 +71,16 @@ function WeatherController.windDirection(): Vector3
 	return windDirection
 end
 
+local paused = false
+
+-- No weather and no birds around the camera while it is in space.
+function WeatherController.setPaused(on: boolean)
+	paused = on
+	if on then
+		rainNow = 0
+	end
+end
+
 local function follow(step: number)
 	local ease = math.min(1, step * 0.8)
 	rainNow += (published("RainAmount", 0) - rainNow) * ease
@@ -88,6 +98,9 @@ local function follow(step: number)
 	-- The wind keeps to one side for minutes and swings a little all the time.
 	local turn = 0.64 + math.noise(now / 170, 3.1) * 2.2 + math.noise(now / 9, 5.5) * 0.35
 	windDirection = Vector3.new(math.cos(turn), 0, math.sin(turn))
+	if paused then
+		rainNow, gustNow = 0, 0
+	end
 	-- Moves the clouds, grass, smoke and particles.
 	Workspace.GlobalWind = windDirection * gustNow * 14
 end
@@ -363,13 +376,13 @@ function WeatherController.init()
 		end
 
 		local night = Workspace:GetAttribute("IsNight") == true
-		local calm = math.clamp(1 - rainNow * 2.5, 0, 1) -- animals go quiet early
+		local calm = if paused then 0 else math.clamp(1 - rainNow * 2.5, 0, 1) -- animals go quiet early
 		local open = 1 - inside * 0.4
 		fade(windSound, volumes.Wind * gustNow * open, step)
 		fade(rainSound, volumes.Rain * rainNow ^ 0.7 * open, step)
 		fade(birds, if night then 0 else volumes.Birds * calm * (1 - cloudsNow * 0.4), step)
 		fade(crickets, if night then volumes.Crickets * calm else 0, step)
-		if stream then
+		if stream and not paused then
 			fade(stream, volumes.Stream * math.clamp(1 - nearestStream(eye) / 110, 0, 1), step)
 		end
 	end)
