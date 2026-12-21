@@ -320,6 +320,28 @@ Config.Village = {
 	WindmillSpeed = 20, -- degrees per second
 }
 
+-- Leaderboards ------------------------------------------------------------------
+-- The boards in the village square. They rank every player of the game, on all
+-- servers, by the all-time stats in their save.
+
+export type LeaderboardConfig = {
+	Stat: string, -- which saved stat it ranks (see Stats in DataService). Don't rename: it names the saved board
+	Title: string,
+	Color: Color3,
+}
+
+Config.Leaderboards = {
+	Size = 10, -- names on each board
+	RefreshTime = 120, -- seconds between loading the boards from Roblox (going under 60 may hit Roblox's limits)
+	SaveTime = 300, -- seconds between saving each player's scores (also saved when they leave)
+	RedrawTime = 10, -- seconds between redraws, which add the live scores of players in this server
+	Boards = {
+		{ Stat = "CoinsEarned", Title = "TOP EARNERS", Color = Color3.fromRGB(214, 146, 40) },
+		{ Stat = "OreMined", Title = "TOP MINERS", Color = Color3.fromRGB(62, 118, 190) },
+		{ Stat = "MeteorsBroken", Title = "METEOR BREAKERS", Color = Color3.fromRGB(176, 70, 60) },
+	} :: { LeaderboardConfig },
+}
+
 -- Game passes ---------------------------------------------------------------------
 -- Shown in the village's game pass shop. Nothing is for sale yet: the shop says
 -- "Opening soon" until prices are decided and the passes exist on Roblox.

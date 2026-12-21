@@ -77,6 +77,7 @@ local PlayerStore = ProfileStore.New(Config.Data.StoreName, TEMPLATE :: any)
 
 local profiles: { [Player]: Profile } = {}
 local loadedCallbacks: { (Player) -> () } = {}
+local leavingCallbacks: { (Player, PlayerData) -> () } = {}
 
 local DataService = {}
 
@@ -94,6 +95,12 @@ function DataService.onLoaded(callback: (Player) -> ())
 	for player in profiles do
 		task.spawn(callback, player)
 	end
+end
+
+-- Runs `callback(player, data)` when a player leaves, just before their save is
+-- closed. It must not wait for anything: the save closes right after.
+function DataService.onLeaving(callback: (Player, PlayerData) -> ())
+	table.insert(leavingCallbacks, callback)
 end
 
 local function getLeaderstatsCoins(player: Player): IntValue
@@ -208,6 +215,9 @@ end
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if profile then
+		for _, callback in leavingCallbacks do
+			task.spawn(callback, player, profile.Data) -- an error here can't stop the save
+		end
 		profile:EndSession() -- saves and releases the lock
 	end
 	profiles[player] = nil

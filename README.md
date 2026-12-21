@@ -92,6 +92,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
 | Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
 | Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
@@ -106,7 +107,7 @@ src/
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings), plots, refineries (RefineryBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades, Station (shop range checks), Village
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Effects
 ```
