@@ -456,8 +456,8 @@ local function buildStat(card: Frame, i: number): StatRow
 	})
 	local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 	local label = text(row, "Label", UDim2.new(0.56, 0, 0, 24), UDim2.fromOffset(14, 7), LEFT, Ui.Colors.Soft)
-	local value = text(row, "Value", UDim2.new(0, 70, 0, 30), UDim2.new(1, -84, 0, 4), RIGHT)
-	local change = text(row, "Change", UDim2.new(0, 64, 0, 24), UDim2.new(1, -154, 0, 7), RIGHT)
+	local value = text(row, "Value", UDim2.fromOffset(70, 30), UDim2.new(1, -84, 0, 4), RIGHT)
+	local change = text(row, "Change", UDim2.fromOffset(64, 24), UDim2.new(1, -154, 0, 7), RIGHT)
 	local bar = box({
 		Name = "Bar",
 		Size = UDim2.new(1, -28, 0, 14),
