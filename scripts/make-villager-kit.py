@@ -171,6 +171,9 @@ def surface(shape, low, high, step):
 def carve(m, shape, low, high, step, triangles, hide=None):
     """Adds a formula's surface to the mesh, thinned out to a share of `triangles`.
     Faces deep inside `hide` (the body under a garment) are left out."""
+    if isinstance(m, list):  # only the formula was asked for (see shape_of)
+        m.append(shape)
+        return
     triangles *= DETAIL
     points, faces = surface(shape, low, high, step)
     if hide is not None:
@@ -199,6 +202,121 @@ def piece(build):
         build(m, random.Random(build.__name__))
     kit.PIECES[build.__name__] = run
     return build
+
+
+def shape_of(name):
+    """The formula of a piece that is made with one carve()."""
+    caught = []
+    kit.PIECES[name](caught)
+    return caught[0]
+
+
+# --- Lying on a surface: seams, stripes, stitches and small dots -----------------------------
+
+
+def slope_at(shape, points):
+    e = 0.004
+    slope = np.stack([shape(points + e * n) - shape(points - e * n) for n in np.eye(3)], axis=1)
+    return slope / np.maximum(np.linalg.norm(slope, axis=1, keepdims=True), 1e-9)
+
+
+def cast(shape, starts, way, far=1.0):
+    """Where rays from outside first meet the surface. Rays that miss give nan."""
+    starts, way = np.array(starts, float), np.array(way, float)
+    way = np.broadcast_to(way, starts.shape)
+    t = np.linspace(0, far, 260)
+    points = starts[:, None, :] + way[:, None, :] * t[None, :, None]
+    inside = shape(points.reshape(-1, 3)).reshape(len(starts), -1) < 0
+    found = points[np.arange(len(starts)), np.argmax(inside, axis=1)]
+    found[~inside.any(axis=1)] = np.nan
+    return found
+
+
+def around(shape, y, angles, far=1.3, center=(0, 0)):
+    """Points on the surface at height y, seen from the middle. Angle 0 is the front."""
+    way = np.stack([np.sin(angles), 0 * angles, -np.cos(angles)], axis=1)
+    y = np.broadcast_to(y, angles.shape)
+    start = np.stack([0 * angles + center[0], y, 0 * angles + center[1]], axis=1) + way * far
+    return cast(shape, start, -way, far)
+
+
+def facing(shape, xs, ys, back=False):
+    """Points on the front (or back) of the surface at each x, y."""
+    xs, ys = np.broadcast_arrays(np.array(xs, float), np.array(ys, float))
+    s = 1 if back else -1
+    return cast(shape, np.stack([xs, ys, 0 * xs + s * 1.3], axis=1), (0, 0, -s), 1.3)
+
+
+def even(line, gap):
+    """The same line with points `gap` apart."""
+    line = np.array(line, float)
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    count = max(2, int(round(along[-1] / gap)) + 1)
+    return np.stack([np.interp(np.linspace(0, along[-1], count), along, line[:, i]) for i in range(3)], axis=1)
+
+
+def ribbon(m, shape, line, wide, lift=0.014, gap=0.06, dash=None, flat=False):
+    """A thin raised band along a line on the surface. dash=(on, off) makes stitches,
+    flat=True is for printed stripes: fewer triangles, no edges."""
+    line = np.array(line, float)
+    runs, run = [], []
+    for point in line:
+        if np.isnan(point).any():
+            runs.append(run)
+            run = []
+        else:
+            run.append(point)
+    for run in [*runs, run]:
+        if len(run) < 2:
+            continue
+        if dash:
+            fine = even(run, dash[0] / 2)
+            every = max(3, int(round(sum(dash) / (dash[0] / 2))))
+            strips = [fine[[i, i + 2]] for i in range(0, len(fine) - 2, every)]
+        else:
+            strips = [even(run, gap)]
+        for strip in strips:
+            out = slope_at(shape, strip)
+            along = np.gradient(strip, axis=0)
+            side = np.cross(out, along)
+            side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-9)
+            points = []
+            profile = ((-0.5, lift), (0.5, lift)) if flat else ((-0.5, -0.012), (-0.32, lift), (0.32, lift), (0.5, -0.012))
+            for s, up in profile:
+                edge_line = strip + side * wide * s
+                n = slope_at(shape, edge_line)
+                edge_line = edge_line - n * np.clip(shape(edge_line), -0.05, 0.05)[:, None] + n * up
+                points.append(edge_line)
+            count = len(strip)
+            faces = [(a * count + k, a * count + k + 1, (a + 1) * count + k + 1, (a + 1) * count + k)
+                     for a in range(len(profile) - 1) for k in range(count - 1)]
+            whole = np.concatenate(points)
+            a, b, c = (whole[faces[(count - 1) // 2][i]] for i in (0, 1, 2))
+            if np.dot(np.cross(b - a, c - a), out[(count - 1) // 2]) < 0:
+                faces = [face[::-1] for face in faces]
+            m.faces(whole.tolist(), faces)
+
+
+def dot(m, at, out, wide, high, sides=8):
+    """A small round bump."""
+    out = kit.Vector(out)
+    m.revolve([(0, high), (wide * 0.6, high * 0.8), (wide, 0), (wide, -0.012), (0, -0.012)], at, sides, out)
+
+
+def spot(m, shape, at, wide, sides=8):
+    """A flat printed dot on the surface."""
+    out = slope_at(shape, np.array([at]))[0]
+    side = np.cross(out, (0.3, 1, 0.2))
+    side /= np.linalg.norm(side)
+    up = np.cross(side, out)
+    turns = np.arange(sides) / sides * TAU
+    rim = np.array(at) + np.outer(np.cos(turns), side) * wide + np.outer(np.sin(turns), up) * wide
+    rim = rim - out * shape(rim)[:, None] + out * 0.012
+    points = [np.array(at) + out * 0.014, *rim]
+    faces = [(0, k + 1, (k + 1) % sides + 1) for k in range(sides)]
+    if np.dot(np.cross(rim[0] - at, rim[1] - at), out) < 0:
+        faces = [face[::-1] for face in faces]
+    m.faces([p.tolist() for p in points], faces)
 
 
 def named(name):
@@ -247,12 +365,12 @@ def shirt(p, torso):
 
 @piece
 def TorsoMan(m, r):
-    carve(m, lambda p: shirt(p, torso_man), (-1.1, -0.5, -0.7), (1.1, 1.9, 0.7), 0.035, 1700)
+    carve(m, lambda p: shirt(p, torso_man), (-1.1, -0.5, -0.7), (1.1, 1.9, 0.7), 0.028, 2400)
 
 
 @piece
 def TorsoWoman(m, r):
-    carve(m, lambda p: shirt(p, torso_woman), (-1.0, -0.5, -0.7), (1.0, 1.9, 0.7), 0.035, 1700)
+    carve(m, lambda p: shirt(p, torso_woman), (-1.0, -0.5, -0.7), (1.0, 1.9, 0.7), 0.028, 2400)
 
 
 def collar(torso):
@@ -271,7 +389,7 @@ def collar(torso):
 
 @piece
 def Collar(m, r):
-    carve(m, collar(torso_man), (-0.6, 1.2, -0.7), (0.6, 2.0, 0.6), 0.024, 900)
+    carve(m, collar(torso_man), (-0.6, 1.2, -0.7), (0.6, 2.0, 0.6), 0.02, 1500)
 
 
 @piece
@@ -279,7 +397,7 @@ def Buttons(m, r):
     for y in (0.3, 0.62, 0.94, 1.26):
         at = np.array([[0, y, -z] for z in np.linspace(0.2, 0.7, 200)])
         z = at[np.argmin(np.abs(torso_man(at) - 0.03)), 2]
-        m.revolve([(0, 0.035), (0.035, 0.035), (0.05, 0.02), (0.05, -0.02), (0, -0.02)], (0, y, z), 8, -kit.Z)
+        m.revolve([(0, 0.018), (0.024, 0.02), (0.034, 0.034), (0.046, 0.032), (0.052, 0.016), (0.05, -0.02), (0, -0.02)], (0, y, z), 12, -kit.Z)
 
 
 def hips(p):
@@ -302,7 +420,7 @@ def Thigh(m, r):
         d = stick(p, (0, 0, 0), (0, -1.05, 0), 0.31, 0.225)
         crease = np.exp(-(((y + 0.95) / 0.22) ** 2)) * (p[:, 2] > -0.1)
         return d - 0.008 * np.sin(y * 24 + 4 * p[:, 0] + 2 * p[:, 2]) * crease - 0.009 * ripple(p, 0.6)
-    carve(m, shape, (-0.5, -1.45, -0.5), (0.5, 0.45, 0.5), 0.032, 520)
+    carve(m, shape, (-0.5, -1.45, -0.5), (0.5, 0.45, 0.5), 0.026, 900)
 
 
 @piece
@@ -315,7 +433,7 @@ def Shin(m, r):  # loose trouser leg with a turned-up end
         d = both(d, -y - 0.96, 0.03)
         ring = np.hypot(p[:, 0], p[:, 2])
         return join(d, both(np.abs(ring - 0.2) - 0.045, np.abs(y + 0.9) - 0.08, 0.03), 0.015)
-    carve(m, shape, (-0.45, -1.2, -0.45), (0.45, 0.4, 0.5), 0.03, 620)
+    carve(m, shape, (-0.45, -1.2, -0.45), (0.45, 0.4, 0.5), 0.025, 1000)
 
 
 @piece
@@ -336,7 +454,7 @@ def Boot(m, r):  # from the ankle, 0.35 above the ground
         sole = np.maximum(both(foot, ball(p, (0, -0.15, -0.14), (0.25, 9, 0.5))) - 0.035, np.abs(y + 0.3) - 0.05)
         gap = both(np.abs(z - 0.04) - 0.05, y + 0.31)
         return join(d, cut(sole, gap), 0.01)
-    carve(m, shape, (-0.4, -0.45, -0.8), (0.4, 0.4, 0.45), 0.026, 900)
+    carve(m, shape, (-0.4, -0.45, -0.8), (0.4, 0.4, 0.45), 0.02, 1700)
 
 
 @piece
@@ -348,7 +466,7 @@ def UpperArm(m, r):  # a full sleeve
         d = d - 0.008 * np.sin(y * 26 - 5 * p[:, 0] + 3 * p[:, 2]) * low
         return d - 0.012 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8) * np.exp(-(((y - 0.02) / 0.15) ** 2)) \
             - 0.008 * ripple(p, 0.5)
-    carve(m, shape, (-0.4, -1.1, -0.4), (0.4, 0.35, 0.4), 0.028, 520)
+    carve(m, shape, (-0.4, -1.1, -0.4), (0.4, 0.35, 0.4), 0.024, 900)
 
 
 @piece
@@ -360,7 +478,7 @@ def Sleeve(m, r):  # the lower half, buttoned at the wrist
         d = d - 0.016 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 9) * low - 0.008 * ripple(p, 0.5)
         cuff = both(np.abs(np.hypot(p[:, 0], p[:, 2]) - 0.12) - 0.04, np.abs(y + 0.68) - 0.07, 0.02)
         return join(both(d, -y - 0.7, 0.02), cuff, 0.01)
-    carve(m, shape, (-0.35, -0.95, -0.35), (0.35, 0.3, 0.35), 0.026, 480)
+    carve(m, shape, (-0.35, -0.95, -0.35), (0.35, 0.3, 0.35), 0.022, 900)
 
 
 @piece
@@ -372,32 +490,58 @@ def SleeveRoll(m, r):  # a rolled-up sleeve just below the elbow
             tilt = y + 0.03 * np.sin(np.arctan2(p[:, 0], p[:, 2]) + k * 30)
             d = join(d, np.hypot(ring - wide, tilt - k) - 0.05, 0.02)
         return join(d, ball(p, (0, 0, 0), 0.175), 0.03) - 0.008 * ripple(p, 0.2)
-    carve(m, shape, (-0.35, -0.32, -0.35), (0.35, 0.3, 0.35), 0.024, 420)
+    carve(m, shape, (-0.35, -0.32, -0.35), (0.35, 0.3, 0.35), 0.02, 800)
 
 
 @piece
 def Forearm(m, r):  # bare
     def shape(p):
-        d = join(stick(p, (0, 0, 0), (0, -0.74, 0), 0.145, 0.095), ball(p, (0, -0.2, 0.01), (0.155, 0.27, 0.16)), 0.08)
+        d = join(stick(p, (0, 0, 0), (0, -0.74, 0), 0.14, 0.088), ball(p, (0, -0.2, 0.01), (0.155, 0.27, 0.16)), 0.08)
+        d = join(d, ball(p, (0.075, -0.18, -0.06), (0.09, 0.24, 0.09)), 0.05)
+        d = join(d, ball(p, (0, -0.69, 0.055), 0.045), 0.04)  # the wrist bone
+        for x in (-0.02, 0.025):  # tendons inside the wrist
+            d = join(d, stick(p, (x, -0.35, -0.11), (x, -0.72, -0.07), 0.012), 0.035)
         return d
-    carve(m, shape, (-0.3, -1.0, -0.3), (0.3, 0.3, 0.3), 0.026, 260)
+    carve(m, shape, (-0.3, -1.0, -0.3), (0.3, 0.3, 0.3), 0.02, 500)
+
+
+def fingers(curl):
+    """Points and thicknesses of each finger of a right hand, the thumb last."""
+    made = []
+    for z, long, thick in ((-0.1, 0.25, 1), (-0.033, 0.285, 1.05), (0.035, 0.265, 1), (0.1, 0.205, 0.88)):
+        at, angle = np.array((0.0, -0.265 - 0.012 * (1 - (z / 0.1) ** 2), z)), 0.12
+        points, reach = [at], (0.42, 0.33, 0.27)
+        for part, bend in zip(reach, (0.2 + curl * 1.1, 0.25 + curl * 1.25, 0.2 + curl * 0.9)):
+            angle += bend
+            at = at + long * part * np.array((-math.sin(angle), -math.cos(angle), (z * 0.4) * (1 - curl)))
+            points.append(at)
+        made.append((points, [k * thick for k in (0.038, 0.036, 0.034, 0.028)]))
+    thumb = [(-0.02, -0.07, -0.1), (-0.06, -0.15, -0.19 + curl * 0.01), (-0.085 - curl * 0.035, -0.225, -0.205 + curl * 0.03),
+             (-0.1 - curl * 0.075, -0.285, -0.19 + curl * 0.045)]
+    made.append(([np.array(p) for p in thumb], [0.058, 0.046, 0.043, 0.032]))
+    return made
 
 
 def hand(side, curl):
     """From the wrist, fingers down, palm facing the body. curl: 0 open, 1 fist."""
+    made = fingers(curl)
+
     def shape(p):
         p = p * np.array((side, 1, 1))  # made as a right hand; the body is toward -X
-        d = join(stick(p, (0, 0.06, 0), (0, -0.05, 0), 0.095, 0.09), block(p, (0, -0.17, 0), (0.135, 0.25, 0.26), 0.06), 0.08)
-        for i, (z, long) in enumerate(((-0.095, 0.24), (-0.032, 0.27), (0.032, 0.25), (0.092, 0.2))):
-            at, angle = np.array((0.0, -0.27, z)), 0.15
-            points, reach = [at], (0.42, 0.33, 0.3)
-            for part, bend in zip(reach, (0.2 + curl * 1.1, 0.25 + curl * 1.25, 0.2 + curl * 0.9)):
-                angle += bend
-                at = at + long * part * np.array((-math.sin(angle), -math.cos(angle), (z * 0.25) * (1 - curl)))
-                points.append(at)
-            d = join(d, path(p, points, (0.047, 0.045, 0.042, 0.036)), 0.018)
-        thumb = [(-0.02, -0.08, -0.1), (-0.07, -0.17, -0.19 + curl * 0.02), (-0.1 - curl * 0.06, -0.27, -0.17 + curl * 0.03)]
-        return join(d, path(p, thumb, (0.06, 0.052, 0.042)), 0.035)
+        d = stick(p, (0, 0.06, 0), (0, -0.05, 0), 0.092, 0.08)
+        d = join(d, block(p, (0, -0.17, 0), (0.12, 0.23, 0.255), 0.055), 0.08)
+        d = join(d, ball(p, (-0.035, -0.12, -0.085), (0.05, 0.09, 0.065)), 0.04)  # the heel of the thumb
+        each = np.full(len(p), 9.0)
+        for points, radii in made[:4]:
+            one = path(p, points, radii)
+            for joint in points[1:3]:
+                one = join(one, ball(p, joint, radii[1] * 1.12), 0.012)
+            each = join(each, one, 0.005)  # hardly melted, so the gaps between fingers stay
+            d = join(d, ball(p, points[0] + (0.028, 0.008, 0), 0.034), 0.03)  # knuckles
+        d = join(d, each, 0.02)
+        for (points, _), k in zip(made[:4], range(4)):  # tendons on the back of the hand
+            d = join(d, stick(p, (0.045, -0.08, points[0][2] * 0.5), points[0] + (0.034, 0.02, 0), 0.012, 0.02), 0.03)
+        return join(d, path(p, *made[4]), 0.03)
     return shape
 
 
@@ -405,7 +549,29 @@ for grip, curl in (("Open", 0.12), ("Grip", 1.0)):
     for letter, side in (("L", -1), ("R", 1)):
         @named(f"Hand{grip}{letter}")
         def _(m, r, shape=hand(side, curl)):
-            carve(m, shape, (-0.35, -0.65, -0.35), (0.35, 0.22, 0.35), 0.0165, 800)
+            carve(m, shape, (-0.35, -0.65, -0.35), (0.35, 0.22, 0.35), 0.0115, 2100)
+
+        @named(f"TrimNails{grip}{letter}")
+        def _(m, r, side=side, curl=curl):
+            for i, (points, radii) in enumerate(fingers(curl)):
+                a, b = points[-2], points[-1]
+                along = (b - a) / np.linalg.norm(b - a)
+                out = np.cross(along, (0, 0, 1)) if i < 4 else np.array((0.75, 0.1, -0.65))
+                out = out - along * (out @ along)
+                out /= np.linalg.norm(out)
+                if i < 4 and out[0] < 0 and curl < 0.5:
+                    out = -out
+                across = np.cross(along, out)
+                rows = []
+                for t, wide in ((-0.75, 0.62), (0.1, 0.72), (0.75, 0.6)):
+                    for u, up in ((-1, 0.72), (-0.5, 0.98), (0.5, 0.98), (1, 0.72)):
+                        rows.append(b + radii[-1] * (along * (t + 0.1) + across * u * wide + out * (up + 0.1 - 0.12 * max(0, t))))
+                rows = [(p[0] * side, p[1], p[2]) for p in rows]
+                faces = [(k * 4 + j, k * 4 + j + 1, k * 4 + j + 5, k * 4 + j + 4) for k in range(2) for j in range(3)]
+                one, two, three = (np.array(rows[k]) for k in faces[1][:3])
+                if np.dot(np.cross(two - one, three - one), out * (side, 1, 1)) < 0:
+                    faces = [face[::-1] for face in faces]
+                m.faces(rows, faces)
 
 
 # --- Heads: measured from the bottom of the neck ----------------------------------------------
@@ -436,30 +602,52 @@ def head(p, jaw=0.0, cheek=0.0, nose=1.0, brow=0.0, old=False, features=True):
         d = cut(d, ball(p, eye + (0, 0, -0.06), EYE_SIZE * (1.12, 1.0, 1.0)), 0.07)
         d = join(d, ball(p, eye, EYE_SIZE * 0.93), 0.01)
         lid = ball(p, eye, EYE_SIZE + 0.022)
-        slope = p[:, 1] - eye[1] - (0.066 if old else 0.1) + (p[:, 0] - eye[0]) * s * (0.12 if old else -0.04)
+        slope = p[:, 1] - eye[1] - (0.074 if old else 0.092) + (p[:, 0] - eye[0]) * s * (0.12 if old else 0.0) + 2.6 * (p[:, 0] - eye[0]) ** 2
         d = join(d, both(lid, -slope, 0.012), 0.025)  # upper lid
-        d = join(d, both(lid + 0.004, p[:, 1] - eye[1] + 0.108, 0.02), 0.02)  # lower lid
+        d = join(d, both(lid + 0.004, p[:, 1] - eye[1] + 0.092, 0.02), 0.02)  # lower lid
+        bag = path(p, [eye + (-s * 0.07, -0.135, -0.06), eye + (0, -0.165, -0.07), eye + (s * 0.085, -0.13, -0.035)], (0.012, 0.016, 0.01))
+        d = cut(d, bag + (0.006 if old else 0.022), 0.04)  # the crease under the eye
+        fold = path(p, [eye + (-s * 0.09, 0.1, -0.07), eye + (0, 0.14, -0.085), eye + (s * 0.1, 0.09, -0.04)], (0.008, 0.012, 0.008))
+        d = cut(d, fold, 0.02)  # and over the lid
         # Ears: a rim around a hollow.
         q = swing(p - np.array((s * 0.485, 0.74, 0.06)), 0.15)
         ear = ball(q, (s * 0.03, 0, 0), (0.06, 0.155, 0.105))
-        ear = cut(ear, ball(q, (s * 0.085, 0.02, -0.005), (0.055, 0.1, 0.065)), 0.03)
+        ear = cut(ear, ball(q, (s * 0.085, 0.02, -0.005), (0.055, 0.105, 0.07)), 0.02)
+        ear = join(ear, path(q, [(s * 0.045, 0.075, 0.03), (s * 0.055, 0.0, 0.04), (s * 0.05, -0.07, 0.0)], (0.012, 0.018, 0.016)), 0.015)
+        ear = join(ear, ball(q, (s * 0.05, -0.01, -0.065), (0.022, 0.035, 0.022)), 0.015)
+        ear = join(ear, ball(q, (s * 0.04, -0.13, -0.035), (0.03, 0.04, 0.04)), 0.02)  # the lobe
         d = join(d, ear, 0.05)
     tip = -0.585 - 0.03 * nose
     d = join(d, path(p, [(0, 0.86, -0.43), (0, 0.76, -0.52), (0, 0.665, tip)], (0.045, 0.05 * nose, 0.075 * nose)), 0.07)
     for s in (-1, 1):
         d = join(d, ball(p, (s * 0.062 * nose, 0.65, tip + 0.065), 0.05 * nose), 0.03)
-        d = cut(d, ball(p, (s * 0.035 * nose, 0.6, tip + 0.03), 0.024), 0.02)
+        d = cut(d, ball(p, (s * 0.04 * nose, 0.592, tip + 0.055), (0.024 * nose, 0.03, 0.034)), 0.008)
+        wing = path(p, [(s * 0.1 * nose, 0.7, tip + 0.075), (s * 0.122 * nose, 0.65, tip + 0.1), (s * 0.1 * nose, 0.605, tip + 0.1)], (0.008, 0.01, 0.007))
+        d = cut(d, wing, 0.025)  # the crease beside the nostril
+        d = join(d, ball(p, (s * 0.3, 0.665, -0.33), (0.1, 0.055, 0.07)), 0.07)  # cheekbones
     # Around the mouth: a dent under the nose, corners, and the fold above the chin.
     d = d - 0.014 * np.exp(-(((p[:, 0]) / 0.17) ** 2 + ((p[:, 1] - 0.52) / 0.075) ** 2)) * (p[:, 2] < -0.2)
     d = d + 0.018 * np.exp(-((p[:, 0] / 0.14) ** 2 + ((p[:, 1] - 0.435) / 0.03) ** 2)) * (p[:, 2] < -0.2)
+    groove = np.exp(-((p[:, 0] / 0.022) ** 2 + ((p[:, 1] - 0.565) / 0.035) ** 2)) * (p[:, 2] < -0.2)
+    d = d + 0.012 * groove
+    for s in (-1, 1):  # the cords of the neck, and the hollow between them
+        d = join(d, stick(p, (s * 0.17, 0.3, -0.03), (s * 0.05, -0.2, -0.14), 0.035, 0.03), 0.06)
+    if jaw > 0.03:
+        d = join(d, ball(p, (0, 0.12, -0.17 - jaw * 0.4), (0.045, 0.06, 0.05)), 0.05)  # Adam's apple
+        d = cut(d, stick(p, (0, 0.3, -0.5 - jaw), (0, 0.4, -0.5 - jaw), 0.012), 0.04)  # a dent in the chin
+    if jaw > 0.03:
+        for s in (-1, 1):
+            line = path(p, [(s * 0.14, 0.64, -0.5), (s * 0.205, 0.56, -0.45), (s * 0.215, 0.5, -0.41)], (0.012, 0.014, 0.008))
+            d = cut(d, line + 0.014, 0.07)
     if old:
         for s in (-1, 1):  # smile lines and forehead lines
             line = path(p, [(s * 0.13, 0.65, -0.5), (s * 0.2, 0.55, -0.46), (s * 0.21, 0.47, -0.42)], (0.02, 0.02, 0.015))
             d = cut(d, line + 0.006, 0.05)
-            line = path(p, [(s * 0.29, 0.79, -0.4), (s * 0.36, 0.82, -0.33)], (0.012, 0.01))
-            d = cut(d, line, 0.03)
+            for up in (-0.045, 0.0, 0.05):  # crow's feet
+                line = path(p, [(s * 0.32, 0.79 + up * 0.3, -0.37), (s * 0.4, 0.8 + up, -0.29)], (0.01, 0.008))
+                d = cut(d, line, 0.022)
         lines = np.sin(p[:, 1] * 62 + 2 * np.abs(p[:, 0])) * np.exp(-(((p[:, 1] - 1.12) / 0.09) ** 2))
-        d = d + 0.006 * lines * (p[:, 2] < -0.25) * np.exp(-((p[:, 0] / 0.26) ** 4))
+        d = d + 0.011 * lines * (p[:, 2] < -0.25) * np.exp(-((p[:, 0] / 0.26) ** 4))
     return d
 
 
@@ -484,34 +672,61 @@ HEADS = {
 for head_name, features in HEADS.items():
     @named(head_name)
     def _(m, r, features=features):
-        carve(m, lambda p: head(p, **features), (-0.75, -0.6, -0.85), (0.75, 1.6, 0.8), 0.021, 3400)
+        carve(m, lambda p: head(p, **features), (-0.75, -0.6, -0.85), (0.75, 1.6, 0.8), 0.0165, 6000)
 
 
 def eyes(m, shape, triangles):
     for s in (-1, 1):
         eye = np.array((s * EYE_X, EYE_Y, EYE_Z))
         low, high = eye - 0.17, eye + 0.17
-        carve(m, lambda p: shape(p - eye, s), low, high, 0.011, triangles // 2, lambda p: 0.03 - (p[:, 2] - eye[2]))
+        carve(m, lambda p: shape(p - eye, s), low, high, 0.009, triangles // 2, lambda p: 0.03 - (p[:, 2] - eye[2]))
+
+
+def eye_dome(m, size, lift, rings, sides, inner=0.0, spokes=0.0):
+    """A smooth round patch on the front of both eyes, `size` studs wide from its middle."""
+    for s in (-1, 1):
+        eye, radii = np.array((s * EYE_X, EYE_Y, EYE_Z)), EYE_SIZE + lift
+        points, faces = [], []
+        for k in range(rings + 1):
+            for j in range(sides):
+                a = j / sides * TAU
+                if size is None:  # the whole front half
+                    t = k / rings * 1.62
+                    q = np.array((math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), -math.cos(t)))
+                else:
+                    far = inner + (size - inner) * k / rings
+                    far += spokes * (1 if j % 2 else -1) * (k == 0)
+                    x, y = (far * math.cos(a) - s * 0.012) / radii[0], (far * math.sin(a) + 0.004) / radii[1]
+                    q = np.array((x, y, -math.sqrt(max(0, 1 - x * x - y * y))))
+                points.append(eye + q * radii)
+        for k in range(rings):
+            for j in range(sides):
+                a, b = k * sides + j, k * sides + (j + 1) % sides
+                if k == 0 and inner == 0:
+                    faces.append((a, b + sides, a + sides))
+                else:
+                    faces.append((a, b, b + sides, a + sides))
+        m.faces([p.tolist() for p in points], faces)
 
 
 @piece
 def EyeWhites(m, r):
-    eyes(m, lambda q, s: ball(q, (0, 0, 0), EYE_SIZE), 320)
-
-
-def eye_disc(q, s, size, lift):
-    ring = np.hypot(q[:, 0] + s * 0.012, (q[:, 1] - 0.004) * 0.95)
-    return both(both(ball(q, (0, 0, 0), EYE_SIZE + lift), ring - size, 0.006), q[:, 2])
+    eye_dome(m, None, 0, 6, 20)
 
 
 @piece
 def Iris(m, r):
-    eyes(m, lambda q, s: eye_disc(q, s, 0.083, 0.006), 200)
+    eye_dome(m, 0.083, 0.006, 2, 24)
+
+
+@piece
+def TrimIris(m, r):  # the dark edge of the iris and the thin streaks in it
+    eye_dome(m, 0.0855, 0.0085, 1, 24, 0.073, 0.0035)
 
 
 @piece
 def Pupils(m, r):
-    eyes(m, lambda q, s: eye_disc(q, s, 0.046, 0.011), 140)
+    eye_dome(m, 0.045, 0.011, 1, 20)
 
 
 @piece
@@ -526,14 +741,14 @@ def EyeShine(m, r):  # the small light spot that makes eyes look alive
 @piece
 def Lashes(m, r):  # a dark line along the upper lid, for women and children
     def shape(q, s):
-        slope = q[:, 1] - 0.097 - q[:, 0] * s * 0.04 - 0.35 * np.clip(q[:, 0] * s - 0.07, 0, 1)
+        slope = q[:, 1] - 0.092 + 2.6 * q[:, 0] ** 2 - 0.35 * np.clip(q[:, 0] * s - 0.07, 0, 1)
         return both(both(ball(q, (0, 0, 0), EYE_SIZE + 0.036), np.abs(slope) - 0.0125, 0.006), q[:, 2] + 0.03)
-    eyes(m, shape, 200)
+    eyes(m, shape, 420)
 
 
 @piece
 def Eyelids(m, r):  # shut, shown for a moment when they blink
-    eyes(m, lambda q, s: both(ball(q, (0, 0, 0), EYE_SIZE + 0.018), q[:, 2]), 240)
+    eyes(m, lambda q, s: both(ball(q, (0, 0, 0), EYE_SIZE + 0.018), q[:, 2]), 300)
 
 
 def on_face(points, lift, features):
@@ -542,12 +757,20 @@ def on_face(points, lift, features):
 
 
 def brows(m, features, thick, line):
+    shape = lambda p: head(p, **features)
     for s in (-1, 1):
-        points = on_face([(s * x, y) for x, y in line], thick * 0.1, features)
-        radii = [thick * k for k in (0.75, 1, 0.95, 0.55)]
-        low = np.min(points, axis=0) - 0.08
-        high = np.max(points, axis=0) + 0.08
-        carve(m, lambda p: path(p, points, radii) - 0.003 * np.sin(p[:, 0] * 110 + p[:, 1] * 130 * s), low, high, 0.012, 160)
+        middle = even([(s * x, y, 0) for x, y in line], 0.017)
+        count = len(middle)
+        for i in range(count):  # one small hair after another
+            t = i / (count - 1)
+            for up in (-0.55, 0, 0.55):
+                full = thick * (0.8 + 0.5 * math.sin(math.pi * min(1, t * 1.3 + 0.12))) * (1 - 0.45 * t)
+                x, y = middle[i][0], middle[i][1] + up * full
+                lean = 0.6 - 0.95 * t - up * 0.5  # hairs point up near the nose and outward after it
+                long = thick * 1.9
+                ends = [(x, y), (x + s * long * math.cos(lean), y + long * math.sin(lean) * 0.7)]
+                points = [kit.Vector((px, py, front(shape, px, py) - back)) for (px, py), back in zip(ends, (0.002, 0.014))]
+                m.cyl(points[0], points[1], thick * 0.36, 4, thick * 0.1, False)
 
 
 @piece
@@ -561,14 +784,14 @@ def BrowsThick(m, r):
 
 
 def mouth(m, wide, features):
-    line = [(-wide, 0.564), (-wide * 0.62, 0.508), (0, 0.482), (wide * 0.62, 0.508), (wide, 0.564)]
+    line = [(wide * k / 4, 0.484 + 0.08 * (k / 4) ** 2) for k in range(-4, 5)]
     upper = on_face([(x, y + 0.012) for x, y in line], -0.012, features)
     lower = on_face([(x * 0.8, y - 0.022) for x, y in line], -0.01, features)
 
     def shape(p):
-        top = path(p, upper, (0.012, 0.024, 0.024, 0.024, 0.012))
-        return np.minimum(top, path(p, lower, (0.01, 0.026, 0.032, 0.026, 0.01)))
-    carve(m, shape, (-0.25, 0.4, -0.7), (0.25, 0.62, -0.25), 0.011, 420)
+        top = path(p, upper, (0.01, 0.018, 0.023, 0.026, 0.021, 0.026, 0.023, 0.018, 0.01))
+        return np.minimum(top, path(p, lower, (0.008, 0.018, 0.026, 0.031, 0.033, 0.031, 0.026, 0.018, 0.008)))
+    carve(m, shape, (-0.25, 0.4, -0.7), (0.25, 0.62, -0.25), 0.0095, 620)
 
 
 @piece
@@ -579,6 +802,23 @@ def Mouth(m, r):
 @piece
 def MouthWide(m, r):
     mouth(m, 0.17, HEADS["HeadMan"])
+
+
+@piece
+def TrimMouthLine(m, r):  # the dark line between the lips
+    shape = shape_of("Mouth")
+    line = np.array([(0.135 * k / 7, 0.478 + 0.078 * (k / 7) ** 2) for k in range(-7, 8)])
+    ribbon(m, shape, facing(shape, line[:, 0], line[:, 1] + 0.004), 0.011, 0.006, 0.02)
+
+
+@piece
+def TrimFreckles(m, r):
+    shape = shape_of("HeadChild")
+    for s in (-1, 1):
+        for _ in range(11):
+            x, y = s * r.uniform(0.09, 0.3), r.uniform(0.6, 0.69)
+            at = facing(shape, [x], [y])
+            spot(m, shape, at[0], r.uniform(0.007, 0.012), 6)
 
 
 # --- Hair -----------------------------------------------------------------------------------------
@@ -716,13 +956,13 @@ def curls(r, count, reach, size, lift):
 @piece
 def HairCurly(m, r):
     shape = curls(r, 150, edge(1.02, 1.5, 2.05), 0.115, 0.05)
-    do_hair(m, r, [], hairline(1.22, 0.5), 3600, more=shape)
+    do_hair(m, r, [], hairline(1.22, 0.5), 6000, more=shape)
 
 
 @piece
 def HairPuff(m, r):  # big round curls
     shape = curls(r, 170, edge(1.0, 1.6, 2.1), 0.15, 0.16)
-    do_hair(m, r, [], hairline(1.22, 0.5), 3800, (-1, 0.1, -0.95), (1, 2, 1.1), shape)
+    do_hair(m, r, [], hairline(1.22, 0.5), 6800, (-1, 0.1, -0.95), (1, 2, 1.1), shape)
 
 
 def parted(r, thick, hang, back, count=24, lift=0.035):
@@ -842,7 +1082,7 @@ def beard(m, r, rows, long, thick, triangles, moustache=True, low=-0.2):
     made = []
     shape = lambda p: head(p, **HEADS["HeadMan"])
     for row in range(rows):
-        count = 15 - row
+        count = 21 - row
         for i in range(count):
             x = (i / (count - 1) - 0.5) * 2
             angle = x * (1.32 - row * 0.2)
@@ -862,49 +1102,114 @@ def beard(m, r, rows, long, thick, triangles, moustache=True, low=-0.2):
                 points = on_face([(s * 0.02, y), (s * 0.09, y - 0.005), (s * 0.17, y - 0.04 - k * 0.012), (s * 0.22, y - 0.1)], 0.012, HEADS["HeadMan"])
                 made.append((points, (0.03, 0.045, 0.036, 0.012)))
     hair = hair_shape(made)
-    carve(m, hair, (-0.7, low, -0.95), (0.7, 0.95, 0.4), 0.02, triangles, shape)
+    carve(m, hair, (-0.7, low, -0.95), (0.7, 0.95, 0.4), 0.0165, triangles, shape)
 
 
 @piece
 def BeardShort(m, r):
-    beard(m, r, 3, 0.2, 0.062, 2200)
+    beard(m, r, 4, 0.2, 0.046, 3800)
 
 
 @piece
 def BeardLong(m, r):
-    beard(m, r, 4, 0.55, 0.08, 2600, low=-0.5)
+    beard(m, r, 5, 0.52, 0.056, 4400, low=-0.5)
 
 
 @piece
 def Moustache(m, r):
-    beard(m, r, 0, 0, 0, 500)
+    beard(m, r, 0, 0, 0, 900)
 
 
 # --- Hats: fit over HairShort, HairBraid, HairLong and HairRing ------------------------------------------
 
 
+HAT_AT, HAT_TILT = np.array((0, 1.24, 0.08)), 0.1
+
+
+def hat_dome(q):
+    x, y, z = q.T
+    dome = ball(q, (0, 0.02, 0), (0.66, 0.6, 0.7))
+    return cut(both(dome, -y - 0.06), ball(q, (0, 0.85, 0), (0.3, 0.32, 0.5)), 0.12)
+
+
+def on_hat(q):
+    """From the hat's own directions to the head's."""
+    return swing(q, -HAT_TILT) + HAT_AT
+
+
 @piece
-def HatStraw(m, r):
-    def shape(p):
-        q = swing(p - np.array((0, 1.24, 0.08)), 0.1)
-        x, y, z = q.T
-        ring, angle = np.hypot(x, z), np.arctan2(x, z)
-        droop = -0.12 * np.clip((ring - 0.6) / 0.6, 0, 2) ** 2 + 0.035 * np.sin(angle * 2 + 0.6) * np.clip(ring - 0.6, 0, 1)
-        weave = 0.012 * np.sin(ring * 75) + 0.008 * np.sin(angle * 60) * np.clip(ring, 0, 1)
-        brim = np.maximum(np.abs(y - droop) - 0.036 - weave, ring - 1.08 - 0.02 * np.sin(angle * 23))
-        dome = ball(q, (0, 0.02, 0), (0.66, 0.6, 0.7)) - 0.012 * np.sin(y * 75) - 0.006 * np.sin(angle * 60)
-        dome = cut(both(dome, -y), ball(q, (0, 0.85, 0), (0.3, 0.32, 0.5)), 0.12)
-        return join(brim, dome, 0.05)
-    carve(m, shape, (-1.35, 0.7, -1.35), (1.35, 2.05, 1.5), 0.03, 3200, lambda p: skull(p) - 0.02)
+def HatStraw(m, r):  # sewn from rows of flat straw braid, like a real one
+    def crown(p):
+        q = swing(p - HAT_AT, HAT_TILT)
+        angle = np.arctan2(q[:, 0], q[:, 2])
+        row = np.abs(np.sin(q[:, 1] * 42)) ** 0.6
+        return hat_dome(q) - 0.02 * row - 0.007 * np.sin(angle * 44 + np.floor(q[:, 1] * 42 / math.pi) * 1.6)
+    carve(m, crown, (-0.9, 1.0, -0.95), (0.9, 2.05, 1.1), 0.022, 2300, lambda p: skull(p) - 0.02)
+
+    rows, sides = 8, 46
+    for side in (1, -1):  # the top and the bottom of the brim
+        points, faces, rings = [], [], []
+        for k in range(rows):  # each row laps over the next
+            a, b = 0.6 + k * 0.066, 0.6 + (k + 1) * 0.066
+            rings += [(a, 0.034), (b, 0.012)] if side > 0 else [(a, -0.012 - 0.01 * (k % 2))]
+        if side < 0:
+            rings.append((b, 0))
+        for k, (ring, up) in enumerate(rings):
+            for j in range(sides):
+                angle = j / sides * TAU
+                braid = 0.006 * (1 if (j + (k // 2 if side > 0 else k)) % 2 else -1)
+                far = ring + (0.014 * math.sin(angle * 7) + 0.008 * math.sin(angle * 17 + 1)) * (k == len(rings) - 1)
+                droop = -0.12 * max(0, (ring - 0.6) / 0.6) ** 2 + 0.05 * math.sin(angle * 2 + 0.6) * max(0, ring - 0.6)
+                edge_up = 0 if k == len(rings) - 1 else up + braid
+                points.append((math.sin(angle) * far, droop + edge_up, math.cos(angle) * far * 1.03))
+        for k in range(len(rings) - 1):
+            for j in range(sides):
+                a, b = k * sides + j, k * sides + (j + 1) % sides
+                face = (a, a + sides, b + sides, b)
+                faces.append(face if side > 0 else face[::-1])
+        m.faces(on_hat(np.array(points)).tolist(), faces)
+    for i in range(16):  # loose straws at the rim
+        angle, lean = r.uniform(0, TAU), r.uniform(-0.6, 0.6)
+        way = np.array((math.sin(angle + lean), r.uniform(-0.25, 0.15), math.cos(angle + lean)))
+        start = np.array((math.sin(angle) * 1.09, -0.08, math.cos(angle) * 1.11))
+        ends = on_hat(np.stack([start, start + way * r.uniform(0.05, 0.12)]))
+        m.cyl(ends[0].tolist(), ends[1].tolist(), 0.007, 3, 0.004)
+
+
+@piece
+def TrimStraw(m, r):  # darker lines where the rows of the crown are sewn together
+    dome = lambda p: hat_dome(swing(p - HAT_AT, HAT_TILT)) - 0.018
+    angles = np.linspace(0, TAU, 41)
+    for y in (0.25, 0.32, 0.385, 0.445, 0.5):
+        found = around(lambda q: hat_dome(q) - 0.018, y, angles, 1.0)
+        ribbon(m, dome, on_hat(found), 0.014, 0.012, 0.09, flat=True)
+
+
+@piece
+def TrimFeather(m, r):  # tucked into the hat band
+    base, tip = np.array((0.6, 0.1, -0.12)), np.array((0.78, 0.78, 0.42))
+    line = [base * (1 - t) + tip * t + np.array((0.1 * math.sin(t * math.pi), 0, 0)) for t in np.linspace(0, 1, 13)]
+    m.pipe([tuple(p) for p in on_hat(np.array(line))[::3]], 0.012, 5)
+    along = (tip - base) / np.linalg.norm(tip - base)
+    across = np.cross(along, (1, 0, 0))
+    across /= np.linalg.norm(across)
+    points = []
+    for k, at in enumerate(line[3:]):
+        wide = 0.095 * math.sin(math.pi * min(1, (k + 1.2) / 10.6)) ** 0.6 + 0.01 * (k % 2)
+        points += [at - across * wide - along * 0.05, at + (0.014, 0, 0), at + across * wide - along * 0.05]
+    points = on_hat(np.array(points)).tolist()
+    faces = [(k * 3 + j, k * 3 + j + 1, k * 3 + j + 4, k * 3 + j + 3) for k in range(9) for j in range(2)]
+    m.faces(points, faces)
+    m.faces([(p[0] - 0.004, p[1], p[2]) for p in points], [face[::-1] for face in faces])
 
 
 @piece
 def HatBand(m, r):  # the ribbon on the straw hat
     def shape(p):
         q = swing(p - np.array((0, 1.24, 0.08)), 0.1)
-        dome = ball(q, (0, 0.02, 0), (0.66, 0.6, 0.7)) - 0.03
+        dome = ball(q, (0, 0.02, 0), (0.66, 0.6, 0.7)) - 0.04 - 0.006 * np.sin(q[:, 1] * 60)
         return both(dome, np.abs(q[:, 1] - 0.13) - 0.075, 0.02)
-    carve(m, shape, (-0.85, 1.1, -0.85), (0.85, 1.65, 1.0), 0.028, 420, lambda p: skull(p) - 0.1)
+    carve(m, shape, (-0.85, 1.1, -0.85), (0.85, 1.65, 1.0), 0.022, 1100, lambda p: skull(p) - 0.1)
 
 
 @piece
@@ -921,7 +1226,7 @@ def HatCap(m, r):  # flat cap
         d = join(d, ball(q, (0, 0.495, 0.03), (0.06, 0.035, 0.06)), 0.01)
         peak = np.maximum(np.abs(y + 0.02 + 0.35 * (np.clip(-z - 0.5, 0, 1) + x * x * 0.35)) - 0.035, ball(q, (0, 0, -0.45), (0.5, 9, 0.46)))
         return join(d, peak, 0.03) - 0.008 * ripple(p, 0.3)
-    carve(m, shape, (-0.9, 0.85, -1.05), (0.9, 1.85, 1.0), 0.028, 1500, lambda p: skull(p) - 0.02)
+    carve(m, shape, (-0.9, 0.85, -1.05), (0.9, 1.85, 1.0), 0.023, 2400, lambda p: skull(p) - 0.02)
 
 
 @piece
@@ -946,7 +1251,7 @@ def Kerchief(m, r):  # tied at the back of the neck
         for s in (-1, 1):
             d = join(d, path(p, [(0, 0.69, 0.68), (s * 0.12, 0.52, 0.72), (s * 0.17, 0.3, 0.68)], (0.05, 0.075, 0.03)), 0.02)
         return d
-    carve(m, shape, (-0.85, 0.15, -0.85), (0.85, 1.75, 0.95), 0.028, 1500, lambda p: skull(p) - 0.03)
+    carve(m, shape, (-0.85, 0.15, -0.85), (0.85, 1.75, 0.95), 0.023, 2400, lambda p: skull(p) - 0.03)
 
 
 # --- Clothes -----------------------------------------------------------------------------------------------------
@@ -1023,7 +1328,7 @@ def apron_bib(p):
 
 @piece
 def ApronBib(m, r):
-    carve(m, apron_bib, (-0.75, -0.2, -0.75), (0.75, 1.95, 0.65), 0.027, 1500, lambda p: torso_man(p) - 0.03)
+    carve(m, apron_bib, (-0.75, -0.2, -0.75), (0.75, 1.95, 0.65), 0.022, 2200, lambda p: torso_man(p) - 0.03)
 
 
 @piece
@@ -1035,7 +1340,7 @@ def ApronShort(m, r):  # hangs from the waist over trousers
         panel = both(panel, np.abs(y + 0.45) - 0.55, 0.02)
         ties = both(belt_line(p, 0.055), np.abs(y - 0.06) - 0.06, 0.02)
         return join(panel, ties, 0.02)
-    carve(m, shape, (-0.85, -1.15, -0.85), (0.85, 0.3, 0.7), 0.028, 1100, lambda p: belt_line(p, -0.03))
+    carve(m, shape, (-0.85, -1.15, -0.85), (0.85, 0.3, 0.7), 0.023, 1600, lambda p: belt_line(p, -0.03))
 
 
 def skirt(p, lift=0.0):
@@ -1054,7 +1359,7 @@ def Skirt(m, r):  # to the ankles, open at the bottom
         d = both(skirt(p), np.maximum(y - 0.12, -y - 1.95 - 0.02 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 5)), 0.03)
         hem = both(skirt(p, 0.02), np.abs(y + 1.82) - 0.03, 0.02)
         return cut(join(d, hem, 0.01), np.maximum(skirt(p, -0.09), y + 1.0), 0.02)
-    carve(m, shape, (-1.25, -2.15, -1.1), (1.25, 0.3, 1.1), 0.04, 2400)
+    carve(m, shape, (-1.25, -2.15, -1.1), (1.25, 0.3, 1.1), 0.033, 3000)
 
 
 @piece
@@ -1065,7 +1370,7 @@ def ApronLong(m, r):  # over the skirt
         d = both(d, np.maximum(y - 0.13, -y - 1.55), 0.03)
         ties = both(skirt(p * np.array((1, 0, 1)), 0.06), np.abs(y - 0.06) - 0.07, 0.02)
         return join(d, ties, 0.015)
-    carve(m, shape, (-0.85, -1.75, -1.1), (0.85, 0.3, 0.75), 0.032, 1400, lambda p: skirt(p, 0.01))
+    carve(m, shape, (-0.85, -1.75, -1.1), (0.85, 0.3, 0.75), 0.027, 2000, lambda p: skirt(p, 0.01))
 
 
 @piece
@@ -1118,6 +1423,401 @@ def Satchel(m, r):  # on the right hip
         d = np.minimum(d, block(q, (0.15, -0.08, 0), (0.05, 0.2, 0.08), 0.015))
         return join(d, stick(q, (-0.02, 0.2, -0.24), (-0.02, 0.36, -0.12), 0.04), 0.02)
     carve(m, shape, (0.45, -0.7, -0.5), (1.15, 0.3, 0.6), 0.024, 900)
+
+
+# --- Trims: thin extras in a second color. The game leaves out any that isn't uploaded -------
+# They lie on the clothes above, and are only drawn up close.
+
+SMALL = (0.045, 0.032)  # a stitch and the gap after it
+
+
+def upright(m, shape, xs, ys, wide, dash=None, both_sides=True):
+    for x in xs:
+        for back in (False, True) if both_sides else (False,):
+            ribbon(m, shape, facing(shape, x, ys, back), wide, 0.014, 0.1, dash, dash is None)
+
+
+def rings(m, shape, heights, wide, dash=None, far=1.3, tilt=0.0, count=40):
+    angles = np.linspace(0, TAU, count + 1)
+    for y in heights:
+        ribbon(m, shape, around(shape, y + tilt * np.sin(angles), angles, far), wide, 0.014, 0.1, dash, dash is None)
+
+
+def limb_lines(m, shape, turns, ys, wide, dash=None):
+    for a in turns:
+        ribbon(m, shape, around(shape, ys, 0 * ys + a, 0.44), wide, 0.014, 0.1, dash, dash is None)
+
+
+for body, side_x in (("Man", 0.6), ("Woman", 0.46)):
+    lines = [s * (0.13 + 0.115 * k) for s in (-1, 1) for k in range(int((side_x - 0.13) / 0.115) + 1)]
+
+    @named("TrimStripe" + body)
+    def _(m, r, body=body, lines=lines):
+        shape = shape_of("Torso" + body)
+        upright(m, shape, lines, np.linspace(0.02, 1.62, 24), 0.026)
+
+    @named("TrimCheck" + body)
+    def _(m, r, body=body):
+        rings(m, shape_of("Torso" + body), np.arange(0.15, 1.4, 0.16), 0.03)
+
+    @named("TrimSeam" + body)
+    def _(m, r, body=body):  # stitches beside the buttons, over the shoulders and across the back
+        shape = shape_of("Torso" + body)
+        upright(m, shape, (-0.062, 0.062), np.linspace(0.02, 1.5, 24), 0.011, SMALL, False)
+        ribbon(m, shape, facing(shape, np.linspace(-0.6, 0.6, 24), 1.22, True), 0.011, dash=SMALL)
+        for s in (-1, 1):
+            ribbon(m, shape, facing(shape, s * np.linspace(0.2, 0.62, 10), np.linspace(1.42, 1.36, 10)), 0.011, dash=SMALL)
+
+for limb, low, high in (("UpperArm", -0.76, 0.0), ("Sleeve", -0.56, 0.02)):
+    @named("TrimStripe" + limb)
+    def _(m, r, limb=limb, low=low, high=high):
+        limb_lines(m, shape_of(limb), np.arange(9) / 9 * TAU, np.linspace(low, high, 9), 0.024)
+
+    @named("TrimCheck" + limb)
+    def _(m, r, limb=limb, low=low, high=high):
+        rings(m, shape_of(limb), np.arange(low + 0.06, high, 0.16), 0.028, far=0.44, count=18)
+
+
+@piece
+def TrimPocket(m, r):  # a buttoned pocket on the chest
+    shape = shape_of("TorsoMan")
+    middle, half = -0.32, 0.135
+
+    def pocket(p):
+        x, y, z = p.T
+        point = 0.86 + np.abs(x - middle) * 0.35
+        flat = np.maximum(np.maximum(np.abs(x - middle) - half, y - 1.17), point - y - 0.02)
+        body = both(both(shape(p) - 0.024, flat, 0.012), z)
+        flap = np.maximum(np.maximum(np.abs(x - middle) - half - 0.012, y - 1.2), 1.07 - np.abs(x - middle) * -0.3 - 0.03 - y)
+        return np.minimum(body, both(both(shape(p) - 0.042, flap, 0.012), z))
+    carve(m, pocket, (-0.52, 0.76, -0.75), (-0.12, 1.28, 0.1), 0.0115, 700, shape)
+
+
+@piece
+def TrimPocketStitch(m, r):
+    shape = shape_of("TorsoMan")
+    lifted = lambda p: shape(p) - 0.024
+    line = even([(-0.44, 1.03, 0), (-0.435, 0.905, 0), (-0.32, 0.862, 0), (-0.205, 0.905, 0), (-0.2, 1.03, 0)], 0.03)
+    ribbon(m, lifted, facing(lifted, line[:, 0], line[:, 1]), 0.01, 0.01, dash=(0.03, 0.022))
+    lifted = lambda p: shape(p) - 0.042
+    at = facing(lifted, [-0.32], [1.1])
+    dot(m, at[0].tolist(), slope_at(lifted, at)[0].tolist(), 0.03, 0.02, 12)
+
+
+@piece
+def TrimHips(m, r):  # pocket edges, the fly and the back pockets
+    shape = shape_of("Hips")
+    for s in (-1, 1):
+        t = np.linspace(0, 1, 12)
+        line = facing(shape, s * (0.27 + 0.2 * t**0.6), 0.1 - 0.24 * t**1.6)
+        ribbon(m, shape, line, 0.012, dash=SMALL)
+        ribbon(m, shape, line - (s * 0.03, 0.02, 0), 0.012, dash=SMALL)
+        x, y = [0.16, 0.16, 0.29, 0.42, 0.42, 0.16], [0.02, -0.2, -0.26, -0.2, 0.02, 0.02]
+        line = even([(s * a, b, 0) for a, b in zip(x, y)], 0.04)
+        ribbon(m, shape, facing(shape, line[:, 0], line[:, 1], True), 0.012, dash=SMALL)
+    ribbon(m, shape, facing(shape, [0.07] * 8 + [0.05, 0.02], [*np.linspace(0.12, -0.12, 8), -0.16, -0.18]), 0.012, dash=SMALL)
+
+
+@piece
+def TrimThigh(m, r):  # the seam down the outside, stitched twice
+    limb_lines(m, shape_of("Thigh"), (-1.63, -1.51, 1.51, 1.63), np.linspace(-1.05, 0.02, 14), 0.012, SMALL)
+
+
+@piece
+def TrimShin(m, r):
+    shape = shape_of("Shin")
+    limb_lines(m, shape, (-1.65, -1.49, 1.49, 1.65), np.linspace(-0.8, 0.05, 12), 0.012, SMALL)
+    rings(m, shape, (-0.845,), 0.012, SMALL, 0.44, count=22)
+
+
+def knee_patch(p):
+    shape = shape_of("Thigh")(p)
+    x, y, z = p.T
+    return both(both(shape - 0.02, np.maximum(np.abs(x + 0.02) - 0.13, np.abs(y + 0.84 + x * 0.12) - 0.13) , 0.02), z)
+
+
+@piece
+def TrimPatch(m, r):  # a mended knee
+    carve(m, knee_patch, (-0.3, -1.15, -0.5), (0.25, -0.55, 0.1), 0.014, 420, shape_of("Thigh"))
+
+
+@piece
+def TrimPatchStitch(m, r):  # big, uneven stitches over its edge
+    shape = lambda p: shape_of("Thigh")(p) - 0.02
+    for k in range(20):
+        t, side = (k % 5 + 0.5) / 5 * 2 - 1, k // 5
+        x, y = [(t, 1), (1, t), (t, -1), (-1, t)][side]
+        dx, dy = [(0, 1), (1, 0), (0, 1), (1, 0)][side]
+        turn = r.uniform(-0.25, 0.25)
+        at = np.array((x * 0.12 - 0.02, y * 0.12 - 0.84))
+        way = np.array((dx + dy * turn, dy + dx * turn)) * 0.032
+        ends = np.stack([at - way, at, at + way])
+        ribbon(m, shape, facing(shape, ends[:, 0], ends[:, 1]), 0.016, 0.012, 0.03)
+
+
+@piece
+def TrimSole(m, r):  # the thick welt and sole of a boot, with a heel
+    shape = shape_of("Boot")
+    outline = around(shape, -0.24, np.arange(28) / 28 * TAU, 0.75, (0, -0.14))
+    middle = np.array((0, 0, -0.14))
+    levels = [(1.02, -0.222), (1.13, -0.228), (1.15, -0.25), (1.12, -0.268), (1.14, -0.285), (1.12, -0.352)]
+    points = []
+    for wide, y in levels:
+        for at in outline:
+            q = (at - middle) * (wide, 0, wide) + middle
+            points.append((q[0], y + (0.035 if y < -0.34 and -0.12 < q[2] < 0.02 else 0), q[2]))
+    n = len(outline)
+    faces = [(k * n + j, k * n + (j + 1) % n, (k + 1) * n + (j + 1) % n, (k + 1) * n + j) for k in range(len(levels) - 1) for j in range(n)]
+    faces.append(tuple((len(levels) - 1) * n + j for j in range(n)))
+    m.faces(points, faces, True)
+
+
+@piece
+def TrimLaces(m, r):  # crossed over the tongue and tied in a bow
+    shape = shape_of("Boot")
+
+    def on(x, y):
+        at = cast(shape, [(x, y + 0.42, -0.95)], np.array((0, -0.42, 0.95)) / 1.0387, 1.3)[0]
+        return at + slope_at(shape, at[None])[0] * 0.008
+    ys = [0.17, 0.1, 0.03, -0.035, -0.095]
+    for a, b in zip(ys, ys[1:]):
+        for s in (-1, 1):
+            m.pipe([tuple(on(s * x, a + (b - a) * t)) for x, t in ((0.085, 0), (0, 0.5), (-0.085, 1))], 0.0125, 4)
+    for y in ys:
+        for s in (-1, 1):
+            at = on(s * 0.09, y)
+            spot(m, shape, at, 0.018, 6)
+    knot = on(0, 0.18) + (0, 0.0, -0.02)
+    m.revolve([(0, -0.02), (0.022, 0), (0, 0.02)], tuple(knot), 8)
+    for s in (-1, 1):
+        m.pipe([tuple(knot + q) for q in ((0, 0, 0), (s * 0.06, 0.035, -0.02), (s * 0.115, 0.01, -0.01), (s * 0.07, -0.02, -0.02), (0, 0, 0))], 0.0105, 4)
+        m.pipe([tuple(knot + q) for q in ((0, 0, 0), (s * 0.04, -0.05, -0.02), (s * 0.06, -0.11, -0.015))], 0.0105, 4)
+
+
+@piece
+def TrimCuff(m, r):  # the button on a sleeve
+    shape = shape_of("Sleeve")
+    rings(m, shape, (-0.645, -0.725), 0.01, (0.03, 0.022), 0.44, count=20)
+    at = around(shape, -0.68, np.array([2.2]), 0.44)
+    dot(m, at[0].tolist(), slope_at(shape, at)[0].tolist(), 0.03, 0.02, 12)
+
+
+def bib_line(m, lift_shape):
+    ys = np.linspace(0.02, 1.17, 20)
+    for s in (-1, 1):
+        ribbon(m, lift_shape, facing(lift_shape, s * (0.365 + 0.07 * np.clip(0.6 - ys, 0, 1)), ys), 0.013, dash=SMALL)
+    ribbon(m, lift_shape, facing(lift_shape, np.linspace(-0.36, 0.36, 16), 1.175), 0.013, dash=SMALL)
+
+
+@piece
+def TrimBib(m, r):  # stitches round the bib and its pocket
+    shape = shape_of("ApronBib")
+    bib_line(m, shape)
+    for y in (0.835, 0.8):
+        ribbon(m, shape, facing(shape, np.linspace(-0.18, 0.18, 10), y), 0.012, dash=SMALL)
+    for x in (-0.175, 0.0, 0.175):
+        ribbon(m, shape, facing(shape, x, np.linspace(0.6, 0.78 if x == 0 else 0.84, 8)), 0.012, dash=SMALL)
+    ribbon(m, shape, facing(shape, np.linspace(-0.17, 0.17, 10), 0.6), 0.012, dash=SMALL)
+
+
+@piece
+def TrimRivets(m, r):  # brass, at the corners of a bib and its pocket
+    shape = shape_of("ApronBib")
+    for x, y in ((-0.335, 1.12), (0.335, 1.12), (-0.15, 0.82), (0.15, 0.82), (-0.38, 0.1), (0.38, 0.1)):
+        at = facing(shape, [x], [y])
+        m.revolve([(0, 0.02), (0.014, 0.02), (0.018, 0.011), (0.031, 0.01), (0.036, -0.012), (0, -0.012)], at[0].tolist(), 12,
+                  kit.Vector(slope_at(shape, at)[0]))
+
+
+@piece
+def TrimApronShort(m, r):  # two bands above the hem and stitched edges
+    shape = shape_of("ApronShort")
+    xs = np.linspace(-0.535, 0.535, 26)
+    for y, wide in ((-0.8, 0.05), (-0.88, 0.02)):
+        ribbon(m, shape, facing(shape, xs, y), wide)
+    for s in (-1, 1):
+        ys = np.linspace(-0.95, -0.02, 16)
+        ribbon(m, shape, facing(shape, s * (0.49 + 0.05 * np.clip(-ys, 0, 1)), ys), 0.013, dash=SMALL)
+
+
+@piece
+def TrimApronLong(m, r):
+    shape = shape_of("ApronLong")
+    for y, wide in ((-1.28, 0.06), (-1.38, 0.022), (-1.2, 0.022)):
+        ribbon(m, shape, facing(shape, np.linspace(-0.51, 0.51, 26), y), wide)
+    for s in (-1, 1):
+        ys = np.linspace(-1.5, 0.0, 24)
+        ribbon(m, shape, facing(shape, s * (0.39 + 0.12 * np.clip(-ys / 1.6, 0, 1)), ys), 0.013, dash=SMALL)
+    for s in (-1, 1):  # two pockets
+        line = even([(s * 0.1, -0.3, 0), (s * 0.1, -0.56, 0), (s * 0.34, -0.56, 0), (s * 0.34, -0.3, 0), (s * 0.1, -0.3, 0)], 0.04)
+        ribbon(m, shape, facing(shape, line[:, 0], line[:, 1]), 0.014, dash=SMALL)
+
+
+@piece
+def TrimSkirt(m, r):  # bands above the hem
+    shape = shape_of("Skirt")
+    for y, wide in ((-1.56, 0.075), (-1.47, 0.022), (-1.65, 0.022)):
+        angles = np.linspace(0, TAU, 111)
+        ribbon(m, shape, around(shape, y, angles), wide, 0.014, 0.055, flat=True)
+
+
+@piece
+def TrimPetticoat(m, r):  # a scalloped white edge under the skirt
+    points, faces, n = [], [], 104
+    for k, (y, lift) in enumerate(((-1.8, -0.06), (-1.98, -0.045), (-2.04, -0.04))):
+        for j in range(n):
+            a = j / n * TAU
+            t = (0.12 - y) / 2.1
+            ring = 0.55 + 0.42 * min(1, t) ** 0.75 + 0.05 * t + 0.045 * math.sin(a * 13 + 0.8 * math.sin(y * 2 + a * 2)) + lift
+            down = 0.03 * abs(math.sin(j / 4 * math.pi)) if k == 2 else 0
+            points.append((math.sin(a) * ring, y - down, math.cos(a) * ring * 0.84))
+    faces = [(k * n + j, (k + 1) * n + j, (k + 1) * n + (j + 1) % n, k * n + (j + 1) % n) for k in range(2) for j in range(n)]
+    m.faces(points, faces)
+    m.faces([(x * 0.985, y, z * 0.985) for x, y, z in points], [face[::-1] for face in faces])
+
+
+@piece
+def TrimVestMan(m, r):  # piping round the opening, stitched pocket slits and buttons
+    shape = shape_of("VestMan")
+    ys = np.linspace(-0.04, 1.4, 26)
+    edge_x = 0.12 + 0.3 * np.clip(ys - 0.7, 0, 1) - 0.2 * np.clip(0.2 - ys, 0, 1) + 0.035
+    for s in (-1, 1):
+        ribbon(m, shape, facing(shape, s * edge_x, ys), 0.03)
+        ribbon(m, shape, facing(shape, s * np.linspace(0.27, 0.47, 7), 0.42 + 0.03 * np.linspace(-1, 1, 7)), 0.035)
+    ribbon(m, shape, around(shape, 0.0, np.linspace(0.45, TAU - 0.45, 40)), 0.013, dash=SMALL)
+
+
+@piece
+def TrimVestButtons(m, r):  # brass buttons and a watch chain
+    shape = shape_of("VestMan")
+    spots = [(0.2, y) for y in (0.22, 0.44, 0.66)] + [(-0.2, y) for y in (0.22, 0.44, 0.66)]
+    for x, y in spots:
+        at = facing(shape, [x], [y])
+        m.revolve([(0, 0.026), (0.02, 0.024), (0.028, 0.032), (0.038, 0.024), (0.042, -0.01), (0, -0.01)], at[0].tolist(), 12,
+                  kit.Vector(slope_at(shape, at)[0]))
+    t = np.linspace(0, 1, 15)
+    chain = facing(shape, 0.2 + 0.2 * t, 0.44 - 0.02 * t)
+    chain[:, 1] -= 0.09 * np.sin(math.pi * t)
+    chain = chain + slope_at(shape, chain) * 0.03
+    for k, (a, b) in enumerate(zip(chain, chain[1:])):
+        m.cyl(tuple(a), tuple(b), 0.013 if k % 2 else 0.007, 5)
+
+
+@piece
+def TrimBraces(m, r):  # the metal clips of the suspenders
+    shape = shape_of("Suspenders")
+    for s in (-1, 1):
+        for y, high in ((0.15, 0.1), (1.0, 0.075)):
+            x = s * (0.3 + 0.03 * math.sin(y * 2))
+            at = facing(shape, [x], [y])[0]
+            out = kit.Vector(slope_at(shape, at[None])[0])
+            turn = (-kit.Z).rotation_difference(out).to_matrix()
+            for dx, dy, wide, tall in ((0, high / 2, 0.15, 0.02), (0, -high / 2, 0.15, 0.02), (0.065, 0, 0.02, high), (-0.065, 0, 0.02, high)):
+                m.box(kit.Vector(at) + turn @ kit.Vector((dx, dy, -0.008)), (wide, tall, 0.03), 0.006, turn)
+
+
+@piece
+def TrimScarf(m, r):  # stripes across the hanging end, and its fringe
+    shape = shape_of("Scarf")
+    for y in (0.9, 0.98, 1.06):
+        ribbon(m, shape, facing(shape, np.linspace(0.09, 0.32, 9), y), 0.03)
+    for k in range(9):
+        x = 0.11 + k * 0.026
+        at = facing(shape, [x], [0.83])[0]
+        if not np.isnan(at).any():
+            m.pipe([tuple(at + (0, 0, 0.03)), (x + r.uniform(-0.01, 0.01), 0.76, at[2] + 0.03), (x + r.uniform(-0.02, 0.02), 0.69, at[2] + 0.035)], 0.011, 4)
+
+
+@piece
+def TrimShawl(m, r):  # a border with stitches, and tassels
+    shape = shape_of("Shawl")
+    angles = np.linspace(0, TAU, 73)
+    for up, wide in ((0.1, 0.04), (0.17, 0.018)):
+        line = []
+        for a in angles:
+            ys = np.linspace(0.3, 1.5, 60)
+            found = around(shape, ys, 0 * ys + a, 1.4)
+            good = ~np.isnan(found).any(axis=1)
+            line.append(around(shape, np.array([ys[np.argmax(good)] + up]), np.array([a]), 1.4)[0] if good.any() else [np.nan] * 3)
+        line = np.array(line)
+        for i in range(1, len(line)):  # breaks where the edge jumps
+            if not np.isnan(line[i - 1]).any() and np.linalg.norm(line[i] - line[i - 1]) > 0.3:
+                line[i] = np.nan
+        ribbon(m, shape, line, wide)
+        if up == 0.1:
+            for at in line[::2]:
+                if not np.isnan(at).any():
+                    x, y, z = at
+                    m.pipe([(x, y - 0.08, z), (x * 1.01, y - 0.17, z * 1.01), (x * 1.01 + r.uniform(-0.02, 0.02), y - 0.26, z * 1.0)], 0.014, 4)
+
+
+@piece
+def TrimKerchief(m, r):  # white dots
+    shape = shape_of("Kerchief")
+    for i in range(150):
+        down = math.acos(1 - 1.25 * (i + 0.5) / 150)
+        across = i * 2.39996
+        way = np.array((math.sin(down) * math.sin(across), math.cos(down), -math.sin(down) * math.cos(across)))
+        at = cast(shape, [SKULL + way * 1.1], -way, 0.6)
+        if np.isnan(at).any() or skull(at)[0] < 0.1:
+            continue
+        spot(m, shape, at[0], 0.019)
+
+
+@piece
+def TrimCap(m, r):  # a herringbone of short stripes
+    shape = shape_of("HatCap")
+    for i in range(130):
+        down, across = math.acos(1 - 1.0 * (i + 0.5) / 130), i * 2.39996
+        way = np.array((math.sin(down) * math.sin(across), math.cos(down), -math.sin(down) * math.cos(across)))
+        middle = np.array((0, 1.2, 0.08))
+        side = np.cross(way, (0, 1, 0))
+        side /= max(np.linalg.norm(side), 1e-6)
+        slant = side * (0.03 if i % 2 else -0.03) + np.cross(side, way) * 0.035
+        ends = cast(shape, np.stack([middle + way * 1.2 + slant * k for k in (-1, 0, 1)]), -way, 0.9)
+        ribbon(m, shape, ends, 0.013, 0.008, 0.045)
+
+
+@piece
+def TrimSatchel(m, r):  # stitched edges
+    shape = shape_of("Satchel")
+    line = even([(0, -0.27, -0.27), (0, -0.05, -0.28), (0, 0.0, -0.28), (0, 0.0, -0.28)], 0.04)
+    yz = even([(0, -0.02, -0.25), (0, -0.25, -0.25), (0, -0.27, 0.0), (0, -0.25, 0.34), (0, -0.02, 0.34)], 0.04)
+    at = cast(shape, yz * (0, 1, 1) + (1.4, 0, 0), (-1.0, 0, 0), 0.6)
+    ribbon(m, shape, at, 0.013, dash=SMALL)
+
+
+@piece
+def TrimSatchelBuckle(m, r):
+    for s in (-1, 1):
+        m.box((0.965, -0.3 + s * 0.04, 0.05), (0.03, 0.014, 0.12), 0.005)
+        m.box((0.965, -0.3, 0.05 + s * 0.055), (0.03, 0.09, 0.014), 0.005)
+
+
+@piece
+def TrimBeltLoops(m, r):  # and the holes of the belt, as small studs
+    for a in (0.75, 1.9, 2.75, 3.53, 4.38, 5.53):
+        x, z = math.sin(a) * 0.685, -math.cos(a) * 0.53
+        turn = kit.Matrix.Rotation(-a, 3, "Y")
+        m.box((x, 0.06, z), (0.05, 0.25, 0.035), 0.008, turn)
+
+
+@piece
+def TrimEarrings(m, r):
+    for s in (-1, 1):
+        middle = kit.Vector((s * 0.535, 0.545, 0.03))
+        m.pipe([middle + kit.Vector((0, math.cos(k / 14 * TAU) * 0.05, math.sin(k / 14 * TAU) * 0.05)) for k in range(15)], 0.009, 6)
+
+
+@piece
+def TrimNecklace(m, r):  # beads round the neck
+    shape = lambda p: torso_woman(p) - 0.035
+    angles = np.linspace(-1.05, 1.05, 21)
+    for i, a in enumerate(angles):
+        at = around(shape, np.array([1.36 + 0.2 * abs(a / 1.05) ** 1.6]), np.array([a]), 0.9)[0]
+        if not np.isnan(at).any():
+            size = 0.026 + 0.012 * math.cos(a)
+            m.revolve([(0, -size), (size * 0.8, -size * 0.6), (size, 0), (size * 0.8, size * 0.6), (0, size)], tuple(at), 6)
 
 
 # --- Tools: held at the origin, pointing away along -Z --------------------------------------------------------------------
