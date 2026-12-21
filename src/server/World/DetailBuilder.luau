@@ -145,8 +145,8 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame) -> () } = {
 		melt:SetAttribute("WorkColor", Color3.fromRGB(255, 140, 50))
 	end,
 	Polisher = function(parent, base)
-		cabinet(parent, base, 1, Layout.PolisherZ + 11.4)
-		cabinet(parent, base, -1, Layout.PolisherZ + 11.4)
+		cabinet(parent, base, 1, Layout.PolisherZ - 9.7)
+		cabinet(parent, base, -1, Layout.PolisherZ - 9.7)
 	end,
 	Press = function(parent, base)
 		cabinet(parent, base, 1, Layout.PressZ + 7.6)

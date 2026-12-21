@@ -1,13 +1,14 @@
 --!strict
 --[[
-	MachineBuilder: the five stations along the refinery belt, made from the
-	mesh kit: hopper, crusher, smelter, polisher and coin vault.
+	MachineBuilder: the stations along the refinery belt, made from the
+	mesh kit, from the hopper to the coin vault.
 
 	The build functions make the parts that never change. The level functions
 	at the bottom make what grows with upgrades: silos, motors, burners and
 	crystals. RefineryBuilder calls both.
 
 	`WhileWorking` marks effects that only run while there is ore to refine.
+	`WhileBoosted` marks flames that only burn during Overdrive.
 	`WorkColor` is the color a part glows in while working.
 ]]
 
@@ -326,6 +327,149 @@ function MachineBuilder.press(parent: Instance, base: CFrame, level: number)
 	nameplates(parent, at, 15.6, 4.9, "PRESS", color)
 end
 
+-- Sorter: a magnet belt lifts rich ore off the line and drops it into the bins,
+-- which hold more with each level.
+function MachineBuilder.sorter(parent: Instance, base: CFrame, level: number)
+	local at = base * CFrame.new(0, 0.1, Layout.SorterZ)
+	local color = Config.Upgrades.Sorter.Color
+	local t = (level - 1) / math.max(1, Upgrades.maxLevel("Sorter") - 1)
+	place(parent, "SorterBody", at, Color3.fromRGB(92, 78, 120), METAL, BIG)
+	place(parent, "SorterLoop", at, Color3.fromRGB(40, 40, 44), PAINT, BIG)
+	for _, z in { -2.3, 2.3 } do
+		local pivot = at * CFrame.new(0, 10.6, z)
+		local drum = place(parent, "SorterDrum", pivot, STAINLESS, METAL)
+		if drum then
+			spin(drum, pivot, 2.4)
+		end
+	end
+	for _, side in { -1, 1 } do
+		stopper(parent, "SorterBody", STEEL, Vector3.new(3.8, 8, 8.2), at * CFrame.new(side * 6.2, 4, 0))
+		gauge(parent, at * CFrame.new(side * 7.95, 7.2, 2.6) * turned(if side > 0 then 0 else 180))
+		local bin = at * CFrame.new(side * 9.8, 0, -0.6)
+		place(parent, "SorterBin", bin, color:Lerp(DARK, 0.35), METAL, { Solid = true, Shadow = true })
+		place(
+			parent,
+			"SorterNuggets",
+			bin * CFrame.new(0, 0.6 + t * 1.3, 0) * turned(side * 90 + 90),
+			GOLD:Lerp(ORE, 0.25),
+			METAL,
+			{ Scale = Vector3.new(0.95, 0.8 + t * 0.6, 0.95) }
+		)
+	end
+	-- A row of scanner eyes on both ends. Each level lights more of them.
+	for _, turn in { 0, 180 } do
+		for i = 1, 6 do
+			if i > level then
+				break
+			end
+			local eye = add(
+				parent,
+				"SorterEye",
+				Vector3.new(0.1, 0.5, 0.5),
+				at * turned(turn) * CFrame.new(-3.25 + (i - 1) * 1.3, 6.72, -3.95) * UPRIGHT,
+				WORK_OFF,
+				NEON,
+				CYLINDER
+			)
+			eye:SetAttribute("WorkColor", color)
+		end
+	end
+	local glow = add(parent, "SorterGlow", Vector3.new(6, 0.3, 6), at * CFrame.new(0, 7, 0), DARK, PAINT, HIDDEN)
+	workLight(glow, "WorkLight", color, 12, 1.2)
+	sparkle(glow, "Glitter", color, 12, -8)
+	nameplates(parent, at, 9.3, 4.2, "SORTER", color)
+end
+
+-- Belt motor: drives the line. One more motor on its deck per level.
+function MachineBuilder.beltMotor(parent: Instance, base: CFrame, level: number)
+	local at = base * CFrame.new(0, 0.1, Layout.BeltMotorZ)
+	local color = Config.Upgrades.BeltMotor.Color
+	place(parent, "BeltMotorBody", at, Color3.fromRGB(72, 104, 66), METAL, BIG)
+	for _, side in { -1, 1 } do
+		stopper(parent, "BeltMotorBody", STEEL, Vector3.new(3.4, 8, 6.6), at * CFrame.new(side * 6, 4, 0))
+		local hub = at * CFrame.new(side * 8.5, 3.2, -1)
+		local wheel = place(parent, "Flywheel", hub, color:Lerp(DARK, 0.25), METAL, BIG)
+		if wheel then
+			spin(wheel, hub, 5)
+		end
+		local top = at * CFrame.new(side * 8.2, 6.2, 1.5)
+		local sprocket = place(parent, "DriveSprocket", top, BRASS, METAL)
+		if sprocket then
+			spin(sprocket, top, 7)
+		end
+		place(parent, "DriveChain", hub * CFrame.new(side * -0.3, 0, 0), DARK, METAL)
+		gauge(parent, at * CFrame.new(side * 7.5, 6.6, -1.6) * turned(if side > 0 then 0 else 180))
+	end
+	local count = level - 1
+	for i = 1, count do
+		local spot = at * CFrame.new((i - (count + 1) / 2) * 3, 8.85, 0)
+		place(parent, "MotorUnit", spot, color:Lerp(STEEL, 0.3), METAL, BIG)
+		local lamp = add(
+			parent,
+			"MotorLamp",
+			Vector3.new(0.16, 0.4, 0.4),
+			spot * CFrame.new(0, 0.15, -3.33) * turned(90),
+			WORK_OFF,
+			NEON,
+			CYLINDER
+		)
+		lamp:SetAttribute("WorkColor", color)
+	end
+	nameplates(parent, at, 7.4, 3.6, "BELT MOTOR", color)
+end
+
+-- Overdrive engine: a big engine over the belt. Flames shoot from its exhausts
+-- during Overdrive. One more gas tank per level.
+function MachineBuilder.engine(parent: Instance, base: CFrame, level: number)
+	local at = base * CFrame.new(0, 0.1, Layout.EngineZ)
+	local color = Config.Upgrades.OverdriveEngine.Color
+	place(parent, "EngineBody", at, Color3.fromRGB(150, 44, 38), METAL, BIG)
+	place(parent, "EnginePipes", at, STAINLESS, METAL, BIG)
+	for _, side in { -1, 1 } do
+		stopper(parent, "EngineBody", STEEL, Vector3.new(3.4, 8, 6.6), at * CFrame.new(side * 6.6, 4, 0))
+		local hub = at * CFrame.new(side * 6.5, 10, 0)
+		local fan = place(parent, "TurbineFan", hub * turned(if side > 0 then 0 else 180), STAINLESS, METAL)
+		if fan then
+			spin(fan, hub, 14)
+		end
+		local mouth = add(
+			parent,
+			"EngineFlame",
+			Vector3.new(0.6, 0.2, 0.6),
+			at * CFrame.new(side * 7.4, 17.1, side * 3),
+			DARK,
+			PAINT,
+			HIDDEN
+		)
+		smoke(mouth, "Exhaust", Color3.fromRGB(90, 90, 96), 1.5, 0.08, 5)
+		local fire = Instance.new("Fire")
+		fire.Size = 5
+		fire.Heat = 14
+		fire.Color = Config.Overdrive.Color
+		fire.SecondaryColor = color
+		fire.Enabled = false
+		fire:SetAttribute("WhileBoosted", true)
+		fire.Parent = mouth
+		gauge(parent, at * CFrame.new(side * 7.8, 7.6, 2.4) * turned(if side > 0 then 0 else 180))
+	end
+	for i = 1, level - 1 do
+		local side = if i % 2 == 1 then 1 else -1
+		local foot = at * CFrame.new(side * 7.6, 1.05, if i <= 2 then -1.2 else 1.2)
+		place(parent, "BoostTank", foot, color:Lerp(Color3.fromRGB(60, 90, 200), 0.7), METAL, BIG)
+		local band = add(
+			parent,
+			"TankBand",
+			Vector3.new(0.5, 1.54, 1.54),
+			foot * CFrame.new(0, 2, 0) * UPRIGHT,
+			WORK_OFF,
+			NEON,
+			CYLINDER
+		)
+		band:SetAttribute("WorkColor", color)
+	end
+	nameplates(parent, at, 7.7, 3.7, "OVERDRIVE", color)
+end
+
 function MachineBuilder.smelter(parent: Instance, base: CFrame)
 	local at = base * CFrame.new(0, 0.1, Layout.SmelterZ)
 	place(parent, "SmelterBody", at, BRICK, Enum.Material.Brick, BIG)
@@ -424,7 +568,7 @@ function MachineBuilder.polisher(parent: Instance, base: CFrame)
 			Enum.Material.Glass,
 			{ Shape = Enum.PartType.Cylinder, Transparency = 0.25 }
 		)
-		local pump = at * CFrame.new(side * 10.7, 0, 4.7) * turned(if side > 0 then 180 else 0)
+		local pump = at * CFrame.new(side * 9.75, 0, 4.7) * turned(if side > 0 then 180 else 0)
 		place(parent, "PumpSkid", pump, Color3.fromRGB(56, 96, 126), METAL, BIG)
 		stopper(parent, "PumpSkid", Color3.fromRGB(56, 96, 126), Vector3.new(3, 4, 6), pump * CFrame.new(0, 2, 0))
 	end
