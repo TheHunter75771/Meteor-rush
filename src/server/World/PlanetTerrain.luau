@@ -18,7 +18,7 @@ local terrain = Workspace.Terrain
 local settings = Config.Planet
 
 local CELL = 4
-local CHUNK = 48 -- cells written at once
+local CHUNK = 24 -- cells written at once: small, so one doesn't make the server stutter
 local THICK = 44 -- studs of ground under the flat level, deeper than any crater
 
 local M = Enum.Material
@@ -27,6 +27,9 @@ local MATERIALS: { [PlanetShape.Ground]: Enum.Material } = {
 	Dark = M.Asphalt,
 	Pale = M.Salt,
 	Ice = M.Glacier,
+	Moss = M.Concrete,
+	Coral = M.Ice,
+	Paving = M.Brick,
 }
 -- What a fresh crater is lined with, for MeteorService.
 PlanetTerrain.Scorched = M.Asphalt
@@ -37,6 +40,9 @@ local function setColors()
 	terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(66, 48, 94))
 	terrain:SetMaterialColor(M.Salt, Color3.fromRGB(164, 132, 192))
 	terrain:SetMaterialColor(M.Glacier, Color3.fromRGB(86, 206, 214))
+	terrain:SetMaterialColor(M.Concrete, Color3.fromRGB(44, 122, 128))
+	terrain:SetMaterialColor(M.Ice, Color3.fromRGB(206, 122, 168))
+	terrain:SetMaterialColor(M.Brick, Color3.fromRGB(126, 112, 150))
 end
 
 -- Writes one square, x0..x1 by z0..z1 in cells from the corner.

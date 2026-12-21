@@ -137,6 +137,7 @@ local function findSpot(radius: number, near: Vector3): Vector3?
 		if
 			fromMiddle.Magnitude > settings.Radius - radius * 2 - 10
 			or PlanetShape.flatDistance(fromMiddle.X, fromMiddle.Z) < radius * 2 + 12
+			or PlanetShape.riverDistance(fromMiddle.X, fromMiddle.Z) < radius * 2 + 12
 			or not MeteorService.isFree(Vector3.new(x, 0, z), radius)
 		then
 			continue

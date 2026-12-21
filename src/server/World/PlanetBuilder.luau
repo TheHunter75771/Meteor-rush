@@ -5,10 +5,14 @@
 	- The landing site: a platform with the lander that flies home, a board that
 	  explains the ores, crates and lamps.
 	- Cargo pads that send ore to your refinery on Earth.
-	- Crystals, stone needles, arches, boulders, glowing plants, gas vents and
-	  rocks that float.
+	- The special places: the Heart (a giant crystal), the glow forest, the old
+	  ruins, the hot pools, the bones and the outpost.
+	- The glowing river with its bridge, and trails with lamps.
+	- Crystals, stone needles, arches, boulders, glowing plants, gas vents, rocks
+	  that float and creatures that drift through the air.
 
-	The ground is made by PlanetTerrain. How much of everything: Config.Planet.
+	The ground is made by PlanetTerrain, and the small things on the ground by each
+	player's device (GroundCoverController). How much of everything: Config.Planet.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -36,6 +40,11 @@ local STONE = Color3.fromRGB(104, 76, 138)
 local METAL = Color3.fromRGB(196, 200, 214)
 local DARK = Color3.fromRGB(58, 56, 76)
 local ORANGE = Color3.fromRGB(255, 150, 54)
+local PINK = Color3.fromRGB(255, 130, 220)
+local PALE_STONE = Color3.fromRGB(150, 134, 172)
+local BONE = Color3.fromRGB(232, 220, 206)
+local WARM = Color3.fromRGB(255, 206, 140)
+local places = settings.Places
 
 -- The ground at a spot measured from the middle of the planet.
 local function ground(x: number, z: number): (Vector3, Vector3)
@@ -64,6 +73,8 @@ local function scatter(
 			local away = math.sqrt(random:NextNumber()) * (settings.Radius - room)
 			local x, z = math.cos(angle) * away, math.sin(angle) * away
 			local free = PlanetShape.flatDistance(x, z) > room + 8
+				and PlanetShape.riverDistance(x, z) > room + 4
+				and PlanetShape.trailDistance(x, z) > room + 1
 			if free then
 				for _, other in taken do
 					if (other.X - x) ^ 2 + (other.Z - z) ^ 2 < (other.Y + room) ^ 2 then
@@ -98,6 +109,21 @@ local function shade(random: Random, color: Color3, amount: number): Color3
 end
 
 -- Wild things ------------------------------------------------------------------------
+
+-- A crystal too big for a plain glow: a bright core inside a clear shell, so its
+-- faces still show.
+local function shell(folder: Instance, piece: string, cframe: CFrame, scale: Vector3, color: Color3)
+	local core = place(folder, piece, cframe, scale * Vector3.new(0.86, 0.985, 0.86), color, M.Neon)
+	if core then
+		core.CastShadow = false
+	end
+	local glass = place(folder, piece, cframe, scale, color:Lerp(Color3.new(1, 1, 1), 0.25), M.Glass)
+	if glass then
+		glass.Transparency = 0.45
+		glass.Reflectance = 0.12
+		glass.CastShadow = false
+	end
+end
 
 local function buildCrystals(folder: Instance, random: Random)
 	scatter(random, settings.Crystals, 7, 0.75, function(at, _, i)
@@ -182,25 +208,6 @@ local function buildPlants(folder: Instance, random: Random)
 			pods.CastShadow = false
 		end
 	end)
-	-- Tendrils grow in patches, also between other things.
-	for _ = 1, math.floor(settings.Tufts * settings.Density) do
-		local angle, away = random:NextNumber(0, math.pi * 2), math.sqrt(random:NextNumber()) * settings.Radius
-		local x, z = math.cos(angle) * away, math.sin(angle) * away
-		if PlanetShape.flatDistance(x, z) > 3 then
-			local at, normal = ground(x, z)
-			if normal.Y > 0.8 then
-				local color = Color3.fromRGB(96, 70, 160):Lerp(Color3.fromRGB(70, 170, 178), random:NextNumber())
-				place(
-					folder,
-					`Tufts{random:NextInteger(1, 2)}`,
-					turned(random, at, 0.1),
-					ONE * random:NextNumber(0.9, 1.8),
-					color,
-					M.Grass
-				)
-			end
-		end
-	end
 end
 
 local function buildVents(folder: Instance, random: Random)
@@ -437,6 +444,564 @@ local function buildSite(folder: Instance): (Part, CFrame)
 	return door, at * CFrame.new(0, 1.35, 0)
 end
 
+-- Special places ------------------------------------------------------------------------
+
+local function middleOf(place_: Config.PlanetPlace): Vector3
+	return (ground(place_.X, place_.Z))
+end
+
+-- Even spots all over a round place, each with its distance from the middle.
+local function spread(
+	random: Random,
+	spot: Config.PlanetPlace,
+	count: number,
+	from: number,
+	to: number,
+	build: (x: number, z: number, index: number) -> ()
+)
+	local turn = random:NextNumber(0, math.pi * 2)
+	for i = 1, count do
+		local away = math.sqrt(from * from + (to * to - from * from) * (i - 0.5) / count)
+		local angle = turn + i * 2.39996 + random:NextNumber(-0.2, 0.2)
+		build(spot.X + math.cos(angle) * away, spot.Z + math.sin(angle) * away, i)
+	end
+end
+
+local function buildHeart(folder: Instance, _: Random)
+	local at = CFrame.new(middleOf(places.Heart) + UP)
+	place(folder, "HeartBase", at, ONE, Color3.fromRGB(84, 62, 116), M.Slate)
+	shell(folder, "HeartCore", at, ONE, CYAN)
+	shell(folder, "HeartRing", at, ONE, PINK)
+	for _, tier in { Vector3.new(54, 4, 54), Vector3.new(47, 7, 47), Vector3.new(37, 9.7, 37) } do
+		solid(folder, tier, at * CFrame.new(0, tier.Y / 2, 0), true)
+	end
+	solid(folder, Vector3.new(22, 70, 22), at * CFrame.new(0, 40, 0), true)
+	solid(folder, Vector3.new(14, 44, 14), at * CFrame.new(2, 92, 1), true)
+	for _, spec in { { 14, CYAN, 60 }, { 70, CYAN, 60 } } do
+		local height, color, range = spec[1] :: number, spec[2] :: Color3, spec[3] :: number
+		for side = -1, 1, 2 do
+			local spot = detail(
+				folder,
+				"HeartLight",
+				ONE,
+				at * CFrame.new(side * 26, height, side * 14),
+				color,
+				M.SmoothPlastic,
+				{ Transparency = 1 }
+			)
+			light(spot, color, range, 2.2)
+		end
+	end
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(CYAN, PINK)
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(1.6, 0)
+	sparks.Lifetime = NumberRange.new(5, 9)
+	sparks.Rate = 10
+	sparks.Speed = NumberRange.new(5, 12)
+	sparks.SpreadAngle = Vector2.new(30, 30)
+	sparks.Parent = detail(
+		folder,
+		"HeartSparks",
+		Vector3.new(56, 6, 56),
+		at * CFrame.new(0, 10, 0),
+		CYAN,
+		M.SmoothPlastic,
+		{ Transparency = 1 }
+	)
+end
+
+local LANTERNS = {
+	{ Tall = 34, Wide = 13, Foot = 4.4 },
+	{ Tall = 24, Wide = 10, Foot = 3.2 },
+	{ Tall = 14, Wide = 6, Foot = 2 },
+}
+
+local function buildForest(folder: Instance, random: Random)
+	local caps = { Color3.fromRGB(150, 62, 158), Color3.fromRGB(86, 72, 190), Color3.fromRGB(196, 74, 132) }
+	local glows = { CYAN, Color3.fromRGB(150, 255, 190), Color3.fromRGB(255, 170, 226) }
+	local count = math.floor(settings.LanternTrees * settings.Density + 0.5)
+	spread(random, places.Forest, count, 12, places.Forest.Radius - 4, function(x, z, i)
+		local kind = if i % 4 == 0 then 1 elseif i % 4 == 2 then 2 else 3
+		local tree = LANTERNS[kind]
+		if PlanetShape.riverDistance(x, z) < 7 or PlanetShape.trailDistance(x, z) < tree.Foot + 1 then
+			return
+		end
+		local scale = random:NextNumber(0.85, 1.2)
+		local cframe = CFrame.new((ground(x, z))) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		local pick = random:NextInteger(1, #caps)
+		local name = `Lantern{kind}`
+		place(folder, name .. "Trunk", cframe, ONE * scale, shade(random, Color3.fromRGB(150, 132, 178), 0.3), M.Wood)
+		place(folder, name .. "Cap", cframe, ONE * scale, shade(random, caps[pick], 0.25), M.SmoothPlastic)
+		local glow = place(folder, name .. "Glow", cframe, ONE * scale, glows[pick], M.Neon)
+		if glow then
+			glow.CastShadow = false
+			if kind < 3 then
+				light(glow, glows[pick], 34 * scale, 1.6)
+			end
+		end
+		solid(
+			folder,
+			Vector3.new(tree.Foot, tree.Tall, tree.Foot) * scale,
+			cframe * CFrame.new(0, tree.Tall / 2 * scale, 0),
+			true
+		)
+		-- You can stand on the caps: the low ones are one jump up.
+		local top = Vector3.new(tree.Wide * 1.7, tree.Wide * 0.36, tree.Wide * 1.7) * scale
+		solid(folder, top, cframe * CFrame.new(0, (tree.Tall + tree.Wide * 0.1) * scale, 0), true)
+	end)
+end
+
+local function buildRuins(folder: Instance, random: Random)
+	local middle = middleOf(places.Ruins)
+	local at = CFrame.lookAt(middle, middle - Vector3.xAxis) -- its front faces the trail
+	local gate = at * CFrame.new(0, -1.4, 6)
+	place(folder, "RuinGate", gate, ONE, PALE_STONE, M.Slate)
+	place(folder, "RuinGateRunes", gate, ONE, CYAN, M.Neon)
+	for k = 0, 21 do
+		if k < 3 or k > 5 then -- three blocks have fallen out
+			local angle = (k + 0.5) / 22 * math.pi * 2
+			solid(
+				folder,
+				Vector3.new(5, 5.4, 5.6),
+				gate * CFrame.new(0, 15.5, 0) * CFrame.Angles(0, 0, angle) * CFrame.new(17.9, 0, 0)
+			)
+		end
+	end
+	local stone = place(
+		folder,
+		"CrateBox",
+		gate * CFrame.new(23, 1, -6) * CFrame.Angles(0.3, 0.6, 0.5),
+		ONE * 1.5,
+		PALE_STONE,
+		M.Slate
+	)
+	if stone then
+		stone.CanCollide = true
+	end
+	for k = 1, 9 do -- a ring of carved stones, open towards the trail
+		local angle = math.rad(-90 + 38 + (k - 1) * 35.5)
+		local kind = if k % 3 == 2 then 2 else 1
+		local spot = at * CFrame.Angles(0, -angle - math.rad(90), 0) * CFrame.new(0, 0, -29)
+		local foot = (ground(spot.X - settings.Center.X, spot.Z - settings.Center.Z))
+		local cframe = CFrame.new(foot)
+			* spot.Rotation
+			* CFrame.Angles(random:NextNumber(-0.08, 0.08), 0, random:NextNumber(-0.09, 0.09))
+		place(folder, `Monolith{kind}`, cframe, ONE, shade(random, PALE_STONE, 0.25), M.Slate)
+		local runes = place(folder, `Monolith{kind}Runes`, cframe, ONE, if k % 2 == 0 then PINK else CYAN, M.Neon)
+		if runes and k % 2 == 1 then
+			light(runes, CYAN, 22, 1.4)
+		end
+		local size = if kind == 1 then Vector3.new(6.2, 17, 3) else Vector3.new(4.8, 11, 2.6)
+		solid(folder, size, cframe * CFrame.new(0, size.Y / 2, 0))
+	end
+	-- Worn stairs up the front of the plateau.
+	for k = 1, 7 do
+		detail(
+			folder,
+			"RuinStair",
+			Vector3.new(11 - k * 0.3, 3, 4.6),
+			at
+				* CFrame.new((k % 3 - 1) * 0.25, k * 2 - 1.5 - settings.PlateauHeight, k * 2.9 - 57)
+				* CFrame.Angles(0, (k % 2 - 0.5) * 0.05, 0),
+			shade(random, PALE_STONE, 0.25),
+			M.Slate,
+			{ Solid = true }
+		)
+	end
+	-- Two rows of pillars lead to the gate. Some broke, and one lies on the ground.
+	for row = 0, 2 do
+		for side = -1, 1, 2 do
+			local kind = if (row + side) % 3 == 0 then 2 else 1
+			local spot = at * CFrame.new(side * 10, 0, -8 - row * 9)
+			local foot = (ground(spot.X - settings.Center.X, spot.Z - settings.Center.Z))
+			local cframe = CFrame.new(foot) * CFrame.Angles(0, random:NextNumber(-0.1, 0.1), 0)
+			local tall = if kind == 1 then 16 else 9
+			place(folder, `Column{kind}`, cframe, ONE, shade(random, PALE_STONE, 0.2), M.Slate)
+			solid(folder, Vector3.new(3.6, tall, 3.6), cframe * CFrame.new(0, tall / 2, 0), true)
+		end
+	end
+	local fallen = at * CFrame.new(-20, 1.9, -9) * CFrame.Angles(0, 0.7, 0) * CFrame.Angles(math.rad(90), 0, 0)
+	place(folder, "Column1", fallen, ONE, shade(random, PALE_STONE, 0.2), M.Slate)
+	solid(folder, Vector3.new(3.6, 16, 3.6), fallen * CFrame.new(0, 8, 0), true)
+	spread(random, places.Ruins, 10, 12, 40, function(x, z)
+		local size = random:NextNumber(0.3, 0.75)
+		local cframe = turned(random, (ground(x, z)) - UP * 0.3, 0.35)
+		place(folder, "CrateBox", cframe, Vector3.new(1.4, 0.8, 1) * size, shade(random, PALE_STONE, 0.3), M.Slate)
+	end)
+end
+
+local function buildPools(folder: Instance, random: Random)
+	local crusts = { Color3.fromRGB(240, 206, 220), Color3.fromRGB(226, 176, 196), Color3.fromRGB(244, 226, 208) }
+	spread(random, places.Pools, 13, 8, places.Pools.Radius - 14, function(x, z, i)
+		local kind = if i % 3 == 1 then 1 else 2
+		local scale = random:NextNumber(0.75, 1.15)
+		local wide = (if kind == 1 then 18 else 11) * scale
+		if PlanetShape.trailDistance(x, z) < wide * 0.7 then
+			return
+		end
+		local cframe = CFrame.new((ground(x, z))) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		place(folder, `Pool{kind}`, cframe, ONE * scale, crusts[1 + i % 3], M.Sandstone)
+		local water = place(folder, `Pool{kind}Water`, cframe, ONE * scale, Color3.fromRGB(70, 214, 226), M.Neon)
+		if water and i % 2 == 1 then
+			light(water, CYAN, 24, 1.4)
+		end
+		solid(folder, Vector3.new(wide, 2.4 * scale, wide), cframe * CFrame.new(0, 1.2 * scale, 0), true)
+	end)
+end
+
+-- Ribs you can walk through and a spine you can walk on.
+local function buildBones(folder: Instance, random: Random)
+	local spot = places.Bones
+	local middle = middleOf(spot)
+	local at = CFrame.new(middle) * CFrame.Angles(0, math.rad(-58), 0) -- the head looks at the trail
+	local function onGround(z: number, x: number?): Vector3
+		local place_ = at * CFrame.new(x or 0, 0, z)
+		return (ground(place_.X - settings.Center.X, place_.Z - settings.Center.Z))
+	end
+	local function bone(piece: string, cframe: CFrame, scale: number)
+		place(folder, piece, cframe, ONE * scale, shade(random, BONE, 0.18), M.Limestone)
+	end
+	local head = CFrame.new(onGround(-44)) * at.Rotation * CFrame.Angles(0.06, 0.14, 0.05)
+	bone("Skull", head, 1.35)
+	place(folder, "SkullEyes", head, ONE * 1.35, Color3.fromRGB(40, 26, 56), M.SmoothPlastic)
+	solid(folder, Vector3.new(13, 14, 17), head * CFrame.new(0, 8, 4))
+	solid(folder, Vector3.new(7, 7, 14), head * CFrame.new(0, 4, -12))
+	local pairs_ = 8
+	for k = 1, pairs_ do
+		local z = -22 + (k - 1) * 7.4
+		local scale = 0.72 + 0.36 * math.sin((k - 0.4) / pairs_ * math.pi)
+		local foot = CFrame.new(onGround(z)) * at.Rotation
+		for side = 0, 1 do
+			if not (k == 6 and side == 1) then -- one rib is gone
+				local rib = foot * CFrame.Angles(0, side * math.pi, random:NextNumber(-0.04, 0.04))
+				bone("Rib", rib, scale)
+				solid(folder, Vector3.new(2.6, 16, 3) * scale, rib * CFrame.new(13 * scale, 8 * scale, 2 * scale))
+			end
+		end
+		bone("Vertebra", foot * CFrame.new(0, 20.6 * scale, 0), scale)
+		solid(folder, Vector3.new(4, 3.4, 7.6) * scale, foot * CFrame.new(0, 20.6 * scale, 0))
+	end
+	for k = 1, 9 do -- the tail lies on the ground and curls away
+		local z = 40 + k * 4.4
+		local scale = 0.95 - k * 0.075
+		bone(
+			"Vertebra",
+			CFrame.new(onGround(z, (k / 9) ^ 2 * 16) + UP * scale) * at.Rotation * CFrame.Angles(0, k * 0.07, 0),
+			scale
+		)
+	end
+end
+
+local function buildOutpost(folder: Instance)
+	local spot = places.Outpost
+	local at = CFrame.new(middleOf(spot)) * CFrame.Angles(0, math.rad(-90), 0) -- the airlock faces the landing site
+	local white = Color3.fromRGB(226, 226, 236)
+	place(folder, "DomeShell", at, ONE, white, M.SmoothPlastic)
+	place(folder, "DomeFrame", at, ONE, Color3.fromRGB(96, 92, 122), M.Metal)
+	local windows = place(folder, "DomeGlow", at, ONE, WARM, M.Neon)
+	if windows then
+		light(windows, WARM, 30, 1.6)
+	end
+	for _, tier in { Vector3.new(19, 4, 19), Vector3.new(15.6, 7, 15.6), Vector3.new(9, 9, 9) } do
+		solid(folder, tier, at * CFrame.new(0, tier.Y / 2, 0), true)
+	end
+	solid(folder, Vector3.new(5, 5.2, 6), at * CFrame.new(0, 2.6, -10.4))
+	for k = 0, 3 do
+		local panel = at * CFrame.new(-15 + (k % 2) * 14, 0, 17 + math.floor(k / 2) * 8) * CFrame.Angles(0, math.pi, 0)
+		place(folder, "SolarStand", panel, ONE, METAL, M.Metal)
+		place(folder, "SolarCells", panel, ONE, Color3.fromRGB(38, 62, 150), M.Glass)
+		solid(folder, Vector3.new(12.4, 0.4, 5.6), panel * CFrame.new(0, 4.6, 0) * CFrame.Angles(math.rad(-29), 0, 0))
+		solid(folder, Vector3.new(0.7, 4, 0.7), panel * CFrame.new(0, 2, 0))
+	end
+	local rover = at * CFrame.new(11, 0, -17) * CFrame.Angles(0, 0.7, 0)
+	place(folder, "RoverBody", rover, ONE, ORANGE, M.Metal)
+	place(folder, "RoverDark", rover, ONE, Color3.fromRGB(44, 42, 56), M.Rubber)
+	local beams = place(folder, "RoverLight", rover, ONE, WARM, M.Neon)
+	if beams then
+		light(beams, WARM, 16, 1.2)
+	end
+	solid(folder, Vector3.new(6.8, 2.6, 8.4), rover * CFrame.new(0, 1.3, 0))
+	solid(folder, Vector3.new(3.8, 1.4, 3), rover * CFrame.new(0, 3.3, 2.1))
+	local mast = at * CFrame.new(-17, 0, -6)
+	place(folder, "CommsMast", mast, ONE, METAL, M.Metal)
+	place(folder, "CommsDish", mast, ONE, white, M.SmoothPlastic)
+	solid(folder, Vector3.new(4, 24, 4), mast * CFrame.new(0, 12, 0), true)
+	light(
+		detail(folder, "MastLamp", ONE * 0.9, mast * CFrame.new(0, 30.4, 0), Color3.fromRGB(255, 84, 84), M.Neon, {
+			Shape = Enum.PartType.Ball,
+		}),
+		Color3.fromRGB(255, 84, 84),
+		26,
+		1.6
+	)
+	for k = 0, 1 do
+		local tank = at * CFrame.new(16.5, 0, 2 + k * 8) * CFrame.Angles(0, math.rad(180), 0)
+		place(folder, "FuelTank", tank, ONE, if k == 0 then white else ORANGE, M.Metal)
+		solid(folder, Vector3.new(5.6, 8.4, 5.6), tank * CFrame.new(0, 4.2, 0), true)
+	end
+	crate(folder, at * CFrame.new(-8, 0, -14) * CFrame.Angles(0, 0.3, 0), Color3.fromRGB(86, 148, 190))
+	crate(folder, at * CFrame.new(-12, 0, -13) * CFrame.Angles(0, 1, 0), Color3.fromRGB(214, 122, 52))
+end
+
+-- River and trails ------------------------------------------------------------------------
+
+local function buildRiver(folder: Instance, random: Random)
+	local base = Vector3.new(settings.Center.X, settings.Ground + PlanetShape.RIVER_LEVEL, settings.Center.Z)
+	local deep, bright = Color3.fromRGB(28, 150, 176), Color3.fromRGB(120, 240, 236)
+	for i, piece in PlanetShape.River do
+		local a, b = Vector3.new(piece.AX, 0, piece.AZ), Vector3.new(piece.BX, 0, piece.BZ)
+		local long = (b - a).Magnitude
+		local wide = math.max(piece.From, piece.To) * 2 + 20 -- its sides are inside the banks
+		local at = CFrame.lookAt(base + (a + b) / 2, base + b)
+		detail(
+			folder,
+			"RiverLight",
+			Vector3.new(wide, 0.4, long + 9),
+			-- Never quite level with the next one, so they don't flicker where they overlap.
+			at * CFrame.new(0, -0.2 - (i % 2) * 0.03, 0),
+			deep,
+			M.Neon,
+			{ Shadow = false }
+		)
+		detail(
+			folder,
+			"RiverMiddle",
+			Vector3.new(piece.From * random:NextNumber(0.8, 1.15), 0.2, long + 5),
+			at * CFrame.new(random:NextNumber(-1, 1), 0.01 - (i % 2) * 0.03, 0),
+			deep:Lerp(bright, 0.22),
+			M.Neon,
+			{ Shadow = false }
+		)
+		if i % 3 == 0 then -- a rock in the stream, with foam around it
+			local spot = at * CFrame.new(random:NextNumber(-0.7, 0.7) * piece.From, 0, 0)
+			local size = random:NextNumber(0.5, 0.95)
+			place(
+				folder,
+				`Boulder{random:NextInteger(1, 3)}`,
+				turned(random, spot.Position - UP * 0.9 * size, 0.3),
+				ONE * size,
+				shade(random, STONE, 0.4),
+				M.Slate
+			)
+			detail(
+				folder,
+				"RiverFoam",
+				Vector3.new(0.1, 8 * size, 8 * size),
+				spot * CFrame.new(0, 0.06, 0) * UPRIGHT,
+				bright,
+				M.Neon,
+				{ Shape = Enum.PartType.Cylinder, Shadow = false }
+			)
+		end
+		for _ = 1, 3 do -- brighter streaks along the flow
+			local streak = Vector3.new(random:NextNumber(0.2, 0.6), 0.1, random:NextNumber(0.4, 0.95) * long)
+			local side = random:NextNumber(-0.8, 0.8) * piece.From
+			detail(
+				folder,
+				"RiverStreak",
+				streak,
+				at * CFrame.new(side, 0.1, random:NextNumber(-0.2, 0.2) * long),
+				deep:Lerp(bright, random:NextNumber(0.35, 1)),
+				M.Neon,
+				{ Shadow = false }
+			)
+		end
+		if i % 6 == 3 then
+			local lamp_ =
+				detail(folder, "RiverGlow", ONE, at * CFrame.new(0, 4, 0), CYAN, M.SmoothPlastic, { Transparency = 1 })
+			light(lamp_, CYAN, 40, 1.5)
+		end
+	end
+	-- The lake at the end is round.
+	local last = PlanetShape.River[#PlanetShape.River]
+	local lake = CFrame.new(base + Vector3.new(last.BX, 0, last.BZ))
+	for k, ring in { { 2.4, 0 }, { 1.5, 0.22 }, { 0.8, 0.45 } } do
+		detail(
+			folder,
+			"LakeLight",
+			Vector3.new(0.4, settings.LakeRadius * ring[1], settings.LakeRadius * ring[1]),
+			lake * CFrame.new(0, -0.17 + k * 0.05, 0) * UPRIGHT,
+			deep:Lerp(bright, ring[2]),
+			M.Neon,
+			{ Shape = Enum.PartType.Cylinder, Shadow = false }
+		)
+	end
+	for k = 1, 7 do -- crystals growing out of it
+		local angle = k / 7 * math.pi * 2
+		local away = settings.LakeRadius * (0.45 + 0.3 * (k % 2))
+		local cframe =
+			turned(random, lake.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * away - UP * 3, 0.15)
+		local size = random:NextNumber(0.7, 1.3)
+		place(folder, `Crystals{1 + k % 2}`, cframe, ONE * size, CRYSTALS[1 + k % #CRYSTALS], M.Neon)
+		place(
+			folder,
+			`Crystals{1 + k % 2}Base`,
+			cframe * CFrame.new(0, 1.6, 0),
+			ONE * size,
+			shade(random, STONE, 0.4),
+			M.Slate
+		)
+		solid(folder, Vector3.new(4, 7, 4) * size, cframe * CFrame.new(0, 3.5 * size, 0), true)
+	end
+	local shine =
+		detail(folder, "LakeShine", ONE, lake * CFrame.new(0, 7, 0), CYAN, M.SmoothPlastic, { Transparency = 1 })
+	light(shine, CYAN, 55, 1.8)
+	-- Light pours out of the mountains where the river begins.
+	local first = PlanetShape.River[1]
+	local source = Vector3.new(first.AX, 0, first.AZ)
+	local fall = CFrame.lookAt(base + source, base + Vector3.new(first.BX, 0, first.BZ)) * CFrame.new(0, -1, 9)
+	for k = 0, 1 do
+		place(
+			folder,
+			"Glowfall",
+			fall * CFrame.new(k * 1.5, 0, k * 1.2),
+			Vector3.new(1.5 - k * 0.2, 1.05, 1.5),
+			if k == 0 then bright else deep,
+			M.Neon
+		)
+	end
+	local mist = Instance.new("ParticleEmitter")
+	mist.Name = "Mist"
+	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	mist.Color = ColorSequence.new(bright)
+	mist.LightEmission = 0.6
+	mist.Size = NumberSequence.new(5, 14)
+	mist.Transparency = NumberSequence.new(0.7, 1)
+	mist.Lifetime = NumberRange.new(3, 5)
+	mist.Rate = 6
+	mist.Speed = NumberRange.new(3, 6)
+	mist.Parent = detail(
+		folder,
+		"FallMist",
+		Vector3.new(24, 1, 8),
+		fall * CFrame.new(0, 2, -4),
+		CYAN,
+		M.SmoothPlastic,
+		{ Transparency = 1 }
+	)
+
+	-- The bridge, where the first trail crosses. The ground on both sides is level.
+	local crossing = settings.Center + Vector3.new(0, settings.Ground, 135)
+	local at = CFrame.new(crossing)
+	place(folder, "BridgeDeck", at, ONE, Color3.fromRGB(150, 146, 170), M.DiamondPlate)
+	place(folder, "BridgeRail", at, ONE, ORANGE, M.Metal)
+	local function rise(z: number): number
+		return 2.6 * (1 - (z / 22) ^ 2) + 0.25
+	end
+	for k = 0, 7 do
+		local z0, z1 = -22 + k * 5.5, -16.5 + k * 5.5
+		local from, to = Vector3.new(0, rise(z0), z0), Vector3.new(0, rise(z1), z1)
+		local slope = at * CFrame.lookAt((from + to) / 2, to)
+		solid(folder, Vector3.new(7, 0.6, (to - from).Magnitude + 0.2), slope * CFrame.new(0, -0.3, 0))
+		for side = -1, 1, 2 do
+			solid(folder, Vector3.new(0.4, 3.4, (to - from).Magnitude), slope * CFrame.new(side * 3.4, 1.6, 0))
+		end
+	end
+end
+
+local function buildTrails(folder: Instance)
+	local spacing = settings.LampSpacing
+	for _, trail in settings.Trails do
+		local left = spacing * 0.5
+		local side = 1
+		for i = 1, #trail - 1 do
+			local a, b = trail[i], trail[i + 1]
+			local long = (b - a).Magnitude
+			local along = (b - a).Unit
+			while left < long do
+				local spot = a + along * left + Vector3.new(-along.Z, 0, along.X) * side * 5.6
+				left += spacing
+				side = -side
+				if
+					PlanetShape.riverDistance(spot.X, spot.Z) < 12
+					or PlanetShape.flatDistance(spot.X, spot.Z) < 0
+					or (spot - Vector3.new(places.Ruins.X, 0, places.Ruins.Z)).Magnitude < places.Ruins.Radius
+				then
+					continue
+				end
+				local at = CFrame.new((ground(spot.X, spot.Z)))
+				place(folder, "TrailPost", at, ONE, DARK, M.Metal)
+				local glow = place(folder, "TrailLamp", at, ONE, WARM, M.Neon)
+				if glow then
+					glow.CastShadow = false
+					light(glow, WARM, 22, 1.5)
+				end
+				solid(folder, Vector3.new(1.3, 5, 1.3), at * CFrame.new(0, 2.5, 0), true)
+			end
+			left -= long
+		end
+	end
+end
+
+-- Huge crystals that break out of the mountains, and one on top of every mesa.
+local function buildGiantCrystals(folder: Instance, random: Random)
+	local count = math.floor(settings.WallCrystals * settings.Density + 0.5)
+	for i = 1, count do
+		local angle = (i + random:NextNumber(-0.3, 0.3)) / count * math.pi * 2
+		local away = settings.Radius + random:NextNumber(2, 34)
+		local x, z = math.cos(angle) * away, math.sin(angle) * away
+		if PlanetShape.riverDistance(x, z) < 34 then
+			continue
+		end
+		local scale = random:NextNumber(2.6, 5)
+		local at = ground(x, z)
+		local outward = Vector3.new(x, 0, z).Unit
+		local inward = CFrame.lookAt(at, at - outward)
+			* CFrame.new(0, -3.5 * scale, 3 * scale) -- its foot is inside the rock
+			* CFrame.Angles(random:NextNumber(-0.55, -0.2), random:NextNumber(-0.5, 0.5), 0)
+		shell(folder, "Crystals3", inward, ONE * scale, CRYSTALS[1 + i % #CRYSTALS])
+	end
+	for i, mesa in settings.Mesas do
+		local at = ground(mesa.X, mesa.Z)
+		local color = CRYSTALS[1 + i % #CRYSTALS]
+		local cframe = turned(random, at, 0.08)
+		shell(folder, "Crystals3", cframe, ONE * 1.25, color)
+		place(folder, "Crystals3Base", cframe, ONE * 1.25, shade(random, STONE, 0.3), M.Slate)
+		solid(folder, Vector3.new(8, 15, 8), cframe * CFrame.new(0, 7, 0), true)
+		light(
+			detail(folder, "MesaLight", ONE, CFrame.new(at + UP * 14), color, M.SmoothPlastic, { Transparency = 1 }),
+			color,
+			44,
+			1.8
+		)
+	end
+end
+
+-- Glowing creatures that hang in the air. They move like the floating rocks.
+local function buildDrifters(folder: Instance, random: Random)
+	local colors = { Color3.fromRGB(150, 255, 214), PINK, CYAN, Color3.fromRGB(184, 160, 255) }
+	for i = 1, math.floor(settings.Drifters * settings.Density + 0.5) do
+		local x, z
+		if i % 3 == 0 then -- some follow the river
+			local piece = PlanetShape.River[random:NextInteger(8, #PlanetShape.River - 6)]
+			x, z = piece.AX + random:NextNumber(-10, 10), piece.AZ + random:NextNumber(-10, 10)
+		else
+			local angle, away = random:NextNumber(0, 6.28), random:NextNumber(10, places.Forest.Radius)
+			x, z = places.Forest.X + math.cos(angle) * away, places.Forest.Z + math.sin(angle) * away
+		end
+		local at = CFrame.new((ground(x, z)) + UP * random:NextNumber(17, 46))
+			* CFrame.Angles(0.12, random:NextNumber(0, 6.28), 0)
+		local model = Instance.new("Model")
+		model.Name = "Drifter"
+		local scale = ONE * random:NextNumber(0.7, 1.7)
+		local color = colors[1 + i % #colors]
+		local bell = place(model, "DrifterBell", at, scale, color, M.Neon)
+		local arms = place(model, "DrifterArms", at, scale, color:Lerp(Color3.new(1, 1, 1), 0.3), M.Neon)
+		for _, part in { bell, arms } do
+			if part then
+				part.Transparency = 0.25
+				part.CastShadow = false
+			end
+		end
+		model.PrimaryPart = bell
+		model.Parent = folder
+		CollectionService:AddTag(model, "PlanetFloat")
+	end
+end
+
 -- Works like the ore beacons on Earth, but needs no unlocking.
 local function buildCargoPad(folder: Instance, spot: Vector3, index: number): Part
 	local model = Instance.new("Model")
@@ -512,9 +1077,45 @@ local function shareSky()
 	if rings then
 		rings.Transparency = 0.35
 	end
+	-- Two small moons beside it.
+	local near = CFrame.new(330, 150, 120)
+	place(folder, "Moon", near, ONE * 0.42, Color3.fromRGB(196, 206, 236), M.SmoothPlastic)
+	local far = CFrame.new(-250, 190, 60) * CFrame.Angles(0.6, 2, 0)
+	place(folder, "Moon", far, ONE * 0.2, Color3.fromRGB(240, 190, 160), M.SmoothPlastic)
 	for _, piece in folder:GetChildren() do
 		if piece:IsA("BasePart") then
 			piece.CastShadow = false
+		end
+	end
+	folder.Parent = ReplicatedStorage
+end
+
+-- One of every small thing that grows on the ground. Each player's device lays them
+-- out around the player (GroundCoverController).
+local COVER = {
+	"Pebbles1",
+	"Pebbles2",
+	"Slivers1",
+	"Slivers2",
+	"Moss1",
+	"Moss2",
+	"CapsStems",
+	"CapsTops",
+	"Buttons",
+	"Tufts1",
+	"Tufts2",
+}
+local function shareCover()
+	local old = ReplicatedStorage:FindFirstChild("PlanetCover")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "PlanetCover"
+	for _, piece in COVER do
+		local part = place(folder, piece, CFrame.identity, ONE, STONE, M.Slate)
+		if part then
+			part.CastShadow = false
 		end
 	end
 	folder.Parent = ReplicatedStorage
@@ -540,13 +1141,40 @@ function PlanetBuilder.build(map: Instance): Built
 		table.insert(pads, buildCargoPad(cargo, spot, i))
 	end
 	local decor = newFolder(folder, "Decor")
-	for _, build in { buildArches, buildSpires, buildVents, buildCrystals, buildBoulders, buildPlants } do
+	for _, place_ in places do -- wild things stay out of the special places
+		table.insert(taken, Vector3.new(place_.X, place_.Radius * 0.85, place_.Z))
+	end
+	for _, mesa in settings.Mesas do
+		table.insert(taken, Vector3.new(mesa.X, 14, mesa.Z))
+	end
+	buildOutpost(site)
+	buildTrails(decor)
+	for _, build in
+		{
+			buildHeart,
+			buildForest,
+			buildRuins,
+			buildPools,
+			buildBones,
+			buildRiver,
+			buildGiantCrystals,
+			buildArches,
+			buildSpires,
+			buildVents,
+			buildCrystals,
+			buildBoulders,
+			buildPlants,
+		}
+	do
 		build(decor, random)
 		task.wait() -- players are already on Earth while this runs
 	end
-	buildFloating(newFolder(folder, "Floating"), random)
+	local floating = newFolder(folder, "Floating")
+	buildFloating(floating, random)
+	buildDrifters(floating, random)
 	buildWalls(newFolder(folder, "Walls"))
 	shareSky()
+	shareCover()
 	return { Folder = folder, Solids = { decor, site, cargo }, Door = door, Site = at, Pads = pads }
 end
 
