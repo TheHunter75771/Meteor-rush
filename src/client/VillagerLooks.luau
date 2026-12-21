@@ -154,6 +154,27 @@ function VillagerLooks.shopkeeper(color: Color3, random: Random): Look
 	return look
 end
 
+-- The traveling merchant always looks the same, so people know who is back.
+function VillagerLooks.merchant(): Look
+	local look = person(false, false, Random.new(11))
+	look.Head = "Broad"
+	look.Skin = SKINS[4]
+	look.Hair = DARK_HAIR[2]
+	look.HairStyle = "Short"
+	look.Beard = "Long"
+	look.Shirt = rgb(84, 58, 112)
+	look.Trousers = rgb(52, 46, 66)
+	look.Vest = rgb(46, 38, 62)
+	look.Accent = rgb(214, 168, 74)
+	look.Scarf = true
+	look.Suspenders = false
+	look.Rolled = false
+	look.Carry = "Satchel"
+	look.Hat = "Cap"
+	look.Scale, look.Build = 1.03, 1.12
+	return look
+end
+
 -- Clothes for the jobs named on VillagerSpot markers.
 function VillagerLooks.forJob(job: string, random: Random): Look
 	if job == "Play" then

@@ -2,14 +2,18 @@
 --[[
 	CosmeticsController: the Skin Stall screen.
 
-	Three tabs (skins, trails, paint). Cards on the left, a big preview of the picked
-	one on the right, with one button that buys it, puts it on or takes it off. Only
-	asks the server (CosmeticService); what you own and wear comes back as Attributes.
+	Four tabs. The crate tab shows the odds of a Star Crate and opens one. The others
+	(skins, trails, paint) have cards on the left and a big preview of the picked one on
+	the right, with one button that buys it, puts it on or takes it off. Only asks the
+	server (CosmeticService); what you own and wear comes back as Attributes. What a
+	crate has is decided on the server: the spinning here is just for show.
 ]]
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
@@ -31,7 +35,10 @@ local STALL = Color3.fromRGB(190, 78, 200)
 local PLAIN = Color3.fromRGB(150, 160, 235) -- trails and paint have no rarity
 local GRAY = Color3.fromRGB(120, 122, 168)
 
-local TABS: { { Kind: Cosmetics.Kind, Text: string } } = {
+type Tab = Cosmetics.Kind | "Crate"
+
+local TABS: { { Kind: Tab, Text: string } } = {
+	{ Kind = "Crate", Text = "Crate" },
 	{ Kind = "Skin", Text = "Skins" },
 	{ Kind = "Trail", Text = "Trails" },
 	{ Kind = "Paint", Text = "Paint" },
@@ -178,12 +185,43 @@ local function draw(parent: Instance, item: Cosmetics.Item)
 	end
 end
 
+local function drawCrate(parent: Instance)
+	local function piece(x: number, y: number, w: number, h: number, color: Color3, turn: number?): Frame
+		local f = box(parent, UDim2.fromScale(x, y), UDim2.fromScale(w, h), color, turn)
+		Ui.corner(f, 5)
+		Ui.stroke(f, Ui.Colors.Outline, 3)
+		return f
+	end
+	local body, lid, gold = Color3.fromRGB(116, 66, 188), Color3.fromRGB(144, 88, 220), Color3.fromRGB(255, 200, 70)
+	Ui.shade(piece(0.5, 0.66, 0.66, 0.5, body), 0.7)
+	for _, y in { 0.6, 0.76 } do
+		local seam = box(parent, UDim2.fromScale(0.5, y), UDim2.new(0.64, 0, 0, 3), body:Lerp(Color3.new(), 0.3))
+		seam.Name = "Seam"
+	end
+	piece(0.5, 0.42, 0.7, 0.08, SHARD) -- light coming out of the gap
+	piece(0.5, 0.28, 0.74, 0.24, lid)
+	for _, x in { 0.24, 0.76 } do
+		piece(x, 0.67, 0.08, 0.52, gold)
+		piece(x, 0.28, 0.08, 0.28, gold)
+	end
+	piece(0.5, 0.52, 0.2, 0.29, gold, 45)
+	piece(0.5, 0.52, 0.12, 0.17, SHARD, 45)
+end
+
+-- "9.33%", without zeros at the end.
+local function percent(value: number): string
+	return `{math.floor(value * 100 + 0.5) / 100}%`
+end
+
 -- The screen ----------------------------------------------------------------------
 
 type Card = { button: TextButton, state: TextLabel, item: Cosmetics.Item }
 
 function CosmeticsController.init()
-	local kind: Cosmetics.Kind = "Skin"
+	local kind: Tab = "Crate"
+	local rolling = false -- a crate is opening on screen
+	local found: Cosmetics.Skin? = nil -- what the last crate had, while it is on show
+	local shardsBack = 0
 	local picked: Cosmetics.Item = Cosmetics.list("Skin")[1]
 	local cards: { Card } = {}
 	local tabs: { [string]: TextButton } = {}
@@ -199,6 +237,7 @@ function CosmeticsController.init()
 	frame.ZIndex = 10
 	frame.Parent = Ui.getScreen()
 	Ui.chunky(frame, 24, 5)
+	Ui.fit(frame)
 	panel = frame
 
 	local header = Instance.new("Frame")
@@ -270,6 +309,59 @@ function CosmeticsController.init()
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
 
+	-- What a Star Crate can have, and how likely each is.
+	local odds = Instance.new("Frame")
+	odds.Name = "Odds"
+	odds.Position = UDim2.fromOffset(20, 146)
+	odds.Size = UDim2.fromOffset(listWidth - 14, HEIGHT - 166)
+	odds.BackgroundTransparency = 1
+	odds.Parent = frame
+	local ownedMarks: { [string]: TextLabel } = {}
+	local rowHeight = (HEIGHT - 166 - (#Cosmetics.Rarities - 1) * GAP) / #Cosmetics.Rarities
+	for i, name in Cosmetics.Rarities do
+		local rarity = Config.Cosmetics.Rarities[name]
+		local skins = Cosmetics.skinsOf(name)
+		local rowFrame = Instance.new("Frame")
+		rowFrame.Name = name
+		rowFrame.Position = UDim2.fromOffset(0, (i - 1) * (rowHeight + GAP))
+		rowFrame.Size = UDim2.new(1, 0, 0, rowHeight)
+		rowFrame.BackgroundColor3 = rarity.Color:Lerp(Ui.Colors.CardDeep, 0.4)
+		rowFrame.Parent = odds
+		Ui.chunky(rowFrame, 14, 3)
+		local function text(key: string, value: string, y: number, height: number, color: Color3?)
+			Ui.label({
+				Name = key,
+				Text = value,
+				Size = UDim2.fromOffset(136, height),
+				Position = UDim2.fromOffset(14, y),
+				Color = color,
+				Parent = rowFrame,
+			}).TextXAlignment =
+				Enum.TextXAlignment.Left
+		end
+		text("Chance", percent(rarity.CrateOdds), 6, 32)
+		text("Rarity", name, 39, 20, rarity.Color:Lerp(Color3.new(1, 1, 1), 0.35))
+		text("Each", `{percent(rarity.CrateOdds / #skins)} each`, 60, 16, Ui.Colors.Soft)
+		local step = math.min(108, 324 / #skins)
+		for n, skin in skins do
+			local middle = 143 + (n - 0.5) * step
+			local picture = Instance.new("Frame")
+			picture.Name = skin.Id
+			picture.Position = UDim2.fromOffset(middle - 25, 5)
+			picture.Size = UDim2.fromOffset(50, 50)
+			picture.BackgroundTransparency = 1
+			picture.Parent = rowFrame
+			drawSkin(picture, skin)
+			ownedMarks[skin.Id] = Ui.label({
+				Name = skin.Id .. "Name",
+				Text = skin.DisplayName,
+				Size = UDim2.fromOffset(step - 4, 17),
+				Position = UDim2.fromOffset(middle - step / 2 + 2, 60),
+				Parent = rowFrame,
+			})
+		end
+	end
+
 	-- The picked one, big.
 	local side = Instance.new("Frame")
 	side.Name = "Picked"
@@ -336,6 +428,18 @@ function CosmeticsController.init()
 		Parent = side,
 	})
 
+	-- Shares the bottom with the other button after a crate had a new skin.
+	local wearFound = Ui.button({
+		Name = "WearFound",
+		Text = "WEAR",
+		Size = UDim2.new(0.5, -17, 0, 68),
+		Position = UDim2.new(0, 12, 1, -12),
+		AnchorPoint = Vector2.new(0, 1),
+		Color = Ui.Colors.Info,
+		Parent = side,
+	})
+	wearFound.Visible = false
+
 	-- A copy of the pickaxe you use, wearing the picked skin.
 	local model: Model? = nil
 	local function showModel(skin: Cosmetics.Skin): boolean
@@ -377,8 +481,49 @@ function CosmeticsController.init()
 		return true
 	end
 
+	local function refreshCrate()
+		local price = Config.Cosmetics.CrateShards
+		local short = price - shards()
+		local canWear = found ~= nil and shardsBack == 0 and not isWorn(found)
+		wearFound.Visible = canWear
+		action.Size = if canWear then UDim2.new(0.5, -17, 0, 68) else UDim2.new(1, -24, 0, 68)
+		action.Position = if canWear then UDim2.new(0.5, 5, 1, -12) else UDim2.new(0, 12, 1, -12)
+		action.BackgroundColor3 = if short > 0 then Ui.Colors.Bad else Ui.Colors.Good
+		if found then
+			nameLabel.Text = found.DisplayName
+			aboutLabel.Text = describe(found)
+			aboutLabel.TextColor3 = colorOf(found)
+			stateLabel.Text = if shardsBack > 0 then `You own this: {shardsBack} shards back` else "NEW SKIN!"
+			action.Text = if canWear then "AGAIN" else `AGAIN: {price} SHARDS`
+		else
+			nameLabel.Text = "Star Crate"
+			aboutLabel.Text = "One random skin"
+			aboutLabel.TextColor3 = SHARD
+			stateLabel.Text = if short > 0
+				then `{short} more shards: break shower meteors`
+				else "Skins you own give shards back"
+			action.Text = `OPEN: {price} SHARDS`
+		end
+		for id, mark in ownedMarks do
+			mark.TextColor3 = if owns(id) then Ui.Colors.Good else Ui.Colors.Text
+		end
+	end
+
 	local function refresh()
+		if rolling then
+			return -- or the numbers would give away what is in the crate
+		end
 		purseLabel.Text = Ui.formatNumber(shards())
+		for tabKind, tab in tabs do
+			tab.BackgroundColor3 = if tabKind == kind then STALL else GRAY
+		end
+		if kind == "Crate" then
+			refreshCrate()
+			return
+		end
+		wearFound.Visible = false
+		action.Size = UDim2.new(1, -24, 0, 68)
+		action.Position = UDim2.new(0, 12, 1, -12)
 		for _, card in cards do
 			local on = card.item.Id == picked.Id
 			Ui.stroke(card.button, if on then Color3.new(1, 1, 1) else Ui.Colors.Outline, 3)
@@ -408,30 +553,89 @@ function CosmeticsController.init()
 			action.Text = `{price} SHARDS`
 			action.BackgroundColor3 = if short > 0 then Ui.Colors.Bad else Ui.Colors.Good
 		end
-		for tabKind, tab in tabs do
-			tab.BackgroundColor3 = if tabKind == kind then STALL else GRAY
-		end
 	end
 
-	local function pick(item: Cosmetics.Item)
-		picked = item
+	local function show(item: Cosmetics.Item)
 		stage.BackgroundColor3 = colorOf(item):Lerp(Ui.Colors.Outline, 0.35)
 		art:ClearAllChildren()
+		art.Rotation = 0
 		local skin = Cosmetics.skin(item.Id)
 		local shown = skin ~= nil and showModel(skin)
 		view.Visible = shown
 		if not shown then
 			draw(art, item)
 		end
+	end
+
+	local function pick(item: Cosmetics.Item)
+		picked = item
+		show(item)
 		refresh()
 	end
 
-	local function showKind(newKind: Cosmetics.Kind)
+	local function showCrate()
+		found = nil
+		view.Visible = false
+		stage.BackgroundColor3 = STALL:Lerp(Ui.Colors.Outline, 0.45)
+		art:ClearAllChildren()
+		art.Rotation = 0
+		drawCrate(art)
+		refresh()
+	end
+
+	-- Shakes the crate, then runs past skins, slower and slower, up to the one it had.
+	local function playCrate(skin: Cosmetics.Skin)
+		local total = Config.Cosmetics.CrateOpenTime
+		local shake = total * 0.3
+		local began = os.clock()
+		while os.clock() - began < shake do
+			local t = (os.clock() - began) / shake
+			art.Rotation = math.sin(os.clock() * 42) * (2 + 7 * t)
+			RunService.RenderStepped:Wait()
+		end
+		art.Rotation = 0
+		local steps = 12
+		local last = 0
+		for i = 1, steps do
+			local pass = math.random(1, #Cosmetics.Skins - 1)
+			if pass >= last then
+				pass += 1 -- never the same one twice in a row
+			end
+			last = pass
+			local other = Cosmetics.Skins[pass]
+			stage.BackgroundColor3 = colorOf(other):Lerp(Ui.Colors.Outline, 0.5)
+			art:ClearAllChildren()
+			drawSkin(art, other)
+			-- The waits grow evenly and add up to the time that is left.
+			task.wait((total - shake) * 2 * i / (steps * (steps + 1)))
+		end
+		show(skin)
+		-- A flash in the color of its rarity.
+		local flash = Instance.new("Frame")
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3 = colorOf(skin):Lerp(Color3.new(1, 1, 1), 0.6)
+		flash.ZIndex = 5
+		flash.Parent = stage
+		Ui.corner(flash, 14)
+		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(flash, 0.7)
+	end
+
+	local function showKind(newKind: Tab)
+		if rolling then
+			return
+		end
 		kind = newKind
+		odds.Visible = newKind == "Crate"
+		list.Visible = newKind ~= "Crate"
 		for _, card in cards do
 			card.button:Destroy()
 		end
 		table.clear(cards)
+		if newKind == "Crate" then
+			showCrate()
+			return
+		end
 		local first: Cosmetics.Item? = nil
 		for i, item in Cosmetics.list(newKind) do
 			local button = Instance.new("TextButton")
@@ -492,18 +696,67 @@ function CosmeticsController.init()
 	end
 
 	local busy = false
-	action.Activated:Connect(function()
+	local function ask(what: string, id: string?): (boolean, string, unknown, unknown)
+		local called, ok, message, skinId, back = pcall(function()
+			return Remotes.get().Cosmetic:InvokeServer(what, id)
+		end)
+		if called and typeof(message) == "string" then
+			return ok == true, message, skinId, back
+		end
+		return false, "That didn't work. Try again.", nil, nil
+	end
+
+	local function openCrate()
+		rolling = true
+		wearFound.Visible = false
+		action.Size = UDim2.new(1, -24, 0, 68)
+		action.Position = UDim2.new(0, 12, 1, -12)
+		action.Text = "OPENING..."
+		action.BackgroundColor3 = GRAY
+		local ok, message, skinId, back = ask("OpenCrate")
+		local skin = if ok and typeof(skinId) == "string" then Cosmetics.skin(skinId) else nil
+		if skin then
+			view.Visible = false
+			stage.BackgroundColor3 = STALL:Lerp(Ui.Colors.Outline, 0.45)
+			art:ClearAllChildren()
+			drawCrate(art)
+			nameLabel.Text = "Star Crate"
+			aboutLabel.Text = "What will it be?"
+			aboutLabel.TextColor3 = SHARD
+			stateLabel.Text = ""
+			playCrate(skin)
+			found = skin
+			shardsBack = if typeof(back) == "number" then back else 0
+		end
+		rolling = false
+		refresh()
+		HudController.notify(message, if ok then "good" else "bad")
+	end
+
+	local function press(what: string, id: string?)
 		if busy then
 			return
 		end
 		busy = true
-		local ask = if isWorn(picked) then "TakeOff" elseif owns(picked.Id) then "Wear" else "Buy"
-		local called, ok, message = pcall(function()
-			return Remotes.get().Cosmetic:InvokeServer(ask, picked.Id)
-		end)
+		if what == "OpenCrate" then
+			openCrate()
+		else
+			local ok, message = ask(what, id)
+			HudController.notify(message, if ok then "good" else "bad")
+		end
 		busy = false
-		if called and typeof(message) == "string" then
-			HudController.notify(message, if ok == true then "good" else "bad")
+	end
+
+	action.Activated:Connect(function()
+		if kind == "Crate" then
+			press("OpenCrate")
+		else
+			press(if isWorn(picked) then "TakeOff" elseif owns(picked.Id) then "Wear" else "Buy", picked.Id)
+		end
+	end)
+	wearFound.Activated:Connect(function()
+		if found then
+			press("Wear", found.Id)
 		end
 	end)
 
@@ -524,7 +777,7 @@ function CosmeticsController.init()
 			camera.CFrame = around * CFrame.new(0, length * 0.25, length * 2.7) * CFrame.Angles(math.rad(-5), 0, 0)
 		end
 	end)
-	showKind("Skin")
+	showKind("Crate")
 end
 
 return CosmeticsController

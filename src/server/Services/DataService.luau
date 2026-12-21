@@ -61,6 +61,8 @@ export type PlayerData = {
 		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
 		Pending: number, -- Coins made while away that haven't been collected
 	},
+	Charms: { [string]: number }, -- merchant's charms: id -> seconds left; runs only while playing
+	Keepsakes: { [string]: boolean }, -- merchant's keepsakes, kept through rebirths
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
@@ -115,6 +117,8 @@ local TEMPLATE = {
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Book = { Found = {}, Broken = {}, Pages = {} },
 	Offline = { LastSeen = 0, Pending = 0 },
+	Charms = {},
+	Keepsakes = {},
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,

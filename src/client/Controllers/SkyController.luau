@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Stars = require(ReplicatedStorage.Shared.Stars)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 
 local SkyController = {}
 
@@ -56,6 +57,8 @@ local SHOWER_AIR: { [string]: { Color: Color3, Decay: Color3, Density: number } 
 	Warning = { Color = Color3.fromRGB(220, 80, 60), Decay = Color3.fromRGB(140, 30, 30), Density = 0.4 },
 	Active = { Color = Color3.fromRGB(230, 60, 110), Decay = Color3.fromRGB(110, 20, 90), Density = 0.42 },
 }
+
+local AURORA_LIGHT = Color3.fromRGB(70, 150, 132)
 
 -- Moves `value` towards `target` so it takes about `seconds` to get there.
 local function approach(value: number, target: number, dt: number, seconds: number): number
@@ -211,6 +214,7 @@ function SkyController.init()
 	local shower = 0 -- how red the sky is, 0..1
 	local showerAir = SHOWER_AIR.Warning
 	local fog, rain, cloudy = 0, 0, 0
+	local aurora = 0 -- northern lights, 0..1
 	local shade = 0 -- a cloud in front of the sun, 0..1
 	local gloomy = false
 	local softness = Lighting.ShadowSoftness
@@ -267,6 +271,12 @@ function SkyController.init()
 		look.AtmosphereColor = look.AtmosphereColor:Lerp(showerAir.Color, shower)
 		look.AtmosphereDecay = look.AtmosphereDecay:Lerp(showerAir.Decay, shower)
 		look.AtmosphereDensity += (showerAir.Density - look.AtmosphereDensity) * shower
+
+		-- Northern lights clear the sky and color the land a little.
+		aurora = approach(aurora, if WorldEvents.isOn("Aurora") then darkness else 0, dt, 6)
+		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(AURORA_LIGHT, aurora * 0.45)
+		look.Clouds *= 1 - 0.9 * aurora
+		look.AtmosphereHaze *= 1 - 0.5 * aurora
 
 		Lighting.ClockTime = hour
 		Lighting.Brightness = look.Brightness

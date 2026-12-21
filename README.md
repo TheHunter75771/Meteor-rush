@@ -100,6 +100,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how many stars there are | `Config.Stars.Count` (big ones meteors fall from) / `SkyStars` (tiny ones) |
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
+| Change how often the northern lights, crystal bloom and merchant come, or test one in Studio | `Config.WorldEvents` |
+| Change what the traveling merchant sells and its prices | `Config.WorldEvents.Merchant` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
 | Change how many camps, ruins and other small places there are | `Config.Earth.Scenes` |
 | Change the grass tufts and pebbles around you | `Config.Earth.GroundCoverRange` (0 turns them off) |
@@ -279,6 +281,11 @@ A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). T
 are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
 `upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
 color, with bands on the handle.
+
+A Star Crate costs 12 shards and has one random skin. Its odds are in
+`Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows
+them. A skin you already own gives some shards back. Keep crates away from Robux: if
+shards were ever sold, Roblox's rules for paid random items would apply.
 
 Never rename the id of a look: players' saves remember what they own by it.
 

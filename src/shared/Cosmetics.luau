@@ -356,6 +356,52 @@ function Cosmetics.price(item: Item): number
 	return if item.Kind == "Trail" then Config.Cosmetics.TrailShards else Config.Cosmetics.PaintShards
 end
 
+-- Star Crates -----------------------------------------------------------------------
+
+-- Rarity names, most common first.
+Cosmetics.Rarities = {} :: { string }
+for name in Config.Cosmetics.Rarities do
+	table.insert(Cosmetics.Rarities, name)
+end
+table.sort(Cosmetics.Rarities, function(a, b)
+	return Config.Cosmetics.Rarities[a].Order < Config.Cosmetics.Rarities[b].Order
+end)
+
+function Cosmetics.skinsOf(rarity: string): { Skin }
+	local list = {}
+	for _, skin in Cosmetics.Skins do
+		if skin.Rarity == rarity then
+			table.insert(list, skin)
+		end
+	end
+	return list
+end
+
+do
+	local total = 0
+	for _, rarity in Cosmetics.Rarities do
+		total += Config.Cosmetics.Rarities[rarity].CrateOdds
+		assert(#Cosmetics.skinsOf(rarity) > 0, `No skin is {rarity}`)
+	end
+	assert(math.abs(total - 100) < 1e-6, `Star Crate odds add up to {total}, not 100`)
+end
+
+-- The skin in a crate. Both numbers are random, from 0 up to but not including 1:
+-- the first picks the rarity by its odds, the second one of its skins, all as likely.
+function Cosmetics.crateSkin(rarityRoll: number, skinRoll: number): Skin
+	local left = rarityRoll * 100
+	local picked = Cosmetics.Rarities[1]
+	for _, rarity in Cosmetics.Rarities do
+		picked = rarity
+		left -= Config.Cosmetics.Rarities[rarity].CrateOdds
+		if left < 0 then
+			break
+		end
+	end
+	local skins = Cosmetics.skinsOf(picked)
+	return skins[math.min(#skins, math.floor(skinRoll * #skins) + 1)]
+end
+
 -- % more Coins while this skin is worn. 0 for no skin.
 function Cosmetics.coinBonus(skinId: string): number
 	local skin = Cosmetics.skin(skinId)

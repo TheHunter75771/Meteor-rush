@@ -943,15 +943,47 @@ export type RarityConfig = {
 	Color: Color3,
 	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
 	Shards: number, -- price of one exact skin
+	CrateOdds: number, -- % of Star Crates with a skin of this rarity. All rarities together must be 100
+	Duplicate: number, -- Star Shards back when a crate has a skin you already own
 }
 
 Config.Cosmetics = {
 	Rarities = {
-		Common = { Order = 1, Color = Color3.fromRGB(150, 214, 130), CoinBonus = 0, Shards = 40 },
-		Rare = { Order = 2, Color = Color3.fromRGB(74, 172, 255), CoinBonus = 2, Shards = 80 },
-		Epic = { Order = 3, Color = Color3.fromRGB(198, 108, 255), CoinBonus = 4, Shards = 160 },
-		Legendary = { Order = 4, Color = Color3.fromRGB(255, 190, 50), CoinBonus = 6, Shards = 320 },
+		Common = {
+			Order = 1,
+			Color = Color3.fromRGB(150, 214, 130),
+			CoinBonus = 0,
+			Shards = 40,
+			CrateOdds = 55,
+			Duplicate = 4,
+		},
+		Rare = {
+			Order = 2,
+			Color = Color3.fromRGB(74, 172, 255),
+			CoinBonus = 2,
+			Shards = 80,
+			CrateOdds = 28,
+			Duplicate = 6,
+		},
+		Epic = {
+			Order = 3,
+			Color = Color3.fromRGB(198, 108, 255),
+			CoinBonus = 4,
+			Shards = 160,
+			CrateOdds = 13,
+			Duplicate = 9,
+		},
+		Legendary = {
+			Order = 4,
+			Color = Color3.fromRGB(255, 190, 50),
+			CoinBonus = 6,
+			Shards = 320,
+			CrateOdds = 4,
+			Duplicate = 12,
+		},
 	} :: { [string]: RarityConfig },
+	CrateShards = 12, -- price of a Star Crate: one random skin
+	CrateOpenTime = 2.6, -- seconds the opening takes on screen
 	TrailShards = 60, -- price of any swing trail
 	PaintShards = 80, -- price of any warehouse paint
 
@@ -1445,6 +1477,70 @@ Config.Giant = {
 		BoomVolume = 1.4,
 		IncomingVolume = 0.7, -- the far-off thunder when the warning starts
 		HearRange = 900, -- studs: how far away you can hear it land and break
+	},
+}
+
+-- World events -------------------------------------------------------------------
+-- Now and then something special happens for everyone, one thing at a time and
+-- never during a shower: northern lights over the whole map,
+-- crystals that bloom in the canyon, or a merchant who visits the village.
+
+export type CharmConfig = { Id: string, DisplayName: string, Text: string }
+export type KeepsakeConfig = { Id: string, DisplayName: string, Text: string, Price: number }
+
+Config.WorldEvents = {
+	Enabled = true,
+	Gap = 45, -- seconds between a shower or another event and the next event, at least
+	-- For testing in Studio: events follow each other this many seconds apart, also
+	-- during showers. The northern lights still wait for the night.
+	StudioGap = 15,
+
+	Aurora = {
+		Length = 120, -- seconds; it also ends at dawn
+		OreBonus = 25, -- percent more ore from every hit while it lasts
+	},
+
+	Bloom = {
+		Length = 160, -- seconds
+		Near = 300, -- studs from the middle of the map, at least and at most
+		Far = 600,
+		Reach = 95, -- studs from the middle of the bloom to its farthest crystal
+		Crystals = 14, -- crystals standing at once
+		RegrowTime = 8, -- seconds until another one grows after one is gathered
+		HoldTime = 0.8, -- seconds you hold the button to gather one
+		Range = 12, -- studs
+		MaxEach = 6, -- crystals one player can gather in one bloom, so there are enough for everyone
+		Minutes = 0.25, -- what each pays, in minutes of your own refinery at full speed
+		MinCoins = 10,
+	},
+
+	Merchant = {
+		Length = 300, -- seconds the merchant stays
+		Spot = { Angle = 249, Distance = 107 }, -- on the grass beside the Market
+		KeepsakesPerVisit = 2, -- how many of the keepsakes below are for sale at a time
+
+		-- Charms work for some minutes of play. Every visit has both. They cost
+		-- some minutes of your own refinery, so the price is fair for everyone.
+		CharmTime = 10 * 60, -- seconds one lasts
+		CharmMax = 30 * 60, -- seconds you can have saved up
+		CharmMinutes = 2, -- the price, in minutes of your own refinery at full speed
+		CharmMinPrice = 50, -- Coins
+		WhetstoneBonus = 30, -- percent more ore from every hit
+		BootsBonus = 15, -- percent faster walking and running
+		Charms = {
+			{ Id = "Whetstone", DisplayName = "Star Whetstone", Text = "+30% ore for 10 minutes" },
+			{ Id = "Boots", DisplayName = "Feather Boots", Text = "Run 15% faster for 10 minutes" },
+		} :: { CharmConfig },
+
+		-- Keepsakes stand in front of your plot for good, also after a rebirth.
+		-- They are only there to show off. Never sold for Robux.
+		Keepsakes = {
+			{ Id = "Lantern", DisplayName = "Wanderer's Lantern", Text = "It never goes out", Price = 10000 },
+			{ Id = "Globe", DisplayName = "Star Globe", Text = "Every star has its place", Price = 30000 },
+			{ Id = "Telescope", DisplayName = "Brass Telescope", Text = "It has seen Mars", Price = 75000 },
+			{ Id = "Geode", DisplayName = "Giant Geode", Text = "Plain rock, purple heart", Price = 150000 },
+			{ Id = "Idol", DisplayName = "Golden Meteor", Text = "Solid gold, still warm", Price = 300000 },
+		} :: { KeepsakeConfig },
 	},
 }
 
