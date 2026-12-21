@@ -336,9 +336,10 @@ local function pointArrows()
 		row.distance.Visible = pointing
 		if pointing and camera and place and root and root:IsA("BasePart") then
 			local away = (place - root.Position) * Vector3.new(1, 0, 1)
-			local x = away:Dot(camera.CFrame.RightVector)
+			local right = camera.CFrame.RightVector
+			local x = away:Dot(right)
 			-- Level with the ground, so it also works when looking straight down.
-			local ahead = Vector3.yAxis:Cross(camera.CFrame.RightVector)
+			local ahead = -right:Cross(Vector3.yAxis)
 			row.arrow.Rotation = math.deg(math.atan2(x, away:Dot(ahead)))
 			row.distance.Text = `{math.floor(away.Magnitude / 5 + 0.5) * 5} m`
 		end
