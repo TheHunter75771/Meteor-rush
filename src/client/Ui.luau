@@ -355,6 +355,11 @@ function Ui.getStageScreen(): ScreenGui
 	return makeScreen("MeteorRushStage", 5)
 end
 
+-- For the main menu, which covers the game. The settings window opens above it.
+function Ui.getTitleScreen(): ScreenGui
+	return makeScreen("MeteorRushTitle", 50)
+end
+
 -- For pop-up messages, which show above everything.
 function Ui.getMessageScreen(): ScreenGui
 	return makeScreen("MeteorRushMessages", 10)

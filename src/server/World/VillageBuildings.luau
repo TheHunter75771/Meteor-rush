@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Shops = require(ReplicatedStorage.Shared.Shops)
+local CommunityScreen = require(script.Parent.CommunityScreen)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
@@ -1462,30 +1463,56 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 	model.Parent = folder
 end
 
--- A small two-sided notice board. CommunityService writes the likes, favorites and
--- group members on it, and the boost they give.
+-- The community board: a two-sided screen in a gold and timber frame, with a gold
+-- star on its roof. World/CommunityScreen paints it.
 function VillageBuildings.communityBoard(folder: Instance, at: CFrame)
 	local model = Instance.new("Model")
 	model.Name = "CommunityBoard"
-	local W, H = 8.4, 6.6
+	local W, H = CommunityScreen.WIDTH, CommunityScreen.HEIGHT
+	local paint = Color3.fromRGB(96, 82, 200)
+	local middle = at * CFrame.new(0, 2 + H / 2, 0)
+	Kit.masonry(model, "BoardBase", Vector3.new(W + 0.4, 1.1, 1.8), at, C.DarkStone)
 	for _, side in { -1, 1 } do
-		local x = side * (W / 2 + 0.5)
-		Kit.masonry(model, "BoardFoot", Vector3.new(1.5, 1, 1.8), at * CFrame.new(x, 0, 0), C.DarkStone)
-		block(model, "BoardPost", Vector3.new(0.7, H + 2.4, 0.7), at * CFrame.new(x, H / 2 + 1.2, 0), C.Timber, M.Wood)
+		local x = side * (W / 2 + 0.65)
+		Kit.masonry(model, "BoardFoot", Vector3.new(1.7, 1.6, 2.2), at * CFrame.new(x, 0, 0), C.DarkStone)
+		block(model, "BoardPost", Vector3.new(0.9, H + 2.6, 0.9), at * CFrame.new(x, H / 2 + 1.3, 0), C.Timber, M.Wood)
+		for _, y in { 2.3, H + 1.6 } do
+			deco(model, "PostBand", Vector3.new(1.05, 0.35, 1.05), at * CFrame.new(x, y, 0), GOLD, M.Metal)
+		end
 	end
-	local middle = at * CFrame.new(0, 1.7 + H / 2, 0)
-	block(model, "BoardFrame", Vector3.new(W + 0.6, H + 0.6, 0.5), middle, C.DarkTimber, M.Wood)
-	local panel = block(model, "Board", Vector3.new(W, H, 0.8), middle, Color3.fromRGB(44, 34, 32), M.Wood)
+	block(model, "BoardFrame", Vector3.new(W + 0.4, H + 0.4, 0.6), middle, C.DarkTimber, M.Wood)
+	-- A thin gold edge around the screen, on both sides.
+	for _, side in { -1, 1 } do
+		local across, along = Vector3.new(W + 0.3, 0.15, 1), Vector3.new(0.15, H + 0.3, 1)
+		deco(model, "BoardTrim", across, middle * CFrame.new(0, side * (H / 2 + 0.075), 0), GOLD, M.Metal)
+		deco(model, "BoardTrim", along, middle * CFrame.new(side * (W / 2 + 0.075), 0, 0), GOLD, M.Metal)
+	end
+	local panel = block(model, "CommunityPanel", Vector3.new(W, H, 0.9), middle, paint, M.SmoothPlastic)
 	CollectionService:AddTag(panel, "CommunityPanel")
-	Kit.roof(
-		model,
-		3,
-		W + 1.8,
-		1.4,
-		at * CFrame.new(0, H + 2.3, 0) * CFrame.Angles(0, math.pi / 2, 0),
-		Color3.fromRGB(206, 84, 110),
-		0.5
-	)
+	Kit.roof(model, 3.4, W + 2.4, 1.6, at * CFrame.new(0, H + 2.6, 0) * CFrame.Angles(0, math.pi / 2, 0), paint, 0.5)
+
+	-- The star: five points around a ball.
+	local star = at * CFrame.new(0, H + 6.4, 0)
+	pillar(model, "StarStem", 1.9, 0.35, star * CFrame.new(0, -1.5, 0), C.Iron, M.Metal)
+	for i = 0, 4 do
+		local point = star * CFrame.Angles(0, 0, math.rad(i * 72))
+		for _, side in { -1, 1 } do
+			local wedge = Instance.new("WedgePart")
+			wedge.Name = "StarPoint"
+			wedge.Anchored = true
+			wedge.CanCollide = false
+			wedge.CanTouch = false
+			wedge.CastShadow = false
+			wedge.Size = Vector3.new(0.4, 1, 0.42)
+			-- A wedge is tallest at its +Z end, so turn that end to the middle.
+			wedge.CFrame = point * CFrame.new(side * 0.21, 0.98, 0) * CFrame.Angles(0, -side * math.pi / 2, 0)
+			wedge.Color = GOLD
+			wedge.Material = M.Metal
+			wedge.Parent = model
+		end
+	end
+	local ball = deco(model, "StarMiddle", Vector3.new(0.4, 1.2, 1.2), star, GOLD, M.Metal, Enum.PartType.Cylinder)
+	ball.CFrame = star * CFrame.Angles(0, math.pi / 2, 0)
 	model.Parent = folder
 end
 

@@ -27,6 +27,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 
 local SkyService = {}
 
@@ -150,9 +151,9 @@ local function runWeather()
 		local dt = task.wait(1) * speed
 		local passed = dt
 		local hour = DayCycle.hour()
-		-- Showers get a clear sky, so the falling stars are easy to see.
+		-- Showers and northern lights get a clear sky, so they are easy to see.
 		local phase = Workspace:GetAttribute("ShowerPhase")
-		if phase == "Warning" or phase == "Active" then
+		if phase == "Warning" or phase == "Active" or WorldEvents.isOn("Aurora") then
 			kind = "Clear"
 			left = settings.MinTime
 			dt *= 5
