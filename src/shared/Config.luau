@@ -156,13 +156,16 @@ Config.Upgrades = {
 } :: { [string]: UpgradeConfig }
 
 -- 3D meshes ------------------------------------------------------------------
--- Noah's own meshes, uploaded to Roblox. Paste the numbers from Studio:
--- MeshId and TextureID from the imported MeshPart's Properties. Leave an id
--- as "" to keep the part-built look for that item. Meteors pick a random
--- entry. Pickaxe meshes should stand upright: handle down, head at the top.
--- Rotation (degrees) turns a pickaxe mesh if it comes in facing the wrong way.
+-- Noah's own meshes. The easy way: drop FBX files in meshes/ and double-click
+-- upload-meshes.cmd. It uploads them and fills in src/shared/MeshUploads.luau,
+-- which is used before anything below.
+-- The manual way: paste MeshId and TextureID from an imported MeshPart's
+-- Properties here. Leave an id as "" to keep the part-built look for that item.
+-- Meteors pick a random mesh. Pickaxe meshes should stand upright: handle
+-- down, head at the top. Rotation (degrees) turns a pickaxe mesh if it comes
+-- in facing the wrong way, for uploaded and pasted meshes alike.
 
-export type MeshEntry = { MeshId: string, TextureId: string, Rotation: Vector3? }
+export type MeshEntry = { MeshId: string, TextureId: string, Rotation: Vector3?, ModelId: string? }
 
 Config.Meshes = {
 	Meteors = {
