@@ -109,9 +109,8 @@ local function due(pace: Pace, at: Vector3, camera: Camera, frame: number, dt: n
 	local away = at + EYES - eye.Position
 	local distance = away.Magnitude
 	local every = 1
-	if distance > BESIDE and away:Dot(eye.LookVector) < distance * VIEW then
-		every = 6 -- behind you
-	elseif distance > VERY_FAR then
+	local behind = distance > BESIDE and away:Dot(eye.LookVector) < distance * VIEW
+	if behind or distance > VERY_FAR then
 		every = 6
 	elseif distance > FAR then
 		every = 3
