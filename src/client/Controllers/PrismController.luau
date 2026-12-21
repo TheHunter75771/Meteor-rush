@@ -22,12 +22,10 @@ local function paint(meteor: BasePart, hue: number)
 		rock.Color = color
 	end
 	for _, child in meteor:GetChildren() do
-		if child:IsA("PointLight") then
-			child.Color = color
-		elseif child:IsA("Sparkles") then
+		if child:IsA("Sparkles") then
 			child.SparkleColor = color
-		elseif child:IsA("BasePart") and child.Name == "Chunk" then
-			child.Color = color
+		elseif child:IsA("PointLight") or (child:IsA("BasePart") and child.Name == "Chunk") then
+			(child :: any).Color = color
 		end
 	end
 end
