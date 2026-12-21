@@ -101,9 +101,9 @@ Config.Overdrive = {
 		Obsidian = 30,
 	} :: { [string]: number },
 	MaxSeconds = 180, -- the most a player can store
-	Strength = 50, -- % faster the line runs
-	CoinShare = 0.5, -- ore pays this much of Strength extra (0.5 x 50% = 25% more Coins)
-	MaxBeltSpeed = 1.5, -- the belt itself never moves more than this many times faster, so players can still walk on it
+	-- How much faster the line runs is the OverdriveEngine's value in Config.Upgrades.
+	CoinShare = 0.5, -- ore pays this much of the extra speed on top (0.5 x 50% = 25% more Coins)
+	BeltSpeed = 1.5, -- the belt itself moves this many times faster; keep it slow enough to walk on
 	Color = Color3.fromRGB(255, 200, 50), -- lamps and belt during Overdrive
 	-- A line that keeps running gets faster, up to WarmBonus % after WarmTime seconds.
 	WarmBonus = 10,
@@ -281,7 +281,7 @@ Config.Upgrades = {
 		},
 	},
 	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
-	-- Washer, Polisher and Press, plus the building bonus (Config.Building).
+	-- Washer, Sorter, Polisher and Press, plus the building bonus (Config.Building).
 	Washer = {
 		Id = "Washer",
 		DisplayName = "Washer",
@@ -357,6 +357,63 @@ Config.Upgrades = {
 			{ Value = 30, Price = 20000 },
 			{ Value = 40, Price = 60000 },
 			{ Value = 50, Price = 170000 },
+		},
+	},
+	BeltMotor = {
+		Id = "BeltMotor",
+		DisplayName = "Belt Motor",
+		Description = "Drive the whole line faster",
+		Unit = "% speed",
+		Order = 9,
+		Color = Color3.fromRGB(120, 200, 95),
+		InRefinery = true,
+		After = "RefinerySpeed",
+		Format = "+%g%% speed",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 4, Price = 600 },
+			{ Value = 8, Price = 2500 },
+			{ Value = 12, Price = 10000 },
+			{ Value = 16, Price = 40000 },
+			{ Value = 20, Price = 130000 },
+		},
+	},
+	Sorter = {
+		Id = "Sorter",
+		DisplayName = "Sorter",
+		Description = "Pick out rich ore for bonus Coins",
+		Unit = "% bonus",
+		Order = 10,
+		Color = Color3.fromRGB(190, 120, 255),
+		InRefinery = true,
+		After = "Washer",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 5, Price = 1000 },
+			{ Value = 10, Price = 4000 },
+			{ Value = 15, Price = 15000 },
+			{ Value = 20, Price = 50000 },
+			{ Value = 25, Price = 150000 },
+		},
+	},
+	-- Its value is how much faster the line runs during Overdrive (Config.Overdrive).
+	OverdriveEngine = {
+		Id = "OverdriveEngine",
+		DisplayName = "Overdrive Engine",
+		Description = "Make the boost from special meteors stronger",
+		Unit = "% faster",
+		Order = 11,
+		Color = Color3.fromRGB(255, 85, 60),
+		InRefinery = true,
+		After = "Smelter",
+		Format = "+%g%% in Overdrive",
+		Levels = {
+			{ Value = 50, Price = 0 },
+			{ Value = 75, Price = 2000 },
+			{ Value = 100, Price = 12000 },
+			{ Value = 125, Price = 50000 },
+			{ Value = 150, Price = 160000 },
 		},
 	},
 	Beacons = {
@@ -623,6 +680,22 @@ Config.Streak = {
 	MissedDays = 1, -- days in a row a player can miss without starting over
 	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
 	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
+}
+
+-- Codes ---------------------------------------------------------------------------
+-- Codes players type in for Coins. The live list isn't here: it is the "Codes"
+-- config on the game's Configs page on Roblox's Creator Hub, so it can change without
+-- publishing the game. Write it as: LAUNCH 10, STORM 5 2027-01-31
+-- That is the code, the minutes of refinery income it pays, and if you like, the
+-- last day it works (UTC). Never use a code's name again: players who had it
+-- before can't get the new one.
+
+Config.Codes = {
+	Key = "Codes", -- the name of the config on the Creator Hub (type: string)
+	MaxMinutes = 14, -- a code never pays more than this, in case of a typo
+	MaxLength = 20, -- letters and numbers in a code
+	Cooldown = 1, -- seconds between two tries
+	StudioList = "TEST 5", -- extra codes that only work in Studio
 }
 
 -- Quests -------------------------------------------------------------------------
