@@ -201,6 +201,16 @@ midnight UTC and pay a few minutes of the player's own refinery income
 
 Never rename a quest: players' saves remember them by name.
 
+## The mining drones
+
+The first drone comes with the third rebirth. Its detailed pieces are in `meshes/drones`:
+double-click `upload-meshes.cmd`, then **Push origin**. Until then a simpler drone stands in.
+
+| To change | Edit |
+|---|---|
+| Pay, speed, how many, which rebirth | `Config.Drones` |
+| The shape of a piece | `scripts/make-drone-kit.py`, then run it and upload again |
+
 ## The rocket and its launch site
 
 The launch site stands in the meadow east of the farm. Finishing a villager's quest
