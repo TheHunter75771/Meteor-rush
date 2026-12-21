@@ -39,6 +39,42 @@ function WorldParts.part(props: {
 	return p
 end
 
+export type DetailOptions = {
+	Shape: Enum.PartType?,
+	Solid: boolean?, -- can players bump into it? (default: no)
+	Transparency: number?,
+	Shadow: boolean?, -- casts a shadow (default: only solid parts do)
+}
+
+-- Shorthand for WorldParts.part, for builders with lots of small parts. Decoration is non-solid and casts no shadow
+-- unless asked, which keeps detailed builds cheap on phones.
+function WorldParts.detail(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	options: DetailOptions?
+): Part
+	local o: DetailOptions = options or {}
+	local solid = o.Solid == true
+	local p = WorldParts.part({
+		Name = name,
+		Size = size,
+		CFrame = cframe,
+		Color = color,
+		Material = material,
+		Shape = o.Shape,
+		CanCollide = solid,
+		Transparency = o.Transparency,
+		Parent = parent,
+	})
+	p.CastShadow = if o.Shadow == nil then solid else o.Shadow
+	p.CanTouch = false
+	return p
+end
+
 function WorldParts.light(parent: BasePart, color: Color3, range: number, brightness: number)
 	local l = Instance.new("PointLight")
 	l.Color = color
