@@ -1,0 +1,179 @@
+--!strict
+--[[
+	WorldEventService: decides when something special happens in the world.
+
+	One event at a time, and it only starts when there is room for all of it before
+	the next giant meteor or shower:
+	  Aurora    northern lights on a clear night. More ore from every hit.
+	  Bloom     crystals grow in the canyon (BloomService).
+	  Merchant  a traveling merchant visits the village (MerchantService). Not in a storm.
+	Of the events that are possible, the one that was seen longest ago comes next.
+	The numbers are in Config.WorldEvents; what clients can read is in
+	Shared/WorldEvents.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local BloomService = require(script.Parent.BloomService)
+local GiantService = require(script.Parent.GiantService)
+local MerchantService = require(script.Parent.MerchantService)
+
+local WorldEventService = {}
+
+local settings = Config.WorldEvents
+local STUDIO = RunService:IsStudio()
+local ORDER: { WorldEvents.Event } = { "Merchant", "Bloom", "Aurora" }
+
+type EventRules = {
+	Length: number,
+	Hello: string,
+	Bye: string,
+	canStart: () -> boolean,
+	start: () -> Vector3?, -- returns where it is, if it is somewhere
+	step: (() -> boolean)?, -- called every second; false ends it early
+	stop: () -> (),
+}
+
+local function getNumber(name: string): number
+	local value = Workspace:GetAttribute(name)
+	return if typeof(value) == "number" then value else 0
+end
+
+local function darkness(): number
+	return DayCycle.darkness(DayCycle.hour())
+end
+
+-- Seconds of darkness left tonight.
+local function nightLeft(): number
+	local untilSunrise = (6 - DayCycle.hour()) % 24
+	return if untilSunrise > 12 then 0 else untilSunrise / 12 * Config.DayCycle.NightLength
+end
+
+local RULES: { [WorldEvents.Event]: EventRules } = {
+	Aurora = {
+		Length = settings.Aurora.Length,
+		Hello = `Northern lights! Every hit gives {settings.Aurora.OreBonus}% more ore while they shine.`,
+		Bye = "The northern lights fade away.",
+		canStart = function()
+			local clear = getNumber("CloudAmount") < 0.6 and Workspace:GetAttribute("Storm") ~= true
+			return DayCycle.enabled()
+				and darkness() > 0.7
+				and clear
+				and (STUDIO or nightLeft() > settings.Aurora.Length)
+		end,
+		start = function()
+			return nil
+		end,
+		step = function()
+			return darkness() > 0.35
+		end,
+		stop = function() end,
+	},
+	Bloom = {
+		Length = settings.Bloom.Length,
+		Hello = "Crystals are blooming in the canyon! Go and gather some.",
+		Bye = "The last crystals crumble to dust.",
+		canStart = function()
+			return true
+		end,
+		start = BloomService.start,
+		step = BloomService.step,
+		stop = BloomService.stop,
+	},
+	Merchant = {
+		Length = settings.Merchant.Length,
+		Hello = "A traveling merchant has come to the village with rare goods!",
+		Bye = "The merchant packs up and moves on.",
+		canStart = function()
+			return Workspace:GetAttribute("Storm") ~= true and Workspace:GetAttribute("VillageStorm") ~= "Boarded"
+		end,
+		start = MerchantService.arrive,
+		stop = MerchantService.leave,
+	},
+}
+
+-- Seconds until the next giant or shower is announced; 0 while one is going on.
+local function freeTime(): number
+	if Workspace:GetAttribute("ShowerPhase") ~= "Idle" or Workspace:GetAttribute("GiantPhase") ~= "Idle" then
+		return 0
+	end
+	local untilShower = getNumber("ShowerStartsAt") - Workspace:GetServerTimeNow() - Config.Shower.WarningTime
+	return math.max(0, math.min(untilShower, GiantService.nextIn() or math.huge))
+end
+
+local lastSeen: { [WorldEvents.Event]: number } = {}
+
+local function pick(free: number): WorldEvents.Event?
+	local best: WorldEvents.Event? = nil
+	local bestSeen = math.huge
+	for _, event in ORDER do
+		local rules = RULES[event]
+		local seen = lastSeen[event] or 0
+		if seen < bestSeen and rules.Length <= free and rules.canStart() then
+			best = event
+			bestSeen = seen
+		end
+	end
+	return best
+end
+
+local function run(event: WorldEvents.Event)
+	local rules = RULES[event]
+	local notify = Remotes.get().Notify
+	lastSeen[event] = os.clock()
+	local spot = rules.start()
+	Workspace:SetAttribute("WorldEventSpot", spot)
+	Workspace:SetAttribute("WorldEventEndsAt", Workspace:GetServerTimeNow() + rules.Length)
+	Workspace:SetAttribute("WorldEvent", event)
+	notify:FireAllClients(rules.Hello, "good")
+	while WorldEvents.timeLeft() > 0 do
+		task.wait(1)
+		if rules.step and not rules.step() then
+			break
+		end
+	end
+	notify:FireAllClients(rules.Bye, "info")
+end
+
+function WorldEventService.init()
+	Workspace:SetAttribute("WorldEvent", "")
+	MerchantService.init()
+	if not settings.Enabled or Config.Map.World ~= "Earth" then
+		return
+	end
+
+	task.spawn(function()
+		local quietFor = 0 -- seconds since the last shower, giant or event
+		while true do
+			quietFor += task.wait(1)
+			local free = if STUDIO then math.huge else freeTime()
+			if free <= 0 or #Players:GetPlayers() == 0 then
+				quietFor = 0
+				continue
+			end
+			local event = if quietFor >= (if STUDIO then settings.StudioGap else settings.Gap) then pick(free) else nil
+			if event then
+				local ok, problem = pcall(run, event)
+				if not ok then
+					-- One bad event must not stop the next ones.
+					warn(`[Meteor Rush] World event {event}: {problem}`)
+				end
+				Workspace:SetAttribute("WorldEvent", "")
+				local stopped, trouble = pcall(RULES[event].stop)
+				if not stopped then
+					warn(`[Meteor Rush] World event {event}: {trouble}`)
+				end
+				quietFor = 0
+			end
+		end
+	end)
+end
+
+return WorldEventService

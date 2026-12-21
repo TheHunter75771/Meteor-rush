@@ -13,6 +13,7 @@
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
+		BuyMerchant (RemoteFunction) (itemId: string) -> (ok: boolean, message: string) -- only while the merchant is in the village
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
@@ -23,6 +24,7 @@
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
+		World events: Workspace attributes WorldEvent, WorldEventEndsAt, WorldEventSpot and MerchantStock (see Shared/WorldEvents)
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
@@ -36,6 +38,7 @@ export type Remotes = {
 	Mine: RemoteEvent,
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
+	BuyMerchant: RemoteFunction,
 	Quest: RemoteFunction,
 	Rebirth: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
@@ -61,7 +64,7 @@ local EVENTS = {
 	"LightningStrike",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth" }
 
 local cached: Remotes? = nil
 
@@ -70,6 +73,7 @@ local function build(folder: Instance): Remotes
 		Mine = folder:WaitForChild("Mine") :: RemoteEvent,
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
+		BuyMerchant = folder:WaitForChild("BuyMerchant") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,

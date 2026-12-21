@@ -47,6 +47,8 @@ export type PlayerData = {
 		Title: string, -- shown over the player's name ("" = none)
 	},
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
+	Charms: { [string]: number }, -- merchant's charms: id -> seconds left; runs only while playing
+	Keepsakes: { [string]: boolean }, -- merchant's keepsakes, kept through rebirths
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
 		OreMined: number,
@@ -77,6 +79,8 @@ local TEMPLATE: PlayerData = {
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	BoostLeft = 0,
+	Charms = {},
+	Keepsakes = {},
 	Receipts = {},
 	Stats = {
 		OreMined = 0,

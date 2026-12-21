@@ -1185,6 +1185,70 @@ Config.Giant = {
 	CoreMemory = 15, -- seconds that a player still counts as hitting it after a swing
 }
 
+-- World events -------------------------------------------------------------------
+-- Now and then something special happens for everyone, one thing at a time and
+-- never during a shower or a giant meteor: northern lights over the whole map,
+-- crystals that bloom in the canyon, or a merchant who visits the village.
+
+export type CharmConfig = { Id: string, DisplayName: string, Text: string }
+export type KeepsakeConfig = { Id: string, DisplayName: string, Text: string, Price: number }
+
+Config.WorldEvents = {
+	Enabled = true,
+	Gap = 45, -- seconds between a shower, a giant or another event and the next event, at least
+	-- For testing in Studio: events follow each other this many seconds apart, also
+	-- during showers. The northern lights still wait for the night.
+	StudioGap = 15,
+
+	Aurora = {
+		Length = 150, -- seconds; it also ends at dawn
+		OreBonus = 25, -- percent more ore from every hit while it lasts
+	},
+
+	Bloom = {
+		Length = 160, -- seconds
+		Near = 300, -- studs from the middle of the map, at least and at most
+		Far = 600,
+		Reach = 95, -- studs from the middle of the bloom to its farthest crystal
+		Crystals = 14, -- crystals standing at once
+		RegrowTime = 8, -- seconds until another one grows after one is gathered
+		HoldTime = 0.8, -- seconds you hold the button to gather one
+		Range = 12, -- studs
+		MaxEach = 6, -- crystals one player can gather in one bloom, so there are enough for everyone
+		Minutes = 0.25, -- what each pays, in minutes of your own refinery at full speed
+		MinCoins = 10,
+	},
+
+	Merchant = {
+		Length = 300, -- seconds the merchant stays
+		Spot = { Angle = 249, Distance = 107 }, -- on the grass beside the Market
+		KeepsakesPerVisit = 2, -- how many of the keepsakes below are for sale at a time
+
+		-- Charms work for some minutes of play. Every visit has both. They cost
+		-- some minutes of your own refinery, so the price is fair for everyone.
+		CharmTime = 10 * 60, -- seconds one lasts
+		CharmMax = 30 * 60, -- seconds you can have saved up
+		CharmMinutes = 2, -- the price, in minutes of your own refinery at full speed
+		CharmMinPrice = 50, -- Coins
+		WhetstoneBonus = 30, -- percent more ore from every hit
+		BootsBonus = 15, -- percent faster walking and running
+		Charms = {
+			{ Id = "Whetstone", DisplayName = "Star Whetstone", Text = "+30% ore for 10 minutes" },
+			{ Id = "Boots", DisplayName = "Feather Boots", Text = "Run 15% faster for 10 minutes" },
+		} :: { CharmConfig },
+
+		-- Keepsakes stand in front of your plot for good, also after a rebirth.
+		-- They are only there to show off. Never sold for Robux.
+		Keepsakes = {
+			{ Id = "Lantern", DisplayName = "Wanderer's Lantern", Text = "It never goes out", Price = 10000 },
+			{ Id = "Globe", DisplayName = "Star Globe", Text = "Every star has its place", Price = 30000 },
+			{ Id = "Telescope", DisplayName = "Brass Telescope", Text = "It has seen Mars", Price = 75000 },
+			{ Id = "Geode", DisplayName = "Giant Geode", Text = "Plain rock, purple heart", Price = 150000 },
+			{ Id = "Idol", DisplayName = "Golden Meteor", Text = "Solid gold, still warm", Price = 300000 },
+		} :: { KeepsakeConfig },
+	},
+}
+
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
