@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Drones = require(ReplicatedStorage.Shared.Drones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local Ui = require(script.Parent.Parent.Ui)
@@ -138,10 +139,15 @@ function OfflineController.init()
 		local coins = attribute("OfflineCoins")
 		local show = coins > 0 and not closed
 		local away = attribute("OfflineSeconds")
+		local drones = Drones.count(attribute("Rebirths"))
+		local makers = if drones == 0
+			then "Your refinery"
+			elseif drones == 1 then "Your refinery and drone"
+			else "Your refinery and drones"
 		amount.Text = Ui.formatNumber(coins)
 		story.Text = if away > 0
-			then `You were away {describeTime(away)}. Your refinery made:`
-			else "Your refinery made this while you were away:"
+			then `You were away {describeTime(away)}. {makers} made:`
+			else `{makers} made this while you were away:`
 		collect.Text = if busy then "..." else "Collect"
 		collect.BackgroundColor3 = if busy then GRAY else Ui.Colors.Good
 		if show and not card.Visible then
@@ -179,7 +185,7 @@ function OfflineController.init()
 		refresh()
 	end)
 
-	for _, name in { "OfflineCoins", "OfflineSeconds" } do
+	for _, name in { "OfflineCoins", "OfflineSeconds", "Rebirths" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Drones = require(ReplicatedStorage.Shared.Drones)
 local Claims = require(script.Parent.Claims)
 local DataService = require(script.Parent.DataService)
 local RefineryService = require(script.Parent.RefineryService)
@@ -29,8 +30,8 @@ local settled: { [Player]: DataService.PlayerData } = {}
 
 -- Minutes of refinery income a player gets for each hour away. Anything that
 -- raises offline earnings belongs here.
-function OfflineService.minutesPerHour(_data: DataService.PlayerData): number
-	return Config.Offline.MinutesPerHour
+function OfflineService.minutesPerHour(data: DataService.PlayerData): number
+	return Config.Offline.MinutesPerHour + Drones.count(data.Rebirths) * Config.Drones.OfflineMinutes
 end
 
 -- Coins for being away this many seconds.
