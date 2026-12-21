@@ -12,6 +12,7 @@
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
+		PlanetHop (RemoteEvent)     () -- jump to the planet or back; only works in Studio
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
@@ -24,6 +25,7 @@
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
+		World: attribute on each player, "Earth" or "Vesper" (nil = Earth). PlanetService sets it
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
@@ -47,6 +49,7 @@ export type Remotes = {
 	MeteorLanded: RemoteEvent,
 	LightningStrike: RemoteEvent,
 	Launch: RemoteEvent,
+	PlanetHop: RemoteEvent,
 }
 
 local EVENTS = {
@@ -60,6 +63,7 @@ local EVENTS = {
 	"MeteorLanded",
 	"LightningStrike",
 	"Launch",
+	"PlanetHop",
 }
 local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
 
@@ -81,6 +85,7 @@ local function build(folder: Instance): Remotes
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
 		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
+		PlanetHop = folder:WaitForChild("PlanetHop") :: RemoteEvent,
 	}
 end
 

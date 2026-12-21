@@ -308,7 +308,9 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 	chunk.Material = Enum.Material.Basalt
 	-- Painted rock meshes report a plain Color, so use a dark stone color,
 	-- except on Golden meteors (gold) and part-built ones (their own color).
-	local plainRock = rock == meteor or meteor:GetAttribute("Kind") == "Golden"
+	local plainRock = rock == meteor
+		or meteor:GetAttribute("Kind") == "Golden"
+		or meteor:GetAttribute("Kind") == "Planet"
 	chunk.Color = if plainRock then rock.Color else Color3.fromRGB(55, 42, 38)
 	chunk.CanQuery = false
 	chunk.CanTouch = false

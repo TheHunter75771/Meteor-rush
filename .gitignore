@@ -28,6 +28,8 @@ globalTypes.d.luau
 !/meshes/villagers/*.glb
 # The rocket and its launch site (made by scripts/make-rocket-kit.py).
 !/meshes/rocket/*.glb
+# The first planet (made by scripts/make-planet-kit.py).
+!/meshes/planet/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx

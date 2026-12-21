@@ -15,6 +15,7 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local NatureController = require(script.Parent.NatureController)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
 local WeatherController = require(script.Parent.WeatherController)
@@ -314,7 +315,7 @@ function AtmosphereController.init()
 			return
 		end
 		local eye = camera.CFrame.Position
-		local region = NatureController.regionAt(eye)
+		local region = if Planet.isAt(eye) then "Planet" else NatureController.regionAt(eye)
 		updatePuddles(eye)
 		updateEaves(eye)
 		updateDust(eye, region)

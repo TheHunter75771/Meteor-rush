@@ -227,6 +227,27 @@ send players on to the planet, add it to `land` in
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 
+## The first planet, Vesper
+
+A second world on the same map, 6,000 studs east of Earth: low gravity, three ores
+and its own meteors. In the live game it is only built when `Config.Rocket.Launch.Open`
+is `true`. In Studio it is always there: press **P** to jump there and back.
+
+The 3D pieces are in `meshes/planet`; upload them with `upload-meshes.cmd`, then
+**Push origin**. Until then plain shapes stand in for them.
+
+Planet ore fills the backpack like any other. What it is worth on top of Earth's ore is
+saved separately (`Rich` in the save) and paid when that ore comes off the belt.
+
+| What | Where |
+| --- | --- |
+| Gravity, ores, prices, how many meteors, crystals and craters | `Config.Planet` |
+| Hills, craters, the mountains around it | `src/server/World/PlanetShape.luau` |
+| Landing site, cargo pads, what stands where | `src/server/World/PlanetBuilder.luau` |
+| Arriving, going home, when meteors fall | `src/server/Services/PlanetService.luau` |
+| Sky, jumps, floating rocks | `src/client/Controllers/PlanetController.luau` |
+| The shape of a piece | `scripts/make-planet-kit.py`, then run it and upload again |
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that

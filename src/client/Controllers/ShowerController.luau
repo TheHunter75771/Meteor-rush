@@ -78,6 +78,16 @@ local function playSound(speed: number)
 end
 
 local banner: TextLabel? = nil
+local away = false
+local refresh: (() -> ())? = nil
+
+-- On the planet there are no showers: no countdown, banner or red screen.
+function ShowerController.setAway(on: boolean)
+	away = on
+	if refresh then
+		refresh()
+	end
+end
 
 -- Moves the big banner down when something else sits under the top bar.
 function ShowerController.setBannerDrop(pixels: number)
@@ -151,7 +161,8 @@ function ShowerController.init()
 
 	local currentPhase = ""
 	local function onPhase()
-		local phase = getPhase()
+		local phase = if away then "Idle" else getPhase()
+		pill.Visible = not away
 		if phase == currentPhase then
 			return
 		end
@@ -172,6 +183,7 @@ function ShowerController.init()
 		end
 	end
 	Workspace:GetAttributeChangedSignal("ShowerPhase"):Connect(onPhase)
+	refresh = onPhase
 	onPhase()
 
 	-- Text updates a few times a second.

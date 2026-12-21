@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local MiningController = require(script.Parent.MiningController)
 local Ui = require(script.Parent.Parent.Ui)
@@ -345,6 +346,9 @@ local function pointArrows()
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	for _, row in rows do
 		local place = row.place
+		if place and root and root:IsA("BasePart") and not Planet.sameWorld(place, root.Position) then
+			place = nil -- no walking there from the planet
+		end
 		local pointing = camera ~= nil and place ~= nil and root ~= nil and root:IsA("BasePart")
 		row.arrow.Visible = pointing
 		row.distance.Visible = pointing

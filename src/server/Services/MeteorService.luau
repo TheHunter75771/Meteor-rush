@@ -10,6 +10,9 @@
 
 	Every meteor remembers who hit it (Contributors). GiantService uses that to
 	pay everyone who helped with a giant one.
+
+	The same rocks fall on the first planet, with their own ores (Kind "Planet").
+	PlanetService decides when. They never count as Earth's.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,13 +21,16 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Stars = require(ReplicatedStorage.Shared.Stars)
 local MapService = require(script.Parent.MapService)
 local MeshAssets = require(script.Parent.MeshAssets)
+local PlanetKit = require(script.Parent.Parent.World.PlanetKit)
+local PlanetTerrain = require(script.Parent.Parent.World.PlanetTerrain)
 
-export type MeteorKind = "Normal" | "Shower" | "Golden" | "Giant"
+export type MeteorKind = "Normal" | "Shower" | "Golden" | "Giant" | "Planet"
 
 -- What one player has done to a meteor so far.
 export type Contribution = { Damage: number, Hits: number }
@@ -32,6 +38,7 @@ export type Contribution = { Damage: number, Hits: number }
 export type Meteor = {
 	Id: string,
 	Kind: MeteorKind,
+	Ore: Config.PlanetOre?, -- which ore is in it, on the planet
 	OreMultiplier: number,
 	Part: Part,
 	Health: number,
@@ -74,7 +81,7 @@ local giantFootprint = giantRim + 6
 local function countActive(): number
 	local n = 0
 	for _, meteor in meteors do
-		if not meteor.Obsidian and meteor.Kind ~= "Giant" then
+		if not meteor.Obsidian and meteor.Kind ~= "Giant" and meteor.Kind ~= "Planet" then
 			n += 1
 		end
 	end
@@ -121,6 +128,21 @@ local function isApart(spot: Vector3, footprint: number, reach: number): boolean
 		end
 	end
 	return true
+end
+
+-- The same question for PlanetService, for a rock of this radius.
+function MeteorService.isFree(spot: Vector3, radius: number): boolean
+	return isApart(spot, radius * 3.4, craterReach(radius * 2))
+end
+
+function MeteorService.countOnPlanet(): number
+	local n = 0
+	for _, meteor in meteors do
+		if meteor.Kind == "Planet" then
+			n += 1
+		end
+	end
+	return n
 end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
@@ -302,37 +324,48 @@ local function removeMeteor(meteor: Meteor, broken: boolean)
 	end)
 end
 
-local KIND_LOOKS: { [MeteorKind]: { rock: Color3, material: Enum.Material, fire: Color3, fire2: Color3, glow: Color3 } } =
-	{
-		Normal = {
-			rock = Color3.fromRGB(80, 60, 55),
-			material = Enum.Material.Basalt,
-			fire = Color3.fromRGB(236, 139, 70),
-			fire2 = Color3.fromRGB(139, 80, 55),
-			glow = Color3.fromRGB(255, 140, 50),
-		},
-		Shower = {
-			rock = Color3.fromRGB(55, 65, 110),
-			material = Enum.Material.Basalt,
-			fire = Color3.fromRGB(90, 170, 255),
-			fire2 = Color3.fromRGB(60, 80, 200),
-			glow = Color3.fromRGB(90, 170, 255),
-		},
-		Golden = {
-			rock = Color3.fromRGB(230, 180, 60),
-			material = Enum.Material.Foil,
-			fire = Color3.fromRGB(255, 220, 90),
-			fire2 = Color3.fromRGB(255, 150, 40),
-			glow = Color3.fromRGB(255, 210, 80),
-		},
-		Giant = {
-			rock = Color3.fromRGB(66, 48, 58),
-			material = Enum.Material.Basalt,
-			fire = Color3.fromRGB(255, 110, 60),
-			fire2 = Color3.fromRGB(150, 40, 90),
-			glow = Color3.fromRGB(255, 90, 60),
-		},
+type Look = { rock: Color3, material: Enum.Material, fire: Color3, fire2: Color3, glow: Color3 }
+local KIND_LOOKS: { [MeteorKind]: Look } = {
+	Normal = {
+		rock = Color3.fromRGB(80, 60, 55),
+		material = Enum.Material.Basalt,
+		fire = Color3.fromRGB(236, 139, 70),
+		fire2 = Color3.fromRGB(139, 80, 55),
+		glow = Color3.fromRGB(255, 140, 50),
+	},
+	Shower = {
+		rock = Color3.fromRGB(55, 65, 110),
+		material = Enum.Material.Basalt,
+		fire = Color3.fromRGB(90, 170, 255),
+		fire2 = Color3.fromRGB(60, 80, 200),
+		glow = Color3.fromRGB(90, 170, 255),
+	},
+	Golden = {
+		rock = Color3.fromRGB(230, 180, 60),
+		material = Enum.Material.Foil,
+		fire = Color3.fromRGB(255, 220, 90),
+		fire2 = Color3.fromRGB(255, 150, 40),
+		glow = Color3.fromRGB(255, 210, 80),
+	},
+	Giant = {
+		rock = Color3.fromRGB(66, 48, 58),
+		material = Enum.Material.Basalt,
+		fire = Color3.fromRGB(255, 110, 60),
+		fire2 = Color3.fromRGB(150, 40, 90),
+		glow = Color3.fromRGB(255, 90, 60),
+	},
+}
+
+-- Every planet ore glows in its own color.
+local function oreLook(ore: Config.PlanetOre): Look
+	return {
+		rock = ore.Rock,
+		material = Enum.Material.Slate,
+		fire = ore.Color,
+		fire2 = ore.Color:Lerp(Color3.fromRGB(60, 30, 110), 0.5),
+		glow = ore.Color,
 	}
+end
 
 -- Digs a gaping crater into the terrain: a deep bowl lined with scorched
 -- rock, a raised rim and rubble thrown around it. Because it is terrain, it
@@ -360,6 +393,12 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 		floorY = ground.Y - depth * 0.8
 		rimRadius = giantRim
 	end
+	local scorched, molten = Enum.Material.Basalt, Enum.Material.CrackedLava
+	local rubbleColor, rubbleMaterial = Color3.fromRGB(70, 55, 50), Enum.Material.Basalt
+	if kind == "Planet" then
+		scorched, molten = PlanetTerrain.Scorched, PlanetTerrain.Molten
+		rubbleColor, rubbleMaterial = Color3.fromRGB(98, 70, 130), Enum.Material.Slate
+	end
 	local region = Region3.new(ground - reach, ground + reach):ExpandToGrid(4)
 	local materials, occupancies = terrain:ReadVoxels(region, 4)
 
@@ -384,7 +423,7 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 				local occupancy = math.min(before, math.clamp((distance - bowlRadius) / 4, 0, 1))
 				if occupancy > 0 and distance < bowlRadius + lining then
 					-- Scorched walls, with a little molten rock at the very bottom.
-					material = if voxel.Y < floorY then Enum.Material.CrackedLava else Enum.Material.Basalt
+					material = if voxel.Y < floorY then molten else scorched
 				end
 				if occupancy <= 0 then
 					material = Enum.Material.Air
@@ -415,8 +454,8 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 			Vector3.new(chunkSize, chunkSize * random:NextNumber(0.5, 0.9), chunkSize * random:NextNumber(0.7, 1.2))
 		chunk.CFrame = CFrame.new(surface + Vector3.new(0, chunkSize * 0.2, 0))
 			* CFrame.Angles(random:NextNumber(-0.6, 0.6), random:NextNumber(0, 6.28), random:NextNumber(-0.6, 0.6))
-		chunk.Color = Color3.fromRGB(70, 55, 50):Lerp(Color3.fromRGB(30, 25, 25), random:NextNumber())
-		chunk.Material = if random:NextNumber() < 0.5 then Enum.Material.Basalt else Enum.Material.Slate
+		chunk.Color = rubbleColor:Lerp(Color3.fromRGB(30, 25, 25), random:NextNumber())
+		chunk.Material = if random:NextNumber() < 0.5 then rubbleMaterial else Enum.Material.Slate
 		chunk.Anchored = true
 		chunk.CanCollide = false
 		chunk.CanQuery = false
@@ -553,8 +592,8 @@ local function addMeteorMesh(
 	end
 	mesh.Name = "Rock"
 	mesh.CastShadow = true
-	if kind == "Golden" then
-		-- Golden meteors swap the painted rock for shiny gold.
+	if kind == "Golden" or kind == "Planet" then
+		-- These swap the painted rock for shiny gold, or for the planet's own stone.
 		MeshAssets.clearTexture(mesh)
 		mesh.Color = look.rock
 		mesh.Material = look.material
@@ -592,6 +631,34 @@ local function clearLandingSpot(ground: Vector3)
 				local stand = floor + Vector3.new(0, 4, 0)
 				character:PivotTo(CFrame.lookAt(stand, Vector3.new(ground.X, stand.Y, ground.Z)))
 			end
+		end
+	end
+end
+
+-- Clusters of ore crystals growing out of a planet rock, so you can see what is in it.
+local function addOreCrystals(part: Part, radius: number, color: Color3)
+	local clusters = 7
+	for i = 1, clusters do
+		-- Spread evenly around it, one on top and none underneath.
+		local angle = i * 2.4 + random:NextNumber(-0.3, 0.3)
+		local up = 1 - 1.25 * (i - 1) / (clusters - 1)
+		local side = math.sqrt(1 - up * up)
+		local out = Vector3.new(math.cos(angle) * side, up, math.sin(angle) * side)
+		-- The piece stands on its foot, so point its Y axis away from the rock.
+		local foot = CFrame.lookAt(part.Position + out * radius * 0.82, part.Position + out * radius * 2, Vector3.xAxis)
+			* CFrame.Angles(-math.pi / 2, 0, 0)
+			* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
+		local scale = radius * random:NextNumber(0.07, 0.12)
+		local shine = color:Lerp(Color3.new(1, 1, 1), random:NextNumber(0, 0.25))
+		local crystals = PlanetKit.place(part, "Crystals2", foot, Vector3.one * scale, shine, Enum.Material.Neon)
+		if crystals then
+			crystals.CastShadow = false
+			crystals.Massless = true
+			crystals.Anchored = false
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = part
+			weld.Part1 = crystals
+			weld.Parent = crystals
 		end
 	end
 end
@@ -698,9 +765,15 @@ end
 -- Drops one meteor of the given kind somewhere in the wilds.
 -- `near` = the middle of a plot: land just outside it, a short walk away.
 -- `giant` is only for a Giant: the ground point from reserveGiantSpot, and its health.
+-- `planet` is only for a Planet one: its ore, and what finds a spot for a rock this big.
 -- Returns the meteor, or nil when there is no free ground for it right now.
-function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: Vector3, Health: number }?): Meteor?
-	local look = KIND_LOOKS[kind]
+function MeteorService.spawn(
+	kind: MeteorKind,
+	near: Vector3?,
+	giant: { Ground: Vector3, Health: number }?,
+	planet: { Ore: Config.PlanetOre, FindSpot: (radius: number) -> Vector3? }?
+): Meteor?
+	local look = if planet then oreLook(planet.Ore) else KIND_LOOKS[kind]
 	local health = random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
 	if kind == "Golden" then
 		health = math.floor(health * Config.Shower.GoldenHealthMultiplier)
@@ -715,13 +788,20 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 	if giant then
 		health, size = giant.Health, Config.Giant.Size
 	end
+	if planet then
+		local numbers = Config.Planet
+		health = random:NextInteger(numbers.MinHealth, numbers.MaxHealth)
+		local share = (health - numbers.MinHealth) / math.max(1, numbers.MaxHealth - numbers.MinHealth)
+		size = numbers.MinSize + (numbers.MaxSize - numbers.MinSize) * share
+	end
 	local radius = size / 2
-	local oreMultiplier = if kind == "Golden"
-		then Config.Shower.GoldenOreMultiplier
+	local oreMultiplier = if planet
+		then Config.Planet.OrePerHealth
+		elseif kind == "Golden" then Config.Shower.GoldenOreMultiplier
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
 		else 1
 
-	local free = if giant then giant.Ground else pickLandingSpot(radius, near)
+	local free = if giant then giant.Ground elseif planet then planet.FindSpot(radius) else pickLandingSpot(radius, near)
 	if free == nil and near then
 		free = pickLandingSpot(radius, nil) -- it's full around that plot
 	end
@@ -750,6 +830,9 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 	part.CFrame = CFrame.new(start)
 	part:SetAttribute("MeteorId", id)
 	part:SetAttribute("Kind", kind)
+	if planet then
+		part:SetAttribute("Ore", planet.Ore.Id)
+	end
 	part:SetAttribute("Health", health)
 	part:SetAttribute("MaxHealth", health)
 
@@ -766,10 +849,12 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 	glow.Brightness = 2
 	glow.Parent = part
 
-	if kind == "Golden" then
-		local sparkles = Instance.new("Sparkles")
-		sparkles.SparkleColor = look.glow
-		sparkles.Parent = part
+	if kind == "Golden" or planet then
+		if kind == "Golden" or (planet and planet.Ore.Worth > 5) then
+			local sparkles = Instance.new("Sparkles")
+			sparkles.SparkleColor = look.glow
+			sparkles.Parent = part
+		end
 		local label = Instance.new("BillboardGui")
 		label.Name = "KindLabel"
 		label.Size = UDim2.fromScale(9, 1.8)
@@ -780,7 +865,9 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)
 		text.BackgroundTransparency = 1
-		text.Text = `GOLDEN x{Config.Shower.GoldenOreMultiplier}`
+		text.Text = if planet
+			then `{planet.Ore.DisplayName:upper()} x{planet.Ore.Worth}`
+			else `GOLDEN x{Config.Shower.GoldenOreMultiplier}`
 		text.TextScaled = true
 		text.Font = Enum.Font.FredokaOne
 		text.TextColor3 = look.glow
@@ -790,12 +877,16 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 
 	makeHealthBar(part, radius, look.glow)
 	decorateMeteor(part, radius, look, addMeteorMesh(part, size, kind, look))
+	if planet then
+		addOreCrystals(part, radius, look.glow)
+	end
 	local smoke = makeSmokeTrail(part, size)
 	part.Parent = MapService.getMeteorFolder()
 
 	local meteor: Meteor = {
 		Id = id,
 		Kind = kind,
+		Ore = if planet then planet.Ore else nil,
 		OreMultiplier = oreMultiplier,
 		Part = part,
 		Health = health,
@@ -812,7 +903,8 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 	meteors[id] = meteor
 
 	local fallsAt = Workspace:GetServerTimeNow() + Config.Meteor.FlareTime
-	Remotes.get().MeteorFalling:FireAllClients(id, star, landing, size, kind, fallsAt)
+	local shownAs = if planet then planet.Ore.Id else kind -- devices color the fall by this
+	Remotes.get().MeteorFalling:FireAllClients(id, star, landing, size, shownAs, fallsAt)
 	task.delay(Config.Meteor.FlareTime + Config.Meteor.FallTime, function()
 		if meteors[id] == nil then
 			return
@@ -836,7 +928,7 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: 
 		smoke.Rate = 5
 		meteor.Crater = digCrater(ground, size, kind)
 
-		Remotes.get().MeteorLanded:FireAllClients(ground, size, kind)
+		Remotes.get().MeteorLanded:FireAllClients(ground, size, shownAs)
 	end)
 
 	local lifetime = if giant
@@ -950,8 +1042,11 @@ local obsidian = Config.Weather.Obsidian
 local OBSIDIAN_ROCK = Color3.fromRGB(24, 20, 32)
 local OBSIDIAN_GLOW = Color3.fromRGB(150, 90, 235)
 
--- Can this pickaxe break this meteor? Obsidian needs a strong one.
+-- Can this pickaxe break this meteor? Obsidian and the planet's ores need a strong one.
 function MeteorService.canMine(meteor: Meteor, pickaxeId: string): boolean
+	if meteor.Ore then
+		return Planet.canBreak(meteor.Ore, pickaxeId)
+	end
 	if not meteor.Obsidian then
 		return true
 	end
@@ -1081,11 +1176,13 @@ function MeteorService.get(id: string): Meteor?
 	return nil
 end
 
--- Landed meteors that mining drones may visit. Giants are left to the players.
+-- Landed meteors that mining drones may visit. Giants are left to the players, and
+-- the planet is too far to fly.
 function MeteorService.forDrones(): { Meteor }
 	local list: { Meteor } = {}
 	for _, meteor in meteors do
-		if meteor.Landed and meteor.Health > 0 and (meteor.Kind :: string) ~= "Giant" then
+		local kind: string = meteor.Kind
+		if meteor.Landed and meteor.Health > 0 and kind ~= "Giant" and kind ~= "Planet" then
 			table.insert(list, meteor)
 		end
 	end

@@ -22,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Stars = require(ReplicatedStorage.Shared.Stars)
 
@@ -51,6 +52,14 @@ local COLORS: { [string]: Colors } = {
 		Ozone = Color3.fromRGB(255, 70, 150),
 	},
 }
+
+for _, ore in Config.Planet.Ores do
+	COLORS[ore.Id] = {
+		Core = ore.Color:Lerp(Color3.new(1, 1, 1), 0.8),
+		Fire = ore.Color,
+		Ozone = Color3.fromRGB(120, 90, 255),
+	}
+end
 
 type Shell = { Part: Part, Mesh: SpecialMesh, Width: number, Length: number, Alpha: number }
 
@@ -138,7 +147,7 @@ end
 
 local function startFall(id: string, starIndex: number, landing: Vector3, size: number, kind: string, fallsAt: number)
 	local camera = Workspace.CurrentCamera
-	if camera == nil then
+	if camera == nil or not Planet.sameWorld(camera.CFrame.Position, landing) then
 		return
 	end
 	local star = Stars.get(starIndex)

@@ -11,6 +11,9 @@
 	   Coins (Quests.coinsPerOre each).
 	The queue and the ore on the belt are both saved. Ore still on the belt
 	when a player leaves goes back into the queue the next time they join.
+
+	Ore from the planet is worth more. That extra worth (data.Rich) moves along with
+	the ore: every step takes the same share of both.
 ]]
 
 local Players = game:GetService("Players")
@@ -43,6 +46,13 @@ local coinRemainder: { [Player]: number } = {} -- fractions of a Coin not paid o
 type Batch = { amount: number, arrives: number }
 local batches: { [Player]: { Batch } } = {}
 local lastFullHint: { [Player]: number } = {}
+-- Pads on the planet. They arrive later than Earth's, and need no unlocking.
+local openPads: { BasePart } = {}
+
+-- Takes the share of the extra worth that belongs to `amount` out of `total` ore.
+local function shareOf(worth: number, amount: number, total: number): number
+	return if amount >= total then worth else worth * amount / total
+end
 
 -- The status screen above the coin vault has a display on each side.
 local function getDisplays(plot: Model): { SurfaceGui }
@@ -134,6 +144,9 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 	end
 
 	local amount = math.min(data.Ore, space)
+	local extra = shareOf(data.Rich.Bag, amount, data.Ore)
+	data.Rich.Bag -= extra
+	data.Rich.Queue += extra
 	data.Ore -= amount
 	data.RefineryQueue += amount
 	QuestService.count(data, "Drop", amount)
@@ -148,6 +161,9 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 		home:SetAttribute("DepositCount", (if typeof(count) == "number" then count else 0) + 1)
 	end
 	local message = if viaBeacon then `Beamed {amount} ore home to your refinery` else `Deposited {amount} ore`
+	if extra >= 1 then
+		message ..= `, worth {math.floor((amount + extra) / amount * 10 + 0.5) / 10}x Coins`
+	end
 	Remotes.get().Notify:FireClient(player, message, "good")
 	return true
 end
@@ -180,6 +196,15 @@ local function checkDeposits(plots: { Model }, beaconPads: { BasePart }, beaconP
 			continue
 		end
 		local position = root.Position
+
+		local onOpenPad = false
+		for _, pad in openPads do
+			onOpenPad = onOpenPad or isOnPad(pad, position)
+		end
+		if onOpenPad then
+			deposit(player, true)
+			continue
+		end
 
 		local beacon: BasePart? = nil
 		for _, pad in beaconPads do
@@ -234,7 +259,9 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	end
 	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local boost = Friends.multiplier(player) * if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
-	local owed = arrived * each * boost + (coinRemainder[player] or 0)
+	local extra = shareOf(data.Rich.Belt, arrived, data.OnBelt)
+	data.Rich.Belt -= extra
+	local owed = (arrived + extra) * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
 	coinRemainder[player] = math.max(0, owed - coins)
@@ -261,6 +288,9 @@ local function refineStep(dt: number)
 				local list = batches[player] or {}
 				batches[player] = list
 				table.insert(list, { amount = whole, arrives = now + BELT_TIME })
+				local extra = shareOf(data.Rich.Queue, whole, data.RefineryQueue)
+				data.Rich.Queue -= extra
+				data.Rich.Belt += extra
 				data.RefineryQueue -= whole
 				data.OnBelt += whole
 				changed = true
@@ -285,6 +315,11 @@ end
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
 function RefineryService.beamHome(player: Player): boolean
 	return deposit(player, true)
+end
+
+-- Adds a pad that sends ore home for everyone (PlanetService).
+function RefineryService.addOpenPad(pad: BasePart)
+	table.insert(openPads, pad)
 end
 
 -- Called after an upgrade so the screen shows the new speed and storage.

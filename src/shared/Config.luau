@@ -714,6 +714,103 @@ Config.Rocket = {
 	} :: { RocketPiece },
 }
 
+-- The first planet ---------------------------------------------------------------
+-- Vesper: where the rocket flies. It stands far away on the same map, so refineries
+-- keep running while their owners are there. It is built in Studio, and in the live
+-- game once Config.Rocket.Launch.Open is true.
+
+export type PlanetOre = {
+	Id: string,
+	DisplayName: string,
+	Chance: number, -- how many of every 100 meteors on the planet are this one
+	Worth: number, -- Coins per ore, as a multiple of ordinary ore
+	Pickaxe: string, -- the weakest pickaxe that can break it
+	Color: Color3, -- its glow
+	Rock: Color3,
+}
+
+Config.Planet = {
+	Name = "Vesper",
+	StudioKey = Enum.KeyCode.P, -- in Studio, this key jumps to the planet and back
+	Center = Vector3.new(6000, 0, 0), -- keep clear of the launch film's stage at (0, 4000, 0)
+	Ground = 40, -- height of the flat ground, in studs
+	Radius = 420, -- studs from the middle to the mountains
+	LandingSite = Vector3.new(0, 0, 235), -- from the middle; players arrive here
+	CargoPads = { Vector3.new(38, 0, 205), Vector3.new(0, 0, -215) }, -- from the middle; send ore home
+
+	Gravity = 62, -- Earth is 196
+	JumpHeight = 17, -- studs; 7 on Earth
+
+	MinHealth = 150, -- Earth's meteors have 40 to 120
+	MaxHealth = 380,
+	MinSize = 7, -- studs (diameter) of a MinHealth meteor
+	MaxSize = 15,
+	OrePerHealth = 0.33, -- ore for each point of damage, before the pickaxe's bonus (1 on Earth)
+	-- Meteors only fall while someone is on the planet.
+	SpawnInterval = 24, -- seconds between waves
+	PerWave = 3,
+	ExtraPerPlayers = 1, -- one extra meteor per wave for every this many players there
+	MaxActive = 14,
+	ArriveMeteors = 4, -- topped up to this many when someone lands on an empty planet
+	NearMin = 45, -- they land this far from a player on the planet
+	NearMax = 190,
+	Ores = {
+		{
+			Id = "Duskite",
+			DisplayName = "Duskite",
+			Chance = 70,
+			Worth = 2,
+			Pickaxe = "Obsidian",
+			Color = Color3.fromRGB(186, 110, 255),
+			Rock = Color3.fromRGB(74, 52, 104),
+		},
+		{
+			Id = "Glimmerite",
+			DisplayName = "Glimmerite",
+			Chance = 25,
+			Worth = 3,
+			Pickaxe = "Magma",
+			Color = Color3.fromRGB(70, 235, 225),
+			Rock = Color3.fromRGB(38, 76, 92),
+		},
+		{
+			Id = "Starcore",
+			DisplayName = "Starcore",
+			Chance = 5,
+			Worth = 6,
+			Pickaxe = "Void",
+			Color = Color3.fromRGB(255, 120, 190),
+			Rock = Color3.fromRGB(120, 46, 88),
+		},
+	} :: { PlanetOre },
+
+	-- How much there is to see. If phones struggle, lower Density first.
+	Density = 1,
+	Seed = 77, -- same number = same planet on every server
+	Craters = 26,
+	Crystals = 74,
+	Spires = 26,
+	Arches = 5,
+	Boulders = 80,
+	Plants = 150,
+	Tufts = 170,
+	Vents = 10,
+	FloatingRocks = 14,
+
+	Look = {
+		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
+		Brightness = 2.6,
+		OutdoorAmbient = Color3.fromRGB(128, 108, 168),
+		AtmosphereDensity = 0.27,
+		AtmosphereHaze = 1.5,
+		AtmosphereGlare = 0.2,
+		AtmosphereColor = Color3.fromRGB(150, 104, 200),
+		AtmosphereDecay = Color3.fromRGB(74, 44, 128),
+		Clouds = 0,
+	},
+	WindVolume = 0.35, -- the low wind you hear there
+}
+
 -- Leaderboards ------------------------------------------------------------------
 -- The boards in the village square. They rank every player of the game, on all
 -- servers, by the all-time stats in their save.

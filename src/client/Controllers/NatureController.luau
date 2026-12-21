@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local WeatherController = require(script.Parent.WeatherController)
 
 local NatureController = {}
@@ -245,6 +246,7 @@ function NatureController.init()
 			return
 		end
 		local eye = camera.CFrame.Position
+		local away = Planet.isAt(eye)
 		turnWindmills(eye, dt)
 
 		-- 20 times a second is smooth enough for leaves.
@@ -269,10 +271,10 @@ function NatureController.init()
 		local gust = WeatherController.gust()
 		leafPart.CFrame = CFrame.new(eye + Vector3.yAxis * 6)
 		leaves.Color = ColorSequence.new(LEAF_COLORS[region] or LEAF_COLORS.Meadow)
-		leaves.Rate = if region == "Hub" then 0 else (2 + gust * 14) * quality
+		leaves.Rate = if region == "Hub" or away then 0 else (2 + gust * 14) * quality
 		flyPart.CFrame = CFrame.new(eye - Vector3.yAxis * 4)
 		local flyPlace = region ~= "Canyon" and region ~= "Hub"
-		flies.Rate = if night and flyPlace and not rain then 9 * quality else 0
+		flies.Rate = if night and not away and flyPlace and not rain then 9 * quality else 0
 
 		-- Every few seconds, check whether the device keeps up.
 		if frameTime > 5 then

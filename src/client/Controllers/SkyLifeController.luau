@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local NatureController = require(script.Parent.NatureController)
 local WeatherController = require(script.Parent.WeatherController)
@@ -227,6 +228,9 @@ function SkyLifeController.init()
 			return
 		end
 		local hour = DayCycle.hour()
+		if Planet.isAt(camera.CFrame.Position) then
+			return
+		end
 		updateMist(camera.CFrame.Position, hour)
 		local now = os.clock()
 		if now >= nextStar then

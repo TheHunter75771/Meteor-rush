@@ -17,6 +17,7 @@ local PlotService = {}
 
 local plotOwners: { [Model]: Player } = {}
 local playerPlots: { [Player]: Model } = {}
+local elsewhere: { [Player]: CFrame } = {}
 
 function PlotService.getPlot(player: Player): Model?
 	return playerPlots[player]
@@ -32,6 +33,11 @@ local function setSign(plot: Model, username: string?)
 	if typeof(index) == "number" then
 		PlotSigns.setOwner(index, username)
 	end
+end
+
+-- Makes a player spawn somewhere else than on their plot, or on it again (nil).
+function PlotService.setSpawn(player: Player, place: CFrame?)
+	elsewhere[player] = place :: any
 end
 
 local function spawnOnPlot(player: Player, character: Model)
@@ -50,7 +56,7 @@ local function spawnOnPlot(player: Player, character: Model)
 		-- Wait one frame so Roblox finishes placing the character first.
 		task.defer(function()
 			if character.Parent then
-				character:PivotTo(spawn.CFrame)
+				character:PivotTo(elsewhere[player] or spawn.CFrame)
 			end
 		end)
 	end
@@ -93,6 +99,7 @@ local function onPlayerRemoving(player: Player)
 		setSign(plot, nil)
 	end
 	playerPlots[player] = nil
+	elsewhere[player] = nil
 end
 
 function PlotService.init()

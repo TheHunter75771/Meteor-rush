@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
 local NatureController = require(script.Parent.NatureController)
@@ -301,6 +302,10 @@ function WaterController.init()
 			return
 		end
 		local eye = camera.CFrame.Position
+		if Planet.isAt(eye) then
+			rings.Rate = 0
+			return
+		end
 		slow += dt
 		if slow >= 0.5 then
 			updateLook()

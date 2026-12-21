@@ -23,6 +23,7 @@ local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
 local SwingController = require(script.Parent.SwingController)
@@ -183,9 +184,16 @@ local IMPACT_COLORS: { [string]: Color3 } = {
 	Golden = Color3.fromRGB(255, 210, 60),
 	Giant = Color3.fromRGB(255, 90, 50),
 }
+for _, ore in Config.Planet.Ores do
+	IMPACT_COLORS[ore.Id] = ore.Color
+end
 
 -- `position` is the point on the ground where the meteor hit.
 local function onMeteorLanded(position: Vector3, size: number, kind: string)
+	local camera = Workspace.CurrentCamera
+	if camera and not Planet.sameWorld(camera.CFrame.Position, position) then
+		return
+	end
 	local ground = position + Vector3.new(0, 0.3, 0)
 	local glow = IMPACT_COLORS[kind] or IMPACT_COLORS.Normal
 
@@ -261,7 +269,7 @@ local function showOrePopup(meteor: BasePart, amount: number)
 	Debris:AddItem(gui, 0.85)
 end
 
-local function flyChunksToPlayer(from: Vector3)
+local function flyChunksToPlayer(from: Vector3, color: Color3)
 	local root = getRoot(player.Character)
 	if root == nil then
 		return
@@ -271,7 +279,7 @@ local function flyChunksToPlayer(from: Vector3)
 		chunk.Size = Vector3.new(0.5, 0.5, 0.5)
 		chunk.Shape = Enum.PartType.Ball
 		chunk.Material = Enum.Material.Neon
-		chunk.Color = ORE_COLOR
+		chunk.Color = color
 		chunk.Anchored = true
 		chunk.CanCollide = false
 		chunk.CanQuery = false
@@ -385,12 +393,14 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 		normal = if (aimFrom - position).Magnitude > 0.01 then (aimFrom - position).Unit else Vector3.yAxis
 		hitPoint = position + normal * radius
 	end
+	local planetOre = if meteor then Planet.ore(meteor:GetAttribute("Ore")) else nil
+	local oreColor = if planetOre then planetOre.Color else ORE_COLOR
 	local rockColor = if meteor then meteor.Color else Color3.fromRGB(80, 60, 55)
 
 	sprayShards(hitPoint, normal, rockColor)
 	burst(hitPoint, SPARK_TEXTURE, Color3.fromRGB(255, 200, 120), 14, 30, 0.8, normal)
 	burst(hitPoint, DUST_TEXTURE, Color3.fromRGB(150, 120, 110), 6, 8, 1.6, normal)
-	burst(hitPoint, nil, ORE_COLOR, 6, 12, 0.6, normal)
+	burst(hitPoint, nil, oreColor, 6, 12, 0.6, normal)
 	playAt(Config.Sounds.MineHit, hitPoint, 0.9, 0.85 + math.random() * 0.35)
 
 	if meteor and not broken then
@@ -418,7 +428,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 			sprayShards(position + dir * radius * 0.5, dir, rockColor)
 		end
 		burst(position, SPARK_TEXTURE, Color3.fromRGB(255, 170, 60), 45, 50, 1.6)
-		burst(position, nil, ORE_COLOR, 35, 32, 1)
+		burst(position, nil, oreColor, 35, 32, 1)
 		burst(position, DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 18, 22, radius)
 		playAt(Config.Sounds.MeteorBreak, position, 1, 1.3)
 		if isMe then
@@ -430,7 +440,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 		if meteor then
 			showOrePopup(meteor, amount)
 		end
-		flyChunksToPlayer(hitPoint)
+		flyChunksToPlayer(hitPoint, oreColor)
 		kickCamera(Config.Effects.HitShake)
 	end
 end
@@ -515,6 +525,13 @@ local function watchEconomy()
 			if beacons then
 				for _, beacon in beacons:GetChildren() do
 					consider(beacon:FindFirstChild("Pad"))
+				end
+			end
+			local planet = map and map:FindFirstChild("Planet")
+			local cargo = planet and planet:FindFirstChild("CargoPads")
+			if cargo then
+				for _, model in cargo:GetChildren() do
+					consider(model:FindFirstChild("Pad"))
 				end
 			end
 			local pad = best
