@@ -186,6 +186,16 @@ function Ui.meteorIcon(props: IconProps): Frame
 	return f
 end
 
+function Ui.radioIcon(props: IconProps): Frame
+	local f = iconBox("RadioIcon", props)
+	shape(f, 0.8, 0.2, 0.07, 0.44, Color3.fromRGB(205, 212, 255), 14)
+	shape(f, 0.5, 0.63, 0.96, 0.62, Color3.fromRGB(206, 128, 66))
+	Ui.corner(shape(f, 0.32, 0.64, 0.42, 0.42, Color3.fromRGB(70, 52, 60)), 40)
+	shape(f, 0.74, 0.53, 0.28, 0.15, Color3.fromRGB(255, 225, 130))
+	Ui.corner(shape(f, 0.74, 0.78, 0.15, 0.15, Color3.fromRGB(110, 230, 120)), 40)
+	return f
+end
+
 function Ui.label(props: {
 	Name: string,
 	Text: string,

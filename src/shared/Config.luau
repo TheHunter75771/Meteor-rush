@@ -800,6 +800,21 @@ Config.Quests = {
 	} :: { [string]: QuestNumbers },
 }
 
+-- First steps --------------------------------------------------------------------
+-- What a new player gets from spawning until their first pickaxe. The quests
+-- themselves are Elder Maren's first four (Shared/Quests, numbers above).
+
+Config.FirstSteps = {
+	RadioDelay = 1.5, -- seconds before a radio quest pays out and the next one starts
+	MeteorDelay = 1.5, -- seconds after spawning before the first meteor falls
+	MeteorHealth = 60, -- enough ore for the first two backpacks (25 ore each)
+	MeteorSpread = 25, -- degrees to either side of straight out from the plot's back gate
+	MeteorRange = 45, -- it lands at most this many studs farther out than it has to
+	ReadSpeed = 22, -- letters per second people read; how long a radio message stays
+	TipTime = 6, -- seconds the tip about the controls stays
+	GuideDistance = 6, -- the beam to a shop or person goes away this close (studs)
+}
+
 -- Rebirths ----------------------------------------------------------------------
 -- Starting over in exchange for buffs that stay for good. Coins, ore, pickaxes,
 -- the backpack, beacons, machines and the warehouse reset. Quests, titles, the
