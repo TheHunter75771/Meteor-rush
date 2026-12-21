@@ -67,10 +67,10 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
 	local outer = Config.Map.ArenaRadius - radius - 12
 	local spot = Vector3.zero
-	for attempt = 1, 60 do
+	for attempt = 1, 160 do
 		-- Wants a clearing as wide as the crater and its rubble. If that is hard
 		-- to find, settles for a smaller one rather than a lake or a cliff.
-		local room = radius * (if attempt <= 40 then 3.4 else 1.5)
+		local room = radius * (if attempt <= 130 then 3.4 else 1.5)
 		-- Random point in the ring. FarBias pulls more of them towards the hub,
 		-- so a bigger map doesn't mean longer walks.
 		local even = math.sqrt(random:NextNumber(inner * inner, outer * outer))

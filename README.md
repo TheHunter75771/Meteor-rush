@@ -93,6 +93,9 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
+| Change how many camps, ruins and other small places there are | `Config.Earth.Scenes` |
+| Change the grass tufts and pebbles around you | `Config.Earth.GroundCoverRange` (0 turns them off) |
+| Change the hot-air balloons | `Config.Life.Balloons` / `BalloonSpeed` |
 | Change background sounds | `Config.Sounds` (ids) / `Config.AmbientVolume` (loudness; `Master` changes all of them) |
 | Look at the space (Moon) map in Studio | set `Config.Map.World = "Moon"` (players start on `"Earth"`) |
 | Change the sky, time of day or clouds for a world | `Config.Worlds` |

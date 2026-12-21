@@ -1,0 +1,317 @@
+--!strict
+--[[
+	GroundCoverController: small details on the ground right around you (grass
+	tufts, wildflowers, pebbles, twigs, toadstools, dry scrub), on this device
+	only. The ground is split into squares; each square always grows the same
+	thing, and squares come and go as you walk. That way the whole map looks
+	detailed, but only a small circle of it exists at any time.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
+local NatureController = require(script.Parent.NatureController)
+
+local GroundCoverController = {}
+
+local SQUARE = 6 -- studs
+local M = Enum.Material
+local BLACK = Color3.new(0, 0, 0)
+
+type Patch = { X: number, Z: number, Y: number, Model: Model? }
+
+local patches: { [string]: Patch } = {}
+local folder: Folder
+
+local ray = RaycastParams.new()
+ray.FilterType = Enum.RaycastFilterType.Include
+
+local function castDown(x: number, z: number, nearY: number): RaycastResult?
+	ray.FilterDescendantsInstances = { Workspace.Terrain }
+	return Workspace:Raycast(Vector3.new(x, nearY + 50, z), Vector3.yAxis * -120, ray)
+end
+
+local function bit(
+	parent: Instance,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	shape: Enum.PartType?
+)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material
+	p.Shape = shape or Enum.PartType.Block
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = parent
+end
+
+local function tuft(parent: Instance, at: CFrame, random: Random, color: Color3, tall: number)
+	for k = 1, 4 do
+		local height = tall * random:NextNumber(0.7, 1.2)
+		local blade = at
+			* CFrame.Angles(0, k * 1.6 + random:NextNumber(0, 0.7), 0)
+			* CFrame.new(0, 0, 0.2)
+			* CFrame.Angles(random:NextNumber(0.15, 0.5), 0, 0)
+			* CFrame.new(0, height / 2 - 0.15, 0)
+		bit(parent, Vector3.new(0.22, height, 0.06), blade, color:Lerp(BLACK, random:NextNumber(0, 0.2)), M.Grass)
+	end
+end
+
+local FLOWERS = {
+	Color3.fromRGB(255, 220, 90),
+	Color3.fromRGB(245, 245, 255),
+	Color3.fromRGB(255, 140, 175),
+	Color3.fromRGB(165, 135, 255),
+	Color3.fromRGB(110, 170, 255),
+}
+
+local function flowers(parent: Instance, at: CFrame, random: Random)
+	local color = FLOWERS[random:NextInteger(1, #FLOWERS)]
+	for _ = 1, 3 do
+		local height = random:NextNumber(0.7, 1.3)
+		local spot = at * CFrame.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1))
+		bit(
+			parent,
+			Vector3.new(0.09, height, 0.09),
+			spot * CFrame.new(0, height / 2, 0),
+			Color3.fromRGB(76, 134, 58),
+			M.Grass
+		)
+		bit(parent, Vector3.new(0.5, 0.14, 0.5), spot * CFrame.new(0, height, 0), color, M.SmoothPlastic)
+		bit(
+			parent,
+			Vector3.one * 0.2,
+			spot * CFrame.new(0, height + 0.07, 0),
+			Color3.fromRGB(250, 200, 70),
+			M.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+	end
+end
+
+local function pebbles(parent: Instance, at: CFrame, random: Random, color: Color3)
+	for _ = 1, random:NextInteger(1, 3) do
+		local size = random:NextNumber(0.3, 0.95)
+		bit(
+			parent,
+			Vector3.new(size * 1.3, size * 0.7, size),
+			at
+				* CFrame.new(random:NextNumber(-1.4, 1.4), size * 0.15, random:NextNumber(-1.4, 1.4))
+				* CFrame.Angles(0, size * 9, 0.1),
+			color:Lerp(BLACK, random:NextNumber(0, 0.25)),
+			M.Slate
+		)
+	end
+end
+
+local function twig(parent: Instance, at: CFrame, random: Random)
+	local length = random:NextNumber(1.5, 3)
+	local brown = Color3.fromRGB(104, 78, 54)
+	bit(parent, Vector3.new(length, 0.16, 0.16), at * CFrame.new(0, 0.1, 0), brown, M.Wood)
+	bit(
+		parent,
+		Vector3.new(length * 0.4, 0.12, 0.12),
+		at * CFrame.new(length * 0.2, 0.12, 0.25) * CFrame.Angles(0, 0.7, 0),
+		brown,
+		M.Wood
+	)
+end
+
+local function toadstools(parent: Instance, at: CFrame, random: Random)
+	for _ = 1, 3 do
+		local size = random:NextNumber(0.35, 0.7)
+		local spot = at * CFrame.new(random:NextNumber(-0.8, 0.8), 0, random:NextNumber(-0.8, 0.8))
+		bit(
+			parent,
+			Vector3.new(size * 0.35, size, size * 0.35),
+			spot * CFrame.new(0, size * 0.4, 0),
+			Color3.fromRGB(238, 230, 212),
+			M.SmoothPlastic
+		)
+		bit(
+			parent,
+			Vector3.new(size, size * 0.4, size),
+			spot * CFrame.new(0, size * 0.95, 0),
+			Color3.fromRGB(196, 74, 54),
+			M.SmoothPlastic
+		)
+	end
+end
+
+-- Grows whatever suits the ground here. Returns nil for a bare square.
+local function grow(at: CFrame, ground: Enum.Material, random: Random): Model?
+	local roll = random:NextNumber()
+	local model = Instance.new("Model")
+	model.Name = "Cover"
+	if ground == M.Grass then
+		if roll < 0.5 then
+			tuft(model, at, random, Color3.fromRGB(104, 160, 74), 1.5)
+		elseif roll < 0.72 then
+			flowers(model, at, random)
+		elseif roll < 0.8 then
+			pebbles(model, at, random, Color3.fromRGB(148, 144, 136))
+		else
+			return nil
+		end
+	elseif ground == M.LeafyGrass or ground == M.Mud then
+		if roll < 0.38 then
+			tuft(model, at, random, Color3.fromRGB(70, 122, 60), 1.8)
+		elseif roll < 0.58 then
+			twig(model, at, random)
+		elseif roll < 0.7 then
+			toadstools(model, at, random)
+		elseif roll < 0.8 then
+			pebbles(model, at, random, Color3.fromRGB(120, 118, 112))
+		else
+			return nil
+		end
+	elseif ground == M.Sand or ground == M.Limestone or ground == M.Sandstone then
+		if roll < 0.2 then
+			tuft(model, at, random, Color3.fromRGB(186, 160, 96), 1.3) -- dry scrub
+		elseif roll < 0.5 then
+			pebbles(model, at, random, Color3.fromRGB(196, 132, 92))
+		else
+			return nil
+		end
+	elseif ground == M.Ground or ground == M.Rock then
+		if roll > 0.3 then
+			return nil
+		end
+		pebbles(model, at, random, Color3.fromRGB(150, 138, 122))
+	else
+		return nil
+	end
+	return model
+end
+
+local function makePatch(cx: number, cz: number, nearY: number): Patch?
+	-- The seed depends only on the square, so it regrows the same every time.
+	local random = Random.new((cx * 7919 + cz * 104729) % 2147483647)
+	local x = (cx + random:NextNumber(0.15, 0.85)) * SQUARE
+	local z = (cz + random:NextNumber(0.15, 0.85)) * SQUARE
+	local patch: Patch = { X = x, Z = z, Y = -math.huge, Model = nil }
+	if x * x + z * z < (Config.Map.HubRadius + 4) ^ 2 or PlotSpots.distance(x, z) < 6 then
+		return patch
+	end
+	local hit = castDown(x, z, nearY)
+	if hit == nil then
+		return nil -- not loaded yet: try again later
+	end
+	patch.Y = hit.Position.Y
+	if hit.Normal.Y > 0.75 then
+		local at = CFrame.new(hit.Position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		local model = grow(at, hit.Material, random)
+		if model then
+			model.Parent = folder
+			patch.Model = model
+		end
+	end
+	return patch
+end
+
+local function drop(key: string)
+	local model = patches[key].Model
+	if model then
+		model:Destroy()
+	end
+	patches[key] = nil
+end
+
+function GroundCoverController.init()
+	if Config.Map.World ~= "Earth" or Config.Earth.GroundCoverRange <= 0 then
+		return
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "GroundCover"
+	folder.Parent = Workspace
+
+	-- Every square in reach, nearest first.
+	local reach = math.ceil(Config.Earth.GroundCoverRange / SQUARE)
+	type Offset = { X: number, Z: number, Distance: number }
+	local offsets: { Offset } = {}
+	for x = -reach, reach do
+		for z = -reach, reach do
+			local distance = math.sqrt(x * x + z * z) * SQUARE
+			if distance <= Config.Earth.GroundCoverRange then
+				table.insert(offsets, { X = x, Z = z, Distance = distance })
+			end
+		end
+	end
+	table.sort(offsets, function(a: Offset, b: Offset)
+		return a.Distance < b.Distance
+	end)
+
+	local elapsed = 0
+	local lastKey: string? = nil -- where the crater check left off
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < 0.1 then
+			return
+		end
+		elapsed = 0
+		local camera = Workspace.CurrentCamera
+		if camera == nil then
+			return
+		end
+		local focus = camera.Focus.Position
+		local cx, cz = math.floor(focus.X / SQUARE), math.floor(focus.Z / SQUARE)
+		local range = Config.Earth.GroundCoverRange * math.sqrt(NatureController.quality())
+
+		-- Grow a few missing squares each time, so walking stays smooth.
+		local budget = 9
+		for _, offset in offsets do
+			if budget == 0 or offset.Distance > range then
+				break
+			end
+			local x, z = cx + offset.X, cz + offset.Z
+			local key = `{x},{z}`
+			if patches[key] == nil then
+				local patch = makePatch(x, z, focus.Y)
+				if patch then
+					patches[key] = patch
+				end
+				budget -= 1
+			end
+		end
+
+		for key, patch in patches do
+			if (patch.X - focus.X) ^ 2 + (patch.Z - focus.Z) ^ 2 > (range + SQUARE * 2) ^ 2 then
+				drop(key)
+			end
+		end
+
+		-- Meteors dig craters: check a few squares each time and regrow any
+		-- whose ground has moved, so nothing floats over a hole.
+		if lastKey and patches[lastKey] == nil then
+			lastKey = nil
+		end
+		for _ = 1, 14 do
+			local key, patch = next(patches, lastKey)
+			lastKey = key
+			if key == nil or patch == nil then
+				break
+			end
+			if patch.Model then
+				local hit = castDown(patch.X, patch.Z, patch.Y)
+				if hit == nil or math.abs(hit.Position.Y - patch.Y) > 0.5 then
+					lastKey = nil
+					drop(key)
+					break
+				end
+			end
+		end
+	end)
+end
+
+return GroundCoverController

@@ -202,8 +202,10 @@ function SkyController.init()
 		local weather = getText("Weather", "Clear")
 		fog = approach(fog, if weather == "Fog" then 1 else 0, dt, 10)
 		rain = approach(rain, if weather == "Rain" then 1 else 0, dt, 8)
-		look.AtmosphereDensity += fog * 0.24 + rain * 0.08
-		look.AtmosphereHaze += fog * 2.2 + rain * 1.2
+		-- A soft haze hangs over the land around sunrise.
+		local dawn = if DayCycle.enabled() then math.clamp(1 - math.abs(hour - 6.6) / 1.4, 0, 1) else 0
+		look.AtmosphereDensity += fog * 0.24 + rain * 0.08 + dawn * 0.07
+		look.AtmosphereHaze += fog * 2.2 + rain * 1.2 + dawn * 0.8
 		look.Clouds += (0.95 - look.Clouds) * rain + 0.2 * fog
 		look.Brightness *= 1 - rain * 0.35 - fog * 0.15
 		local grey = Color3.fromRGB(165, 172, 182):Lerp(Color3.fromRGB(62, 70, 96), darkness)
