@@ -28,8 +28,8 @@ local player = Players.LocalPlayer
 local layers = Config.Giant.Layers
 local HOT = Color3.fromRGB(255, 106, 74)
 local CORE = Color3.fromRGB(255, 205, 60)
-local PANEL_TOP = 100
-local PANEL_HEIGHT = 78
+local PANEL_TOP = 82
+local PANEL_HEIGHT = 62
 local PILLAR_HEIGHT = 420
 
 local function getNumber(name: string): number
@@ -61,25 +61,25 @@ local function buildPanel(): Panel
 	frame.Name = "GiantPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	frame.Position = UDim2.new(0.5, 0, 0, PANEL_TOP)
-	frame.Size = UDim2.fromOffset(440, PANEL_HEIGHT)
+	frame.Size = UDim2.fromOffset(350, PANEL_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Visible = false
 	frame.Parent = Ui.getScreen()
-	Ui.chunky(frame, 18, 4)
+	Ui.chunky(frame, 15, 3)
 
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.fromOffset(300, 24),
-		Position = UDim2.fromOffset(16, 6),
+		Size = UDim2.fromOffset(244, 19),
+		Position = UDim2.fromOffset(13, 5),
 		Parent = frame,
 	})
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local timeLabel = Ui.label({
 		Name = "Time",
 		Text = "",
-		Size = UDim2.fromOffset(90, 24),
-		Position = UDim2.new(1, -16, 0, 6),
+		Size = UDim2.fromOffset(70, 19),
+		Position = UDim2.new(1, -13, 0, 5),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Gold,
 		Parent = frame,
@@ -89,8 +89,8 @@ local function buildPanel(): Panel
 	-- One piece of bar per layer, as long as its share of the hits.
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.fromOffset(16, 34)
-	bar.Size = UDim2.new(1, -32, 0, 16)
+	bar.Position = UDim2.fromOffset(13, 28)
+	bar.Size = UDim2.new(1, -26, 0, 12)
 	bar.BackgroundTransparency = 1
 	bar.Parent = frame
 	local total = 0
@@ -123,8 +123,8 @@ local function buildPanel(): Panel
 	local note = Ui.label({
 		Name = "Note",
 		Text = "",
-		Size = UDim2.fromOffset(320, 18),
-		Position = UDim2.fromOffset(16, 54),
+		Size = UDim2.fromOffset(290, 15),
+		Position = UDim2.fromOffset(13, 43),
 		Color = Ui.Colors.Soft,
 		Parent = frame,
 	})
@@ -132,8 +132,8 @@ local function buildPanel(): Panel
 	local arrow = Ui.label({
 		Name = "Arrow",
 		Text = "▲",
-		Size = UDim2.fromOffset(20, 20),
-		Position = UDim2.new(1, -26, 0, 63),
+		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.new(1, -21, 0, 51),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = CORE,
 		Parent = frame,
@@ -166,7 +166,7 @@ function GiantController.init()
 		local active = phase ~= "Idle"
 		panel.Frame.Visible = active
 		-- Messages and the shower banner move down to make room.
-		local drop = if active then PANEL_HEIGHT + 14 else 0
+		local drop = if active then PANEL_HEIGHT + 10 else 0
 		HudController.setMessageDrop(drop)
 		ShowerController.setBannerDrop(drop)
 		local spot = Workspace:GetAttribute("GiantSpot")

@@ -90,7 +90,7 @@ local function payLayer(giant: Giant)
 				)
 			continue
 		end
-		local coins = Quests.refineryCoins(layer.Minutes, data.Upgrades, data.Building, data.Quests.Done)
+		local coins = Quests.refineryCoins(layer.Minutes, data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 		data.Coins += coins
 		data.Stats.CoinsEarned += coins
 		if isCore then

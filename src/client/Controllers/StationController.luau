@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local HudController = require(script.Parent.HudController)
 local PassController = require(script.Parent.PassController)
@@ -99,10 +100,11 @@ local function checkAffordable()
 	if typeof(coins) ~= "number" or typeof(owned) ~= "string" then
 		return
 	end
+	local rebirths = Rebirths.of(player)
 	for _, pickaxe in Pickaxes.sorted() do
 		if not table.find(owned:split(","), pickaxe.Id) then
 			-- Only the next pickaxe matters; the ones after it cost more.
-			if coins >= pickaxe.Price then
+			if coins >= Rebirths.price(pickaxe.Price, rebirths) then
 				tellOnce(pickaxe.Id, `You can afford the {pickaxe.DisplayName}! Visit the Pickaxe Shop in the village.`)
 			end
 			break
@@ -113,7 +115,7 @@ local function checkAffordable()
 			local level = player:GetAttribute("Upgrade" .. upgrade.Id)
 			if upgrade.Station == shop.Id and typeof(level) == "number" then
 				local nextLevel = upgrade.Levels[level + 1]
-				if nextLevel and coins >= nextLevel.Price then
+				if nextLevel and coins >= Rebirths.price(nextLevel.Price, rebirths) then
 					tellOnce(
 						upgrade.Id .. level,
 						`You can afford a {upgrade.DisplayName} upgrade! Visit the {shop.DisplayName}.`
@@ -143,6 +145,10 @@ function StationController.init()
 		end
 	end)
 
+	-- After a rebirth everything can be bought again.
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		table.clear(told)
+	end)
 	player:GetAttributeChangedSignal("Coins"):Connect(checkAffordable)
 	checkAffordable()
 end

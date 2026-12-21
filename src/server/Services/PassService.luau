@@ -146,7 +146,7 @@ end
 
 local function coinsPerSecond(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
-		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 end
 
 -- Gives a Coin pack or a boost. Bought Coins don't count for quests or leaderboards.
