@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -81,7 +82,9 @@ local function applySpeed()
 		local sprint = if Passes.has(player, "FasterSprint")
 			then Config.PassPerks.SprintSpeed
 			else Config.Player.SprintSpeed
-		humanoid.WalkSpeed = wading * (if isSprinting() then sprint else Config.Player.WalkSpeed)
+		humanoid.WalkSpeed = wading
+			* WorldEvents.speedMultiplier(player)
+			* (if isSprinting() then sprint else Config.Player.WalkSpeed)
 	end
 end
 
@@ -168,6 +171,15 @@ function SprintController.init()
 	end)
 
 	player:GetAttributeChangedSignal(Passes.attribute("FasterSprint")):Connect(applySpeed)
+
+	local booted = WorldEvents.speedMultiplier(player)
+	player:GetAttributeChangedSignal(WorldEvents.charmAttribute("Boots")):Connect(function()
+		local now = WorldEvents.speedMultiplier(player)
+		if now ~= booted then -- not on every second that ticks away
+			booted = now
+			applySpeed()
+		end
+	end)
 
 	-- Keep the speed right after respawning.
 	player.CharacterAdded:Connect(function(character)

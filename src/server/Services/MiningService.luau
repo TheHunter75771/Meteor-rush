@@ -10,6 +10,7 @@
 	  - the meteor exists, has landed, and is within Config.Mining.Range,
 	  - their pickaxe is strong enough, if the meteor hardened into obsidian.
 	Ore gained = damage dealt x the pickaxe's OreYield x the meteor's ore multiplier
+	x the bonus of northern lights and a whetstone (see Shared/WorldEvents)
 	(1 normally, 2 for Shower meteors, 5 for Golden ones, more for obsidian).
 	Ore from the planet counts like any other in the backpack. What it is worth on top
 	of that is kept in data.Rich, which RefineryService pays out with it.
@@ -26,6 +27,7 @@ local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BookService = require(script.Parent.BookService)
 local CosmeticService = require(script.Parent.CosmeticService)
@@ -143,7 +145,8 @@ local function onMine(player: Player, meteorId: unknown)
 	-- 5. Apply: ore gained is capped by backpack space.
 	-- Better pickaxes, and Shower and Golden meteors, give extra ore per point of damage.
 	local passMultiplier = Passes.oreMultiplier(player)
-	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier
+	local eventMultiplier = WorldEvents.oreMultiplier(data.Charms)
+	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier * eventMultiplier
 	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
 	local dealt, broken = MeteorService.damage(meteor, maxDamage, player)
 	-- Ore is always a whole number, and every hit gives some.

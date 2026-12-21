@@ -50,6 +50,7 @@ type Giant = {
 }
 
 local current: Giant? = nil
+local doneFor = 0 -- the shower that the last giant came before
 local lastCoreHint: { [Player]: number } = {}
 
 local function notifyAll(text: string, kind: string)
@@ -212,6 +213,21 @@ local function run()
 	end
 end
 
+-- Seconds until the next giant is announced, or nil when none comes before the
+-- next shower.
+function GiantService.nextIn(): number?
+	local nextShower = Workspace:GetAttribute("ShowerStartsAt")
+	if typeof(nextShower) ~= "number" or nextShower == doneFor then
+		return nil
+	end
+	local untilShower = nextShower - Workspace:GetServerTimeNow()
+	local interval = ShowerService.interval()
+	if untilShower <= interval / 4 then
+		return nil
+	end
+	return math.max(0, untilShower - interval / 2 - Config.Giant.WarningTime)
+end
+
 function GiantService.init()
 	Workspace:SetAttribute("GiantPhase", "Idle")
 	Players.PlayerRemoving:Connect(function(player)
@@ -224,7 +240,6 @@ function GiantService.init()
 	end)
 
 	task.spawn(function()
-		local doneFor = 0 -- the shower that the last giant came before
 		while true do
 			task.wait(1)
 			local nextShower = Workspace:GetAttribute("ShowerStartsAt")

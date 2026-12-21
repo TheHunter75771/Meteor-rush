@@ -14,7 +14,9 @@
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
 		PlanetHop (RemoteEvent)     () -- jump to the planet or back; only works in Studio
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
+		BuyMerchant (RemoteFunction) (itemId: string) -> (ok: boolean, message: string) -- only while the merchant is in the village
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		SaveSlot (RemoteFunction)   (action: "List" | "Play" | "Erase" | "Restore", slot: number?) -> (ok: boolean, message: string, slots: { SlotInfo }) -- main menu only
 		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		                            (action: "OpenCrate") -> (ok: boolean, message: string, skinId: string?, shardsBack: number?)
 		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
@@ -30,6 +32,7 @@
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		BookFind (RemoteEvent)      (findId: string, count: number) -- something for the collection book; count 1 = the first one
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
+		World events: Workspace attributes WorldEvent, WorldEventEndsAt, WorldEventSpot and MerchantStock (see Shared/WorldEvents)
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		World: attribute on each player, "Earth" or "Vesper" (nil = Earth). PlanetService sets it
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
@@ -44,9 +47,11 @@ export type Remotes = {
 	Mine: RemoteEvent,
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
+	BuyMerchant: RemoteFunction,
 	Quest: RemoteFunction,
 	Cosmetic: RemoteFunction,
 	Rebirth: RemoteFunction,
+	SaveSlot: RemoteFunction,
 	Claim: RemoteFunction,
 	RedeemCode: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
@@ -78,7 +83,8 @@ local EVENTS = {
 	"Launch",
 	"PlanetHop",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "Claim", "RedeemCode", "Cosmetic" }
+local FUNCTIONS =
+	{ "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode", "Cosmetic" }
 
 local cached: Remotes? = nil
 
@@ -87,9 +93,11 @@ local function build(folder: Instance): Remotes
 		Mine = folder:WaitForChild("Mine") :: RemoteEvent,
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
+		BuyMerchant = folder:WaitForChild("BuyMerchant") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Cosmetic = folder:WaitForChild("Cosmetic") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
+		SaveSlot = folder:WaitForChild("SaveSlot") :: RemoteFunction,
 		Claim = folder:WaitForChild("Claim") :: RemoteFunction,
 		RedeemCode = folder:WaitForChild("RedeemCode") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,

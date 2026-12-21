@@ -1,22 +1,21 @@
 --!strict
 -- Client entry point. Builds the HUD and input handling.
 
-local Players = game:GetService("Players")
-
 local Controllers = script.Controllers
 
-require(script.LoadingScreen).show()
 require(Controllers.SettingsController).init() -- before the save, so the menu can open it
 
--- Wait until the server has loaded this player's save, so the HUD never
--- shows placeholder numbers.
-local player = Players.LocalPlayer
-while player:GetAttribute("DataLoaded") ~= true do
-	player:GetAttributeChangedSignal("DataLoaded"):Wait()
-end
-
+-- The main menu shows the living world, so the scenery starts first. None of it
+-- needs a save. Everything after the menu does.
+local MainMenu = require(script.MainMenu)
+MainMenu.waitForWorld()
 require(Controllers.SkyController).init()
 require(Controllers.MeteorFallController).init()
+require(Controllers.WeatherController).init()
+require(Controllers.NatureController).init()
+require(Controllers.WaterController).init()
+MainMenu.run() -- waits until the player has picked a save and stands in the world
+
 require(Controllers.HudController).init()
 require(Controllers.BeaconController).init()
 require(Controllers.SwingController).init()
@@ -44,16 +43,19 @@ require(Controllers.RocketController).init()
 require(Controllers.LaunchController).init()
 require(Controllers.ShowerController).init()
 require(Controllers.GiantController).init()
+require(Controllers.WorldEventController).init()
+require(Controllers.AuroraController).init()
+require(Controllers.BloomController).init()
+require(Controllers.MerchantController).init()
 require(Controllers.PrismController).init()
-require(Controllers.WeatherController).init()
 require(Controllers.PlanetController).init()
 require(Controllers.StormController).init()
 require(Controllers.VillageStormController).init()
 require(Controllers.FootstepController).init()
-require(Controllers.NatureController).init()
-require(Controllers.WaterController).init()
 require(Controllers.FloodController).init()
 require(Controllers.AtmosphereController).init()
 require(Controllers.WildlifeController).init()
 require(Controllers.GroundCoverController).init()
 require(Controllers.SkyLifeController).init()
+
+MainMenu.finish()

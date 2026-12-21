@@ -100,6 +100,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how many stars there are | `Config.Stars.Count` (big ones meteors fall from) / `SkyStars` (tiny ones) |
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
+| Change how often the northern lights, crystal bloom and merchant come, or test one in Studio | `Config.WorldEvents` |
+| Change what the traveling merchant sells and its prices | `Config.WorldEvents.Merchant` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
 | Change how many camps, ruins and other small places there are | `Config.Earth.Scenes` |
 | Change the grass tufts and pebbles around you | `Config.Earth.GroundCoverRange` (0 turns them off) |
@@ -121,11 +123,14 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
 | Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
+| Change how many save slots a player has | `Config.SaveSlots.Count` |
+| Change the main menu's camera | `Config.Menu` |
 
 ## How the code is laid out
 
 ```
 src/
+  first/         The loading page, shown before anything else has loaded (ReplicatedFirst.Loading)
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
     RefineryLayout.luau   where each machine and button stands inside a refinery
@@ -134,14 +139,17 @@ src/
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    Services/      Map, Data (saves), Slot (the save slots on the main menu), Spawn (characters appear after Play), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
+    MainMenu.luau  the main screen with the save slots
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
 
 Player data is saved with [ProfileStore](https://github.com/MadStudioRoblox/ProfileStore), which locks each save so two servers can't overwrite each other.
+
+A player has one save file with up to three slots in it. In `DataService`, a new field goes in `TEMPLATE` if each slot has its own (Coins, gear) and in `SHARED` if the player keeps it across slots (purchases, skins).
 
 ## Checks
 

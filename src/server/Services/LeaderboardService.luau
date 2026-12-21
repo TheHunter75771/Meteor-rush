@@ -22,6 +22,7 @@ local UserService = game:GetService("UserService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
+local SaveSlots = require(script.Parent.Parent.SaveSlots)
 local WorldParts = require(script.Parent.Parent.World.WorldParts)
 
 local LeaderboardService = {}
@@ -61,9 +62,9 @@ local function shortNumber(n: number): string
 	return tostring(math.floor(n))
 end
 
+-- A player's best over all their save slots.
 local function statOf(data: DataService.PlayerData, stat: string): number
-	local value = (data.Stats :: { [string]: number })[stat]
-	return if typeof(value) == "number" then math.max(0, math.floor(value)) else 0
+	return SaveSlots.best(data :: any, stat)
 end
 
 -- Saving -----------------------------------------------------------------------------
