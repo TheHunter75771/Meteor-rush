@@ -27,15 +27,40 @@ local player = Players.LocalPlayer
 local BeltController = {}
 
 local ORE_COLOR = Color3.fromRGB(150, 90, 215)
-local CRUSHED_COLOR = Color3.fromRGB(205, 150, 255)
 local CLEAT_COLOR = Color3.fromRGB(62, 62, 72)
 local CLEAT_GAP = 5 -- studs between the ridges on the belt
 local FLIGHT_TIME = 0.7 -- seconds for ore to fly from the pad to the hopper
 local FLIGHT_HEIGHT = 7
 local STORE = CFrame.new(0, -500, 0) -- where unused parts wait
 
-type Chunk = { part: Part, z: number, x: number, turn: CFrame, crushed: boolean }
+type Chunk = { part: Part, z: number, x: number, turn: CFrame, stage: number }
 type Flight = { part: Part, from: Vector3, to: Vector3, startsAt: number, arc: number }
+
+-- What ore turns into as it passes each machine, in belt order.
+type Stage = { z: number, size: Vector3, color: Color3, material: Enum.Material, turn: CFrame? }
+local STAGES: { Stage } = {
+	{ z = math.huge, size = Vector3.zero, color = ORE_COLOR, material = Enum.Material.Slate }, -- raw
+	{
+		z = Layout.CrusherZ,
+		size = Vector3.new(1, 0.85, 0.95),
+		color = Color3.fromRGB(205, 150, 255),
+		material = Enum.Material.Neon,
+	},
+	{ -- glowing ingot, lying flat across the belt
+		z = Layout.SmelterZ,
+		size = Vector3.new(1.9, 0.65, 0.9),
+		color = Color3.fromRGB(255, 170, 60),
+		material = Enum.Material.Neon,
+		turn = CFrame.new(),
+	},
+	{ -- polished gem, standing on a corner (only once the Polisher is bought)
+		z = Layout.PolisherZ,
+		size = Vector3.new(1, 1, 1),
+		color = Color3.fromRGB(110, 235, 220),
+		material = Enum.Material.Neon,
+		turn = CFrame.Angles(math.rad(45), 0, math.rad(35)),
+	},
+}
 
 -- Everything being animated for one nearby plot.
 type View = {
@@ -246,7 +271,7 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 				z = Layout.HopperZ,
 				x = (math.random() - 0.5) * 2.6,
 				turn = randomTurn(),
-				crushed = false,
+				stage = 1,
 			})
 		end
 	end
@@ -255,6 +280,7 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 		return
 	end
 	local distance = Config.Refinery.BeltSpeed * dt
+	local lastStage = if numberOf(view.plot, "PolisherLevel") > 1 then #STAGES else #STAGES - 1
 	for i = #view.chunks, 1, -1 do
 		local chunk = view.chunks[i]
 		chunk.z -= distance
@@ -263,11 +289,13 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 			givePart(view, chunk.part)
 			continue
 		end
-		if not chunk.crushed and chunk.z <= Layout.CrusherZ then
-			chunk.crushed = true
-			chunk.part.Size *= 0.65
-			chunk.part.Color = CRUSHED_COLOR
-			chunk.part.Material = Enum.Material.Neon
+		local nextStage = STAGES[chunk.stage + 1]
+		if nextStage and chunk.z <= nextStage.z and chunk.stage < lastStage then
+			chunk.stage += 1
+			chunk.part.Size = nextStage.size
+			chunk.part.Color = nextStage.color
+			chunk.part.Material = nextStage.material
+			chunk.turn = nextStage.turn or chunk.turn
 		end
 		move(chunk.part, view.base * CFrame.new(chunk.x, Layout.BeltTop + chunk.part.Size.Y / 2, chunk.z) * chunk.turn)
 	end

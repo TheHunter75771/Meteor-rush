@@ -32,9 +32,9 @@ Config.Player = {
 Config.Meteor = {
 	SpawnInterval = 30, -- seconds between meteor spawns
 	FirstSpawnDelay = 3, -- seconds after the server starts before the first meteor
-	PerWave = 2, -- meteors in each spawn wave
+	PerWave = 3, -- meteors in each spawn wave
 	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
-	MaxActive = 10, -- no new meteors spawn while this many are on the map (outside showers)
+	MaxActive = 18, -- no new meteors spawn while this many are on the map (outside showers)
 	MinHealth = 40, -- weakest meteor (also the smallest)
 	MaxHealth = 120, -- toughest meteor (also the biggest)
 	Lifetime = 180, -- seconds before an unmined meteor fades away
@@ -44,8 +44,9 @@ Config.Meteor = {
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
 	NearMinimum = 2, -- waves top up meteors near the hub until at least this many are there
-	NearZoneWidth = 45,
-	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near) -- "near" meteors land within this many studs outside the hub edge
+	NearZoneWidth = 60, -- "near" meteors land within this many studs outside the hub edge
+	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
+	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub
 	HiddenCracks = 4, -- extra cracks that open up as a meteor is mined
 	CraterRadiusScale = 0.9, -- hole radius as a multiple of the meteor's size
 	CraterHealDelay = 3, -- seconds after a meteor is gone before its hole starts filling in
@@ -64,7 +65,7 @@ Config.Mining = {
 -- Refinery -------------------------------------------------------------------
 
 Config.Refinery = {
-	CoinsPerOre = 2, -- Coins paid out per refined ore
+	CoinsPerOre = 2, -- Coins paid out per refined ore, before the Smelter and Polisher
 	-- Speed (ore per second) and storage come from Config.Upgrades.
 	BeltSpeed = 8, -- studs per second the belt moves (ore and players standing on it)
 	BuyCooldown = 0.3, -- seconds between purchases at a machine, so a double tap buys once
@@ -93,6 +94,7 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
+	InRefinery: boolean?, -- sold at a machine on your own belt, so the Upgrades panel skips it
 	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
@@ -125,6 +127,7 @@ Config.Upgrades = {
 		Unit = "ore/s",
 		Order = 2,
 		Color = Color3.fromRGB(255, 160, 60),
+		InRefinery = true,
 		Station = "Crusher", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 1, Price = 0 },
@@ -145,6 +148,7 @@ Config.Upgrades = {
 		Unit = "ore",
 		Order = 3,
 		Color = Color3.fromRGB(90, 200, 255),
+		InRefinery = true,
 		Station = "Hopper", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 500, Price = 0 },
@@ -153,6 +157,45 @@ Config.Upgrades = {
 			{ Value = 2000, Price = 3500 },
 			{ Value = 3000, Price = 9000 },
 			{ Value = 4500, Price = 22000 },
+		},
+	},
+	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the Polisher's bonus.
+	-- With both maxed, ore is worth 3 times as much as with neither.
+	Smelter = {
+		Id = "Smelter",
+		DisplayName = "Smelter",
+		Description = "Melt ore into ingots worth more Coins",
+		Unit = "x value",
+		Order = 5,
+		Color = Color3.fromRGB(255, 95, 70),
+		InRefinery = true,
+		Station = "Smelter", -- the machine on the belt that sells it
+		Levels = {
+			{ Value = 1, Price = 0 },
+			{ Value = 1.15, Price = 250 },
+			{ Value = 1.3, Price = 800 },
+			{ Value = 1.45, Price = 2500 },
+			{ Value = 1.6, Price = 7000 },
+			{ Value = 1.8, Price = 18000 },
+			{ Value = 2, Price = 45000 },
+		},
+	},
+	Polisher = {
+		Id = "Polisher",
+		DisplayName = "Polisher",
+		Description = "Polish ingots into gems for bonus Coins",
+		Unit = "% bonus",
+		Order = 6,
+		Color = Color3.fromRGB(110, 235, 220),
+		InRefinery = true,
+		Station = "Polisher", -- the machine on the belt that sells it
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 10, Price = 1500 },
+			{ Value = 20, Price = 5000 },
+			{ Value = 30, Price = 14000 },
+			{ Value = 40, Price = 32000 },
+			{ Value = 50, Price = 70000 },
 		},
 	},
 	Beacons = {
@@ -258,13 +301,13 @@ Config.Map = {
 	-- the space map from earlier slices, kept for the rocket slice (not
 	-- reachable in normal play yet; set this to "Moon" to look at it in Studio).
 	World = "Earth",
-	ArenaRadius = 480, -- studs from the center to the edge of the world
+	ArenaRadius = 800, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
 	PlotRingRadius = 190, -- studs from the center to each plot (the hub)
 	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
 	HubRadius = 270, -- no meteors, hills or rocks inside this circle
 	BeaconCount = 4, -- deposit beacons spread around the wilds
-	BeaconRingRadius = 380, -- studs from the center to each beacon
+	BeaconRingRadius = 480, -- studs from the center to each beacon
 }
 
 -- Village (the hub) ---------------------------------------------------------------
@@ -343,12 +386,28 @@ Config.Decor = {
 	OldCraterCount = 25, -- old cold craters dug into the ground
 	SaltFlatCount = 12, -- pale flat patches
 	AsteroidCount = 30, -- rocks floating in the sky
-	-- Earth only:
-	TreeCount = 80,
-	BushCount = 70,
-	FlowerPatchCount = 45,
-	LakeCount = 5,
-	EarthCrystalCount = 12, -- meteor crystals poking out of the grass
+}
+
+-- How much there is to see on Earth. If phones struggle, lower Density first:
+-- it scales every count below (landmarks, trails and bridges always stay).
+Config.Earth = {
+	Density = 1, -- 1 = everything, 0.5 = half as many plants and rocks
+	ForestPines = 210,
+	ForestTrees = 45, -- leafy trees between the pines
+	LakeTrees = 65,
+	MeadowTrees = 50,
+	DeadTrees = 16, -- in the canyon
+	Cacti = 45,
+	Hoodoos = 16, -- stacked rock towers in the canyon
+	Bushes = 110,
+	Ferns = 70,
+	MushroomRings = 30,
+	FallenLogs = 24,
+	FlowerPatches = 95,
+	PollenShare = 0.35, -- share of flower patches with drifting pollen
+	Boulders = 95,
+	CrystalClusters = 22, -- meteor crystals left by old impacts
+	LanternSpacing = 95, -- studs between lanterns along the trails
 }
 
 -- Meteor shower ----------------------------------------------------------------
@@ -358,8 +417,8 @@ Config.Shower = {
 	StudioInterval = 120, -- shorter wait when testing in Studio, so you can see it
 	WarningTime = 30, -- seconds of warning before it starts
 	Duration = 60, -- seconds the shower lasts
-	SpawnEvery = 2, -- seconds between meteors during the shower
-	MaxActive = 30, -- cap on meteors on the map during a shower
+	SpawnEvery = 1.5, -- seconds between meteors during the shower
+	MaxActive = 45, -- cap on meteors on the map during a shower
 	ShowerOreMultiplier = 2, -- shower meteors give this much more ore
 	GoldenChance = 0.1, -- chance a shower meteor is Golden
 	GoldenOreMultiplier = 5,

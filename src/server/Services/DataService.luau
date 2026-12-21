@@ -51,6 +51,8 @@ local TEMPLATE: PlayerData = {
 		Backpack = 1,
 		RefinerySpeed = 1,
 		RefineryStorage = 1,
+		Smelter = 1,
+		Polisher = 1,
 		Beacons = 1,
 	},
 	Stats = {

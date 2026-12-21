@@ -74,7 +74,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | --- | --- |
 | Make meteors fall more often | `Config.Meteor.SpawnInterval` |
 | Make meteors bigger or tougher | `MinHealth` / `MaxHealth` |
-| Change backpack, refinery speed or storage upgrades (levels and prices) | `Config.Upgrades` |
+| Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Keep more meteors close to the hub | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
@@ -84,7 +84,9 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
 | Change walk or sprint speed | `Config.Player.WalkSpeed` / `SprintSpeed` |
 | Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` |
-| Add more hills, trees, bushes, flowers, lakes, rocks or crystals | `Config.Decor` |
+| Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
+| Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
+| Move lakes, trails, the river or landmarks | the lists at the top of `src/server/World/EarthShape.luau` |
 | Look at the space (Moon) map in Studio | set `Config.Map.World = "Moon"` (players start on `"Earth"`) |
 | Change the sky, time of day or clouds for a world | `Config.Worlds` |
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |

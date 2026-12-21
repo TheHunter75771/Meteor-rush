@@ -7,7 +7,7 @@
 	   checks positions a few times a second (more reliable than Touched).
 	2. All ore in their backpack moves into their refinery queue.
 	3. Every second the refinery turns ore into
-	   Coins (Config.Refinery.CoinsPerOre each), even while the player is away
+	   Coins (Upgrades.coinsPerOre each), even while the player is away
 	   mining. The queue is saved, so it keeps going next session.
 ]]
 
@@ -15,7 +15,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -29,6 +28,7 @@ local DEPOSIT_DEBOUNCE = 0.5 -- seconds
 
 local lastDeposit: { [Player]: number } = {}
 local refineProgress: { [Player]: number } = {}
+local coinRemainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
 local lastFullHint: { [Player]: number } = {}
 
 -- The status screen above the coin vault has a display on each side.
@@ -53,7 +53,9 @@ local function setScreenText(display: SurfaceGui, name: string, text: string)
 	end
 end
 
-local function updateScreen(plot: Model, ownerName: string?, queue: number, rate: number, maxQueue: number)
+local function updateScreen(plot: Model, ownerName: string?, queue: number, levels: Upgrades.Levels)
+	local rate = Upgrades.value(levels, "RefinerySpeed")
+	local maxQueue = Upgrades.value(levels, "RefineryStorage")
 	-- Clients read these to move ore along the belt and fill the hopper.
 	plot:SetAttribute("Queue", queue)
 	plot:SetAttribute("MaxQueue", maxQueue)
@@ -63,7 +65,7 @@ local function updateScreen(plot: Model, ownerName: string?, queue: number, rate
 		then "Waiting for an owner"
 		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate)}s left)`
 		else "Idle: bring ore to the pad"
-	local coinsPerSecond = rate * Config.Refinery.CoinsPerOre
+	local coinsPerSecond = math.round(rate * Upgrades.coinsPerOre(levels) * 10) / 10
 	for _, display in getDisplays(plot) do
 		setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
 		setScreenText(display, "Status", status)
@@ -82,13 +84,7 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	updateScreen(
-		plot,
-		`{player.DisplayName}'s`,
-		data.RefineryQueue,
-		Upgrades.value(data.Upgrades, "RefinerySpeed"),
-		Upgrades.value(data.Upgrades, "RefineryStorage")
-	)
+	updateScreen(plot, `{player.DisplayName}'s`, data.RefineryQueue, data.Upgrades)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue > 0)
 end
 
@@ -206,7 +202,10 @@ local function refineStep(dt: number)
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
-				local coins = whole * Config.Refinery.CoinsPerOre
+				local owed = whole * Upgrades.coinsPerOre(data.Upgrades) + (coinRemainder[player] or 0)
+				-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
+				local coins = math.floor(owed + 1e-6)
+				coinRemainder[player] = math.max(0, owed - coins)
 				data.RefineryQueue -= whole
 				data.Coins += coins
 				data.Stats.CoinsEarned += coins
@@ -232,11 +231,11 @@ function RefineryService.init()
 		table.insert(beaconPositions, pad.Position)
 	end
 	for _, plot in plots do
-		updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
+		updateScreen(plot, nil, 0, {})
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
+				updateScreen(plot, nil, 0, {})
 				RefineryBuilder.setWorking(plot, false)
 			end
 		end)
@@ -247,6 +246,7 @@ function RefineryService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastDeposit[player] = nil
 		refineProgress[player] = nil
+		coinRemainder[player] = nil
 		lastWrongPadHint[player] = nil
 		lastFullHint[player] = nil
 	end)
