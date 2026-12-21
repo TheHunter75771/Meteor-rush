@@ -524,6 +524,24 @@ Config.Weather = {
 	Wind = { Clear = 3, Breezy = 14, Fog = 1.5, Rain = 8 } :: { [string]: number }, -- studs per second
 }
 
+-- How lakes, the river and the waterfall look.
+Config.Water = {
+	DayColor = Color3.fromRGB(38, 74, 72), -- the tint of deep water
+	NightColor = Color3.fromRGB(10, 20, 30),
+	RainColor = Color3.fromRGB(54, 72, 74),
+	Clearness = 0.62, -- 1 = you see straight to the bottom, 0 = you see nothing under water
+	RainClearness = 0.4,
+	Shine = 0.6, -- how much the sky mirrors in it (0 to 1)
+	CalmWaves = 0.06, -- wave size in still air (0 to 1)
+	WindyWaves = 0.2,
+	WaveSpeed = 8,
+	ShoreStones = 1, -- scales the wet stones along the shores (0 = none)
+	FoamRange = 150, -- studs: foam closer than this moves
+	StreamFoam = 26, -- lines of foam drifting down the river near you (0 = none)
+	StreamSpeed = 5, -- studs per second
+	RainRings = 30, -- rings from raindrops per second on the lake near you
+}
+
 Config.Life = {
 	Amount = 1, -- scales all wildlife below (0 = none)
 	Range = 130, -- studs: animals appear and disappear at about this distance

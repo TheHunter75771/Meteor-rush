@@ -1037,6 +1037,157 @@ SITTING = [(1.46, -0.86, 0.06, 0.06), (1.52, -0.75, 0.18, 0.18), (1.52, -0.56, 0
            (1.02, -0.18, 0.36, 0.36), (0.84, 0.2, 0.37, 0.36), (0.78, 0.62, 0.22, 0.2), (0.76, 1.0, 0.09, 0.05)]  # fmt: skip
 
 
+# --- Water ----------------------------------------------------------------------------------
+
+
+def film(mesh, points, widths, y=0.0):
+    """A thin ribbon of foam lying on the water, ending in a point at both ends."""
+    left, right = [], []
+    for i, (x, z) in enumerate(points):
+        a, b = points[max(i - 1, 0)], points[min(i + 1, len(points) - 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        size = math.hypot(dx, dz) or 1
+        nx, nz = -dz / size * widths[i], dx / size * widths[i]
+        left.append(mesh.vertex((x + nx, y, z + nz), (0, 1, 0)))
+        right.append(mesh.vertex((x - nx, y, z - nz), (0, 1, 0)))
+    for i in range(len(points) - 1):
+        mesh.triangles += [(left[i], left[i + 1], right[i]), (right[i], left[i + 1], right[i + 1])]
+
+
+def bubble(mesh, rng, x, z, radius, y=0.0):
+    """A small uneven blot of foam."""
+    sides = rng.randint(6, 9)
+    ring = []
+    for k in range(sides):
+        a = k / sides * math.tau
+        r = radius * rng.uniform(0.7, 1.15)
+        ring.append(mesh.vertex((x + math.cos(a) * r, y, z + math.sin(a) * r), (0, 1, 0)))
+    middle = mesh.vertex((x, y, z), (0, 1, 0))
+    for k in range(sides):
+        mesh.triangles.append((middle, ring[(k + 1) % sides], ring[k]))
+
+
+def lace(mesh, rng, x, z, radius, y=0.0):
+    """A ring of foam with a hole in it, like the net foam leaves on water."""
+    sides = 11
+    turn, squash = rng.uniform(0, 6), rng.uniform(0.6, 1)
+    inner, outer = [], []
+    for k in range(sides):
+        a = turn + k / sides * math.tau
+        wide = radius * rng.uniform(0.9, 1.12)
+        thin = wide * rng.uniform(0.6, 0.86)
+        inner.append(mesh.vertex((x + math.cos(a) * thin, y, z + math.sin(a) * thin * squash), (0, 1, 0)))
+        outer.append(mesh.vertex((x + math.cos(a) * wide, y, z + math.sin(a) * wide * squash), (0, 1, 0)))
+    for k in range(sides):
+        j = (k + 1) % sides
+        mesh.triangles += [(inner[k], outer[j], outer[k]), (inner[k], inner[j], outer[j])]
+
+
+def shore_foam(name):
+    """Twelve studs of foam along a shore (X), with the open water towards +Z."""
+    rng = seeded(name)
+    mesh = Mesh()
+    phase = [rng.uniform(0, 6) for _ in range(4)]
+
+    def edge(x):
+        return 0.32 * math.sin(x * 0.9 + phase[0]) + 0.16 * math.sin(x * 2.3 + phase[1])
+
+    for row, (away, wide, breaks) in enumerate(((0, 0.11, 0.1), (0.6, 0.05, 0.4), (1.3, 0.03, 0.6))):
+        x = -6.2
+        while x < 5.6:
+            long = rng.uniform(1.6, 4.2)
+            if rng.random() >= breaks:
+                steps = max(4, int(long / 0.3))
+                points, widths = [], []
+                for i in range(steps + 1):
+                    t = i / steps
+                    px = x + long * t
+                    points.append((px, away + edge(px + row * 2.1) * (1 + row * 0.3) + rng.uniform(-0.07, 0.07)))
+                    widths.append(wide * math.sin(math.pi * t) ** 0.5 * rng.uniform(0.55, 1.35) + 0.004)
+                film(mesh, points, widths, row * 0.004)
+            x += long * rng.uniform(0.75, 1.0)
+    for _ in range(60):
+        x = rng.uniform(-5.8, 5.8)
+        lace(mesh, rng, x, edge(x) + abs(rng.gauss(0.1, 0.6)), rng.uniform(0.06, 0.24), 0.012)
+    for _ in range(110):
+        x = rng.uniform(-6, 6)
+        bubble(mesh, rng, x, edge(x) + abs(rng.gauss(0.2, 0.8)), rng.uniform(0.02, 0.07), 0.016)
+    save(name, mesh)
+
+
+def stream_foam(name):
+    """Thin lines of foam drawn out by the current, which runs along Z."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for _ in range(9):
+        x, z, long = rng.uniform(-1.1, 1.1), rng.uniform(-3.4, 1.4), rng.uniform(1.4, 4.2)
+        bend, phase = rng.uniform(0.05, 0.2), rng.uniform(0, 6)
+        points = [(x + bend * math.sin(phase + i * 0.55), z + long * i / 14) for i in range(15)]
+        thick = rng.uniform(0.025, 0.075)
+        film(mesh, points, [thick * math.sin(math.pi * (i + 0.2) / 14.4) ** 0.7 for i in range(15)])
+    for _ in range(18):
+        bubble(mesh, rng, rng.uniform(-1.2, 1.2), rng.uniform(-3, 3), rng.uniform(0.025, 0.08), 0.008)
+    save(name, mesh)
+
+
+def churn(name, radius):
+    """The boiling foam where a waterfall lands. Thick in the middle, lace at the edge."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for k in range(210):
+        a = k * GOLDEN
+        r = radius * math.sqrt((k + 0.5) / 210) * rng.uniform(0.9, 1.1)
+        t = r / radius
+        x, z = math.cos(a) * r, math.sin(a) * r
+        if rng.random() > t * 0.9:
+            bubble(mesh, rng, x, z, radius * rng.uniform(0.05, 0.1) * (1.15 - 0.6 * t), rng.uniform(0, 0.05))
+        else:
+            lace(mesh, rng, x, z, radius * rng.uniform(0.04, 0.09), rng.uniform(0, 0.05))
+    for _ in range(150):
+        a, r = rng.uniform(0, 6.28), radius * rng.uniform(0.6, 1.08)
+        bubble(mesh, rng, math.cos(a) * r, math.sin(a) * r, radius * rng.uniform(0.006, 0.02), 0.03)
+    save(name, mesh)
+
+
+def waterfall(name, strands, wide, thin, drop):
+    """Water going over an edge, 40 high and 20 wide. It pours towards -Z, and the
+    origin is at the foot. Every strand has its own path, so the curtain is ragged."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for k in range(strands):
+        x = ((k + 0.5) / strands - 0.5) * 19 + rng.uniform(-0.7, 0.7)
+        half = rng.uniform(*wide)
+        throw = rng.uniform(2.2, 4.2)
+        start = 0 if rng.random() < 0.55 else rng.uniform(0.04, 0.6)
+        end = 1 if rng.random() < drop else rng.uniform(0.5, 0.95)
+        drift, phase = rng.uniform(-1.3, 1.3), rng.uniform(0, 6)
+        sway, waves = rng.uniform(0.1, 0.45), rng.uniform(4, 13)
+        steps = 26
+        rows = []
+        for i in range(steps + 1):
+            t = start + (end - start) * i / steps
+            # Slides over the edge, then falls faster and faster.
+            z = 2.5 - throw * min(1, (t * 7) ** 0.6) - t * 1.4
+            y = 40 * (1 - t) - (0.5 if t > 0 else 0) * min(1, t * 12)
+            cx = x + drift * t + sway * math.sin(phase + t * waves) + 0.1 * math.sin(phase * 3 + t * 31)
+            size = half * (1 + 0.5 * t) * rng.uniform(0.6, 1.3)
+            if start > 0:
+                size *= min(1, i / 4)
+            if end < 1:
+                size *= min(1, (steps - i) / 6)
+            size = max(size, thin)
+            row = []
+            for side in (-1, -0.45, 0.45, 1):
+                bulge = -0.28 * half * (1 - side * side)
+                normal = (side * 0.7, 0.25 + 0.6 * max(0, 1 - t * 7), -1)
+                row.append(mesh.vertex((cx + side * size, max(y, 0), z + bulge), normal))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for j in range(3):
+                mesh.triangles += [(a[j], a[j + 1], b[j + 1]), (a[j], b[j + 1], b[j])]
+    save(name, mesh)
+
+
 # --- The list -----------------------------------------------------------------------------
 
 
@@ -1082,6 +1233,12 @@ def main():
     crystals("Crystal2", 5)
     lamp_post("Lamp")
     fence("Fence")
+    for k in range(1, 4):
+        shore_foam(f"FoamShore{k}")
+        stream_foam(f"FoamStream{k}")
+    churn("FoamChurn", 10)
+    waterfall("FallBack", 9, (1.3, 2.0), 0.02, 0.95)
+    waterfall("FallFront", 52, (0.04, 0.32), 0.01, 0.5)
     bird_body("Songbird", FLYING, 0.2, 0.75, False)
     bird_body("SongbirdSit", SITTING, 0.2, 0.85, True)
     bird_wing("SongbirdLeft", -1, 1.75, 0.75, 0)

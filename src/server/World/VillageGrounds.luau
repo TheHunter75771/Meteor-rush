@@ -9,6 +9,7 @@
 	Spots made with Kit.villagerSpot are where the client puts working villagers.
 ]]
 
+local EarthShape = require(script.Parent.EarthShape)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
@@ -23,7 +24,7 @@ local block, deco, pillar, beam = Kit.block, Kit.deco, Kit.pillar, Kit.beam
 local WHITE = Color3.fromRGB(250, 243, 228)
 local SOIL = Color3.fromRGB(94, 66, 46)
 local HAY = Color3.fromRGB(196, 166, 96)
-local WATER = Color3.fromRGB(62, 112, 122)
+local WATER = Color3.fromRGB(40, 74, 76)
 
 -- Square and market ---------------------------------------------------------------------
 
@@ -365,10 +366,9 @@ end
 
 -- A duck pond with a jetty, reeds and somebody fishing.
 function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
-	pillar(parent, "PondBank", 1.4, 41, at * CFrame.new(0, -0.45, 0), Color3.fromRGB(196, 172, 126), M.Sand, true)
-	local water = pillar(parent, "PondWater", 1.4, 36, at * CFrame.new(0, -0.35, 0), WATER, M.Glass, true)
-	water.Reflectance = 0.12
-	pillar(parent, "PondDeep", 1.4, 24, at * CFrame.new(1.5, -0.32, 1), Color3.fromRGB(40, 84, 98), M.Glass)
+	-- The hole and the water are Terrain (EarthShape.DuckPond). Find out how high
+	-- the water stands, so everything floats on it.
+	local water = WorldParts.waterAt(at.Position.X, at.Position.Z, EarthShape.WATER_LEVEL) - at.Position.Y
 	for i = 0, 25 do
 		-- Leave a gap for the jetty.
 		if i ~= 19 and i ~= 20 then
@@ -381,7 +381,8 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 		local a = 0.4 + i * 0.36
 		for j = -1, 1 do
 			local height = random:NextNumber(2.6, 4.2)
-			local reed = at * CFrame.new(math.cos(a) * 16.5 + j * 0.6, height / 2, math.sin(a) * 16.5 + j * 0.3)
+			local reed = at
+				* CFrame.new(math.cos(a) * 15 + j * 0.6, water + height / 2 - 0.6, math.sin(a) * 15 + j * 0.3)
 			deco(parent, "Reed", Vector3.new(0.18, height, 0.18), reed, C.Leaf, M.Grass)
 			if j == 0 then
 				deco(
@@ -396,22 +397,22 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 		end
 	end
 	for i, pad in { { -8, 3 }, { -10, -1 }, { 6, 9 }, { 9, 6 }, { -4, 11 } } do
-		pillar(parent, "LilyPad", 0.1, 2.4, at * CFrame.new(pad[1], 0.45, pad[2]), C.Leaf, M.Grass)
+		pillar(parent, "LilyPad", 0.1, 2.4, at * CFrame.new(pad[1], water + 0.1, pad[2]), C.Leaf, M.Grass)
 		if i % 2 == 1 then
 			deco(
 				parent,
 				"Lily",
 				Vector3.one * 0.8,
-				at * CFrame.new(pad[1], 0.75, pad[2]),
+				at * CFrame.new(pad[1], water + 0.4, pad[2]),
 				Color3.fromRGB(250, 170, 200),
 				M.SmoothPlastic,
 				BALL
 			)
 		end
 	end
-	duck(parent, at * CFrame.new(5, 0.4, -4) * CFrame.Angles(0, 0.8, 0), WHITE)
-	duck(parent, at * CFrame.new(8, 0.4, -1.5) * CFrame.Angles(0, 1.1, 0), Color3.fromRGB(150, 112, 78))
-	duck(parent, at * CFrame.new(-6, 0.4, 7) * CFrame.Angles(0, -2, 0), WHITE)
+	duck(parent, at * CFrame.new(5, water + 0.05, -4) * CFrame.Angles(0, 0.8, 0), WHITE)
+	duck(parent, at * CFrame.new(8, water + 0.05, -1.5) * CFrame.Angles(0, 1.1, 0), Color3.fromRGB(150, 112, 78))
+	duck(parent, at * CFrame.new(-6, water + 0.05, 7) * CFrame.Angles(0, -2, 0), WHITE)
 	-- The jetty reaches in from the road side.
 	for i = 0, 8 do
 		block(
@@ -425,7 +426,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 	end
 	for _, side in { -1, 1 } do
 		for _, z in { -20, -14, -8.6 } do
-			pillar(parent, "JettyPost", 3.4, 0.8, at * CFrame.new(side * 2.5, 1.2, z), C.Timber, M.Wood)
+			pillar(parent, "JettyPost", 8, 0.8, at * CFrame.new(side * 2.5, -1.1, z), C.Timber, M.Wood)
 		end
 	end
 	Kit.villagerSpot(parent, at * CFrame.new(0.6, 1.4, -8.7) * CFrame.Angles(0, math.pi, 0), "Fish")
