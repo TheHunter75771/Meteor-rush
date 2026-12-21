@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DataService = require(script.Parent.DataService)
+local MeshAssets = require(script.Parent.MeshAssets)
 local StationService = require(script.Parent.StationService)
 
 local UpgradeService = {}
@@ -48,7 +49,46 @@ end
 
 -- Backpack on the character ---------------------------------------------------
 
+local function addGlow(part: BasePart, color: Color3)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 6
+	light.Brightness = 1
+	light.Parent = part
+end
+
+local function addSparkles(part: BasePart, color: Color3)
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	sparkles.Color = ColorSequence.new(color)
+	sparkles.LightEmission = 1
+	sparkles.Size = NumberSequence.new(0.2, 0)
+	sparkles.Lifetime = NumberRange.new(0.3, 0.6)
+	sparkles.Rate = 10
+	sparkles.Speed = NumberRange.new(1, 2)
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Parent = part
+end
+
+-- The 3D model for a level, sized for a player's back, or nil. May wait for it to load.
+local function backpackMesh(level: number): MeshPart?
+	local entry = MeshAssets.backpack(level)
+	if entry == nil then
+		return nil
+	end
+	local size = Config.Meshes.BackpackSize
+	local t = (level - 1) / math.max(1, Upgrades.maxLevel("Backpack") - 1)
+	return MeshAssets.make(entry, size.First + (size.Last - size.First) * t)
+end
+
 local function buildBackpack(character: Model, level: number)
+	-- Loading can take a moment. If the level changed meanwhile, a newer call has
+	-- taken over and this one stops.
+	character:SetAttribute("BackpackLevel", level)
+	local mesh = backpackMesh(level)
+	if character:GetAttribute("BackpackLevel") ~= level then
+		return
+	end
 	local old = character:FindFirstChild(BACKPACK_NAME)
 	if old then
 		if old:GetAttribute("Level") == level then
@@ -72,7 +112,7 @@ local function buildBackpack(character: Model, level: number)
 
 	-- Everything is placed relative to the back of the torso, then welded.
 	local back = torso.CFrame * CFrame.new(0, 0.1, torso.Size.Z / 2 + 0.55 * scale)
-	local parts: { Part } = {}
+	local parts: { BasePart } = {}
 	local function add(
 		name: string,
 		size: Vector3,
@@ -86,80 +126,85 @@ local function buildBackpack(character: Model, level: number)
 		return p
 	end
 
-	local bodyColor = Color3.fromRGB(70, 75, 95):Lerp(Color3.fromRGB(45, 40, 70), t)
-	add("Body", Vector3.new(1.5, 1.8, 0.9) * scale, bodyColor, Enum.Material.Fabric, CFrame.new())
-	add(
-		"Lid",
-		Vector3.new(1.6, 0.35, 1.0) * scale,
-		bodyColor:Lerp(Color3.new(0, 0, 0), 0.2),
-		Enum.Material.Fabric,
-		CFrame.new(0, 0.95 * scale, 0)
-	)
-	-- A glass window showing the ore inside; it glows brighter with each level.
-	local window = add(
-		"OreWindow",
-		Vector3.new(1.0, 1.0, 0.1) * scale,
-		glow,
-		if level >= 3 then Enum.Material.Neon else Enum.Material.Glass,
-		CFrame.new(0, -0.05 * scale, 0.46 * scale)
-	)
-	window.Transparency = if level >= 3 then 0.1 else 0.4
-	-- Straps over the shoulders.
-	for _, side in { -1, 1 } do
+	if mesh then
+		local longest = math.max(mesh.Size.X, mesh.Size.Y, mesh.Size.Z)
+		local straps = (Config.Meshes.BackpackStraps[level] or 0.1) * longest
+		mesh.Name = "Mesh"
+		mesh.CanQuery = false
+		mesh.CFrame = torso.CFrame
+			* CFrame.new(0, 0.1, torso.Size.Z / 2 + mesh.Size.Z / 2 - straps)
+			* CFrame.Angles(0, math.rad(Config.Meshes.BackpackTurn), 0)
+		mesh.Parent = model
+		table.insert(parts, mesh)
+		if level >= 6 then
+			addGlow(mesh, glow)
+		end
+		if level >= maxLevel then
+			addSparkles(mesh, glow)
+		end
+	else
+		local bodyColor = Color3.fromRGB(70, 75, 95):Lerp(Color3.fromRGB(45, 40, 70), t)
+		add("Body", Vector3.new(1.5, 1.8, 0.9) * scale, bodyColor, Enum.Material.Fabric, CFrame.new())
 		add(
-			"Strap",
-			Vector3.new(0.25, 2.0, 0.15),
-			Color3.fromRGB(40, 35, 30),
-			Enum.Material.Leather,
-			CFrame.new(side * 0.5, 0.2, -0.55 * scale)
+			"Lid",
+			Vector3.new(1.6, 0.35, 1.0) * scale,
+			bodyColor:Lerp(Color3.new(0, 0, 0), 0.2),
+			Enum.Material.Fabric,
+			CFrame.new(0, 0.95 * scale, 0)
 		)
-	end
-	-- Higher levels add side canisters, then an antenna light.
-	if level >= 4 then
+		-- A glass window showing the ore inside; it glows brighter with each level.
+		local window = add(
+			"OreWindow",
+			Vector3.new(1.0, 1.0, 0.1) * scale,
+			glow,
+			if level >= 3 then Enum.Material.Neon else Enum.Material.Glass,
+			CFrame.new(0, -0.05 * scale, 0.46 * scale)
+		)
+		window.Transparency = if level >= 3 then 0.1 else 0.4
+		-- Straps over the shoulders.
 		for _, side in { -1, 1 } do
 			add(
-				"Canister",
-				Vector3.new(1.1, 0.5, 0.5) * scale,
-				Color3.fromRGB(150, 150, 165),
-				Enum.Material.Metal,
-				CFrame.new(side * 0.95 * scale, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
-				Enum.PartType.Cylinder
+				"Strap",
+				Vector3.new(0.25, 2.0, 0.15),
+				Color3.fromRGB(40, 35, 30),
+				Enum.Material.Leather,
+				CFrame.new(side * 0.5, 0.2, -0.55 * scale)
 			)
 		end
-	end
-	if level >= 6 then
-		add(
-			"Antenna",
-			Vector3.new(0.12, 1.4, 0.12),
-			Color3.fromRGB(60, 60, 70),
-			Enum.Material.Metal,
-			CFrame.new(0.5 * scale, 1.6 * scale, 0)
-		)
-		local tip = add(
-			"AntennaTip",
-			Vector3.one * 0.35,
-			glow,
-			Enum.Material.Neon,
-			CFrame.new(0.5 * scale, 2.3 * scale, 0),
-			Enum.PartType.Ball
-		)
-		local light = Instance.new("PointLight")
-		light.Color = glow
-		light.Range = 6
-		light.Brightness = 1
-		light.Parent = tip
-	end
-	if level >= maxLevel then
-		local sparkles = Instance.new("ParticleEmitter")
-		sparkles.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
-		sparkles.Color = ColorSequence.new(glow)
-		sparkles.LightEmission = 1
-		sparkles.Size = NumberSequence.new(0.2, 0)
-		sparkles.Lifetime = NumberRange.new(0.3, 0.6)
-		sparkles.Rate = 10
-		sparkles.Speed = NumberRange.new(1, 2)
-		sparkles.SpreadAngle = Vector2.new(180, 180)
-		sparkles.Parent = window
+		-- Higher levels add side canisters, then an antenna light.
+		if level >= 4 then
+			for _, side in { -1, 1 } do
+				add(
+					"Canister",
+					Vector3.new(1.1, 0.5, 0.5) * scale,
+					Color3.fromRGB(150, 150, 165),
+					Enum.Material.Metal,
+					CFrame.new(side * 0.95 * scale, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+					Enum.PartType.Cylinder
+				)
+			end
+		end
+		if level >= 6 then
+			add(
+				"Antenna",
+				Vector3.new(0.12, 1.4, 0.12),
+				Color3.fromRGB(60, 60, 70),
+				Enum.Material.Metal,
+				CFrame.new(0.5 * scale, 1.6 * scale, 0)
+			)
+			local tip = add(
+				"AntennaTip",
+				Vector3.one * 0.35,
+				glow,
+				Enum.Material.Neon,
+				CFrame.new(0.5 * scale, 2.3 * scale, 0),
+				Enum.PartType.Ball
+			)
+			addGlow(tip, glow)
+		end
+		if level >= maxLevel then
+			addSparkles(window, glow)
+		end
 	end
 
 	for _, p in parts do

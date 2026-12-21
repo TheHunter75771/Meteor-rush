@@ -19,7 +19,9 @@ local UpgradeService = require(script.Parent.UpgradeService)
 local VillageService = {}
 
 local PICKAXE_SCALE = 2.2 -- times the size players hold
-local BACKPACK_SCALE = 1.15
+local BACKPACK_SCALE = 1.6
+local SHELF_DROP = 1.5 -- how far below its spot the shelf is, in studs
+local BACKPACK_ROOM = 4.7 -- studs of height on the shelf
 
 local function showPickaxe(spot: BasePart)
 	local id = spot:GetAttribute("Id")
@@ -60,7 +62,15 @@ local function showBackpack(spot: BasePart)
 	stand.PrimaryPart = torso
 	stand.Parent = spot.Parent
 	UpgradeService.putBackpackOn(stand, level)
-	stand:ScaleTo(BACKPACK_SCALE)
+	if stand:FindFirstChild("Mesh", true) then
+		torso.Transparency = 1 -- the 3D bags stand up by themselves
+	end
+	-- Make it as big as fits, then set its bottom down on the shelf.
+	local _, size = stand:GetBoundingBox()
+	stand:ScaleTo(math.min(BACKPACK_SCALE, BACKPACK_ROOM / size.Y))
+	local middle, scaled = stand:GetBoundingBox()
+	local bottom = middle.Position.Y - scaled.Y / 2
+	stand:PivotTo(stand:GetPivot() + Vector3.new(0, spot.Position.Y - SHELF_DROP - bottom, 0))
 end
 
 function VillageService.init()

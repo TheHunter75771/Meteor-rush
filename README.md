@@ -163,6 +163,11 @@ Roblox turns uploaded pieces half way around, so `MeshTurn` under
 `Config.Refinery` turns them back. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
+The footstep and thunder sounds are in `meshes/sounds/World.ogg`, made by
+`scripts/make-sounds.py`. The same `upload-meshes.cmd` uploads that file. Roblox
+allows 10 sound uploads a month (100 if your account is ID-verified), which is why
+every sound is in one file. Until it is uploaded, the plain Roblox footstep plays.
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that
@@ -181,11 +186,14 @@ never breaks the game.
      - Iron Pick: leather-wrapped handle, clean steel head.
      - Crystal Pick: dark handle, glowing blue crystal head.
      - Plasma Pick: dark metal handle, glowing purple energy core in the head.
-     - Steel, Obsidian, Magma, Frost, Void and Starforged: modeled in scripts/make-village-kit.py.
+     - Steel, Obsidian, Magma, Frost, Void and Starforged: a simpler scripted
+       version from `scripts/make-village-kit.py` shows until yours is uploaded.
 2. **Drop the file in the `meshes` folder** of the repo:
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
-     `Starter.fbx`, `Iron.fbx`, `Crystal.fbx` or `Plasma.fbx`.
+     `Starter.fbx`, `Iron.fbx`, `Steel.glb` and so on;
+   - backpacks go in `meshes\backpacks\`, named after the level:
+     `Level1.glb` to `Level9.glb`.
 
    The mesh files stay on your PC. Git ignores them.
 3. **Double-click `upload-meshes.cmd`.** It uploads every new or changed file

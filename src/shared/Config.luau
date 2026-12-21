@@ -335,10 +335,23 @@ Config.Meshes = {
 		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Steel = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Obsidian = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Magma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Frost = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Void = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Starforged = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 	} :: { [string]: MeshEntry },
 	-- How long a pickaxe mesh is from end of handle to top of head, in studs,
 	-- before Config.PickaxeScale.
 	PickaxeLength = 4,
+	-- Backpacks (meshes/backpacks/Level1.glb and so on). Longest side in studs at
+	-- the first and the last level; the levels between grow evenly.
+	BackpackSize = { First = 2, Last = 2.9 },
+	BackpackTurn = 180, -- degrees; use 0 if the straps show instead of the front
+	-- How far the straps stick out at each level, as a share of the longest side.
+	-- That much sinks into the player, so the bag itself rests on their back.
+	BackpackStraps = { 0.05, 0.03, 0.1, 0.16, 0.23, 0.12, 0.02, 0.28, 0.22 },
 }
 
 -- How big pickaxes look on the character (1 = the original design size).
@@ -792,6 +805,27 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
+-- upload-meshes.cmd once to get them. Until then Roblox's plain step is tuned.
+Config.Footsteps = {
+	Volume = 0.45, -- your own steps
+	OtherPlayers = 0.7, -- other players' steps, compared to your own
+	Range = 70, -- studs from which steps can be heard
+	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
+	MinTime = 0.13, -- shortest time between two steps, in seconds
+	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
+	Loudness = {
+		Grass = 0.75,
+		Dirt = 0.8,
+		Sand = 0.7,
+		Snow = 0.8,
+		Stone = 0.9,
+		Wood = 1,
+		Metal = 1,
+		Water = 1,
+	} :: { [string]: number },
 }
 
 -- Data -----------------------------------------------------------------------
