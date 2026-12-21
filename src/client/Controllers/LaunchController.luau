@@ -199,7 +199,7 @@ local function updateFilm(current: Film, t: number)
 		local size = 1 + 0.5 * math.max(0, 1 - age * 5)
 		current.Count.Size = UDim2.fromScale(0.3 * size, 0.2 * size)
 	end
-	current.Words.Text = if t > Launch.Finish - 3 then "The next world is still being explored" else ""
+	current.Words.Text = if t > Launch.Finish - 3 then `Next stop: {Config.Planet.Name}` else ""
 
 	-- White through the clouds, black at the end and for the first moment.
 	local white = math.max(

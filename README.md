@@ -253,11 +253,10 @@ then, plain shapes stand in.
 In Studio every piece is unlocked and free, and nothing built there is saved. Set
 `StudioTest = false` under `Config.Rocket` to test the real prices and quests.
 
-A finished rocket can be launched from the hatch on the tower's bridge, but only in
-Studio: `Config.Rocket.Launch.Open` stays `false` until there is a planet to land on.
-In Studio, press **L** anywhere to watch the launch without building anything. To
-send players on to the planet, add it to `land` in
-`src/server/Services/LaunchService.luau`.
+A finished rocket can be launched from the hatch on the tower's bridge. The launch
+ends on the first planet. Both work only in Studio while `Config.Rocket.Launch.Open`
+is `false`; set it to `true` to open them to players. In Studio, press **L** anywhere
+to launch without building anything.
 
 | To change | Edit |
 | --- | --- |
