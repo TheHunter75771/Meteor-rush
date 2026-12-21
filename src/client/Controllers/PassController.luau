@@ -2,22 +2,46 @@
 --[[
 	PassController: the game pass shop screen.
 
-	Nothing is for sale yet. It lists the passes from Config.GamePasses as
-	"Opening soon", and never asks Roblox to charge anyone.
+	Lists the passes and the products from Config. The buttons only ask the server,
+	which opens Roblox's own purchase window (PassService). Prices are read from
+	Roblox, so what players see is what they pay, also where Roblox sets a lower
+	price for their country. Anything without an id says "Opening soon", or
+	"Try free" in Studio.
 ]]
 
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Passes = require(ReplicatedStorage.Shared.Passes)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+
+local player = Players.LocalPlayer
 
 local PassController = {}
 
+-- Tall enough that the second heading shows, so players see there is more below.
+local WIDTH, HEIGHT = 600, 512
+local ROW_WIDTH, ROW_HEIGHT, GAP = 556, 60, 9
+local BUTTON_WIDTH = 168
+
 local panel: Frame? = nil
+local prices: { [number]: string } = {}
+local refreshers: { () -> () } = {}
+
+local function refreshAll()
+	for _, refresh in refreshers do
+		refresh()
+	end
+end
 
 function PassController.open()
 	if panel then
 		panel.Visible = true
+		refreshAll()
 	end
 end
 
@@ -27,83 +51,186 @@ function PassController.close()
 	end
 end
 
+-- Asks Roblox for a price until it answers, then redraws.
+local function loadPrice(id: number, infoType: Enum.InfoType)
+	task.spawn(function()
+		for try = 1, 5 do
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(id, infoType)
+			end)
+			if ok and info and typeof(info.PriceInRobux) == "number" then
+				prices[id] = `{info.PriceInRobux} Robux`
+				refreshAll()
+				return
+			end
+			task.wait(try * 4)
+		end
+	end)
+end
+
+local function addText(
+	parent: Instance,
+	name: string,
+	value: string,
+	height: number,
+	y: number,
+	color: Color3?
+): TextLabel
+	local label = Ui.label({
+		Name = name,
+		Text = value,
+		Size = UDim2.new(1, -28, 0, height),
+		Position = UDim2.fromOffset(16, y),
+		Color = color,
+		Parent = parent,
+	})
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	Ui.outline(label)
+	return label
+end
+
+type Offer = { Key: string, Id: number, DisplayName: string, Description: string, Color: Color3 }
+
+local function addRow(parent: Instance, y: number, offer: Offer, describe: () -> string, owned: () -> boolean)
+	local card = Instance.new("Frame")
+	card.Name = offer.Key
+	card.Size = UDim2.fromOffset(ROW_WIDTH, ROW_HEIGHT)
+	card.Position = UDim2.fromOffset(3, y)
+	card.BackgroundColor3 = Ui.Colors.Well
+	card.Parent = parent
+	Ui.corner(card, 14)
+	Ui.stroke(card, offer.Color, 3)
+
+	local name = addText(card, "Name", offer.DisplayName, 26, 6, offer.Color)
+	name.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 26)
+	local description = addText(card, "Description", "", 19, 34, Ui.Colors.Soft)
+	description.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 19)
+	local button = Ui.button({
+		Name = "Buy",
+		Text = "",
+		Size = UDim2.fromOffset(BUTTON_WIDTH, 44),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Color = Ui.Colors.Good,
+		Parent = card,
+	})
+	button.Activated:Connect(function()
+		if offer.Id ~= 0 or RunService:IsStudio() then
+			Remotes.get().BuyPass:FireServer(offer.Key)
+		end
+	end)
+
+	table.insert(refreshers, function()
+		description.Text = describe()
+		local live = offer.Id ~= 0
+		local studio = RunService:IsStudio()
+		if owned() then
+			button.Text = if live then "Owned" else "On (tap to stop)"
+			button.BackgroundColor3 = Ui.Colors.Card
+		elseif live then
+			button.Text = prices[offer.Id] or "Buy"
+			button.BackgroundColor3 = Ui.Colors.Good
+		else
+			button.Text = if studio then "Try free (Studio)" else "Opening soon"
+			button.BackgroundColor3 = if studio then Ui.Colors.Accent else Ui.Colors.CardDeep
+		end
+	end)
+end
+
+local function income(): number
+	local value = player:GetAttribute("RefineryIncome")
+	return if typeof(value) == "number" then value else 0
+end
+
+local function build(frame: Frame)
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.Position = UDim2.fromOffset(14, 70)
+	list.Size = UDim2.new(1, -28, 1, -84)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 8
+	list.ScrollBarImageColor3 = Ui.Colors.Gold
+	list.Parent = frame
+
+	local y = 4
+	local function heading(value: string)
+		addText(list, "Heading", value, 28, y, Ui.Colors.Gold)
+		y += 38
+	end
+	local function nextRow(): number
+		local top = y
+		y += ROW_HEIGHT + GAP
+		return top
+	end
+
+	heading("Keep forever")
+	for _, pass in Config.GamePasses do
+		addRow(list, nextRow(), pass, function()
+			return pass.Description
+		end, function()
+			return Passes.has(player, pass.Key)
+		end)
+		if pass.Id ~= 0 then
+			loadPrice(pass.Id, Enum.InfoType.GamePass)
+		end
+		player:GetAttributeChangedSignal(Passes.attribute(pass.Key)):Connect(refreshAll)
+	end
+	y += 6
+
+	heading("Boosts and Coins")
+	for _, product in Config.Products do
+		addRow(list, nextRow(), product, function()
+			-- Always the exact number of Coins, before anyone pays.
+			return if product.Kind == "Coins"
+				then `{Ui.formatNumber(Passes.packCoins(product, income()))} Coins for you`
+				else product.Description
+		end, function()
+			return false
+		end)
+		if product.Id ~= 0 then
+			loadPrice(product.Id, Enum.InfoType.Product)
+		end
+	end
+	list.CanvasSize = UDim2.fromOffset(0, y)
+
+	player:GetAttributeChangedSignal("RefineryIncome"):Connect(function()
+		if frame.Visible then
+			refreshAll()
+		end
+	end)
+	refreshAll()
+end
+
 function PassController.init()
-	local rowHeight, gap = 84, 10
 	local frame = Instance.new("Frame")
 	frame.Name = "PassPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromOffset(520, 78 + #Config.GamePasses * (rowHeight + gap) + 8)
-	frame.BackgroundColor3 = Ui.Colors.Panel
+	frame.Size = UDim2.fromOffset(WIDTH, HEIGHT)
+	frame.BackgroundColor3 = Ui.Colors.Card
+	frame.Active = true -- taps on the panel must not swing the pickaxe
 	frame.Visible = false
 	frame.ZIndex = 10
 	frame.Parent = Ui.getScreen()
-	Ui.corner(frame, 18)
-	Ui.stroke(frame, Ui.Colors.Accent, 3)
+	Ui.corner(frame, 24)
+	Ui.stroke(frame, Ui.Colors.Outline, 5)
+	Ui.shade(frame, 0.72)
 	panel = frame
 
-	Ui.label({
-		Name = "Title",
-		Text = "Game Passes",
-		Size = UDim2.new(1, -120, 0, 44),
-		Position = UDim2.fromOffset(20, 12),
-		Color = Ui.Colors.Accent,
-		Parent = frame,
-	}).TextXAlignment =
-		Enum.TextXAlignment.Left
+	local title = addText(frame, "Title", "Game Pass Shop", 40, 16, Ui.Colors.Gold)
+	title.Size = UDim2.new(1, -100, 0, 40)
 	Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(52, 52),
-		Position = UDim2.new(1, -12, 0, 10),
+		Size = UDim2.fromOffset(48, 48),
+		Position = UDim2.new(1, -12, 0, 12),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
 		Parent = frame,
 	}).Activated
 		:Connect(PassController.close)
-
-	for i, pass in Config.GamePasses do
-		local row = Instance.new("Frame")
-		row.Name = pass.DisplayName
-		row.Position = UDim2.fromOffset(16, 72 + (i - 1) * (rowHeight + gap))
-		row.Size = UDim2.new(1, -32, 0, rowHeight)
-		row.BackgroundColor3 = Ui.Colors.PanelLight
-		row.Parent = frame
-		Ui.corner(row)
-		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromOffset(48, 48)
-		swatch.Position = UDim2.new(0, 14, 0.5, 0)
-		swatch.AnchorPoint = Vector2.new(0, 0.5)
-		swatch.BackgroundColor3 = pass.Color
-		swatch.Parent = row
-		Ui.corner(swatch, 24)
-		Ui.label({
-			Name = "Name",
-			Text = pass.DisplayName,
-			Size = UDim2.new(0.6, -76, 0, 32),
-			Position = UDim2.fromOffset(76, 12),
-			Parent = row,
-		}).TextXAlignment =
-			Enum.TextXAlignment.Left
-		Ui.label({
-			Name = "Description",
-			Text = pass.Description,
-			Size = UDim2.new(0.66, -76, 0, 22),
-			Position = UDim2.fromOffset(76, 48),
-			Color = Ui.Colors.Muted,
-			Parent = row,
-		}).TextXAlignment =
-			Enum.TextXAlignment.Left
-		Ui.label({
-			Name = "Soon",
-			Text = "Opening soon",
-			Size = UDim2.new(0.3, 0, 0, 28),
-			Position = UDim2.new(1, -14, 0.5, 0),
-			AnchorPoint = Vector2.new(1, 0.5),
-			Color = pass.Color,
-			Parent = row,
-		})
-	end
+	build(frame)
 end
 
 return PassController

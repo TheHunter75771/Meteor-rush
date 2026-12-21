@@ -9,8 +9,10 @@
 	  - they have backpack space,
 	  - the meteor exists, has landed, and is within Config.Mining.Range,
 	  - their pickaxe is strong enough, if the meteor hardened into obsidian.
-	Ore gained = damage dealt x the meteor's ore multiplier (1 normally,
-	2 for Shower meteors, 5 for Golden ones, more for obsidian).
+	Ore gained = damage dealt x the pickaxe's OreYield x the meteor's ore multiplier
+	(1 normally, 2 for Shower meteors, 5 for Golden ones, more for obsidian).
+	Giant meteors give no ore, so a full backpack doesn't matter there. GiantService
+	counts those hits and pays Coins.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,9 +20,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Passes = require(ReplicatedStorage.Shared.Passes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local GiantService = require(script.Parent.GiantService)
 local MeteorService = require(script.Parent.MeteorService)
 local QuestService = require(script.Parent.QuestService)
 
@@ -65,6 +70,15 @@ local function warnTooHard(player: Player)
 	end
 end
 
+-- Bumps a counter on the character; every client plays the swing when it changes.
+local function showSwing(player: Player)
+	local character = player.Character
+	if character then
+		local swings = character:GetAttribute("Swings")
+		character:SetAttribute("Swings", (if typeof(swings) == "number" then swings else 0) + 1)
+	end
+end
+
 local function onMine(player: Player, meteorId: unknown)
 	-- 1. Validate the argument type before using it.
 	if meteorId ~= nil and (typeof(meteorId) ~= "string" or #(meteorId :: string) > MAX_ID_LENGTH) then
@@ -80,19 +94,12 @@ local function onMine(player: Player, meteorId: unknown)
 	-- 2. Swing cooldown from the equipped pickaxe.
 	local pickaxe = Config.Pickaxes[data.EquippedPickaxe] or Config.Pickaxes[Config.StarterPickaxe]
 	local now = os.clock()
-	if now - (lastSwing[player] or 0) < pickaxe.SwingCooldown - Config.Mining.CooldownTolerance then
+	local cooldown = Rebirths.cooldown(pickaxe.SwingCooldown, data.Rebirths)
+	if now - (lastSwing[player] or 0) < cooldown - Config.Mining.CooldownTolerance then
 		return
 	end
 
-	-- 3. Backpack space.
-	local capacity = Upgrades.value(data.Upgrades, "Backpack")
-	local space = capacity - data.Ore
-	if space <= 0 then
-		warnFull(player)
-		return
-	end
-
-	-- 4. Find the meteor and check range.
+	-- 3. Find the meteor and check range.
 	local meteor
 	if meteorId == nil then
 		meteor = MeteorService.findNearest(root.Position, Config.Mining.Range, pickaxe.Id)
@@ -101,6 +108,20 @@ local function onMine(player: Player, meteorId: unknown)
 		if meteor and MeteorService.distanceTo(meteor, root.Position) > Config.Mining.Range then
 			meteor = nil
 		end
+	end
+	if meteor and meteor.Kind == "Giant" then
+		lastSwing[player] = now
+		GiantService.hit(player, meteor)
+		showSwing(player)
+		return
+	end
+
+	-- 4. Backpack space.
+	local capacity = Upgrades.value(data.Upgrades, "Backpack")
+	local space = capacity - data.Ore
+	if space <= 0 then
+		warnFull(player)
+		return
 	end
 	if meteor == nil then
 		return
@@ -113,12 +134,14 @@ local function onMine(player: Player, meteorId: unknown)
 	lastSwing[player] = now
 
 	-- 5. Apply: ore gained is capped by backpack space.
-	-- Shower and Golden meteors give extra ore per point of damage.
-	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / meteor.OreMultiplier))
-	local dealt, broken = MeteorService.damage(meteor, maxDamage)
-	local ore = math.min(dealt * meteor.OreMultiplier, space)
+	-- Better pickaxes, and Shower and Golden meteors, give extra ore per point of damage.
+	local passMultiplier = Passes.oreMultiplier(player)
+	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier
+	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
+	local dealt, broken = MeteorService.damage(meteor, maxDamage, player)
+	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
 	data.Ore += ore
-	data.Stats.OreMined += ore
+	data.Stats.OreMined += math.ceil(ore / passMultiplier) -- the leaderboard counts mining, not passes
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
@@ -137,12 +160,7 @@ local function onMine(player: Player, meteorId: unknown)
 
 	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)
 
-	-- Bump a counter on the character; every client plays the swing when it changes.
-	local character = player.Character
-	if character then
-		local swings = character:GetAttribute("Swings")
-		character:SetAttribute("Swings", (if typeof(swings) == "number" then swings else 0) + 1)
-	end
+	showSwing(player)
 	if data.Ore >= capacity then
 		warnFull(player)
 	end

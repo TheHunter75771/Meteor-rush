@@ -5,33 +5,164 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
 local Ui = {}
 
+local currentScale = 1
+local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Outlines don't follow a UIScale by themselves, so they would look too heavy on
+-- a small screen. This keeps them in step with everything else.
+local function setThickness(stroke: UIStroke, thickness: number)
+	strokes[stroke] = thickness
+	stroke.Thickness = math.max(1, thickness * currentScale)
+end
+
 Ui.Colors = {
-	Panel = Color3.fromRGB(25, 22, 40),
-	PanelLight = Color3.fromRGB(45, 40, 70),
-	Accent = Color3.fromRGB(255, 170, 40),
+	Panel = Color3.fromRGB(62, 58, 168),
+	PanelLight = Color3.fromRGB(92, 104, 226),
+	Accent = Color3.fromRGB(255, 176, 46),
 	Good = Color3.fromRGB(80, 210, 120),
 	Bad = Color3.fromRGB(235, 80, 80),
-	Info = Color3.fromRGB(120, 180, 255),
+	Info = Color3.fromRGB(74, 164, 255),
 	Text = Color3.new(1, 1, 1),
-	Muted = Color3.fromRGB(180, 175, 200),
+	Muted = Color3.fromRGB(205, 212, 255),
+	-- The chunky look: bright cards with a thick dark outline.
+	Card = Color3.fromRGB(92, 104, 226),
+	CardDeep = Color3.fromRGB(62, 58, 168),
+	Well = Color3.fromRGB(42, 38, 116), -- sunken boxes inside a card
+	Outline = Color3.fromRGB(26, 20, 58),
+	Gold = Color3.fromRGB(255, 205, 60),
+	Soft = Color3.fromRGB(205, 212, 255), -- quiet text on a card
 }
 
 Ui.Font = Enum.Font.FredokaOne
 
 function Ui.corner(parent: Instance, radius: number?)
-	local c = Instance.new("UICorner")
+	local c = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius or 12)
 	c.Parent = parent
 end
 
 function Ui.stroke(parent: Instance, color: Color3?, thickness: number?)
-	local s = Instance.new("UIStroke")
+	local old = parent:FindFirstChild("Border")
+	local s = if old and old:IsA("UIStroke") then old else Instance.new("UIStroke")
+	s.Name = "Border"
 	s.Color = color or Color3.new(0, 0, 0)
-	s.Thickness = thickness or 2
+	setThickness(s, thickness or 2)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
+end
+
+-- A dark outline around the letters, so text reads on any color.
+function Ui.outline(label: Instance, thickness: number?): UIStroke
+	local old = label:FindFirstChild("TextOutline")
+	local s = if old and old:IsA("UIStroke") then old else Instance.new("UIStroke")
+	s.Name = "TextOutline"
+	s.Color = Ui.Colors.Outline
+	setThickness(s, thickness or 2)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.Parent = label
+	return s
+end
+
+-- Shades a box from its own color at the top to a darker one at the bottom.
+function Ui.shade(parent: Instance, darkest: number?)
+	local bottom = darkest or 0.75
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(bottom, bottom, bottom))
+	g.Rotation = 90
+	g.Parent = parent
+end
+
+-- Gives a box the chunky look: round corners, a thick dark outline and shading.
+function Ui.chunky(parent: Instance, radius: number?, thickness: number?)
+	Ui.corner(parent, radius or 18)
+	Ui.stroke(parent, Ui.Colors.Outline, thickness or 4)
+	Ui.shade(parent)
+end
+
+-- A round gold coin to put next to prices.
+function Ui.coin(props: { Size: number, Position: UDim2, AnchorPoint: Vector2?, Parent: Instance }): Frame
+	local coin = Instance.new("Frame")
+	coin.Name = "Coin"
+	coin.Size = UDim2.fromOffset(props.Size, props.Size)
+	coin.Position = props.Position
+	coin.AnchorPoint = props.AnchorPoint or Vector2.zero
+	coin.BackgroundColor3 = Ui.Colors.Gold
+	coin.Parent = props.Parent
+	Ui.corner(coin, props.Size)
+	Ui.stroke(coin, Color3.fromRGB(150, 88, 10), 2)
+	Ui.shade(coin, 0.8)
+	local inner = Instance.new("Frame")
+	inner.Name = "Inner"
+	inner.Size = UDim2.fromScale(0.56, 0.56)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.BackgroundColor3 = Color3.fromRGB(255, 232, 130)
+	inner.Parent = coin
+	Ui.corner(inner, props.Size)
+	Ui.stroke(inner, Color3.fromRGB(214, 146, 24), 2)
+	return coin
+end
+
+-- A plain colored shape, for building small pictures out of. Sizes and places are
+-- shares of the box it sits in, measured from its middle.
+local function shape(parent: Instance, x: number, y: number, w: number, h: number, color: Color3, turn: number?): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	f.Rotation = turn or 0
+	f.Parent = parent
+	Ui.corner(f, 5)
+	Ui.stroke(f, Ui.Colors.Outline, 2)
+	return f
+end
+
+export type IconProps = { Size: number, Position: UDim2, AnchorPoint: Vector2?, Parent: Instance }
+
+local function iconBox(name: string, props: IconProps): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.Size = UDim2.fromOffset(props.Size, props.Size)
+	f.Position = props.Position
+	f.AnchorPoint = props.AnchorPoint or Vector2.zero
+	f.BackgroundTransparency = 1
+	f.Parent = props.Parent
+	return f
+end
+
+function Ui.bagIcon(props: IconProps): Frame
+	local f = iconBox("BagIcon", props)
+	shape(f, 0.5, 0.16, 0.34, 0.24, Color3.fromRGB(120, 74, 40))
+	shape(f, 0.5, 0.56, 0.78, 0.76, Color3.fromRGB(206, 128, 66))
+	shape(f, 0.5, 0.36, 0.86, 0.32, Color3.fromRGB(232, 158, 90))
+	shape(f, 0.5, 0.72, 0.46, 0.28, Color3.fromRGB(168, 98, 48))
+	return f
+end
+
+function Ui.pickIcon(props: IconProps): Frame
+	local f = iconBox("PickIcon", props)
+	f.Rotation = 40
+	shape(f, 0.5, 0.56, 0.15, 0.88, Color3.fromRGB(186, 118, 62))
+	local steel = Color3.fromRGB(226, 236, 250)
+	shape(f, 0.24, 0.24, 0.42, 0.17, steel, -24)
+	shape(f, 0.76, 0.24, 0.42, 0.17, steel, 24)
+	shape(f, 0.5, 0.17, 0.3, 0.22, Color3.fromRGB(170, 184, 208))
+	return f
+end
+
+function Ui.meteorIcon(props: IconProps): Frame
+	local f = iconBox("MeteorIcon", props)
+	shape(f, 0.68, 0.24, 0.62, 0.16, Color3.fromRGB(255, 205, 60), -42)
+	shape(f, 0.74, 0.42, 0.46, 0.14, Color3.fromRGB(255, 130, 50), -42)
+	Ui.corner(shape(f, 0.38, 0.62, 0.62, 0.62, Color3.fromRGB(150, 112, 104)), 40)
+	return f
 end
 
 function Ui.label(props: {
@@ -54,6 +185,9 @@ function Ui.label(props: {
 	l.Font = Ui.Font
 	l.TextScaled = true
 	l.Parent = props.Parent
+	-- Small text gets a thinner outline, or it turns to mush on a phone.
+	local small = props.Size.Y.Scale == 0 and props.Size.Y.Offset <= 20
+	Ui.outline(l, if small then 1.2 else 2)
 	return l
 end
 
@@ -78,11 +212,23 @@ function Ui.button(props: {
 	b.TextScaled = true
 	b.AutoButtonColor = true
 	b.Parent = props.Parent
-	Ui.corner(b)
-	Ui.stroke(b)
+	Ui.corner(b, 16)
+	Ui.stroke(b, Ui.Colors.Outline, 3)
+	Ui.outline(b)
+	-- A darker lip along the bottom makes the button look thick. It only shades,
+	-- so changing BackgroundColor3 still recolors the whole button.
+	local lip = Instance.new("UIGradient")
+	lip.Rotation = 90
+	lip.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.84, Color3.new(0.93, 0.93, 0.93)),
+		ColorSequenceKeypoint.new(0.85, Color3.new(0.66, 0.66, 0.66)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.66, 0.66, 0.66)),
+	})
+	lip.Parent = b
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0.12, 0)
-	padding.PaddingBottom = UDim.new(0.12, 0)
+	padding.PaddingBottom = UDim.new(0.24, 0)
 	padding.PaddingLeft = UDim.new(0.08, 0)
 	padding.PaddingRight = UDim.new(0.08, 0)
 	padding.Parent = b
@@ -111,38 +257,90 @@ function Ui.button(props: {
 	return b
 end
 
-local screenGui: ScreenGui? = nil
+local screens: { [string]: ScreenGui } = {}
+local scales: { UIScale } = {}
 
--- The single ScreenGui all HUD pieces go into. A UIScale keeps everything
--- readable on small phones and not huge on big monitors.
-function Ui.getScreen(): ScreenGui
-	if screenGui then
-		return screenGui
+local function rescale()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		local size = camera.ViewportSize
+		local shortSide = math.min(size.X, size.Y)
+		currentScale = math.clamp(shortSide / Config.Ui.FullSizeAt, Config.Ui.MinScale, Config.Ui.MaxScale)
+		for _, scale in scales do
+			scale.Scale = currentScale
+		end
+		for stroke, thickness in strokes do
+			setThickness(stroke, thickness)
+		end
+	end
+end
+
+-- A UIScale keeps everything readable on small phones and not huge on big monitors.
+local function makeScreen(name: string, order: number): ScreenGui
+	local existing = screens[name]
+	if existing then
+		return existing
 	end
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "MeteorRushHUD"
+	gui.Name = name
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = order
 	gui.Parent = playerGui
-
 	local scale = Instance.new("UIScale")
 	scale.Parent = gui
-	local function rescale()
-		local camera = Workspace.CurrentCamera
-		if camera then
-			local size = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1.3)
-		end
-	end
+	table.insert(scales, scale)
+	screens[name] = gui
 	rescale()
 	local camera = Workspace.CurrentCamera
-	if camera then
+	if camera and #scales == 1 then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	end
-
-	screenGui = gui
 	return gui
+end
+
+-- The single ScreenGui all HUD pieces go into.
+function Ui.getScreen(): ScreenGui
+	return makeScreen("MeteorRushHUD", 0)
+end
+
+-- For full-screen views such as the shops. Stays up while the HUD is hidden.
+function Ui.getStageScreen(): ScreenGui
+	return makeScreen("MeteorRushStage", 5)
+end
+
+-- For pop-up messages, which show above everything.
+function Ui.getMessageScreen(): ScreenGui
+	return makeScreen("MeteorRushMessages", 10)
+end
+
+-- How many pixels one UI unit is on this screen.
+function Ui.getScale(): number
+	return currentScale
+end
+
+local focused = false
+local focusListeners: { (boolean) -> () } = {}
+
+-- While something fills the screen (a shop), the HUD steps aside.
+function Ui.setFocused(on: boolean)
+	if on == focused then
+		return
+	end
+	focused = on
+	Ui.getScreen().Enabled = not on
+	for _, listener in focusListeners do
+		task.spawn(listener, on)
+	end
+end
+
+function Ui.isFocused(): boolean
+	return focused
+end
+
+function Ui.onFocus(listener: (boolean) -> ())
+	table.insert(focusListeners, listener)
 end
 
 function Ui.formatNumber(n: number): string

@@ -79,8 +79,10 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
+| Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
-| Change pickaxe prices or power | `Config.Pickaxes` |
+| Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
@@ -106,7 +108,10 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change pickaxe size on the character | `Config.PickaxeScale` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
+| Make every screen and button bigger or smaller | `Config.Ui` |
+| Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change the Coin bonus for playing with friends | `Config.FriendBoost` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -116,11 +121,12 @@ src/
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
     RefineryLayout.luau   where each machine and button stands inside a refinery
+    Rebirths.luau  what rebirths cost and give
     Building.luau  which warehouse pieces a player can buy next, and their bonus
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
@@ -195,6 +201,31 @@ midnight UTC and pay a few minutes of the player's own refinery income
 (`Config.Quests.DailyMinutes`).
 
 Never rename a quest: players' saves remember them by name.
+
+## The rocket and its launch site
+
+The launch site stands in the meadow east of the farm. Finishing a villager's quest
+line unlocks one of six pieces, and stepping on its button at the site pays for
+it. Everyone shares the site but sees their own rocket. The 3D pieces are in
+`meshes/rocket`; upload them with `upload-meshes.cmd`, then **Push origin**. Until
+then, plain shapes stand in.
+
+In Studio every piece is unlocked and free, and nothing built there is saved. Set
+`StudioTest = false` under `Config.Rocket` to test the real prices and quests.
+
+A finished rocket can be launched from the hatch on the tower's bridge, but only in
+Studio: `Config.Rocket.Launch.Open` stays `false` until there is a planet to land on.
+In Studio, press **L** anywhere to watch the launch without building anything. To
+send players on to the planet, add it to `land` in
+`src/server/Services/LaunchService.luau`.
+
+| To change | Edit |
+| --- | --- |
+| Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
+| How long each part of the launch takes, shake, loudness | `Config.Rocket.Launch` |
+| Cameras and how the rocket flies | `src/shared/Launch.luau` |
+| Where things stand on the site | `src/server/World/RocketBuilder.luau` |
+| The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 
 ## Adding 3D meshes (meteors and pickaxes)
 

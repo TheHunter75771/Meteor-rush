@@ -224,6 +224,7 @@ local KITS: { [string]: { [string]: string } } = {
 	Nature = kit("Nature"),
 	Villagers = kit("Villagers"),
 	Items = kit("Items"), -- painted, see Shared/VillagerItems
+	Rocket = kit("Rocket"),
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't

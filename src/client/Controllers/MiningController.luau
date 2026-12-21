@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 local BeaconController = require(script.Parent.BeaconController)
@@ -30,7 +31,6 @@ local MiningController = {}
 
 local lastRequest = 0
 local lastHint = 0
-local holding = false
 
 local function getRoot(): BasePart?
 	local character = player.Character
@@ -44,7 +44,7 @@ end
 local function cooldown(): number
 	local equipped = player:GetAttribute("EquippedPickaxe")
 	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
-	return if pickaxe then pickaxe.SwingCooldown else 0.6
+	return Rebirths.cooldown(if pickaxe then pickaxe.SwingCooldown else 0.6, Rebirths.of(player))
 end
 
 local function isFull(): boolean
@@ -86,14 +86,20 @@ local function surfaceDistance(meteor: BasePart, position: Vector3): number
 	return math.max(0, (meteor.Position - position).Magnitude - meteor.Size.X / 2)
 end
 
+-- Giants pay Coins instead of ore, so a full backpack doesn't matter there.
+local function isGiant(meteor: BasePart): boolean
+	return meteor:GetAttribute("Kind") == "Giant"
+end
+
 -- Where the nearest meteor you can mine is, for the quest tracker's arrow.
--- `kinds` limits it to some kinds of meteor, such as { Golden = true }.
+-- `kinds` limits it to some kinds of meteor, such as { Golden = true }. Giants
+-- are left out unless asked for: they have their own marker and give no ore.
 function MiningController.nearestMeteor(position: Vector3, kinds: { [string]: boolean }?): Vector3?
 	local nearest: Vector3? = nil
 	local best = math.huge
 	for _, meteor in landedMeteors() do
 		local distance = surfaceDistance(meteor, position)
-		local wanted = kinds == nil or kinds[meteor:GetAttribute("Kind") :: string] == true
+		local wanted = if kinds then kinds[meteor:GetAttribute("Kind") :: string] == true else not isGiant(meteor)
 		if wanted and distance < best and canMine(meteor) then
 			nearest, best = meteor.Position, distance
 		end
@@ -111,7 +117,8 @@ local function hint(text: string)
 end
 
 -- Sends one mine request if the cooldown has passed. `meteorId` nil = nearest.
-local function requestMine(meteorId: string?)
+-- `quiet` leaves out the hints, for Auto Mine.
+local function requestMine(meteorId: string?, quiet: boolean?)
 	local now = os.clock()
 	if now - lastRequest < cooldown() then
 		return
@@ -119,11 +126,6 @@ local function requestMine(meteorId: string?)
 
 	local root = getRoot()
 	if root == nil then
-		return
-	end
-
-	if isFull() then
-		hint("Backpack full! Follow the beam to your base or a beacon.")
 		return
 	end
 
@@ -140,8 +142,16 @@ local function requestMine(meteorId: string?)
 			targetDistance = distance
 		end
 	end
+	if isFull() and not (target and isGiant(target)) then
+		if not quiet then
+			hint("Backpack full! Follow the beam to your base or a beacon.")
+		end
+		return
+	end
 	if target == nil then
-		hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		if not quiet then
+			hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		end
 		return
 	end
 
@@ -155,6 +165,11 @@ local function requestMine(meteorId: string?)
 	Remotes.get().Mine:FireServer(meteorId)
 	-- Start the swing now instead of waiting for the server, so it feels instant.
 	SwingController.playLocal(target.Position)
+end
+
+-- One swing at the nearest meteor, if there is one in reach (the Auto Mine pass).
+function MiningController.autoMine()
+	requestMine(nil, true)
 end
 
 local function meteorAtScreenPoint(screenPoint: Vector2): string?
@@ -182,53 +197,73 @@ local function buildMineButton()
 	local button = Ui.button({
 		Name = "MineButton",
 		Text = "MINE",
-		Size = UDim2.fromOffset(130, 130),
+		Size = UDim2.fromOffset(108, 108),
 		Position = UDim2.new(1, -24, 1, -190),
 		AnchorPoint = Vector2.new(1, 1),
-		Color = Color3.fromRGB(230, 120, 40),
+		Color = Color3.fromRGB(255, 134, 40),
 		Parent = screen,
 	})
-	Ui.corner(button, 65)
+	Ui.corner(button, 54)
+	Ui.stroke(button, Ui.Colors.Outline, 4)
+	-- A pickaxe above the word. Places inside a button count from its padding.
+	local padding = button:FindFirstChildOfClass("UIPadding")
+	if padding then
+		padding.PaddingTop = UDim.new(0.52, 0)
+		padding.PaddingBottom = UDim.new(0.2, 0)
+	end
+	Ui.pickIcon({
+		Size = 48,
+		Position = UDim2.fromScale(0.5, -0.62),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = button,
+	})
+
+	-- What is being held down right now: a finger, the mouse button or E.
+	local held: InputObject? = nil
+	local presses = 0
+	local function letGo()
+		held = nil
+		presses += 1 -- ends the loop of the last press
+	end
+	local function hold(input: InputObject)
+		letGo()
+		held = input
+		local press = presses
+		task.spawn(function()
+			while presses == press do
+				requestMine(nil)
+				task.wait(0.05)
+			end
+		end)
+	end
 
 	button.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
-		end
-	end)
-	button.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			holding = false
+			hold(input)
 		end
 	end)
 	-- Keyboard players can also hold E.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
+			hold(input)
 		end
 	end)
+	-- Heard for the whole screen, so sliding off the button before letting go also stops.
 	UserInputService.InputEnded:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.E then
-			holding = false
+		if held == nil then
+			return
+		end
+		-- Another finger can lift while this one keeps mining.
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local same = input.UserInputType == held.UserInputType and input.KeyCode == held.KeyCode
+		if input == held or (same and not touch) then
+			letGo()
 		end
 	end)
+	UserInputService.WindowFocusReleased:Connect(letGo)
 end
 
 local function buildGuideBeam()
@@ -297,7 +332,15 @@ local function buildGuideBeam()
 			beam.Attachment0 = rootAttachment
 
 			local target: Vector3? = nil
-			if isFull() then
+			local atGiant = false
+			for _, meteor in landedMeteors() do
+				if isGiant(meteor) and surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
+					atGiant = true
+				end
+			end
+			if atGiant then
+				target = nil -- busy with the giant: no beam pulling you away
+			elseif isFull() then
 				target = nearestDropOff(root.Position)
 				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			else
@@ -305,7 +348,7 @@ local function buildGuideBeam()
 				local bestDistance = math.huge
 				for _, meteor in landedMeteors() do
 					local distance = surfaceDistance(meteor, root.Position)
-					if distance < bestDistance and canMine(meteor) then
+					if distance < bestDistance and canMine(meteor) and not isGiant(meteor) then
 						best = meteor
 						bestDistance = distance
 					end

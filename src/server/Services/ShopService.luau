@@ -8,14 +8,19 @@
 	shop screen only asks; it never sets Coins.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 
 local ShopService = {}
+
+-- When each player last switched pickaxes.
+local lastEquip: { [Player]: number } = {}
 
 local function validId(value: unknown): string?
 	if typeof(value) ~= "string" then
@@ -46,11 +51,12 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	if data.OwnedPickaxes[id] then
 		return false, "You already own this."
 	end
-	if data.Coins < pickaxe.Price then
-		return false, `You need {pickaxe.Price - data.Coins} more Coins.`
+	local price = Rebirths.price(pickaxe.Price, data.Rebirths)
+	if data.Coins < price then
+		return false, `You need {price - data.Coins} more Coins.`
 	end
 
-	data.Coins -= pickaxe.Price
+	data.Coins -= price
 	data.OwnedPickaxes[id] = true
 	data.EquippedPickaxe = id -- equip the new one right away
 	DataService.sync(player)
@@ -60,9 +66,15 @@ end
 local function onEquip(player: Player, rawId: unknown)
 	local id = validId(rawId)
 	local data = DataService.getData(player)
-	if id == nil or data == nil or not data.OwnedPickaxes[id] then
+	if id == nil or data == nil or not data.OwnedPickaxes[id] or data.EquippedPickaxe == id then
 		return
 	end
+	-- Every switch builds a new pickaxe that everyone has to load, so not too fast.
+	local now = os.clock()
+	if now - (lastEquip[player] or 0) < Config.EquipCooldown then
+		return
+	end
+	lastEquip[player] = now
 	data.EquippedPickaxe = id
 	DataService.sync(player)
 end
@@ -71,6 +83,9 @@ function ShopService.init()
 	local remotes = Remotes.get()
 	remotes.BuyPickaxe.OnServerInvoke = onBuy
 	remotes.EquipPickaxe.OnServerEvent:Connect(onEquip)
+	Players.PlayerRemoving:Connect(function(player)
+		lastEquip[player] = nil
+	end)
 end
 
 return ShopService

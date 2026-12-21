@@ -169,6 +169,11 @@ local function shakeCamera(strength: number, duration: number?)
 	end)
 end
 
+-- For other controllers, such as the rocket launch.
+function EffectsController.shake(strength: number, duration: number)
+	shakeCamera(strength, duration)
+end
+
 -- Meteor landing ---------------------------------------------------------------
 
 -- Glow color of the impact for each kind of meteor.
@@ -176,6 +181,7 @@ local IMPACT_COLORS: { [string]: Color3 } = {
 	Normal = Color3.fromRGB(255, 150, 60),
 	Shower = Color3.fromRGB(80, 170, 255),
 	Golden = Color3.fromRGB(255, 210, 60),
+	Giant = Color3.fromRGB(255, 90, 50),
 }
 
 -- `position` is the point on the ground where the meteor hit.
@@ -220,13 +226,15 @@ local function onMeteorLanded(position: Vector3, size: number, kind: string)
 
 	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
 	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, glow, if kind == "Golden" then 45 else 25, 40, 1.2)
-	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Golden" then 0.85 else 1.2)
+	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Giant" then 0.45 elseif kind == "Golden" then 0.85 else 1.2)
 
 	local root = getRoot(player.Character)
 	if root then
 		local distance = (root.Position - ground).Magnitude
-		if distance < Config.Effects.CameraShakeRange then
-			shakeCamera(Config.Effects.CameraShakeStrength * (1 - distance / Config.Effects.CameraShakeRange))
+		local bigger = if kind == "Giant" then Config.Giant.ShakeScale else 1
+		local range = Config.Effects.CameraShakeRange * bigger
+		if distance < range then
+			shakeCamera(Config.Effects.CameraShakeStrength * math.min(bigger, 2) * (1 - distance / range))
 		end
 	end
 end
@@ -310,6 +318,30 @@ local function kickCamera(strength: number)
 	end
 end
 
+-- The real size of each meteor that is being squashed right now. Hits overlap when
+-- several people mine one, so the current size can't be trusted.
+local squashed: { [BasePart]: Vector3 } = {}
+
+-- A quick squash that springs back.
+local function punch(meteor: BasePart)
+	local size = squashed[meteor] or meteor.Size
+	squashed[meteor] = size
+	meteor.Size = size * 0.93
+	local tween = TweenService:Create(meteor, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = size })
+	tween.Completed:Once(function(state)
+		-- A newer hit cancels this tween and still needs the size.
+		if state ~= Enum.PlaybackState.Cancelled then
+			squashed[meteor] = nil
+		end
+	end)
+	tween:Play()
+end
+
+local function isInView(position: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil and (position - camera.CFrame.Position).Magnitude < Config.Effects.ViewDistance
+end
+
 local function onMeteorHit(meteorId: string, minerUserId: number, amount: number, broken: boolean, position: Vector3)
 	local meteor = findMeteor(meteorId)
 	local miner = Players:GetPlayerByUserId(minerUserId)
@@ -317,6 +349,19 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	local minerRoot = getRoot(minerCharacter)
 	local radius = if meteor then meteor.Size.X / 2 else 3
 	local isMe = minerUserId == player.UserId
+
+	-- The server tells everyone about every hit. Someone mining across the map only
+	-- needs the cracks, which have to be there when you arrive.
+	if not isMe and not isInView(position) then
+		if meteor and not broken then
+			local from = if minerRoot then minerRoot.Position else position + Vector3.yAxis
+			local point, normal = MeteorDamage.surfacePoint(meteor, from)
+			MeteorDamage.onHit(meteor, point, normal, effectsFolder)
+		elseif meteor and meteor:GetAttribute("Kind") == "Giant" then
+			MeteorDamage.clear(meteor)
+		end
+		return
+	end
 
 	-- Wait for the pickaxe to come down so the hit lines up with the swing.
 	task.wait(SwingController.impactDelay(minerUserId))
@@ -350,20 +395,25 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 
 	if meteor and not broken then
 		MeteorDamage.onHit(meteor, hitPoint, normal, effectsFolder)
-		-- Quick white flash and a little squash.
+	end
+	local isGiant = meteor ~= nil and meteor:GetAttribute("Kind") == "Giant"
+	if meteor and not broken and not isGiant then
+		-- Quick white flash and a little squash. Not on a giant: with several
+		-- players hitting it, something that big would flicker all the time.
 		local highlight = Instance.new("Highlight")
 		highlight.FillColor = Color3.new(1, 1, 1)
 		highlight.FillTransparency = 0.5
 		highlight.OutlineTransparency = 1
 		highlight.Parent = meteor
 		Debris:AddItem(highlight, 0.07)
-		local original = meteor.Size
-		meteor.Size = original * 0.93
-		TweenService:Create(meteor, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = original }):Play()
+		punch(meteor)
 	end
 
 	if broken then
-		for _ = 1, 3 do
+		if meteor and isGiant then
+			MeteorDamage.clear(meteor) -- the cracks went with the layer that broke off
+		end
+		for _ = 1, if isGiant then 8 else 3 do
 			local dir = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5).Unit
 			sprayShards(position + dir * radius * 0.5, dir, rockColor)
 		end

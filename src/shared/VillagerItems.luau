@@ -23,19 +23,19 @@ local POINT_AWAY = turn(-90, 0, 0)
 
 local items: { [string]: Item } = {
 	-- Standing in the village.
-	Anvil = { Longest = 3.6, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 1.5, 0) },
-	Forge = { Longest = 6, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 2.4, 0) },
-	Grindstone = { Longest = 4.4, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 2.1, 0) },
-	Workbench = { Longest = 6.6, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 2, 0) },
-	HideFrame = { Longest = 5.4, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 2.7, 0) },
-	WoolBasket = { Longest = 2.6, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 1, 0) },
+	Anvil = { Longest = 3.2, Turn = CFrame.identity, Middle = Vector3.new(0, 1.6, 0) },
+	Forge = { Longest = 6.4, Turn = CFrame.identity, Middle = Vector3.new(0, 3.2, 0) },
+	Grindstone = { Longest = 4.2, Turn = CFrame.identity, Middle = Vector3.new(0, 1.78, 0) },
+	Workbench = { Longest = 5.4, Turn = CFrame.identity, Middle = Vector3.new(0, 1.75, 0) },
+	HideFrame = { Longest = 5.2, Turn = CFrame.identity, Middle = Vector3.new(0, 2.6, 0) },
+	WoolBasket = { Longest = 2.4, Turn = CFrame.identity, Middle = Vector3.new(0, 0.86, 0) },
 
 	-- In the hand.
-	Hammer = { Longest = 2.1, Turn = POINT_AWAY, Middle = Vector3.new(0, 0, -0.6) },
-	Broom = { Longest = 5, Turn = POINT_AWAY, Middle = Vector3.new(0, 0, -1.8) },
-	Hoe = { Longest = 4.2, Turn = POINT_AWAY, Middle = Vector3.new(0, 0, -1.5) },
-	Mug = { Longest = 0.75, Turn = turn(0, 0, 0), Middle = Vector3.new(0, 0, -0.3) },
-	ShoppingBasket = { Longest = 1.5, Turn = turn(0, 0, 0), Middle = Vector3.new(0, -0.55, 0) },
+	Hammer = { Longest = 1.95, Turn = POINT_AWAY * turn(0, -90, 0), Middle = Vector3.new(0, 0, -0.62) },
+	Broom = { Longest = 4.7, Turn = POINT_AWAY, Middle = Vector3.new(0, 0, -1.95) },
+	Hoe = { Longest = 3.95, Turn = POINT_AWAY, Middle = Vector3.new(0, 0, -1.58) },
+	Mug = { Longest = 0.78, Turn = turn(0, 90, 0), Middle = Vector3.new(0, 0, -0.32) },
+	ShoppingBasket = { Longest = 1.5, Turn = turn(0, 90, 0), Middle = Vector3.new(0, -0.72, 0) },
 }
 
 local VillagerItems = { Items = items }

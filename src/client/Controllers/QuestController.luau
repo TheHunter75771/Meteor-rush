@@ -147,7 +147,7 @@ local hiddenMarker: Instance? = nil
 local function refreshMarkers()
 	for model, marker in markers do
 		local status = QuestController.status(marker.giver)
-		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker
+		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker and not Ui.isFocused() -- a shop is on screen
 		marker.label.Text = if status == "Ready" then "!" else "?"
 		marker.label.TextColor3 = if status == "Ready" then READY_COLOR else NEW_COLOR
 	end
@@ -219,10 +219,10 @@ local function makeRow(parent: Instance, order: number): Row
 	frame.LayoutOrder = order
 	frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
-	frame.BackgroundTransparency = 0.2
+	frame.BackgroundTransparency = 0.1
 	frame.Visible = false
 	frame.Parent = parent
-	Ui.corner(frame, 10)
+	Ui.chunky(frame, 14, 3)
 
 	local title = Ui.label({
 		Name = "Title",
@@ -244,17 +244,19 @@ local function makeRow(parent: Instance, order: number): Row
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -156, 0, 5)
-	back.Position = UDim2.fromOffset(10, 50)
-	back.BackgroundColor3 = Ui.Colors.PanelLight
+	back.Size = UDim2.new(1, -156, 0, 9)
+	back.Position = UDim2.fromOffset(10, 48)
+	back.BackgroundColor3 = Ui.Colors.Outline
 	back.BorderSizePixel = 0
 	back.Parent = frame
+	Ui.corner(back, 5)
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.Size = UDim2.fromScale(0, 1)
 	bar.BackgroundColor3 = READY_COLOR
 	bar.BorderSizePixel = 0
 	bar.Parent = back
+	Ui.corner(bar, 5)
 	local count = Ui.label({
 		Name = "Count",
 		Text = "",
@@ -402,6 +404,7 @@ function QuestController.init()
 		end
 	end
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
+	Ui.onFocus(refreshMarkers)
 	refresh()
 
 	CollectionService:GetInstanceAddedSignal("Villager"):Connect(addMarker)

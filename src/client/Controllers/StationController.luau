@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local HudController = require(script.Parent.HudController)
 local PassController = require(script.Parent.PassController)
@@ -24,9 +25,17 @@ local player = Players.LocalPlayer
 local StationController = {}
 
 local openCounter: BasePart? = nil
+local openedAt: Vector3? = nil -- where you stood when a zoom-in shop opened
+
+local function rootPosition(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
 
 local function closeAll()
 	openCounter = nil
+	openedAt = nil
 	ShopController.close()
 	UpgradeController.close()
 	PassController.close()
@@ -38,8 +47,9 @@ local function openShop(counter: BasePart)
 		if shop.Id == id then
 			closeAll()
 			openCounter = counter
-			if id == "PickaxeShop" then
-				ShopController.open()
+			if id == "PickaxeShop" or id == "BackpackShop" then
+				openedAt = rootPosition()
+				ShopController.open(shop, counter)
 			elseif id == "PassShop" then
 				PassController.open()
 			else
@@ -53,18 +63,24 @@ end
 -- Distance from the player to the nearest edge of the counter, measured the
 -- same way the server does it.
 local function distanceTo(counter: BasePart): number
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root == nil or not root:IsA("BasePart") then
+	local position = rootPosition()
+	if position == nil then
 		return math.huge
 	end
-	local offset = counter.CFrame:PointToObjectSpace(root.Position)
+	local offset = counter.CFrame:PointToObjectSpace(position)
 	local half = counter.Size / 2
 	return Vector3.new(
 		math.max(0, math.abs(offset.X) - half.X),
 		math.max(0, math.abs(offset.Y) - half.Y),
 		math.max(0, math.abs(offset.Z) - half.Z)
 	).Magnitude
+end
+
+-- In a zoom-in shop a few steps are enough: the camera is not on you, so you
+-- couldn't see where you are going.
+local function walkedOff(): boolean
+	local from, now = openedAt, rootPosition()
+	return from ~= nil and (now == nil or (now - from).Magnitude > Config.ShopView.WalkAway)
 end
 
 -- "You can afford..." messages -----------------------------------------------------
@@ -84,10 +100,11 @@ local function checkAffordable()
 	if typeof(coins) ~= "number" or typeof(owned) ~= "string" then
 		return
 	end
+	local rebirths = Rebirths.of(player)
 	for _, pickaxe in Pickaxes.sorted() do
 		if not table.find(owned:split(","), pickaxe.Id) then
 			-- Only the next pickaxe matters; the ones after it cost more.
-			if coins >= pickaxe.Price then
+			if coins >= Rebirths.price(pickaxe.Price, rebirths) then
 				tellOnce(pickaxe.Id, `You can afford the {pickaxe.DisplayName}! Visit the Pickaxe Shop in the village.`)
 			end
 			break
@@ -98,7 +115,7 @@ local function checkAffordable()
 			local level = player:GetAttribute("Upgrade" .. upgrade.Id)
 			if upgrade.Station == shop.Id and typeof(level) == "number" then
 				local nextLevel = upgrade.Levels[level + 1]
-				if nextLevel and coins >= nextLevel.Price then
+				if nextLevel and coins >= Rebirths.price(nextLevel.Price, rebirths) then
 					tellOnce(
 						upgrade.Id .. level,
 						`You can afford a {upgrade.DisplayName} upgrade! Visit the {shop.DisplayName}.`
@@ -110,6 +127,7 @@ local function checkAffordable()
 end
 
 function StationController.init()
+	ShopController.onClosed(closeAll)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
 		local counter = prompt.Parent
 		if who == player and prompt.Name == "ShopPrompt" and counter and counter:IsA("BasePart") then
@@ -121,12 +139,16 @@ function StationController.init()
 		while true do
 			task.wait(0.25)
 			local counter = openCounter
-			if counter and distanceTo(counter) > Config.Stations.Range then
+			if counter and (distanceTo(counter) > Config.Stations.Range or walkedOff()) then
 				closeAll()
 			end
 		end
 	end)
 
+	-- After a rebirth everything can be bought again.
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		table.clear(told)
+	end)
 	player:GetAttributeChangedSignal("Coins"):Connect(checkAffordable)
 	checkAffordable()
 end

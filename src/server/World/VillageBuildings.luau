@@ -1196,10 +1196,11 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 			)
 		end
 	end
-	-- Pivot on the hub itself, so the client can turn the blades with PivotTo.
+	-- Pivot on the hub itself, so the client can turn the blades with PivotTo (see NatureController).
 	middle.PivotOffset = middle.CFrame:ToObjectSpace(hub)
 	blades.PrimaryPart = middle
-	blades:SetAttribute("Hub", hub)
+	-- One piece, so a far-away client never sees half a sail.
+	blades.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	CollectionService:AddTag(blades, "WindmillBlades")
 	blades.Parent = model
 

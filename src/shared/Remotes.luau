@@ -11,7 +11,11 @@
 		BuyPickaxe (RemoteFunction) (pickaxeId: string) -> (ok: boolean, message: string)
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
+		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
+		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
+		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -19,6 +23,7 @@
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
+		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
@@ -32,16 +37,31 @@ export type Remotes = {
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
+	Rebirth: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
+	BuyPass: RemoteEvent,
+	BeamHome: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
 	MeteorFalling: RemoteEvent,
 	MeteorLanded: RemoteEvent,
 	LightningStrike: RemoteEvent,
+	Launch: RemoteEvent,
 }
 
-local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorFalling", "MeteorLanded", "LightningStrike" }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest" }
+local EVENTS = {
+	"Mine",
+	"EquipPickaxe",
+	"BuyPass",
+	"BeamHome",
+	"Notify",
+	"MeteorHit",
+	"MeteorFalling",
+	"MeteorLanded",
+	"LightningStrike",
+	"Launch",
+}
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
 
 local cached: Remotes? = nil
 
@@ -51,12 +71,16 @@ local function build(folder: Instance): Remotes
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
+		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
+		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
+		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
+		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
 	}
 end
 

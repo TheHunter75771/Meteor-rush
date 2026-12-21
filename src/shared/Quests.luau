@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
 local Config = require(script.Parent.Config)
+local Rebirths = require(script.Parent.Rebirths)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Quests = {}
@@ -885,14 +886,26 @@ function Quests.boost(done: Done): number
 end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
-function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
-	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done))
+function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
+	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done)) * Rebirths.coins(rebirths)
+end
+
+-- Coins the player's refinery makes in this many minutes, to the nearest 10.
+-- Rewards that should stay worth doing for everyone are counted this way.
+function Quests.refineryCoins(
+	minutes: number,
+	levels: Upgrades.Levels,
+	owned: Building.Owned,
+	done: Done,
+	rebirths: number
+): number
+	local perSecond = Rebirths.refineryRate(levels, rebirths) * Quests.coinsPerOre(levels, owned, done, rebirths)
+	return math.floor(perSecond * minutes * 60 / 10 + 0.5) * 10
 end
 
 -- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
-function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
-	local perSecond = Upgrades.value(levels, "RefinerySpeed") * Quests.coinsPerOre(levels, owned, done)
-	return math.floor(perSecond * Config.Quests.DailyMinutes * 60 / 10 + 0.5) * 10
+function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
+	return Quests.refineryCoins(Config.Quests.DailyMinutes, levels, owned, done, rebirths)
 end
 
 -- What a quest pays, in words, such as "150 Coins and the title Stargazer".

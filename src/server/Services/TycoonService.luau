@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DataService = require(script.Parent.DataService)
@@ -23,13 +24,12 @@ local MapService = require(script.Parent.MapService)
 local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
 local UpgradeService = require(script.Parent.UpgradeService)
+local StepOn = require(script.Parent.StepOn)
 local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 
 local TycoonService = {}
 
 local CHECK_EVERY = 0.12 -- seconds
-local EDGE = 0.2 -- studs around a button that still count
-local JUMP_HEIGHT = 5 -- a body's middle is about 3 studs up when standing
 
 -- The button a player is standing on, as "<id>". It stays set until they leave it.
 local standingOn: { [Player]: string } = {}
@@ -39,10 +39,17 @@ local function refreshPlot(player: Player, bought: string?)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
 	if plot and data then
-		RefineryBuilder.refresh(plot, { Levels = data.Upgrades, Owned = data.Building }, bought)
+		RefineryBuilder.refresh(
+			plot,
+			{ Levels = data.Upgrades, Owned = data.Building, Rebirths = data.Rebirths },
+			bought
+		)
 		RefineryService.refresh(player)
 	end
 end
+
+-- Makes the plot match the save after a rebirth.
+TycoonService.refresh = refreshPlot
 
 local function buyPiece(player: Player, id: string): (boolean, string)
 	local piece = Building.get(id)
@@ -54,13 +61,14 @@ local function buyPiece(player: Player, id: string): (boolean, string)
 	if table.find(Building.available(data.Building), piece) == nil then
 		return false, `{piece.DisplayName} can't be built yet.`
 	end
-	if data.Coins < piece.Price then
-		return false, `{piece.DisplayName}: you need {piece.Price - data.Coins} more Coins.`
+	local price = Rebirths.price(piece.Price, data.Rebirths)
+	if data.Coins < price then
+		return false, `{piece.DisplayName}: you need {price - data.Coins} more Coins.`
 	end
-	data.Coins -= piece.Price
+	data.Coins -= price
 	data.Building[id] = true
 	DataService.sync(player)
-	return true, `{piece.DisplayName} built! +{Config.Building.BonusPerPiece}% Coins for good.`
+	return true, `{piece.DisplayName} built! +{Config.Building.BonusPerPiece}% Coins.`
 end
 
 local function buyMachine(player: Player, id: string): (boolean, string)
@@ -76,21 +84,12 @@ local function buyMachine(player: Player, id: string): (boolean, string)
 	return ok, message
 end
 
--- Whether someone at `position` stands on this button.
-local function isOn(button: BasePart, position: Vector3): boolean
-	local offset = button.CFrame:PointToObjectSpace(position)
-	return math.abs(offset.X) <= button.Size.X / 2 + EDGE
-		and math.abs(offset.Z) <= button.Size.Z / 2 + EDGE
-		and offset.Y > 0
-		and offset.Y < JUMP_HEIGHT
-end
-
 -- The group of the button at this spot, if there is one.
 local function findButton(plot: Model, position: Vector3): Instance?
 	local folder = plot:FindFirstChild("Buttons")
 	for _, group in if folder then folder:GetChildren() else {} do
 		for _, child in group:GetChildren() do
-			if child.Name == "Button" and child:IsA("BasePart") and isOn(child, position) then
+			if child.Name == "Button" and child:IsA("BasePart") and StepOn.isOn(child, position) then
 				return group
 			end
 		end

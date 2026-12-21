@@ -113,6 +113,8 @@ EarthShape.Sites = {
 	Mine = { Name = "Mine", Spot = at(228, 690), Radius = 24, Fade = 22 },
 	Farm = { Name = "Farm", Spot = at(322, 620), Radius = 62, Fade = 34 },
 	Windmill = { Name = "Windmill", Spot = at(309, 590), Radius = 16, Fade = 26, Height = 12 },
+	-- Higher than any flood (they stop at about 2 studs).
+	LaunchPad = { Name = "LaunchPad", Spot = at(345, 610), Radius = 60, Fade = 40, Height = 8 },
 	Observatory = { Name = "Observatory", Spot = at(90, 690), Radius = 30, Fade = 66, Height = 26 },
 } :: { [string]: Site }
 
@@ -207,6 +209,7 @@ local function buildTrails(): { Polyline }
 	table.insert(trails, curve({ atStuds(225, b), at(222, 575), at(227, 640), at(228, 684) }))
 	table.insert(trails, curve({ atStuds(315, b), at(320, 540), at(320, 600) }))
 	table.insert(trails, curve({ at(320, 540), at(311, 574) }))
+	table.insert(trails, curve({ atStuds(345, b), at(344, 520), at(345, 552) }))
 	-- The ring trail through all four beacons.
 	local ring: { Spot } = {}
 	for degrees = 45, 405, 7.5 do
@@ -438,6 +441,8 @@ local function plan()
 			buffer.writef32(heights, i * 4, h)
 
 			-- What the ground is made of.
+			local launchPad = EarthShape.Sites.LaunchPad.Spot
+			local fromLaunchPad = math.sqrt((x - launchPad.x) ^ 2 + (z - launchPad.z) ^ 2)
 			local patch = noise(x, z, 30, 10)
 			local fray = noise(x, z, 7, 11) -- frays the edges of trails
 			local material = G.Grass
@@ -462,6 +467,8 @@ local function plan()
 				-- Village cobbles break up into the dirt of the trail.
 				local cobbled = noise(x, z, 9, 12) > smooth(200, 236, r) * 1.6 - 0.8
 				material = if cobbled and r < 236 then G.Cobble else G.Trail
+			elseif fromLaunchPad < 47 + patch * 7 + fray * 3 then
+				material = if fray > 0.35 then G.Trail else G.Dirt -- grass worn away by the building work
 			elseif canyon > 0.5 + patch * 0.15 then
 				material = if mesa > 2 then G.Sandstone elseif patch > 0.45 then G.Limestone else G.Sand
 			elseif forest > 0.5 + patch * 0.15 then

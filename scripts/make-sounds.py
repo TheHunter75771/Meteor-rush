@@ -1,12 +1,13 @@
-"""Makes the game's own sound file: footsteps for every kind of ground, and
-thunder. Nothing is recorded or downloaded, so nobody else holds rights to it.
+"""Makes the game's own sound file: footsteps for every kind of ground, thunder
+and the rocket launch. Nothing is recorded or downloaded, so nobody else holds rights to it.
 
     pip install numpy
     python scripts/make-sounds.py        (also needs ffmpeg)
 
 Writes meshes/sounds/World.ogg, one file with every sound in a row, because
 Roblox limits how many sounds an account may upload per month. Where each sound
-starts and stops goes in src/shared/SoundRegions.luau.
+starts and stops goes in src/shared/SoundRegions.luau. Add new sounds at the end,
+so the regions of the older ones still fit a file that was uploaded before.
 
 A footstep is a heel and then a toe. Each is built from what really makes the
 noise: a dull thump from the weight, grains that crunch or swish, and, for wood
@@ -159,6 +160,65 @@ def thunder(rng, length, close):
     return out * np.clip((length - t) / 1.2, 0, 1)
 
 
+def beep(length, pitch):
+    """One count of the countdown."""
+    t = seconds(length)
+    tone = np.sin(2 * np.pi * pitch * t) + 0.25 * np.sin(4 * np.pi * pitch * t)
+    return tone * np.clip(t / 0.006, 0, 1) * np.clip((length - t) / 0.08, 0, 1)
+
+
+def steam(rng, length):
+    """Cold gas venting from the rocket's side."""
+    t = seconds(length)
+    noise = rng.normal(0, 1, len(t))
+    out = band(noise, 1400, 9000) + 0.5 * band(noise, 300, 1200)
+    return out * np.clip(t / 0.25, 0, 1) * np.clip((length - t) / 1.6, 0, 1) ** 2
+
+
+def launch(rng, length):
+    """The engines: a thump as they light, then a deep roar that crackles, and
+    fades as the rocket climbs away."""
+    t = seconds(length)
+    slow = 1 + 0.25 * even(band(rng.normal(0, 1, len(t)), 0.6, 5))
+    roar = 1.0 * even(band(rng.normal(0, 1, len(t)), 26, 130))
+    roar += 0.8 * even(band(rng.normal(0, 1, len(t)), 110, 700))
+    roar += 0.22 * even(band(rng.normal(0, 1, len(t)), 700, 4200))
+    # Crackle: thousands of tiny pops, some loud and most soft.
+    pops = np.zeros(len(t))
+    at = rng.integers(0, len(t), int(length * 260))
+    pops[at] = rng.normal(0, 1, len(at)) * rng.pareto(2.6, len(at)).clip(0, 9)
+    roar = (roar * slow + 0.42 * even(band(pops, 200, 5200))) / 3
+    build = 0.35 + 0.65 * np.clip(t / 2.2, 0, 1) ** 1.5
+    away = np.exp(-np.clip(t - length * 0.55, 0, None) / (length * 0.2))
+    out = even(roar * build * away * np.clip(t / 0.05, 0, 1) * np.clip((length - t) / 2, 0, 1))
+    boom = even(band(rng.normal(0, 1, len(t)), 24, 260) * bump(t, 0.0, 0.03, 0.4))
+    return out + 0.22 * boom
+
+
+def clunk(rng, length):
+    """Heavy steel letting go: clamps, the bridge and the split in space."""
+    t = seconds(length)
+    notes = [(74, 1, 0.16), (131, 0.7, 0.2), (233, 0.45, 0.24), (377, 0.28, 0.2), (612, 0.14, 0.12)]
+    out = even(ring(rng, t, 0.01, notes))
+    out += 0.5 * even(thump(t, 0.01, 62, 0.09))
+    out += 0.35 * even(band(rng.normal(0, 1, len(t)), 700, 3800) * bump(t, 0.01, 0.001, 0.02))
+    out += 0.35 * even(ring(rng, t, 0.26, notes))
+    return out
+
+
+def space(rng, length):
+    """Slow, soft notes for the quiet after the engines stop."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    chord = [(55, 0.9, 0), (110, 0.7, 0), (164.8, 0.55, 0.5), (220, 0.4, 1.2), (277.2, 0.32, 2.2), (329.6, 0.24, 3.4)]
+    for pitch, loud, start in chord:
+        swell = np.clip((t - start) / 2.5, 0, 1) ** 2
+        for drift in (-0.35, 0, 0.35):
+            out += loud * swell * np.sin(2 * np.pi * (pitch + drift) * t + rng.uniform(0, 6))
+    out += 0.5 * even(band(rng.normal(0, 1, len(t)), 200, 900))
+    return out * np.clip((length - t) / 2.5, 0, 1)
+
+
 def finish(sound, level):
     """Fades the ends and brings every sound to the same loudness."""
     fade = int(0.004 * RATE)
@@ -189,6 +249,14 @@ def main():
     for k in range(2):
         put("ThunderNear", finish(thunder(np.random.default_rng(40 + k), 7.0, True), 0.3))
         put("ThunderFar", finish(thunder(np.random.default_rng(60 + k), 8.0, False), 0.14))
+
+    rng = np.random.default_rng(80)
+    put("CountBeep", finish(beep(0.3, 740), 0.12))
+    put("LiftoffBeep", finish(beep(0.9, 1110), 0.12))
+    put("Steam", finish(steam(rng, 5.0), 0.1))
+    put("Launch", finish(launch(rng, 18.0), 0.32))
+    put("Clunk", finish(clunk(rng, 1.4), 0.3))
+    put("Space", finish(space(rng, 9.0), 0.12))
 
     data = np.clip(np.concatenate(pieces), -0.98, 0.98)
     with tempfile.TemporaryDirectory() as folder:

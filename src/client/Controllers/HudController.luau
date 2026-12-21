@@ -17,6 +17,8 @@ local player = Players.LocalPlayer
 
 local HudController = {}
 
+local MESSAGES_TOP = 82 -- just under the top bar
+
 local toastFrame: Frame
 
 local function attrNumber(name: string): number
@@ -29,18 +31,24 @@ function HudController.notify(text: string, kind: string?)
 
 	local toast = Instance.new("TextLabel")
 	toast.Size = UDim2.new(1, 0, 0, 34)
-	toast.BackgroundColor3 = Ui.Colors.Panel
-	toast.BackgroundTransparency = 0.15
-	toast.TextColor3 = color
+	toast.BackgroundColor3 = color
+	toast.TextColor3 = Ui.Colors.Text
 	toast.Font = Ui.Font
 	toast.TextScaled = true
 	toast.Text = text
 	toast.Parent = toastFrame
-	Ui.corner(toast, 10)
+	Ui.chunky(toast, 17, 3)
+	Ui.outline(toast)
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 4)
-	padding.PaddingBottom = UDim.new(0, 4)
+	padding.PaddingTop = UDim.new(0, 7)
+	padding.PaddingBottom = UDim.new(0, 7)
+	padding.PaddingLeft = UDim.new(0, 16)
+	padding.PaddingRight = UDim.new(0, 16)
 	padding.Parent = toast
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.6
+	pop.Parent = toast
+	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 	-- Keep at most 3 messages on screen.
 	local toasts: { TextLabel } = {}
@@ -55,13 +63,21 @@ function HudController.notify(text: string, kind: string?)
 
 	task.delay(2.5, function()
 		if toast.Parent then
-			local fade =
-				TweenService:Create(toast, TweenInfo.new(0.4), { TextTransparency = 1, BackgroundTransparency = 1 })
-			fade:Play()
-			fade.Completed:Wait()
+			local shrink = TweenService:Create(
+				pop,
+				TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+				{ Scale = 0 }
+			)
+			shrink:Play()
+			shrink.Completed:Wait()
 			toast:Destroy()
 		end
 	end)
+end
+
+-- Moves the messages down when something else sits under the top bar.
+function HudController.setMessageDrop(pixels: number)
+	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP + pixels)
 end
 
 function HudController.init()
@@ -71,62 +87,80 @@ function HudController.init()
 	local top = Instance.new("Frame")
 	top.Name = "TopBar"
 	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.new(0.5, 0, 0, 8)
-	top.Size = UDim2.fromOffset(420, 56)
+	top.Position = UDim2.new(0.5, 0, 0, 10)
+	top.Size = UDim2.fromOffset(350, 42)
 	top.BackgroundTransparency = 1
 	top.Parent = screen
 
 	local coinsBox = Instance.new("Frame")
 	coinsBox.Name = "Coins"
-	coinsBox.Size = UDim2.fromScale(0.42, 1)
-	coinsBox.BackgroundColor3 = Ui.Colors.Panel
-	coinsBox.BackgroundTransparency = 0.1
+	coinsBox.Size = UDim2.fromScale(0.44, 1)
+	coinsBox.BackgroundColor3 = Ui.Colors.Well
 	coinsBox.Parent = top
-	Ui.corner(coinsBox)
-	Ui.stroke(coinsBox, Ui.Colors.Accent)
-	local coinsLabel = Ui.label({
-		Name = "Value",
-		Text = "Coins: 0",
-		Size = UDim2.new(1, -16, 0.7, 0),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Color = Ui.Colors.Accent,
+	Ui.chunky(coinsBox, 21, 3)
+	Ui.coin({
+		Size = 34,
+		Position = UDim2.new(0, 4, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = coinsBox,
 	})
+	local coinsLabel = Ui.label({
+		Name = "Value",
+		Text = "0",
+		Size = UDim2.new(1, -58, 0, 28),
+		Position = UDim2.new(0, 46, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Color = Ui.Colors.Gold,
+		Parent = coinsBox,
+	})
+	coinsLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	local bagBox = Instance.new("Frame")
 	bagBox.Name = "Backpack"
 	bagBox.AnchorPoint = Vector2.new(1, 0)
 	bagBox.Position = UDim2.fromScale(1, 0)
-	bagBox.Size = UDim2.fromScale(0.55, 1)
-	bagBox.BackgroundColor3 = Ui.Colors.Panel
-	bagBox.BackgroundTransparency = 0.1
-	bagBox.ClipsDescendants = true
+	bagBox.Size = UDim2.fromScale(0.53, 1)
+	bagBox.BackgroundColor3 = Ui.Colors.Well
 	bagBox.Parent = top
-	Ui.corner(bagBox)
-	Ui.stroke(bagBox)
+	Ui.chunky(bagBox, 21, 3)
+	-- The bar inside, which fills up as you mine.
+	local bagBar = Instance.new("Frame")
+	bagBar.Name = "Bar"
+	bagBar.AnchorPoint = Vector2.new(0, 0.5)
+	bagBar.Position = UDim2.new(0, 46, 0.5, 0)
+	bagBar.Size = UDim2.new(1, -56, 0, 24)
+	bagBar.BackgroundColor3 = Ui.Colors.Outline
+	bagBar.BorderSizePixel = 0
+	bagBar.Parent = bagBox
+	Ui.corner(bagBar, 12)
 	local bagFill = Instance.new("Frame")
 	bagFill.Name = "Fill"
 	bagFill.Size = UDim2.fromScale(0, 1)
-	bagFill.BackgroundColor3 = Color3.fromRGB(150, 90, 200)
 	bagFill.BorderSizePixel = 0
-	bagFill.Parent = bagBox
-	Ui.corner(bagFill)
+	bagFill.Parent = bagBar
+	Ui.corner(bagFill, 12)
+	Ui.shade(bagFill)
+	Ui.bagIcon({
+		Size = 33,
+		Position = UDim2.new(0, 8, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Parent = bagBox,
+	})
 	local bagLabel = Ui.label({
 		Name = "Value",
-		Text = "Ore 0/0",
-		Size = UDim2.new(1, -16, 0.7, 0),
+		Text = "0 / 0",
+		Size = UDim2.new(1, -12, 0, 21),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = bagBox,
+		Parent = bagBar,
 	})
 
 	local refineryLabel = Ui.label({
 		Name = "Refinery",
 		Text = "",
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.new(0, 0, 1, 4),
-		Color = Ui.Colors.Muted,
+		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 1, 8),
+		Color = Ui.Colors.Soft,
 		Parent = top,
 	})
 
@@ -134,12 +168,13 @@ function HudController.init()
 	toastFrame = Instance.new("Frame")
 	toastFrame.Name = "Toasts"
 	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
-	toastFrame.Position = UDim2.new(0.5, 0, 0, 96)
-	toastFrame.Size = UDim2.fromOffset(380, 130)
+	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP)
+	toastFrame.Size = UDim2.fromOffset(360, 118)
 	toastFrame.BackgroundTransparency = 1
-	toastFrame.Parent = screen
+	toastFrame.Parent = Ui.getMessageScreen()
 	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 4)
+	list.Padding = UDim.new(0, 8)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = toastFrame
 
@@ -147,9 +182,9 @@ function HudController.init()
 	local shownCoins = Instance.new("NumberValue")
 	shownCoins.Value = attrNumber("Coins")
 	shownCoins.Changed:Connect(function(value)
-		coinsLabel.Text = `Coins: {Ui.formatNumber(value)}`
+		coinsLabel.Text = Ui.formatNumber(value)
 	end)
-	coinsLabel.Text = `Coins: {Ui.formatNumber(shownCoins.Value)}`
+	coinsLabel.Text = Ui.formatNumber(shownCoins.Value)
 	local coinsScale = Instance.new("UIScale")
 	coinsScale.Parent = coinsBox
 
@@ -159,7 +194,7 @@ function HudController.init()
 	local pulse = TweenService:Create(
 		bagScale,
 		TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Scale = 1.08 }
+		{ Scale = 1.04 }
 	)
 	local wasFull = false
 
@@ -186,9 +221,11 @@ function HudController.init()
 			bagScale.Scale = 1
 		end
 		wasFull = full
-		bagLabel.Text = if ore >= capacity then `FULL {ore}/{capacity}` else `Ore {ore}/{capacity}`
-		bagFill.BackgroundColor3 = if ore >= capacity then Ui.Colors.Bad else Color3.fromRGB(150, 90, 200)
-		TweenService:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(ore / capacity, 1) }):Play()
+		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)}`
+		bagFill.BackgroundColor3 = if full then Ui.Colors.Bad else Color3.fromRGB(178, 98, 255)
+		TweenService
+			:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(math.clamp(ore / capacity, 0, 1), 1) })
+			:Play()
 		refineryLabel.Text = if queue > 0 then `Refinery: {queue} ore left` else ""
 	end
 
