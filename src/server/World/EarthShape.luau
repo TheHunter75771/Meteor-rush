@@ -57,6 +57,7 @@ EarthShape.Ground = {
 	Scorched = 8,
 	Trail = 9,
 	Limestone = 10,
+	Cobble = 11,
 }
 local G = EarthShape.Ground
 
@@ -379,6 +380,10 @@ local function plan()
 			local mountain = rim * peak
 
 			h += mesa
+			-- Small bumps and dips, and trails worn a little into the ground.
+			local bumpy = smooth(HUB, HUB + 40, r)
+			h += (noise(x, z, 17, 14) * 0.9 + noise(x, z, 9, 15) * 0.45) * smooth(5, 16, trail) * bumpy
+			h -= 0.55 * smooth(5.5, 2.5, trail) * bumpy
 			-- Flat sites and beacons.
 			for _, flat in flats do
 				local d = math.sqrt((x - flat.x) ^ 2 + (z - flat.z) ^ 2)
@@ -415,6 +420,7 @@ local function plan()
 
 			-- What the ground is made of.
 			local patch = noise(x, z, 30, 10)
+			local fray = noise(x, z, 7, 11) -- frays the edges of trails
 			local material = G.Grass
 			if mountain > 78 + patch * 8 then
 				material = G.Snow
@@ -426,12 +432,18 @@ local function plan()
 				material = if forest > 0.5 then G.Mud else G.Sand
 			elseif plotAway < 5 + patch * 2 then
 				material = G.Dirt -- no grass blades next to the floor
-			elseif trail < 4.5 + patch then
-				material = G.Trail
+			elseif trail < 4.2 + fray * 1.8 then
+				-- Village cobbles break up into the dirt of the trail.
+				local cobbled = noise(x, z, 9, 12) > smooth(200, 236, r) * 1.6 - 0.8
+				material = if cobbled and r < 236 then G.Cobble else G.Trail
 			elseif canyon > 0.5 + patch * 0.15 then
 				material = if mesa > 2 then G.Sandstone elseif patch > 0.45 then G.Limestone else G.Sand
 			elseif forest > 0.5 + patch * 0.15 then
 				material = if patch > 0.5 then G.Dirt else G.LeafyGrass
+			elseif trail > 9 and fray > 0.62 then
+				material = G.Trail -- bare earth showing through the grass
+			elseif noise(x, z, 46, 13) > 0.3 then
+				material = G.LeafyGrass -- lusher, darker grass in patches
 			end
 			buffer.writeu8(materials, i, material)
 		end
