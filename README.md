@@ -151,7 +151,8 @@ selene src          # find common mistakes
 The refineries are built from 3D pieces (wall sheets, trusses, doors and so on)
 in `meshes/refinery`. They come with the repo, so there is nothing to download.
 
-1. Double-click `upload-meshes.cmd`. It uploads every new or changed piece.
+1. Double-click `upload-meshes.cmd`. It uploads every new or changed piece. The
+   first time that is about 100 pieces, so leave the window open until it is done.
 2. Click **Push origin** in GitHub Desktop.
 3. Press Play. Until a piece is uploaded, a plain box stands in for it.
 

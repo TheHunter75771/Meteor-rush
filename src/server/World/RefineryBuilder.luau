@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local InteriorBuilder = require(script.Parent.InteriorBuilder)
 local MachineBuilder = require(script.Parent.MachineBuilder)
 local MeshKit = require(script.Parent.MeshKit)
 local WarehouseBuilder = require(script.Parent.WarehouseBuilder)
@@ -333,105 +334,8 @@ end
 -- Extras ------------------------------------------------------------------------------
 
 -- A raised walkway along the right wall with a ladder, for a view of the belt.
-local function buildCatwalk(parent: Instance, base: CFrame)
-	local x = 44
-	local y = 14
-	local from, to = -38, 32
-	local middle = (from + to) / 2
-	add(
-		parent,
-		"Catwalk",
-		Vector3.new(5.6, 0.5, to - from),
-		base * CFrame.new(x, y, middle),
-		STEEL,
-		Enum.Material.DiamondPlate,
-		SOLID
-	)
-	for _, height in { 1.6, 3.2 } do
-		add(
-			parent,
-			"CatwalkRail",
-			Vector3.new(0.3, 0.3, to - from),
-			base * CFrame.new(x - 2.7, y + height, middle),
-			YELLOW,
-			Enum.Material.Metal,
-			SOLID
-		)
-	end
-	for z = from, to, 10 do
-		add(
-			parent,
-			"CatwalkPost",
-			Vector3.new(0.35, 3.2, 0.35),
-			base * CFrame.new(x - 2.7, y + 1.7, z),
-			YELLOW,
-			Enum.Material.Metal
-		)
-		add(
-			parent,
-			"CatwalkBracket",
-			Vector3.new(0.5, 5, 0.5),
-			base * CFrame.new(x + 1, y - 2, z) * CFrame.Angles(0, 0, math.rad(48)),
-			STEEL,
-			Enum.Material.Metal
-		)
-	end
-	local ladder = Instance.new("TrussPart")
-	ladder.Name = "Ladder"
-	ladder.Anchored = true
-	ladder.Size = Vector3.new(2, 16, 2)
-	ladder.CFrame = base * CFrame.new(x, 8, to + 1.2)
-	ladder.Color = YELLOW
-	ladder.Material = Enum.Material.Metal
-	ladder.Parent = parent
-end
 
 -- A desk with monitors in the front left corner.
-local function buildControlDesk(parent: Instance, base: CFrame, trim: Color3)
-	local at = base * CFrame.new(-44, 0, -30) * CFrame.Angles(0, math.rad(-90), 0)
-	add(parent, "Desk", Vector3.new(12, 3, 2.6), at * CFrame.new(0, 1.6, 0), STEEL, Enum.Material.Metal, SOLID)
-	add(parent, "DeskTop", Vector3.new(12.6, 0.4, 3.4), at * CFrame.new(0, 3.2, -0.3), DARK, Enum.Material.Metal, SOLID)
-	for i = -1, 1 do
-		local monitor = add(
-			parent,
-			"Monitor",
-			Vector3.new(3.4, 2.2, 0.25),
-			at * CFrame.new(i * 3.8, 5, 0.6),
-			Color3.fromRGB(14, 18, 26),
-			Enum.Material.SmoothPlastic
-		)
-		add(
-			parent,
-			"MonitorStand",
-			Vector3.new(0.4, 1.2, 0.4),
-			at * CFrame.new(i * 3.8, 3.7, 0.8),
-			DARK,
-			Enum.Material.Metal
-		)
-		-- A little bar graph on each monitor.
-		for k = 0, 4 do
-			local height = 0.4 + ((k * 7 + i * 3) % 5) * 0.28
-			add(
-				parent,
-				"MonitorBar",
-				Vector3.new(0.38, height, 0.05),
-				monitor.CFrame * CFrame.new(-1.2 + k * 0.6, -0.9 + height / 2, -0.15),
-				if k % 2 == 0 then trim else Color3.fromRGB(120, 255, 170),
-				Enum.Material.Neon
-			)
-		end
-	end
-	for k = 0, 5 do
-		add(
-			parent,
-			"DeskButton",
-			Vector3.new(0.6, 0.25, 0.6),
-			at * CFrame.new(-4.5 + k * 1.8, 3.5, -1.3),
-			({ Color3.fromRGB(255, 80, 80), YELLOW, Color3.fromRGB(120, 255, 170) })[k % 3 + 1],
-			Enum.Material.Neon
-		)
-	end
-end
 
 -- Switches smoke, sparks, lights and work-lamp colors in a folder on or off.
 local function applyWorking(container: Instance, working: boolean)
@@ -439,6 +343,8 @@ local function applyWorking(container: Instance, working: boolean)
 		if child:GetAttribute("WhileWorking") == true then
 			if child:IsA("Smoke") or child:IsA("ParticleEmitter") or child:IsA("PointLight") or child:IsA("Fire") then
 				child.Enabled = working
+			elseif child:IsA("Sound") then
+				child.Playing = working
 			end
 		end
 		local workColor = child:GetAttribute("WorkColor")
@@ -474,8 +380,7 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 		buildConsoles(factory, base, z + Layout.ConsoleOffset, id)
 	end
 	buildScreen(factory, base)
-	buildCatwalk(factory, base)
-	buildControlDesk(factory, base, trim)
+	InteriorBuilder.build(factory, base, trim)
 
 	factory.Parent = plot
 end

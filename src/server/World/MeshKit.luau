@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local KitPieces = require(script.Parent.KitPieces)
 local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
+local WorldParts = require(script.Parent.WorldParts)
 
 local MeshKit = {}
 
@@ -49,6 +50,28 @@ local STAND_INS: { [string]: Box } = {
 	HighBay = { Times = Vector3.new(0.5, 1, 0.5) },
 	BeltFrame = { Size = Vector3.new(7.4, 1.2, 11), Middle = Vector3.new(0, 1.9, 0) },
 	GateLeaf = { Size = Vector3.new(15, 0.3, 0.3), Middle = Vector3.new(0, 3.5, 0) },
+	Pallet = {},
+	Cartons = { Times = Vector3.new(0.95, 1, 0.95) },
+	Crate = {},
+	SteelBin = {},
+	IngotStack = {},
+	Drums = { Times = Vector3.new(0.9, 1, 0.9) },
+	Sacks = {},
+	RackBeams = { Size = Vector3.new(9.7, 0.5, 4.2), Middle = Vector3.new(0, 11.2, 0) },
+	CableReel = {},
+	ForkliftBody = {},
+	CraneGirder = { Times = Vector3.new(1, 0.8, 0.4) },
+	CraneTrolley = {},
+	CraneRail = { Times = Vector3.new(0.8, 0.9, 1) },
+	PipeRun = { Size = Vector3.new(0.8, 0.8, 20), Middle = Vector3.zero },
+	CableTray = { Size = Vector3.new(1.8, 0.3, 20), Middle = Vector3.zero },
+	Workbench = {},
+	ToolChest = {},
+	Lockers = {},
+	AirTank = { Times = Vector3.new(0.9, 0.7, 0.8) },
+	OfficeDesk = {},
+	FileCabinet = {},
+	Sofa = { Times = Vector3.new(1, 0.7, 1) },
 	Console = { Size = Vector3.new(5, 7.6, 1), Middle = Vector3.new(0, 3.8, 1.25) },
 	HopperShell = { Size = Vector3.new(9, 5, 9), Middle = Vector3.new(0, 9.8, 0) },
 	HopperFrame = { Size = Vector3.new(12.8, 0.6, 11.4), Middle = Vector3.new(0, 6.8, 0) },
@@ -122,9 +145,33 @@ function MeshKit.spin(part: BasePart, pivot: CFrame, speed: number)
 	CollectionService:AddTag(part, "RefinerySpin")
 end
 
+-- Lets clients slide `part` back and forth from where it stands: up to `reach`
+-- studs along each axis of `base`, taking `time` seconds for a round trip.
+function MeshKit.glide(part: BasePart, base: CFrame, reach: Vector3, time: Vector3)
+	part:SetAttribute("GlideBase", base)
+	part:SetAttribute("GlideReach", reach)
+	part:SetAttribute("GlideTime", time)
+	CollectionService:AddTag(part, "RefineryGlide")
+end
+
 -- Whether the real mesh for this piece has been uploaded and loaded.
 function MeshKit.has(piece: string): boolean
 	return MeshAssets.kitPiece(piece) ~= nil
+end
+
+-- An unseen block that stops players from walking through a kit piece. When the
+-- piece's mesh is missing the block shows instead.
+function MeshKit.stopper(parent: Instance, piece: string, color: Color3, size: Vector3, cframe: CFrame)
+	local hidden = MeshKit.has(piece)
+	WorldParts.detail(
+		parent,
+		"MachineStop",
+		size,
+		cframe,
+		color,
+		Enum.Material.Metal,
+		{ Solid = true, Transparency = if hidden then 1 else 0, Shadow = not hidden }
+	)
 end
 
 return MeshKit

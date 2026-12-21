@@ -1351,6 +1351,617 @@ def Console(m):  # upgrade desk, 5 wide, 8 tall. The player stands on the -Z sid
         m.pipe([(x, 1.2, 1.1), (x, 1.2, 1.7), (x, 0.2, 1.7)], 0.12, 8, 0.3, 3)
 
 
+# --- Storage -----------------------------------------------------------------------------
+
+
+@piece
+def RackFrame(m):  # one bay of pallet racking, 10 long along X, 4.4 deep, 18 tall, foot at the origin
+    for x in (-5, 5):
+        for z in (-2, 2):
+            m.box((x, 9, z), (0.32, 18, 0.3))
+            m.box((x, 0.06, z), (0.8, 0.12, 0.7), 0.02)
+            m.bolt((x + (0.28 if x < 0 else -0.28), 0.12, z), Y, 0.08, 0.1)
+            for y in range(1, 18):  # the row of slots
+                m.box((x, y, z * 1.08), (0.12, 0.4, 0.04))
+        for i in range(6):
+            y = 0.6 + i * 2.9
+            m.beam((x, y, -2), (x, y, 2), 0.14, 0.14)
+            a, b = (-2, 2) if i % 2 == 0 else (2, -2)
+            m.beam((x, y, a), (x, y + 2.9, b), 0.14, 0.14)
+
+
+@piece
+def RackBeams(m):  # the three pairs of beams and mesh decks of a RackFrame
+    for y in (5.6, 11.2, 16.8):
+        for z in (-2, 2):
+            m.box((0, y, z), (9.7, 0.6, 0.2), 0.03)
+            for side in (-1, 1):
+                m.box((side * 4.8, y, z * 1.02), (0.14, 1.0, 0.4))
+                for dy in (-0.25, 0.25):
+                    m.bolt((side * 4.62, y + dy, z * 1.05), Z * (1 if z > 0 else -1), 0.07, 0.08)
+        for k in range(25):
+            x = -4.7 + k * 9.4 / 24
+            m.box((x, y + 0.33, 0), (0.06, 0.06, 4.1))
+        for k in range(7):
+            m.box((0, y + 0.29, -1.8 + k * 0.6), (9.6, 0.05, 0.05))
+
+
+@piece
+def Pallet(m):  # wooden pallet, 4.2 x 3.9, 0.62 tall, foot at the origin
+    for k in range(7):
+        m.box((-1.83 + k * 0.61, 0.55, 0), (0.46, 0.12, 3.9), 0.02)
+    for z in (-1.7, 0, 1.7):
+        m.box((0, 0.43, z), (4.2, 0.12, 0.4))
+        for x in (-1.85, 0, 1.85):
+            m.box((x, 0.26, z), (0.5, 0.26, 0.42))
+        m.box((0, 0.06, z), (4.2, 0.12, 0.42))
+
+
+@piece
+def Cartons(m):  # cardboard boxes stacked on a pallet, 4 wide, 3.9 tall
+    rng = random.Random(4)
+    for layer in range(3):
+        for i in range(3 if layer < 2 else 2):
+            for k in range(2):
+                x = -1.3 + i * 1.3 + rng.uniform(-0.04, 0.04)
+                z = -0.92 + k * 1.84 + rng.uniform(-0.04, 0.04)
+                y = 0.65 + layer * 1.3
+                rot = Matrix.Rotation(rng.uniform(-0.04, 0.04), 3, "Y")
+                m.box((x, y, z), (1.24, 1.26, 1.76), 0.03, rot)
+                m.box((x, y + 0.635, z), (0.2, 0.02, 1.76), 0, rot)
+                m.box((x, y + 0.3, z + (0.885 if k else -0.885)), (0.2, 0.66, 0.02), 0, rot)
+
+
+@piece
+def Crate(m):  # planked wooden crate, 3.8 x 3.2 x 3.6, foot at the origin
+    m.box((0, 1.6, 0), (3.5, 3.0, 3.3))
+    for axis, reach in ((0, 1.78), (2, 1.68)):
+        for side in (-1, 1):
+            def at(u, y, out=0.0):
+                return (side * (reach + out), y, u) if axis == 0 else (u, y, side * (reach + out))
+
+            def size(w, h, d):
+                return (d, h, w) if axis == 0 else (w, h, d)
+            for k in range(5):
+                m.box(at(0, 0.32 + k * 0.64), size(3.4, 0.58, 0.08), 0.02)
+            for u in (-1.6, 1.6):
+                m.box(at(u, 1.6, 0.09), size(0.42, 3.2, 0.12), 0.02)
+            m.beam(at(-1.4, 0.4, 0.09), at(1.4, 2.8, 0.09), *((0.1, 0.4) if axis == 0 else (0.1, 0.4)))
+            for u in (-1.6, 1.6):
+                for y in (0.3, 1.6, 2.9):
+                    m.bolt(at(u, y, 0.15), (X if axis == 0 else Z) * side, 0.05, 0.04)
+    for k in range(6):
+        m.box((-1.5 + k * 0.6, 3.14, 0), (0.55, 0.1, 3.5), 0.02)
+
+
+@piece
+def SteelBin(m):  # open ribbed steel bin, 4 x 3 x 3.7, foot at the origin
+    for side in (-1, 1):
+        m.box((side * 1.95, 1.75, 0), (0.1, 2.5, 3.7))
+        m.box((0, 1.75, side * 1.8), (4, 2.5, 0.1))
+        m.box((side * 1.98, 2.95, 0), (0.24, 0.2, 3.9), 0.04)
+        m.box((0, 2.95, side * 1.83), (4.1, 0.2, 0.24), 0.04)
+        for k in range(5):
+            m.box((side * 2.03, 1.7, -1.4 + k * 0.7), (0.12, 2.3, 0.2))
+            m.box((-1.5 + k * 0.75, 1.7, side * 1.88), (0.2, 2.3, 0.12))
+        for z in (-1.6, 1.6):
+            m.box((side * 1.75, 0.25, z), (0.4, 0.5, 0.4))
+        m.box((side * 0.9, 1.9, -1.93), (0.08, 0.5, 0.1))
+    m.box((0, 0.55, 0), (3.9, 0.12, 3.6))
+
+
+@piece
+def OreHeap(m):  # loose rocks that fill a SteelBin, sits at the origin
+    rng = random.Random(9)
+    for i in range(46):
+        x, z = rng.uniform(-1.6, 1.6), rng.uniform(-1.45, 1.45)
+        y = 1.75 + 0.75 * (1 - (x * x + z * z) / 5) + rng.uniform(-0.12, 0.12)
+        r = rng.uniform(0.3, 0.52)
+        rot = Matrix.Rotation(rng.uniform(0, 3), 3, "Y") @ Matrix.Rotation(rng.uniform(0, 3), 3, "X")
+        m.box((x, y, z), (r * 1.5, r * 1.2, r * 1.35), r * 0.4, rot)
+
+
+@piece
+def IngotStack(m):  # 4 layers of cast bars, 3.8 x 2.1 x 3.6, foot at the origin
+    outline = [(-0.42, 0), (0.42, 0), (0.3, 0.46), (-0.3, 0.46)]
+    for layer in range(4):
+        y = layer * 0.52
+        across = layer % 2 == 0
+        for k in range(4 if layer < 3 else 3):
+            for half in (-1, 1):
+                u, w = -1.38 + k * 0.92 + (0.46 if layer == 3 else 0), half * 0.92
+                if across:
+                    m.extrude(outline, 1.7, lambda a, b, c, u=u, w=w, y=y: (u + a, y + b, w + c))
+                else:
+                    m.extrude(outline, 1.7, lambda a, b, c, u=u, w=w, y=y: (w + c, y + b, u + a))
+
+
+@piece
+def Drums(m):  # four steel barrels, 3.9 x 3.3 x 3.9, foot at the origin
+    for x in (-0.98, 0.98):
+        for z in (-0.98, 0.98):
+            m.revolve([(0, 0.05), (0.88, 0.05), (0.95, 0), (0.95, 0.12), (0.9, 0.16), (0.9, 1.05), (0.95, 1.1), (0.95, 1.2),
+                       (0.9, 1.25), (0.9, 2.05), (0.95, 2.1), (0.95, 2.2), (0.9, 2.25), (0.9, 3.1), (0.95, 3.14),
+                       (0.95, 3.26), (0.88, 3.26), (0.88, 3.18), (0, 3.18)], (x, 0, z), 18)
+            m.cyl((x + 0.45, 3.18, z), (x + 0.45, 3.27, z), 0.16, 8)
+            m.cyl((x - 0.5, 3.18, z), (x - 0.5, 3.24, z), 0.1, 8)
+
+
+@piece
+def Sacks(m):  # bags stacked crosswise, 3.9 x 2.7 x 3.6, foot at the origin
+    rng = random.Random(3)
+    for layer in range(4):
+        for i in range(3 if layer % 2 == 0 else 2):
+            for k in range(2 if layer % 2 == 0 else 3):
+                y = 0.34 + layer * 0.64
+                rot = Matrix.Rotation(rng.uniform(-0.06, 0.06), 3, "Y")
+                if layer % 2 == 0:
+                    at, size = (-1.28 + i * 1.28, y, -0.9 + k * 1.8), (1.26, 0.68, 1.78)
+                else:
+                    at, size = (-0.95 + i * 1.9, y, -1.2 + k * 1.2), (1.86, 0.68, 1.2)
+                m.box(at, size, 0.24, rot)
+
+
+@piece
+def CableReel(m):  # wooden drum of cable lying on its rims, 4.4 across, axis along X, foot at the origin
+    for side in (-1, 1):
+        m.revolve([(0, -0.14), (2.2, -0.14), (2.2, 0.14), (0, 0.14)], (side * 1.3, 2.2, 0), 28, X)
+        for k in range(6):
+            a = k * math.tau / 6
+            m.bolt((side * 1.44, 2.2 + math.cos(a) * 0.8, math.sin(a) * 0.8), X * side, 0.1, 0.1)
+        m.cyl((side * 1.4, 2.2, 0), (side * 1.5, 2.2, 0), 0.4, 12)
+
+
+@piece
+def CableWound(m):  # the cable on a CableReel
+    profile = [(0, -1.15)]
+    for k in range(12):
+        x = -1.15 + k * 2.3 / 12
+        profile += [(1.52, x), (1.64, x + 0.05), (1.64, x + 0.14), (1.52, x + 0.19)]
+    m.revolve(profile + [(1.52, 1.15), (0, 1.15)], (0, 2.2, 0), 24, X)
+
+
+# --- Forklift and crane ----------------------------------------------------------------------
+
+
+@piece
+def ForkliftBody(m):  # painted body, front (forks) toward -Z, foot at the origin
+    m.box((0, 1.5, 0.6), (3.4, 1.3, 5.4), 0.18)
+    m.box((0, 2.5, 2.4), (3.4, 2.1, 2.2), 0.4)
+    m.box((0, 2.35, 0.7), (2.6, 0.8, 1.8), 0.12)
+    m.box((0, 2.4, -1.7), (3.0, 1.0, 0.5), 0.1)
+    for side in (-1, 1):
+        m.box((side * 1.5, 2.25, -1.6), (0.7, 0.3, 1.9), 0.1)
+        m.box((side * 1.5, 1.9, 2.0), (0.8, 0.5, 2.0), 0.12)
+        for k in range(4):
+            m.box((side * 1.72, 2.4 + k * 0.24, 2.4), (0.06, 0.1, 1.3))
+
+
+@piece
+def ForkliftCage(m):  # roof cage, mast, forks, seat and wheel arches of a ForkliftBody
+    for side in (-1, 1):
+        m.pipe([(side * 1.45, 2.4, -1.7), (side * 1.4, 6.6, -1.1), (side * 1.4, 6.6, 1.9), (side * 1.45, 3.4, 2.5)],
+               0.13, 8, 0.5, 4)
+        m.box((side * 0.85, 4.1, -2.5), (0.28, 7.6, 0.4))
+        m.box((side * 0.6, 4.3, -2.35), (0.2, 7.0, 0.3))
+        m.box((side * 0.8, 0.32, -4.2), (0.5, 0.16, 3.6), 0.04)
+        m.box((side * 0.8, 1.2, -2.84), (0.5, 1.9, 0.16))
+        m.pipe([(side * 1.1, 2.0, -2.3), (side * 1.1, 4.4, -1.6)], 0.12, 8)
+    for k in range(7):
+        m.box((0, 6.62, -0.9 + k * 0.45), (2.8, 0.1, 0.14))
+    for y in (0.8, 1.9, 2.8):
+        m.box((0, y, -2.72), (2.6, 0.28, 0.14))
+    for k in range(5):
+        m.box((-1.1 + k * 0.55, 3.5, -2.72), (0.1, 1.6, 0.1))
+    for y in (2.2, 5, 7.8):
+        m.box((0, y, -2.5), (1.9, 0.3, 0.3))
+    m.cyl((0, 1, -2.4), (0, 6.5, -2.4), 0.16, 10)
+    m.box((0, 3.0, 0.8), (1.6, 0.4, 1.5), 0.12)
+    m.box((0, 3.9, 1.5), (1.6, 1.6, 0.35), 0.14, Matrix.Rotation(-0.15, 3, "X"))
+    m.cyl((0, 2.4, -1.3), (0, 3.7, -0.7), 0.08, 8)
+    ring = [(0.5 * math.cos(k / 14 * math.tau), 3.72 + 0.2 * math.sin(k / 14 * math.tau),
+             -0.68 + 0.46 * math.sin(k / 14 * math.tau)) for k in range(15)]
+    m.pipe(ring, 0.06, 6)
+    m.beam((-0.45, 3.72, -0.68), (0.45, 3.72, -0.68), 0.08, 0.06)
+
+
+@piece
+def ForkliftWheels(m):
+    for side in (-1, 1):
+        for z, r in ((-1.6, 0.95), (2.3, 0.75)):
+            m.revolve([(0, -0.3), (r * 0.5, -0.3), (r * 0.55, -0.2), (r * 0.6, -0.36), (r * 0.9, -0.36), (r, -0.25),
+                       (r, 0.25), (r * 0.9, 0.36), (r * 0.6, 0.36), (r * 0.55, 0.2), (r * 0.5, 0.3), (0, 0.3)],
+                      (side * 1.55, r, z), 22, X)
+            for k in range(14):
+                a = k / 14 * math.tau
+                m.box((side * 1.55, r + math.cos(a) * r, z + math.sin(a) * r), (0.6, 0.1, 0.16), 0,
+                      Matrix.Rotation(a, 3, "X"))
+
+
+@piece
+def CraneGirder(m):  # overhead crane bridge, 31 long along X, top about 1 above the origin
+    for z in (-1.1, 1.1):
+        i_beam(m, (-15.2, 0, z), (15.2, 0, z), 1.9, 0.9, 0.18, 0.14, Y)
+        for k in range(14):
+            x = -14 + k * 28 / 13
+            m.box((x, 0, z), (0.12, 1.5, 0.8))
+        m.box((0, 1.02, z), (30, 0.16, 0.24))
+    for side in (-1, 1):  # end trucks that roll on the runway
+        m.box((side * 15, -0.2, 0), (1.1, 1.3, 6.4), 0.1)
+        for z in (-2.5, 2.5):
+            m.cyl((side * 15 - 0.4, -0.75, z), (side * 15 + 0.4, -0.75, z), 0.5, 16)
+            m.box((side * 15, -0.2, z * 1.32), (0.7, 0.7, 0.3), 0.05)
+        m.box((side * 13.9, 0.3, 2.2), (1.2, 0.9, 1.1), 0.1)
+        m.cyl((side * 13.9, 0.3, 2.7), (side * 13.9, 0.3, 4.0), 0.42, 14)
+
+
+@piece
+def CraneTrolley(m):  # hoist that rides on a CraneGirder, same height as its origin
+    m.box((0, 1.3, 0), (3.2, 0.3, 3.0), 0.05)
+    for x in (-1.1, 1.1):
+        for z in (-1.1, 1.1):
+            m.cyl((x, 1.2, z - 0.15), (x, 1.2, z + 0.15), 0.3, 12)
+    profile = [(0, -1.1), (0.75, -1.1), (0.75, -0.9)]
+    for k in range(10):
+        profile += [(0.6, -0.85 + k * 0.17), (0.52, -0.77 + k * 0.17)]
+    m.revolve(profile + [(0.75, 0.9), (0.75, 1.1), (0, 1.1)], (0, 0.3, 0), 18, X)
+    m.box((1.5, 0.4, 0), (0.7, 1.5, 1.3), 0.12)
+    m.box((-1.45, 0.3, 0), (0.5, 1.3, 1.1), 0.1)
+    for side in (-1, 1):
+        m.box((side * 1.2, 0.8, 0), (0.12, 1.0, 1.0))
+
+
+@piece
+def CraneHook(m):  # cables, block, hook and slings. Top at the origin, the load hangs 4.6 below
+    for x in (-0.4, 0.4):
+        for z in (-0.12, 0.12):
+            m.cyl((x, 0.3, z), (x, -2, z), 0.045, 6)
+    m.box((0, -2.2, 0), (1.3, 0.9, 0.5), 0.14)
+    m.cyl((-0.2, -2.1, -0.32), (-0.2, -2.1, 0.32), 0.3, 14)
+    m.pipe([(0, -2.6, 0), (0, -2.95, 0), (0.32, -3.15, 0), (0.28, -3.5, 0), (0, -3.6, 0), (-0.28, -3.45, 0),
+            (-0.3, -3.25, 0)], 0.1, 8, 0.12, 3)
+    for x in (-1.5, 1.5):
+        for z in (-1.4, 1.4):
+            m.cyl((0, -3.5, 0), (x, -4.7, z), 0.05, 6)
+
+
+@piece
+def CraneRail(m):  # runway beam, 20 long along Z, top at the origin
+    i_beam(m, (0, -0.8, -10), (0, -0.8, 10), 1.4, 0.8, 0.16, 0.12, Y)
+    m.box((0, -0.05, 0), (0.24, 0.14, 20))
+    for z in (-9.8, -5, 0, 5, 9.8):
+        m.box((0, -0.8, z), (0.7, 1.1, 0.12))
+    for side in (-1, 1):
+        for z in (-9.2, -9.6, 9.2, 9.6):
+            m.bolt((side * 0.28, -1.36, z), Y, 0.07, 0.1)
+
+
+# --- Upper walkways -----------------------------------------------------------------------------
+
+
+@piece
+def WalkGrating(m):  # 10 long along Z, 5 wide steel grating, top at the origin
+    for side in (-1, 1):
+        m.box((side * 2.4, -0.3, 0), (0.18, 0.6, 10))
+        m.box((side * 2.25, -0.55, 0), (0.4, 0.1, 10))
+    for k in range(34):
+        m.box((0, -0.12, -4.85 + k * 9.7 / 33), (4.7, 0.2, 0.05))
+    for k in range(13):
+        m.box((-2.1 + k * 0.35, -0.04, 0), (0.05, 0.07, 10))
+    for z in (-4.9, 0, 4.9):
+        m.box((0, -0.45, z), (4.7, 0.4, 0.16))
+
+
+@piece
+def WalkRail(m):  # 10 long safety rail along Z, foot at the origin
+    for z in (-4.9, -1.65, 1.65, 4.9):
+        m.cyl((0, 0, z), (0, 3.4, z), 0.09, 8)
+        m.box((0, 0.1, z), (0.3, 0.2, 0.3), 0.03)
+    for y in (1.75, 3.4):
+        m.cyl((0, y, -5), (0, y, 5), 0.1, 8)
+    m.box((0, 0.35, 0), (0.06, 0.5, 10))
+
+
+@piece
+def WalkBracket(m):  # holds a walkway up. The wall is on the +X side, top at the origin
+    m.box((0, -0.2, 0), (5, 0.4, 0.3))
+    m.beam((-2.1, -0.4, 0), (2.4, -4.6, 0), 0.24, 0.34)
+    m.box((2.45, -2.6, 0), (0.14, 5.2, 0.8))
+    for y in (-0.6, -2.4, -4.6):
+        for z in (-0.25, 0.25):
+            m.bolt((2.38, y, z), X * -1, 0.08, 0.1)
+
+
+@piece
+def Stairs(m):  # 14 up and 18 along. The top step ends at the origin, the foot is toward +Z
+    for side in (-1, 1):
+        m.beam((side * 2.3, -0.5, 0), (side * 2.3, -14.1, 17.6), 0.2, 1.0)
+        for lift in (1.75, 3.4):
+            m.pipe([(side * 2.3, lift, 0), (side * 2.3, lift - 14, 18)], 0.09, 8)
+        for k in range(6):
+            z = 0.3 + k * 3.45
+            m.cyl((side * 2.3, -z * 14 / 18, z), (side * 2.3, 3.4 - z * 14 / 18, z), 0.08, 8)
+    for k in range(20):
+        y, z = -0.7 * (k + 0.5), 0.9 * (k + 0.5)
+        m.box((0, y, z), (4.4, 0.12, 0.95))
+        m.box((0, y + 0.02, z + 0.46), (4.4, 0.18, 0.08))
+
+
+# --- Pipes, cables and power --------------------------------------------------------------------------
+
+
+def flange(m, at, axis, radius):
+    at, axis = Vector(at), Vector(axis)
+    for s in (-0.09, 0.09):
+        m.cyl(at + axis * (s - 0.07), at + axis * (s + 0.07), radius * 1.55, 16)
+    side = axis.orthogonal().normalized()
+    for k in range(6):
+        d = Matrix.Rotation(k / 6 * math.tau, 3, axis) @ side
+        m.cyl(at + d * radius * 1.3 - axis * 0.22, at + d * radius * 1.3 + axis * 0.22, radius * 0.11 + 0.02, 6)
+
+
+@piece
+def PipeRun(m):  # one 20 long pipe along Z with flanges and clamps. The wall is 1.2 away on the +X side
+    m.cyl((0, 0, -10), (0, 0, 10), 0.42, 16)
+    for z in (-9.7, 0.2, 9.7):
+        flange(m, (0, 0, z), Z, 0.42)
+    for z in (-6, 5):
+        m.box((0.75, -0.55, z), (1.0, 0.16, 0.4))
+        m.box((1.15, -0.6, z), (0.12, 1.4, 0.6))
+        ring = [(math.cos(a) * 0.46, math.sin(a) * 0.46, z) for a in
+                [math.pi * (k / 8) for k in range(9)]]
+        m.pipe(ring, 0.06, 6)
+
+
+@piece
+def PipeDrop(m):  # a pipe from the origin (heading +Z) that turns down 11 to the floor
+    m.pipe([(0, 0, 0), (0, 0, 2.4), (0, -11, 2.4)], 0.42, 14, 1.1, 6)
+    flange(m, (0, 0, 0.3), Z, 0.42)
+    flange(m, (0, -3.5, 2.4), Y, 0.42)
+    flange(m, (0, -10.8, 2.4), Y, 0.42)
+
+
+@piece
+def ValveBody(m):  # sits on a pipe that runs along Z, 1.8 long. Stem toward -X
+    m.revolve([(0, -0.9), (0.42, -0.9), (0.45, -0.5), (0.72, -0.25), (0.72, 0.25), (0.45, 0.5), (0.42, 0.9), (0, 0.9)],
+              (0, 0, 0), 16, Z)
+    for z in (-0.85, 0.85):
+        flange(m, (0, 0, z), Z, 0.42)
+    m.cyl((0, 0, 0), (-0.95, 0, 0), 0.42, 12)
+    m.cyl((-0.9, 0, 0), (-1.05, 0, 0), 0.58, 12)
+    m.cyl((-1, 0, 0), (-1.75, 0, 0), 0.09, 8)
+
+
+@piece
+def ValveWheel(m):  # hand wheel, turns around X, 1.7 across
+    ring = [(0, 0.8 * math.cos(k / 20 * math.tau), 0.8 * math.sin(k / 20 * math.tau)) for k in range(21)]
+    m.pipe(ring, 0.09, 8)
+    for k in range(5):
+        a = k / 5 * math.tau
+        m.cyl((0, 0, 0), (0, 0.8 * math.cos(a), 0.8 * math.sin(a)), 0.06, 6)
+    m.cyl((-0.12, 0, 0), (0.12, 0, 0), 0.18, 10)
+
+
+@piece
+def CableTray(m):  # ladder tray, 20 long along Z, 1.8 wide, with brackets toward the +X wall
+    for side in (-1, 1):
+        m.box((side * 0.9, 0, 0), (0.08, 0.44, 20))
+    for k in range(27):
+        m.box((0, -0.16, -9.75 + k * 0.75), (1.8, 0.08, 0.16))
+    for z in (-7.5, -2.5, 2.5, 7.5):
+        m.box((0.35, -0.3, z), (2.4, 0.16, 0.22))
+        m.beam((-0.6, -0.36, z), (1.5, -1.5, z), 0.12, 0.14)
+
+
+@piece
+def CableBundle(m):  # the wires in a CableTray
+    rng = random.Random(12)
+    for k in range(7):
+        x = -0.68 + k * 0.225
+        points = [(x + rng.uniform(-0.07, 0.07), 0.0 + rng.uniform(-0.04, 0.1), -10 + i * 2.5) for i in range(9)]
+        m.pipe(points, rng.uniform(0.07, 0.12), 6)
+
+
+@piece
+def AirTank(m):  # compressor with a lying tank, 7 long along X, foot at the origin
+    m.revolve([(0, -3.2), (0.7, -3.1), (1.25, -2.7), (1.4, -2.2), (1.4, 2.2), (1.25, 2.7), (0.7, 3.1), (0, 3.2)],
+              (0, 2.1, 0), 22, X)
+    for x in (-2, 2):
+        m.cyl((x - 0.08, 2.1, 0), (x + 0.08, 2.1, 0), 1.47, 22)
+        for z in (-0.9, 0.9):
+            m.beam((x, 1.2, z), (x, 0.05, z * 1.3), 0.5, 0.12)
+        m.box((x, 0.07, 0), (0.8, 0.14, 3))
+    m.box((0, 3.55, 0), (4.2, 0.16, 2.2))
+    m.cyl((-1.9, 4.4, 0), (-0.3, 4.4, 0), 0.75, 16)
+    for k in range(7):
+        m.cyl((-1.8 + k * 0.22, 4.4, 0), (-1.74 + k * 0.22, 4.4, 0), 0.86, 16)
+    m.box((1.2, 4.2, 0), (1.3, 1.2, 1.3), 0.12)
+    for z in (-0.3, 0.3):
+        for k in range(5):
+            m.box((1.2, 4.95 + k * 0.17, z * 1.1), (1.0, 0.07, 0.56))
+    m.revolve([(0, -0.12), (1.0, -0.12), (1.0, 0.12), (0, 0.12)], (1.2, 4.4, -1.05), 20, Z)
+    m.pipe([(1.8, 5.3, 0.3), (2.6, 5.3, 0.3), (2.6, 3.3, 0.3)], 0.12, 8, 0.4, 4)
+    m.pipe([(3.1, 2.1, 0), (3.9, 2.1, 0), (3.9, 4, 0)], 0.12, 8, 0.4, 4)
+
+
+@piece
+def DuctGrille(m):  # square vent with slats, 2.2 wide, faces -Y at the origin
+    for side in (-1, 1):
+        m.box((side * 1.05, 0.15, 0), (0.16, 0.5, 2.2))
+        m.box((0, 0.15, side * 1.05), (2.2, 0.5, 0.16))
+    for k in range(7):
+        m.box((0, 0.1, -0.84 + k * 0.28), (2, 0.05, 0.26), 0, Matrix.Rotation(0.6, 3, "X"))
+
+
+# --- Workshop and office ----------------------------------------------------------------------------------
+
+
+@piece
+def Workbench(m):  # 9 wide, 3.1 tall, 3 deep, back toward +Z, foot at the origin
+    m.box((0, 2.95, 0), (9, 0.3, 3), 0.05)
+    for x in (-4.2, 4.2):
+        for z in (-1.25, 1.25):
+            m.box((x, 1.4, z), (0.32, 2.8, 0.32))
+    m.box((0, 0.6, 0.1), (8.4, 0.14, 2.5))
+    for z in (-1.25, 1.25):
+        m.box((0, 2.6, z), (8.4, 0.36, 0.14))
+    m.box((2.7, 1.9, -0.1), (2.6, 1.7, 2.5), 0.05)
+    for y in (1.35, 1.9, 2.45):
+        m.box((2.7, y, -1.38), (2.4, 0.46, 0.08), 0.02)
+        m.pipe([(2.2, y, -1.4), (2.2, y, -1.56), (3.2, y, -1.56), (3.2, y, -1.4)], 0.04, 6)
+
+
+@piece
+def BenchTools(m):  # vise, toolbox, wrenches and cans. Goes on a Workbench at the same spot
+    m.box((-3.6, 3.3, -0.9), (0.9, 0.4, 1.1), 0.05)  # vise
+    m.box((-3.6, 3.8, -0.6), (1.2, 0.7, 0.35), 0.05)
+    m.box((-3.6, 3.8, -1.25), (1.2, 0.7, 0.35), 0.05)
+    m.cyl((-3.6, 3.65, -0.5), (-3.6, 3.65, -2.0), 0.1, 8)
+    m.cyl((-4.05, 3.65, -1.95), (-3.15, 3.65, -1.95), 0.05, 6)
+    m.box((0.2, 3.5, 0.5), (1.9, 0.8, 0.9), 0.08)  # toolbox
+    m.pipe([(-0.4, 3.9, 0.5), (-0.4, 4.25, 0.5), (0.8, 4.25, 0.5), (0.8, 3.9, 0.5)], 0.06, 6, 0.15, 3)
+    for i, x in enumerate((1.9, 2.4, 2.9)):  # wrenches lying down
+        m.beam((x, 3.14, -0.9), (x + 0.2, 3.14, 0.1 + i * 0.1), 0.14, 0.06)
+        m.cyl((x, 3.1, -0.95), (x, 3.18, -0.95), 0.17, 6)
+        m.cyl((x + 0.2, 3.1, 0.15 + i * 0.1), (x + 0.2, 3.18, 0.15 + i * 0.1), 0.15, 8)
+    for x, r, h in ((3.6, 0.28, 0.8), (4.1, 0.2, 0.6), (3.75, 0.22, 0.5)):
+        z = 0.9 if x != 3.75 else 0.3
+        m.cyl((x, 3.1, z), (x, 3.1 + h, z), r, 14)
+        m.cyl((x, 3.1 + h, z), (x, 3.18 + h, z), r * 0.6, 10)
+    m.beam((-2.0, 3.16, -0.4), (-1.1, 3.16, 0.3), 0.12, 0.1)  # hammer
+    m.box((-1.05, 3.24, 0.34), (0.3, 0.26, 0.8), 0.04, Matrix.Rotation(0.66, 3, "Y"))
+
+
+@piece
+def ToolWall(m):  # tools hanging on a board, 8 x 3.6, centered. The wall is on the +Z side
+    def wrench(x, y, length):
+        m.beam((x, y, 0), (x, y - length, 0), 0.16, 0.08, Z)
+        for end in (y, y - length):
+            m.cyl((x, end, -0.05), (x, end, 0.05), 0.2, 6)
+    for k in range(6):
+        wrench(-3.6 + k * 0.42, 1.5, 0.9 + k * 0.16)
+    for k in range(5):  # screwdrivers
+        x = -0.7 + k * 0.32
+        m.cyl((x, 1.5, 0), (x, 0.9, 0), 0.1, 8)
+        m.cyl((x, 0.9, 0), (x, 0.2, 0), 0.035, 6)
+    for x, y in ((1.5, 1.5), (2.2, 1.5)):  # hammers
+        m.beam((x, y, 0), (x, y - 1.5, 0), 0.12, 0.12, Z)
+        m.box((x, y, 0), (0.7, 0.26, 0.24), 0.04)
+    m.faces([(-3.7, -0.5, -0.03), (-3.7, -1.2, -0.03), (-1.3, -0.95, -0.03), (-1.3, -0.7, -0.03),
+             (-3.7, -0.5, 0.03), (-3.7, -1.2, 0.03), (-1.3, -0.95, 0.03), (-1.3, -0.7, 0.03)],
+            [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], True)  # saw
+    m.box((-3.75, -0.85, 0), (0.5, 0.7, 0.14), 0.05)
+    for k, r in enumerate((0.55, 0.4)):  # coils of hose and wire
+        x = 3.2
+        for turn in range(3):
+            ring = [(x + math.cos(a) * (r + turn * 0.02), 0.7 - k * 1.5 + math.sin(a) * (r + turn * 0.02),
+                     -0.05 - turn * 0.1) for a in [i / 16 * math.tau for i in range(17)]]
+            m.pipe(ring, 0.05, 6)
+    for x in (-0.6, 0.3, 1.2):  # clamps
+        m.beam((x, -0.3, 0), (x, -1.6, 0), 0.1, 0.1, Z)
+        m.box((x + 0.25, -0.35, 0), (0.5, 0.12, 0.12))
+        m.box((x + 0.25, -1.1, 0), (0.5, 0.12, 0.12))
+        m.cyl((x + 0.4, -1.1, 0), (x + 0.4, -0.7, 0), 0.05, 6)
+
+
+@piece
+def ToolChest(m):  # rolling drawer cabinet, 3.6 wide, 4.6 tall, back toward +Z
+    m.box((0, 2.4, 0), (3.6, 3.7, 1.9), 0.06)
+    m.box((0, 4.32, 0), (3.7, 0.16, 2.0), 0.05)
+    y = 0.9
+    for h in (0.9, 0.7, 0.55, 0.45, 0.4, 0.35):
+        m.box((0, y + h / 2 - 0.1, -0.97), (3.3, h - 0.08, 0.1), 0.02)
+        m.box((0, y + h - 0.26, -1.05), (2.8, 0.1, 0.14))
+        y += h
+    for x in (-1.4, 1.4):
+        for z in (-0.65, 0.65):
+            m.cyl((x - 0.12, 0.28, z), (x + 0.12, 0.28, z), 0.28, 12)
+    m.pipe([(1.8, 3.4, -0.6), (2.1, 3.4, -0.6), (2.1, 3.4, 0.6), (1.8, 3.4, 0.6)], 0.06, 6)
+
+
+@piece
+def Lockers(m):  # four steel lockers, 6.4 wide, 7 tall, back toward +Z
+    m.box((0, 3.6, 0), (6.4, 6.8, 1.7), 0.03)
+    m.box((0, 0.15, 0), (6.2, 0.3, 1.5))
+    for k in range(4):
+        x = -2.4 + k * 1.6
+        m.box((x, 3.6, -0.87), (1.48, 6.5, 0.08), 0.02)
+        for i in range(4):
+            for y in (5.7, 1.2):
+                m.box((x, y + i * 0.2, -0.93), (0.8, 0.07, 0.06), 0, Matrix.Rotation(0.5, 3, "X"))
+        m.box((x + 0.5, 3.7, -0.97), (0.14, 0.6, 0.12), 0.02)
+        m.box((x, 5.2, -0.92), (0.5, 0.24, 0.03))
+
+
+@piece
+def Extinguisher(m):  # on a hook, 2.4 tall, bottom at the origin. The wall is on the +Z side
+    m.revolve([(0, 0), (0.32, 0), (0.36, 0.06), (0.36, 1.5), (0.28, 1.72), (0.12, 1.84), (0.12, 2.0), (0, 2.0)],
+              (0, 0, 0), 16)
+    m.box((0, 2.1, -0.05), (0.16, 0.2, 0.5))
+    m.beam((0, 2.2, 0.1), (0, 2.4, -0.55), 0.12, 0.06)
+    m.pipe([(0.1, 2.0, 0), (0.5, 1.9, 0), (0.48, 0.7, -0.1)], 0.05, 6, 0.2, 4)
+    m.box((0, 1.2, 0.42), (0.3, 1.2, 0.08))
+
+
+@piece
+def OfficeDesk(m):  # 7 wide, 3 tall, 3.2 deep, the sitter is on the -Z side
+    m.box((0, 2.92, 0), (7, 0.18, 3.2), 0.04)
+    for side in (-1, 1):
+        m.box((side * 2.6, 1.42, 0.1), (1.6, 2.8, 2.7), 0.04)
+        for y, h in ((0.8, 1.3), (1.8, 0.6), (2.45, 0.6)):
+            m.box((side * 2.6, y, -1.28), (1.45, h - 0.08, 0.08), 0.02)
+            m.box((side * 2.6, y + h * 0.2, -1.36), (0.6, 0.08, 0.1))
+    m.box((0, 1.9, 1.3), (3.8, 1.8, 0.1))
+
+
+@piece
+def OfficeChair(m):  # faces +Z, foot at the origin
+    for k in range(5):
+        a = k / 5 * math.tau
+        tip = Vector((math.sin(a) * 1.05, 0.28, math.cos(a) * 1.05))
+        m.beam((0, 0.42, 0), tip, 0.18, 0.14)
+        m.cyl(tip + Vector((-0.08, -0.13, 0)), tip + Vector((0.08, -0.13, 0)), 0.15, 8)
+    m.cyl((0, 0.4, 0), (0, 1.75, 0), 0.12, 10)
+    m.box((0, 1.95, 0), (1.9, 0.4, 1.8), 0.16)
+    m.box((0, 3.4, -0.95), (1.7, 2.0, 0.32), 0.14, Matrix.Rotation(-0.12, 3, "X"))
+    m.beam((0, 1.9, -0.75), (0, 3.0, -1.12), 0.3, 0.1)
+    for side in (-1, 1):
+        m.pipe([(side * 0.9, 1.95, 0), (side * 1.12, 2.1, 0), (side * 1.12, 2.85, 0)], 0.07, 6)
+        m.box((side * 1.12, 2.9, 0.05), (0.26, 0.12, 1.1), 0.05)
+
+
+@piece
+def FileCabinet(m):  # 1.9 wide, 4.8 tall, back toward +Z
+    m.box((0, 2.4, 0), (1.9, 4.8, 2.3), 0.04)
+    for k in range(4):
+        y = 0.68 + k * 1.16
+        m.box((0, y, -1.18), (1.7, 1.06, 0.08), 0.03)
+        m.box((0, y + 0.15, -1.28), (0.6, 0.1, 0.14))
+        m.box((0, y + 0.36, -1.23), (0.5, 0.22, 0.03))
+
+
+@piece
+def Sofa(m):  # 6.4 wide, faces -Z, foot at the origin
+    m.box((0, 0.75, 0.1), (6.2, 0.9, 2.6), 0.15)
+    for side in (-1, 1):
+        m.box((side * 1.4, 1.4, -0.15), (2.7, 0.6, 2.2), 0.2)
+        m.box((side * 1.4, 2.4, 1.0), (2.7, 1.8, 0.7), 0.25, Matrix.Rotation(0.14, 3, "X"))
+        m.box((side * 3.05, 1.35, 0.1), (0.6, 1.9, 2.7), 0.22)
+        for z in (-0.9, 1.1):
+            m.box((side * 2.8, 0.15, z), (0.24, 0.3, 0.24))
+
+
+@piece
+def VentPipes(m):  # bundle of three conduits up a wall, 14 tall, foot at the origin. The wall is on the +Z side
+    for k, x in enumerate((-0.5, 0, 0.5)):
+        m.pipe([(x, 0, -0.2), (x, 10 + k, -0.2), (x + 1.5, 11.5 + k, -0.2), (x + 1.5, 14, -0.2)], 0.12, 8, 0.4, 3)
+    for y in (1.5, 5, 8.5):
+        m.box((0, y, -0.05), (1.6, 0.24, 0.1))
+        for x in (-0.7, 0.7):
+            m.bolt((x, y, -0.1), Z * -1, 0.06, 0.06)
+    m.box((0, 3, -0.3), (1.8, 1.4, 0.6), 0.05)
+
+
 # --- Export ----------------------------------------------------------------------------
 
 

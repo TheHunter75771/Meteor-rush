@@ -432,7 +432,7 @@ local function buildDoors(parent: Instance, base: CFrame)
 		place(
 			parent,
 			"ManDoor",
-			base * CFrame.new(side * HALF, 0, bayZ(2)) * turned(side * -90),
+			base * CFrame.new(side * HALF, 0, if side > 0 then 29 else -41) * turned(side * -90),
 			Color3.fromRGB(70, 92, 108),
 			METAL,
 			{ Scale = Vector3.new(1, 1, 1.6) }

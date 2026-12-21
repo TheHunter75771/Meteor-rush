@@ -14,6 +14,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -84,6 +85,10 @@ local effectsFolder: Folder
 type Spinner = { pivot: CFrame, offset: CFrame, speed: number, plot: Model? }
 local spinners: { [BasePart]: Spinner } = {}
 local spinAngle = 0
+
+-- Parts that slide back and forth, like the crane.
+type Glider = { base: CFrame, offset: CFrame, reach: Vector3, time: Vector3, plot: Model? }
+local gliders: { [BasePart]: Glider } = {}
 
 local function numberOf(instance: Instance, name: string): number
 	local value = instance:GetAttribute(name)
@@ -203,6 +208,29 @@ local function closeView(view: View)
 end
 
 -- Opens and closes views as the camera moves around the map.
+-- Hides what is inside a far-away warehouse, so many bases stay smooth.
+local hiddenInteriors: { [Instance]: boolean } = {}
+local function refreshInterior(plot: Instance, distance: number)
+	local factory = plot:FindFirstChild("Factory")
+	local interior = factory and factory:FindFirstChild("Interior")
+	if interior == nil then
+		return
+	end
+	local limit = Config.Refinery.InteriorViewDistance
+	local hidden = hiddenInteriors[interior] == true
+	-- The gap between the two limits stops it from flickering at the edge.
+	local hide = distance > (if hidden then limit - 20 else limit)
+	if hide == hidden then
+		return
+	end
+	hiddenInteriors[interior] = if hide then true else nil
+	for _, thing in interior:GetDescendants() do
+		if thing:IsA("BasePart") then
+			thing.LocalTransparencyModifier = if hide then 1 else 0
+		end
+	end
+end
+
 local function refreshViews()
 	local camera = Workspace.CurrentCamera
 	local map = Workspace:FindFirstChild("Map")
@@ -215,6 +243,9 @@ local function refreshViews()
 		local floor = plot:FindFirstChild("Floor")
 		if not plot:IsA("Model") then
 			continue
+		end
+		if floor and floor:IsA("BasePart") then
+			refreshInterior(plot, (floor.Position - eye).Magnitude)
 		end
 		local near = floor ~= nil
 			and floor:IsA("BasePart")
@@ -360,6 +391,45 @@ local function addSpinner(instance: Instance)
 	}
 end
 
+local function addGlider(instance: Instance)
+	if not instance:IsA("BasePart") then
+		return
+	end
+	local base = instance:GetAttribute("GlideBase")
+	local reach = instance:GetAttribute("GlideReach")
+	local time = instance:GetAttribute("GlideTime")
+	if typeof(base) ~= "CFrame" or typeof(reach) ~= "Vector3" or typeof(time) ~= "Vector3" then
+		return
+	end
+	gliders[instance] = {
+		base = base,
+		offset = base:ToObjectSpace(instance.CFrame),
+		reach = reach,
+		time = time,
+		plot = instance:FindFirstAncestorOfClass("Model"),
+	}
+end
+
+-- Where a glider is on its way, from -1 to 1. It rests a moment at each end.
+local function glideAt(time: number, now: number): number
+	if time <= 0 then
+		return 0
+	end
+	return math.clamp(math.sin(now / time * math.pi * 2) * 1.25, -1, 1)
+end
+
+-- Sunlight through the skylights: full by day, gone at night.
+local function refreshSun()
+	local hour = Lighting.ClockTime
+	local day = math.clamp(math.min(hour - 6, 18.5 - hour) / 1.5, 0, 1)
+	for _, shaft in CollectionService:GetTagged("RefinerySun") do
+		if shaft:IsA("Beam") then
+			shaft.Enabled = day > 0
+			shaft.Brightness = day
+		end
+	end
+end
+
 function BeltController.init()
 	local folder = Instance.new("Folder")
 	folder.Name = "BeltEffects"
@@ -372,6 +442,14 @@ function BeltController.init()
 	CollectionService:GetInstanceAddedSignal("RefinerySpin"):Connect(addSpinner)
 	CollectionService:GetInstanceRemovedSignal("RefinerySpin"):Connect(function(instance)
 		spinners[instance :: BasePart] = nil
+	end)
+
+	for _, instance in CollectionService:GetTagged("RefineryGlide") do
+		addGlider(instance)
+	end
+	CollectionService:GetInstanceAddedSignal("RefineryGlide"):Connect(addGlider)
+	CollectionService:GetInstanceRemovedSignal("RefineryGlide"):Connect(function(instance)
+		gliders[instance :: BasePart] = nil
 	end)
 
 	local function refreshPrompts()
@@ -389,6 +467,7 @@ function BeltController.init()
 		if sinceRefresh >= 0.3 then
 			sinceRefresh = 0
 			refreshViews()
+			refreshSun()
 			for _, view in views do
 				updateFill(view)
 				if not view.running and view.cleats[1] and view.cleats[1].Position.Y < -100 then
@@ -408,6 +487,18 @@ function BeltController.init()
 			if view and view.running then
 				table.insert(parts, p)
 				table.insert(cframes, spinner.pivot * CFrame.Angles(spinAngle * spinner.speed, 0, 0) * spinner.offset)
+			end
+		end
+		local now = Workspace:GetServerTimeNow() % 86400
+		for p, glider in gliders do
+			if glider.plot and views[glider.plot] then
+				local shift = Vector3.new(
+					glider.reach.X * glideAt(glider.time.X, now),
+					glider.reach.Y * glideAt(glider.time.Y, now),
+					glider.reach.Z * glideAt(glider.time.Z, now)
+				)
+				table.insert(parts, p)
+				table.insert(cframes, glider.base * CFrame.new(shift) * glider.offset)
 			end
 		end
 		if #parts > 0 then
