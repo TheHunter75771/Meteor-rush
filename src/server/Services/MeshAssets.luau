@@ -173,23 +173,34 @@ function MeshAssets.kitPiece(name: string): MeshPart?
 	return cache["model:" .. modelId] or nil
 end
 
--- Loads the whole kit at once and waits for it, but never longer than
--- Config.Refinery.MeshWait. Call this before building the plots.
+-- The same for a piece of the nature kit. World.NatureKit places the copies.
+function MeshAssets.naturePiece(name: string): MeshPart?
+	local modelId = MeshUploads.Nature[name]
+	if modelId == nil then
+		return nil
+	end
+	return cache["model:" .. modelId] or nil
+end
+
+-- Loads both kits at once and waits for it, but never longer than
+-- Config.Refinery.MeshWait. Call this before building the world.
 function MeshAssets.loadKit()
 	local left = 0
-	for _, modelId in MeshUploads.Refinery do
-		left += 1
-		task.spawn(function()
-			template({ MeshId = "", TextureId = "", ModelId = modelId })
-			left -= 1
-		end)
+	for _, kit in { MeshUploads.Refinery, MeshUploads.Nature } do
+		for _, modelId in kit do
+			left += 1
+			task.spawn(function()
+				template({ MeshId = "", TextureId = "", ModelId = modelId })
+				left -= 1
+			end)
+		end
 	end
 	local giveUpAt = os.clock() + Config.Refinery.MeshWait
 	while left > 0 and os.clock() < giveUpAt do
 		task.wait()
 	end
 	if left > 0 then
-		warn(`[MeshAssets] {left} refinery pieces were too slow to load. Using plain stand-ins for them.`)
+		warn(`[MeshAssets] {left} mesh pieces were too slow to load. Using plain stand-ins for them.`)
 	end
 end
 

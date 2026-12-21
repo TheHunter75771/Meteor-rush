@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local NatureController = require(script.Parent.NatureController)
+local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
 
 local GroundCoverController = {}
 
@@ -185,11 +186,107 @@ local function fieldFlowers(parent: Instance, at: CFrame, random: Random, field:
 	end
 end
 
+-- The mesh version of a square. Same idea as grow() below, with real shapes.
+local GREENS = { Color3.fromRGB(86, 108, 52), Color3.fromRGB(104, 118, 58), Color3.fromRGB(72, 94, 46) }
+local HEARTS = Color3.fromRGB(214, 168, 60)
+
+local function meshGrass(parent: Instance, at: CFrame, random: Random, piece: string, size: number, dry: boolean)
+	local color = if dry then Color3.fromRGB(150, 132, 84) else GREENS[random:NextInteger(1, #GREENS)]
+	NatureMeshes.place(parent, piece, at, size * random:NextNumber(0.8, 1.3), color, M.Grass)
+end
+
+local function meshFlowers(parent: Instance, at: CFrame, random: Random, petal: Color3, size: number)
+	local kind = if random:NextNumber() < 0.5 then "Daisy" else "Poppy"
+	NatureMeshes.place(parent, kind .. "Stems", at, size, Color3.fromRGB(86, 118, 56), M.Grass)
+	NatureMeshes.place(parent, kind .. "Petals", at, size, petal, M.SmoothPlastic)
+	NatureMeshes.place(parent, kind .. "Hearts", at, size, HEARTS, M.SmoothPlastic)
+end
+
+local function meshStones(parent: Instance, at: CFrame, random: Random, color: Color3, most: number)
+	for _ = 1, random:NextInteger(1, most) do
+		local spot = at
+			* CFrame.new(random:NextNumber(-2.4, 2.4), -0.08, random:NextNumber(-2.4, 2.4))
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		local shade = color:Lerp(BLACK, random:NextNumber(0, 0.3))
+		-- Mostly small ones, now and then a bigger one.
+		local size = 0.25 + random:NextNumber() ^ 3 * 0.95
+		NatureMeshes.place(parent, "Stone" .. random:NextInteger(1, 2), spot, size, shade, M.Slate)
+	end
+end
+
+local function growMeshes(model: Model, at: CFrame, ground: Enum.Material, random: Random): boolean
+	local roll = random:NextNumber()
+	local function near(): CFrame
+		return at
+			* CFrame.new(random:NextNumber(-2.2, 2.2), 0, random:NextNumber(-2.2, 2.2))
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+	end
+	local lush = ground == M.LeafyGrass
+	if ground == M.Grass or lush then
+		meshGrass(model, at, random, if roll < 0.35 then "Grass1" else "Grass2", 1.1, false)
+		if roll < 0.45 then
+			meshGrass(model, near(), random, "Grass3", 0.8, random:NextNumber() < 0.15)
+		end
+		local field = if lush then nil else fieldAt(at.X, at.Z)
+		if field then
+			for _ = 1, 2 do
+				local petal = field.Petal:Lerp(Color3.new(1, 1, 1), random:NextNumber(0, 0.15))
+				meshFlowers(model, near(), random, petal, field.Tall * 0.42)
+			end
+		elseif roll > 0.93 then
+			meshFlowers(model, near(), random, FLOWERS[random:NextInteger(1, #FLOWERS)], 0.6)
+		elseif roll > 0.85 then
+			meshStones(model, at, random, Color3.fromRGB(134, 130, 122), 2)
+		elseif lush and roll > 0.7 then
+			NatureMeshes.place(model, "Fern1", near(), 0.8, GREENS[3], M.Grass)
+		elseif lush and roll > 0.62 then
+			twig(model, near(), random)
+		end
+	elseif ground == M.Mud then
+		if roll < 0.3 then
+			twig(model, near(), random)
+		elseif roll < 0.6 then
+			meshGrass(model, near(), random, "Grass2", 0.8, true)
+		elseif roll < 0.72 then
+			toadstools(model, near(), random)
+		else
+			meshStones(model, at, random, Color3.fromRGB(116, 110, 102), 3)
+		end
+	elseif ground == M.Sand or ground == M.Limestone or ground == M.Sandstone then
+		if roll < 0.24 then
+			meshGrass(model, near(), random, if roll < 0.08 then "Grass3" else "Grass1", 0.8, true)
+		elseif roll < 0.6 then
+			meshStones(model, at, random, Color3.fromRGB(178, 128, 94), 4)
+		end
+	elseif ground == M.Ground then
+		-- Trails: stones trodden into the dirt, loose gravel, and weeds.
+		if roll < 0.34 then
+			local stone = Color3.fromRGB(142, 134, 122):Lerp(BLACK, random:NextNumber(0, 0.2))
+			local sunk = at * CFrame.new(0, -0.06, 0)
+			NatureMeshes.place(model, "Paving" .. random:NextInteger(1, 2), sunk, 0.8, stone, M.Slate)
+		elseif roll < 0.8 then
+			meshStones(model, at, random, Color3.fromRGB(140, 126, 108), 5)
+		else
+			meshGrass(model, near(), random, "Grass2", 0.6, random:NextNumber() < 0.5)
+		end
+	elseif ground == M.Rock or ground == M.Basalt then
+		if roll < 0.5 then
+			meshStones(model, at, random, Color3.fromRGB(118, 114, 108), 4)
+		end
+	else
+		return false
+	end
+	return true
+end
+
 -- Grows whatever suits the ground here. Returns nil for a bare square.
 local function grow(at: CFrame, ground: Enum.Material, random: Random): Model?
 	local roll = random:NextNumber()
 	local model = Instance.new("Model")
 	model.Name = "Cover"
+	if NatureMeshes.has("Grass1") then
+		return if growMeshes(model, at, ground, random) then model else nil
+	end
 	local field = if ground == M.Grass then fieldAt(at.X, at.Z) else nil
 	if field and roll < 0.92 then
 		fieldFlowers(model, at, random, field)
@@ -249,7 +346,9 @@ local function makePatch(cx: number, cz: number, nearY: number): Patch?
 	end
 	patch.Y = hit.Position.Y
 	if hit.Normal.Y > 0.75 then
-		local at = CFrame.new(hit.Position) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		local at = CFrame.lookAt(hit.Position, hit.Position + hit.Normal)
+			* CFrame.Angles(math.rad(-90), 0, 0)
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
 		local model = grow(at, hit.Material, random)
 		if model then
 			model.Parent = folder
