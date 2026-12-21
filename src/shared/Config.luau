@@ -889,6 +889,14 @@ Config.Products = {
 	},
 } :: { ProductConfig }
 
+-- Extra Coins from refined ore for playing on the same server as Roblox friends.
+Config.FriendBoost = {
+	PercentPerFriend = 10, -- extra Coins for each friend on the server
+	MaxPercent = 20, -- the most a player can get this way
+	CheckEvery = 60, -- seconds between looks for new friendships (joins count at once)
+	StudioCount = 1, -- pretend friends in Studio, to test it (0 = same rules as the live game)
+}
+
 Config.ProductRules = {
 	BoostMultiplier = 2, -- what the Coin boost does to refinery Coins
 	MaxShowersWaiting = 2, -- called showers that can wait in line before nobody can buy another
@@ -1199,6 +1207,14 @@ Config.Giant = {
 	CorePlayers = 2, -- the core only cracks while at least this many players are hitting it
 	ShakeScale = 5, -- its landing is felt this many times farther than a normal one
 	CoreMemory = 15, -- seconds that a player still counts as hitting it after a swing
+	Effects = { -- only looks and sounds; lower the counts if phones lag
+		Plates = 14, -- pieces that fly off when a layer breaks
+		Boulders = 12, -- rocks thrown out of the crater when it lands
+		DustPuffs = 12, -- clouds of dust around the rim when it lands
+		BoomVolume = 1.4,
+		IncomingVolume = 0.7, -- the far-off thunder when the warning starts
+		HearRange = 900, -- studs: how far away you can hear it land and break
+	},
 }
 
 -- Effects (visual and sound polish; lower these if phones lag) -----------------

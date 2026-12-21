@@ -1,11 +1,12 @@
 --!strict
 --[[
-	PerkController: what some game passes and products add to the screen.
+	PerkController: what some game passes, products and friends add to the screen.
 
 	- Auto Mine: an AUTO switch above the MINE button.
 	- Pocket Beacon: a BEAM button above the SPRINT button. It counts down until it
 	  can be used again. Computers can also press B.
 	- 2x Coins: a timer on the right while the boost runs.
+	- Friends on the server: a line under it with the extra Coins they give.
 	The server checks the pass and the wait (PassService); these only ask.
 ]]
 
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
@@ -26,6 +28,7 @@ local PerkController = {}
 local OFF_COLOR = Color3.fromRGB(90, 84, 120)
 local AUTO_COLOR = Color3.fromRGB(80, 210, 120)
 local BEAM_COLOR = Color3.fromRGB(40, 170, 150)
+local FRIEND_COLOR = Color3.fromRGB(120, 210, 255)
 
 local autoOn = false
 
@@ -108,30 +111,45 @@ local function buildBeam()
 	end)
 end
 
-local function buildBoostTimer()
+local BOOST_TOP, BOOST_HEIGHT = 84, 32
+
+local function boostLabel(name: string, height: number, color: Color3): TextLabel
 	local label = Ui.label({
-		Name = "BoostTimer",
+		Name = name,
 		Text = "",
-		Size = UDim2.fromOffset(190, 32),
-		Position = UDim2.new(1, -16, 0, 84),
+		Size = UDim2.fromOffset(190, height),
+		Position = UDim2.new(1, -16, 0, BOOST_TOP),
 		AnchorPoint = Vector2.new(1, 0),
-		Color = AUTO_COLOR,
+		Color = color,
 		Parent = Ui.getScreen(),
 	})
 	label.TextXAlignment = Enum.TextXAlignment.Right
 	Ui.outline(label)
+	return label
+end
+
+local function buildBoosts()
+	local label = boostLabel("BoostTimer", BOOST_HEIGHT, AUTO_COLOR)
+	local friends = boostLabel("FriendBoost", 26, FRIEND_COLOR)
 	local function update()
 		local left = player:GetAttribute("BoostLeft")
 		local seconds = if typeof(left) == "number" then left else 0
 		label.Visible = seconds > 0
 		label.Text = string.format("2x Coins %d:%02d", seconds // 60, seconds % 60)
+
+		local percent = Friends.percent(player)
+		friends.Visible = percent > 0
+		friends.Text = `Friends +{percent}% Coins`
+		-- Moves up when there is no timer above it.
+		friends.Position = UDim2.new(1, -16, 0, BOOST_TOP + (if seconds > 0 then BOOST_HEIGHT + 4 else 0))
 	end
 	player:GetAttributeChangedSignal("BoostLeft"):Connect(update)
+	player:GetAttributeChangedSignal(Friends.Attribute):Connect(update)
 	update()
 end
 
 function PerkController.init()
-	buildBoostTimer()
+	buildBoosts()
 	buildAuto()
 	buildBeam()
 end
