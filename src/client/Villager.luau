@@ -1,251 +1,275 @@
 --!strict
 --[[
-	Villager: a blocky person made from parts, with elbows and knees.
+	Villager: one person of the village, with working knees, elbows and hands.
 
 	Drawn only on this player's device, so villagers cost the server nothing.
-	Call pose() to put one somewhere and bend its limbs.
+	Call pose() to put one somewhere and bend its limbs. VillagerBody picks the
+	modeled pieces; VillagerBlocks stands in until they are uploaded.
 ]]
 
 local Workspace = game:GetService("Workspace")
 
+local VillagerBlocks = require(script.Parent.VillagerBlocks)
+local VillagerBody = require(script.Parent.VillagerBody)
+local VillagerTypes = require(script.Parent.VillagerTypes)
+
+type Look = VillagerTypes.Look
+type Pose = VillagerTypes.Pose
+type Rig = VillagerTypes.Rig
+
 local Villager = {}
 
-export type Look = {
-	Shirt: Color3,
-	Trousers: Color3,
-	Skin: Color3,
-	Hair: Color3,
-	HairStyle: "Short" | "Long" | "Bun" | "Bald",
-	Hat: ("Straw" | "Cap" | "Hood" | "Chef")?,
-	Beard: boolean?,
-	Dress: boolean?, -- a long skirt instead of trousers
-	Vest: Color3?,
-	Apron: boolean?,
-	Scarf: Color3?,
-	Carry: ("Satchel" | "Basket")?,
-	Tool: ("Hoe" | "Broom" | "Rod" | "Hammer" | "Mug")?, -- held in the right hand
-	Scale: number?, -- 1 = grown-up, about 0.65 = child
-}
-
 export type Villager = {
-	model: Model,
-	scale: number,
+	model: Model, -- its PrimaryPart is the head, to hang speech bubbles, markers and prompts on
+	look: Look,
+	rig: Rig,
 	parts: { BasePart },
 	offsets: { CFrame }, -- where each part sits on its limb
 	limbs: { string }, -- which limb each part belongs to
+	details: { BasePart }, -- parts to hide from far away
+	detailed: boolean,
+	eyelids: BasePart?,
+	eyeShine: BasePart?,
+	blink: number, -- when the next blink starts
+	line: number?, -- where the fishing line is in `parts`. The float comes after it
+	waterY: number?, -- how high the water is, so the float sits on it
 }
 
--- How a villager is standing. Angles are in radians; positive swings a limb
--- forward. Elbows bend up with positive angles, knees bend back with negative.
-export type Pose = {
-	Lean: number?, -- whole upper body forward
-	Turn: number?, -- upper body left or right
-	HeadTurn: number?,
-	HeadNod: number?,
-	LeftArm: number?,
-	RightArm: number?,
-	LeftOut: number?, -- arm raised sideways
-	RightOut: number?,
-	LeftElbow: number?,
-	RightElbow: number?,
-	LeftLeg: number?,
-	RightLeg: number?,
-	LeftKnee: number?,
-	RightKnee: number?,
-	Lift: number?, -- studs up (for a walking bob, a jump or a seat)
-}
-
-local LEATHER = Color3.fromRGB(62, 42, 30)
-local LIGHT_LEATHER = Color3.fromRGB(134, 90, 54)
-local GOLD = Color3.fromRGB(226, 184, 84)
-local STRAW = Color3.fromRGB(222, 190, 104)
-local CREAM = Color3.fromRGB(240, 232, 212)
-local IRON = Color3.fromRGB(96, 98, 108)
-local WOOD = Color3.fromRGB(140, 98, 60)
+local BLINK_TIME = 0.13 -- seconds the eyes stay shut
+local FISHING_LINE = 4.6 -- studs from the tip of the rod to the float while waterY isn't known
+local ROD_TIP = Vector3.new(0, -0.14, -6.2)
 
 function Villager.new(look: Look, parent: Instance): Villager
+	local modeled = VillagerBody.ready()
 	local model = Instance.new("Model")
 	model.Name = "Villager"
-	local scale = look.Scale or 1
-	local villager: Villager = { model = model, scale = scale, parts = {}, offsets = {}, limbs = {} }
-	local fabric = Enum.Material.Fabric
-	local smooth = Enum.Material.SmoothPlastic
+	local villager: Villager = {
+		model = model,
+		look = look,
+		rig = if modeled then VillagerBody.rig(look) else VillagerBlocks.Rig,
+		parts = {},
+		offsets = {},
+		limbs = {},
+		details = {},
+		detailed = true,
+		eyelids = nil,
+		eyeShine = nil,
+		blink = 0,
+		line = nil,
+		waterY = nil,
+	}
 
-	local function add(limb: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?): Part
-		local p = Instance.new("Part")
-		p.Name = limb
-		p.Size = size * scale
-		p.Color = color
-		p.Material = material or smooth
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = size.X * size.Y * size.Z > 0.6
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Parent = model
-		table.insert(villager.parts, p)
-		table.insert(villager.offsets, CFrame.new(offset.Position * scale) * offset.Rotation)
+	local function addPart(limb: string, part: BasePart, offset: CFrame, detail: boolean?)
+		part.Name = limb
+		part.Size *= look.Scale
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Parent = model
+		table.insert(villager.parts, part)
+		table.insert(villager.offsets, CFrame.new(offset.Position * look.Scale) * offset.Rotation)
 		table.insert(villager.limbs, limb)
-		return p
-	end
-	local function at(x: number, y: number, z: number): CFrame
-		return CFrame.new(x, y, z)
+		if limb == "Head" and model.PrimaryPart == nil then
+			model.PrimaryPart = part
+		end
+		if detail then
+			table.insert(villager.details, part)
+		end
 	end
 
-	-- Body, from the hips up.
-	add("Body", Vector3.new(1.9, 1.9, 1), at(0, 1.05, 0), look.Shirt, fabric)
-	add("Body", Vector3.new(1.98, 0.3, 1.08), at(0, 0.18, 0), LEATHER, fabric)
-	add("Body", Vector3.new(0.36, 0.34, 0.12), at(0, 0.18, -0.56), GOLD, Enum.Material.Metal)
-	add("Body", Vector3.new(0.9, 0.24, 1.06), at(0, 1.96, 0), look.Shirt:Lerp(CREAM, 0.6), fabric)
-	if look.Vest then
-		for _, side in { -1, 1 } do
-			add("Body", Vector3.new(0.66, 1.55, 1.1), at(side * 0.66, 1.18, 0), look.Vest, fabric)
-		end
-	elseif not look.Apron then
-		for i = 0, 2 do
-			add("Body", Vector3.new(0.14, 0.14, 0.08), at(0, 0.65 + i * 0.45, -0.52), CREAM)
-		end
+	if modeled then
+		VillagerBody.build(look, function(limb, part, offset, detail)
+			if part.Name == "Eyelids" then
+				villager.eyelids = part
+				part.Transparency = 1
+				detail = false -- these are hidden most of the time anyway
+			elseif part.Name == "EyeShine" then
+				villager.eyeShine = part
+			end
+			addPart(limb, part, offset, detail)
+		end)
+	else
+		VillagerBlocks.build(look, addPart)
 	end
-	if look.Dress then
-		add("Body", Vector3.new(2.05, 0.8, 1.2), at(0, -0.25, 0), look.Trousers, fabric)
-		add("Body", Vector3.new(2.3, 0.75, 1.5), at(0, -0.95, 0), look.Trousers, fabric)
-		add("Body", Vector3.new(2.36, 0.14, 1.56), at(0, -1.28, 0), look.Trousers:Lerp(CREAM, 0.5), fabric)
-	end
-	if look.Apron then
-		add("Body", Vector3.new(1.3, 1.3, 0.1), at(0, 1.05, -0.54), CREAM, fabric)
-		add("Body", Vector3.new(1.6, 1.2, 0.1), at(0, -0.3, if look.Dress then -0.82 else -0.56), CREAM, fabric)
-		add("Body", Vector3.new(0.7, 0.4, 0.06), at(0, 0.9, -0.62), CREAM:Lerp(Color3.new(), 0.12), fabric)
-	end
-	if look.Scarf then
-		add("Body", Vector3.new(1.4, 0.45, 1.25), at(0, 2.05, 0), look.Scarf, fabric)
-		add("Body", Vector3.new(0.45, 1.2, 0.14), at(0.35, 1.4, -0.6), look.Scarf, fabric)
-	end
-	if look.Carry == "Satchel" then
-		add("Body", Vector3.new(0.26, 2.5, 1.12), at(0, 1.1, 0) * CFrame.Angles(0, 0, 0.72), LIGHT_LEATHER, fabric)
-		add("Body", Vector3.new(0.5, 0.95, 1.1), at(1.12, 0.05, 0.1), LIGHT_LEATHER, fabric)
-		add("Body", Vector3.new(0.54, 0.4, 1.16), at(1.13, 0.36, 0.1), LEATHER, fabric)
-	end
-
-	-- Head.
-	local head = add("Head", Vector3.new(1.25, 1.25, 1.2), at(0, 0.7, 0), look.Skin)
-	local face = Instance.new("Decal")
-	face.Face = Enum.NormalId.Front
-	face.Texture = "rbxasset://textures/face.png"
-	face.Parent = head
-	add("Head", Vector3.new(0.5, 0.3, 0.5), at(0, 0.02, 0), look.Skin)
-	add("Head", Vector3.new(0.2, 0.2, 0.16), at(0, 0.68, -0.64), look.Skin:Lerp(Color3.fromRGB(190, 90, 70), 0.22))
-	for _, side in { -1, 1 } do
-		add("Head", Vector3.new(0.14, 0.32, 0.26), at(side * 0.68, 0.68, 0.02), look.Skin)
-	end
-	if look.HairStyle ~= "Bald" then
-		add("Head", Vector3.new(1.42, 0.42, 1.38), at(0, 1.34, 0.04), look.Hair, fabric)
-		add("Head", Vector3.new(1.42, 0.95, 0.34), at(0, 0.88, 0.58), look.Hair, fabric)
-		add("Head", Vector3.new(1.3, 0.24, 0.16), at(0, 1.16, -0.62), look.Hair, fabric)
-		for _, side in { -1, 1 } do
-			local long = look.HairStyle == "Long"
-			add(
-				"Head",
-				Vector3.new(0.18, if long then 1.25 else 0.5, 0.6),
-				at(side * 0.7, if long then 0.62 else 1.02, 0.3),
-				look.Hair,
-				fabric
-			)
-		end
-		if look.HairStyle == "Long" then
-			add("Head", Vector3.new(1.3, 1.1, 0.36), at(0, 0.05, 0.6), look.Hair, fabric)
-		elseif look.HairStyle == "Bun" then
-			add("Head", Vector3.new(0.7, 0.7, 0.6), at(0, 1.35, 0.9), look.Hair, fabric)
-		end
-	end
-	if look.Beard then
-		add("Head", Vector3.new(1.1, 0.5, 0.24), at(0, 0.2, -0.6), look.Hair, fabric)
-		add("Head", Vector3.new(0.7, 0.4, 0.2), at(0, -0.16, -0.6), look.Hair, fabric)
-	end
-	if look.Hat == "Straw" then
-		add("Head", Vector3.new(2.6, 0.16, 2.6), at(0, 1.46, 0), STRAW, fabric)
-		add("Head", Vector3.new(1.45, 0.65, 1.45), at(0, 1.82, 0), STRAW, fabric)
-		add("Head", Vector3.new(1.52, 0.22, 1.52), at(0, 1.62, 0), look.Shirt, fabric)
-	elseif look.Hat == "Cap" then
-		add("Head", Vector3.new(1.55, 0.5, 1.55), at(0, 1.56, 0.06), look.Trousers, fabric)
-		add("Head", Vector3.new(1.3, 0.14, 0.7), at(0, 1.36, -0.95), look.Trousers, fabric)
-	elseif look.Hat == "Hood" then
-		add("Head", Vector3.new(1.6, 0.35, 1.6), at(0, 1.56, 0.08), look.Shirt, fabric)
-		add("Head", Vector3.new(1.6, 1.6, 0.35), at(0, 0.8, 0.78), look.Shirt, fabric)
-		for _, side in { -1, 1 } do
-			add("Head", Vector3.new(0.22, 1.6, 1.1), at(side * 0.76, 0.8, 0.3), look.Shirt, fabric)
-		end
-	elseif look.Hat == "Chef" then
-		add("Head", Vector3.new(1.45, 0.4, 1.45), at(0, 1.58, 0), CREAM, fabric)
-		add("Head", Vector3.new(1.8, 0.75, 1.8), at(0, 2.1, 0), CREAM, fabric)
-	end
-
-	-- Arms and legs.
-	for _, side in { "Left", "Right" } do
-		add(side .. "Arm", Vector3.new(0.78, 1, 0.86), at(0, -0.4, 0), look.Shirt, fabric)
-		add(side .. "Elbow", Vector3.new(0.7, 0.6, 0.78), at(0, -0.25, 0), look.Shirt, fabric)
-		add(side .. "Elbow", Vector3.new(0.78, 0.18, 0.86), at(0, -0.56, 0), look.Shirt:Lerp(CREAM, 0.6), fabric)
-		add(side .. "Elbow", Vector3.new(0.6, 0.55, 0.66), at(0, -0.88, 0), look.Skin)
-		add(side .. "Leg", Vector3.new(0.9, 1.05, 0.95), at(0, -0.45, 0), look.Trousers, fabric)
-		add(side .. "Knee", Vector3.new(0.84, 0.5, 0.88), at(0, -0.15, 0), look.Trousers, fabric)
-		add(side .. "Knee", Vector3.new(0.92, 0.62, 0.96), at(0, -0.64, 0), LEATHER)
-		add(side .. "Knee", Vector3.new(0.94, 0.24, 1.3), at(0, -0.88, -0.18), LEATHER)
-	end
-	if look.Carry == "Basket" then
-		add("LeftElbow", Vector3.new(1.3, 0.7, 1.7), at(-0.1, -1.7, 0), WOOD, Enum.Material.WoodPlanks)
-		add("LeftElbow", Vector3.new(0.12, 0.7, 1.3), at(-0.1, -1.15, 0), WOOD, Enum.Material.Wood)
-		add("LeftElbow", Vector3.new(0.9, 0.4, 1.2), at(-0.1, -1.3, 0), Color3.fromRGB(214, 90, 70), fabric)
-	end
-
-	-- Tools stick out forward (-Z) from the right hand.
-	local hand = at(0, -0.95, 0)
-	if look.Tool == "Hoe" or look.Tool == "Broom" then
-		-- Tipped down, so the far end reaches the ground.
-		hand *= CFrame.Angles(if look.Tool == "Hoe" then -0.47 else -0.8, 0, 0)
-		add("RightElbow", Vector3.new(0.22, 0.22, 6), hand * at(0, 0, -1.4), WOOD, Enum.Material.Wood)
-		if look.Tool == "Hoe" then
-			add("RightElbow", Vector3.new(1, 0.95, 0.16), hand * at(0, -0.4, -4.3), IRON, Enum.Material.Metal)
-		else
-			add("RightElbow", Vector3.new(1.3, 0.5, 1.4), hand * at(0, 0, -4.8), STRAW, fabric)
-		end
-	elseif look.Tool == "Rod" then
-		add("RightElbow", Vector3.new(0.16, 0.16, 7), hand * at(0, 0, -3.2), WOOD, Enum.Material.Wood)
-		add("RightElbow", Vector3.new(0.04, 7.6, 0.04), hand * at(0, -3.8, -6.7), CREAM, fabric)
-	elseif look.Tool == "Hammer" then
-		add("RightElbow", Vector3.new(0.22, 0.22, 2.2), hand * at(0, 0, -0.8), WOOD, Enum.Material.Wood)
-		add("RightElbow", Vector3.new(0.55, 1.1, 0.55), hand * at(0, 0, -1.9), IRON, Enum.Material.Metal)
-	elseif look.Tool == "Mug" then
-		add("RightElbow", Vector3.new(0.5, 0.6, 0.5), hand * at(0, 0, -0.5), GOLD, Enum.Material.Metal)
+	if look.Tool == "Rod" then
+		local line = Instance.new("Part")
+		line.Size = Vector3.new(0.03, FISHING_LINE, 0.03)
+		line.Color = Color3.fromRGB(226, 224, 214)
+		line.CastShadow = false
+		addPart("Line", line, CFrame.identity, true)
+		villager.line = #villager.parts
+		local float = Instance.new("Part")
+		float.Shape = Enum.PartType.Ball
+		float.Size = Vector3.one * 0.26
+		float.Color = Color3.fromRGB(176, 58, 46)
+		float.CastShadow = false
+		addPart("Line", float, CFrame.identity, true)
 	end
 
 	model.Parent = parent
 	return villager
 end
 
+-- Hides or shows the smallest parts (eyes, buttons), which nobody can see from far away.
+function Villager.setDetailed(villager: Villager, detailed: boolean)
+	if villager.detailed == detailed then
+		return
+	end
+	villager.detailed = detailed
+	for _, part in villager.details do
+		part.Transparency = if detailed then 0 else 1
+	end
+	if not detailed and villager.eyelids then
+		villager.eyelids.Transparency = 1
+	end
+end
+
+-- Shuts the eyes for a moment every few seconds. Call it every frame up close.
+function Villager.blinkEyes(villager: Villager, now: number)
+	local lids, shine = villager.eyelids, villager.eyeShine
+	if lids == nil or shine == nil or not villager.detailed then
+		return
+	end
+	if now > villager.blink + BLINK_TIME then
+		-- Now and then two blinks come close together.
+		villager.blink = now + (if math.random() < 0.15 then 0.12 else 1.8 + math.random() * 4)
+	end
+	local shut = now >= villager.blink
+	local see = if shut then 0 else 1
+	if lids.Transparency ~= see then
+		lids.Transparency = see
+		shine.Transparency = 1 - see
+	end
+end
+
+-- Turns the head toward a point. `amount` goes from 0 (the pose decides) to 1.
+function Villager.lookAt(villager: Villager, ground: CFrame, pose: Pose, point: Vector3, amount: number)
+	local there = ground:PointToObjectSpace(point)
+	local eyes = ((pose.Seat or villager.rig.Hips) + villager.rig.Neck + 0.8) * villager.look.Scale
+	local turn = math.clamp(math.atan2(-there.X, -there.Z), -1.1, 1.1) - (pose.Turn or 0)
+	local away = math.max(1, math.sqrt(there.X ^ 2 + there.Z ^ 2))
+	local nod = math.clamp(math.atan2(eyes - there.Y, away), -0.5, 0.5) - (pose.Lean or 0)
+	pose.HeadTurn = (pose.HeadTurn or 0) * (1 - amount) + turn * amount
+	pose.HeadNod = (pose.HeadNod or 0) * (1 - amount) + nod * amount
+end
+
+-- Bends an arm so that the hand reaches `target`. Returns the shoulder and elbow
+-- joints. `side` is -1 for the left arm. `grip` is the direction a held tool points.
+local function reach(
+	shoulder: Vector3,
+	target: Vector3,
+	upper: number,
+	lower: number,
+	body: CFrame,
+	side: number,
+	grip: Vector3?
+): (CFrame, CFrame)
+	local line = target - shoulder
+	local far = math.clamp(line.Magnitude, math.abs(upper - lower) + 0.01, upper + lower - 0.001)
+	local toward = line.Unit
+	-- Elbows point down, a little out and back.
+	local outward = body:VectorToWorldSpace(Vector3.new(side * 0.55, -1, 0.35))
+	outward = (outward - toward * outward:Dot(toward)).Unit
+	local along = (upper ^ 2 - lower ^ 2 + far ^ 2) / (2 * far)
+	local elbow = shoulder + toward * along + outward * math.sqrt(math.max(0, upper ^ 2 - along ^ 2))
+	local hand = shoulder + toward * far
+
+	local function bone(from: Vector3, to: Vector3, back: Vector3): CFrame
+		local up = (from - to).Unit
+		local right = up:Cross(back).Unit
+		return CFrame.fromMatrix(from, right, up, right:Cross(up))
+	end
+	-- The inside of the elbow faces the way the forearm folds.
+	return bone(shoulder, elbow, outward), bone(elbow, hand, if grip then -grip else outward)
+end
+
 -- Stands a villager on `ground`, facing its -Z.
 function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
-	local s = villager.scale
+	local s, rig, look = villager.look.Scale, villager.rig, villager.look
 	local function joint(x: number, y: number, z: number): CFrame
 		return CFrame.new(x * s, y * s, z * s)
 	end
-	local hips = ground * joint(0, 2 + (pose.Lift or 0), 0)
-	local body = hips * CFrame.Angles(-(pose.Lean or 0), pose.Turn or 0, 0)
-	local leftArm = body * joint(-1.33, 1.8, 0) * CFrame.Angles(pose.LeftArm or 0, 0, -(pose.LeftOut or 0))
-	local rightArm = body * joint(1.33, 1.8, 0) * CFrame.Angles(pose.RightArm or 0, 0, pose.RightOut or 0)
-	local leftLeg = hips * joint(-0.5, 0, 0) * CFrame.Angles(pose.LeftLeg or 0, 0, 0)
-	local rightLeg = hips * joint(0.5, 0, 0) * CFrame.Angles(pose.RightLeg or 0, 0, 0)
+
+	-- A long skirt only leaves room for short steps.
+	local step = if look.Dress and not pose.Seat then 0.5 else 1
+	local leftHip, rightHip = (pose.LeftLeg or 0) * step, (pose.RightLeg or 0) * step
+	local leftBend, rightBend = (pose.LeftKnee or 0) * step, (pose.RightKnee or 0) * step
+	local height = pose.Seat or 0
+	if not pose.Seat then
+		-- Whichever foot reaches lower stands on the ground.
+		local left = rig.Thigh * math.cos(leftHip) + rig.Shin * math.cos(leftHip + leftBend)
+		local right = rig.Thigh * math.cos(rightHip) + rig.Shin * math.cos(rightHip + rightBend)
+		height = math.max(left, right) + rig.Foot + (pose.Lift or 0)
+	end
+
+	local hips = ground * joint(0, height, 0)
+	local lean = (pose.Lean or 0) + look.Stoop
+	local body = hips * CFrame.Angles(-lean, pose.Turn or 0, pose.Tip or 0)
+	local shoulder = rig.Shoulder
+	local leftShoulder = body * joint(-shoulder.X, shoulder.Y, shoulder.Z)
+	local rightShoulder = body * joint(shoulder.X, shoulder.Y, shoulder.Z)
+	local leftArm = leftShoulder * CFrame.Angles(pose.LeftArm or 0, 0, -(pose.LeftOut or 0.1))
+	local rightArm = rightShoulder * CFrame.Angles(pose.RightArm or 0, 0, pose.RightOut or 0.1)
+	local leftElbow = leftArm * joint(0, -rig.UpperArm, 0) * CFrame.Angles(pose.LeftElbow or 0.22, 0, 0)
+	local rightElbow = rightArm * joint(0, -rig.UpperArm, 0) * CFrame.Angles(pose.RightElbow or 0.22, 0, 0)
+
+	local upper, lower = rig.UpperArm * s, rig.Forearm * s
+	local held = if pose.Tool then ground * CFrame.new(pose.Tool.Position * s) * pose.Tool.Rotation else nil
+	if held then
+		rightArm, rightElbow = reach(rightShoulder.Position, held.Position, upper, lower, body, 1, held.LookVector)
+	elseif pose.RightHand then
+		local target = body * (pose.RightHand * s)
+		local grip = if pose.PalmOut then body.RightVector else nil
+		rightArm, rightElbow = reach(rightShoulder.Position, target, upper, lower, body, 1, grip)
+	end
+	if held and pose.ToolReach then
+		local target = held * joint(0, 0, -pose.ToolReach)
+		leftArm, leftElbow = reach(leftShoulder.Position, target.Position, upper, lower, body, -1, held.LookVector)
+	elseif pose.LeftHand then
+		leftArm, leftElbow = reach(leftShoulder.Position, body * (pose.LeftHand * s), upper, lower, body, -1)
+	end
+	local leftHand = leftElbow * joint(0, -rig.Forearm, 0)
+	local tool = held or rightElbow * joint(0, -rig.Forearm, 0)
+
+	local leftLeg = hips * joint(-rig.HipSide, 0, 0) * CFrame.Angles(leftHip, 0, 0)
+	local rightLeg = hips * joint(rig.HipSide, 0, 0) * CFrame.Angles(rightHip, 0, 0)
+	local leftKnee = leftLeg * joint(0, -rig.Thigh, 0) * CFrame.Angles(leftBend, 0, 0)
+	local rightKnee = rightLeg * joint(0, -rig.Thigh, 0) * CFrame.Angles(rightBend, 0, 0)
+	-- Feet stay flat, except that the toes hang while a bent leg swings through.
+	local function foot(knee: CFrame, hip: number, bend: number): CFrame
+		local flat = if pose.Seat then 1 else 1 - math.clamp(-bend, 0, 0.8) * 0.55
+		return knee * joint(0, -rig.Shin, 0) * CFrame.Angles(-(hip + bend) * flat, 0, 0)
+	end
+
+	local rodTip = (tool * CFrame.new(ROD_TIP * s)).Position
+	if villager.line then
+		local long = if villager.waterY then math.max(0.5, rodTip.Y - villager.waterY) else FISHING_LINE
+		villager.parts[villager.line].Size = Vector3.new(0.03, long, 0.03)
+		villager.offsets[villager.line] = CFrame.new(0, -long / 2, 0)
+		villager.offsets[villager.line + 1] = CFrame.new(0, -long, 0)
+	end
+
 	local joints: { [string]: CFrame } = {
+		-- The skirt sways a little with each step.
+		Hips = hips * CFrame.Angles((leftHip + rightHip) * 0.25, 0, (rightHip - leftHip) * 0.03),
 		Body = body,
-		Head = body * joint(0, 2, 0) * CFrame.Angles(-(pose.HeadNod or 0), pose.HeadTurn or 0, 0),
+		Head = body
+			* joint(0, rig.Neck, 0)
+			* CFrame.Angles(-((pose.HeadNod or 0) - look.Stoop * 0.8), pose.HeadTurn or 0, pose.HeadTip or 0),
 		LeftArm = leftArm,
 		RightArm = rightArm,
-		LeftElbow = leftArm * joint(0, -0.85, 0) * CFrame.Angles(pose.LeftElbow or 0.12, 0, 0),
-		RightElbow = rightArm * joint(0, -0.85, 0) * CFrame.Angles(pose.RightElbow or 0.12, 0, 0),
+		LeftElbow = leftElbow,
+		RightElbow = rightElbow,
+		LeftHang = CFrame.new(leftHand.Position) * ground.Rotation, -- a basket hangs straight down
 		LeftLeg = leftLeg,
 		RightLeg = rightLeg,
-		LeftKnee = leftLeg * joint(0, -1, 0) * CFrame.Angles(pose.LeftKnee or 0, 0, 0),
-		RightKnee = rightLeg * joint(0, -1, 0) * CFrame.Angles(pose.RightKnee or 0, 0, 0),
+		LeftKnee = leftKnee,
+		RightKnee = rightKnee,
+		LeftFoot = foot(leftKnee, leftHip, leftBend),
+		RightFoot = foot(rightKnee, rightHip, rightBend),
+		Tool = tool,
+		Line = CFrame.new(rodTip),
 	}
 	local cframes: { CFrame } = {}
 	for i, limb in villager.limbs do
