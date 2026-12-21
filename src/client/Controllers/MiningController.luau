@@ -111,7 +111,8 @@ local function hint(text: string)
 end
 
 -- Sends one mine request if the cooldown has passed. `meteorId` nil = nearest.
-local function requestMine(meteorId: string?)
+-- `quiet` leaves out the hints, for Auto Mine.
+local function requestMine(meteorId: string?, quiet: boolean?)
 	local now = os.clock()
 	if now - lastRequest < cooldown() then
 		return
@@ -123,7 +124,9 @@ local function requestMine(meteorId: string?)
 	end
 
 	if isFull() then
-		hint("Backpack full! Follow the beam to your base or a beacon.")
+		if not quiet then
+			hint("Backpack full! Follow the beam to your base or a beacon.")
+		end
 		return
 	end
 
@@ -141,7 +144,9 @@ local function requestMine(meteorId: string?)
 		end
 	end
 	if target == nil then
-		hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		if not quiet then
+			hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		end
 		return
 	end
 
@@ -155,6 +160,11 @@ local function requestMine(meteorId: string?)
 	Remotes.get().Mine:FireServer(meteorId)
 	-- Start the swing now instead of waiting for the server, so it feels instant.
 	SwingController.playLocal(target.Position)
+end
+
+-- One swing at the nearest meteor, if there is one in reach (the Auto Mine pass).
+function MiningController.autoMine()
+	requestMine(nil, true)
 end
 
 local function meteorAtScreenPoint(screenPoint: Vector2): string?
