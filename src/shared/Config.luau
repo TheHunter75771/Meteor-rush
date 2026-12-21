@@ -596,6 +596,9 @@ Config.Drones = {
 	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
 	DetailDistance = 220, -- rotors and sparks stop past this
+	Size = 0.85, -- how big the drones are (1 = about 7.5 studs wide)
+	HumDistance = 60, -- studs from which a drone can be heard
+	HumVolume = 0.12, -- loudness right next to one (0 = silent)
 }
 
 -- Offline earnings ---------------------------------------------------------------

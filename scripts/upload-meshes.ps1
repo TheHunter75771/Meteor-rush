@@ -197,7 +197,7 @@ function Write-Luau($entries) {
         $lines += "`t} :: { [string]: string },"
     }
     # Backpacks and the scripted kits, one table each.
-    foreach ($kit in @("backpack", "refinery", "village", "nature", "villagers", "rocket", "giant", "sound")) {
+    foreach ($kit in @("backpack", "refinery", "village", "nature", "villagers", "rocket", "giant", "drones", "sound")) {
         $title = if ($kit -eq "backpack") { "Backpacks" } else { $kit.Substring(0, 1).ToUpper() + $kit.Substring(1) }
         $pieces = @($entries | Where-Object { $_.kind -eq $kit } | Sort-Object name)
         if ($pieces.Count -eq 0) {
@@ -263,13 +263,13 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "giant"), (Join-Path $MeshDir "sounds") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "giant"), (Join-Path $MeshDir "drones"), (Join-Path $MeshDir "sounds") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; giant = "giant"; sound = "sounds" }
-foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature", "villagers", "rocket", "giant", "sound")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; giant = "giant"; drones = "drones"; sound = "sounds" }
+foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature", "villagers", "rocket", "giant", "drones", "sound")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
     $types = if ($kind -eq "sound") { $SoundTypes } else { $ContentTypes }
@@ -289,7 +289,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nat
                 continue
             }
             $name = "Level$($Matches[1])"
-        } elseif ($kind -in @("refinery", "village", "nature", "villagers", "rocket", "giant", "sound")) {
+        } elseif ($kind -in @("refinery", "village", "nature", "villagers", "rocket", "giant", "drones", "sound")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
                 continue
@@ -323,7 +323,7 @@ foreach ($item in $found) {
     }
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
-        $madeWith = if ($item.kind -in @("refinery", "village", "villagers", "rocket")) { "Blender" } elseif ($item.kind -in @("nature", "sound")) { "Python" } else { "Meshy" }
+        $madeWith = if ($item.kind -in @("refinery", "village", "villagers", "rocket", "drones")) { "Blender" } elseif ($item.kind -in @("nature", "sound")) { "Python" } else { "Meshy" }
         # Roblox limits uploads per minute, so wait and try again when it says so.
         for ($try = 1; $true; $try++) {
             try {
