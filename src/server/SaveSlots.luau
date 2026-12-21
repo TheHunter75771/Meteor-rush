@@ -24,6 +24,10 @@ export type SlotInfo = {
 	Coins: number,
 	Rebirths: number,
 	Pickaxe: string,
+	Backpack: number, -- level
+	Warehouse: number, -- pieces built
+	Rocket: number, -- pieces built
+	Meteors: number, -- broken so far
 	PlayedAt: number, -- os.time(), 0 = unknown
 	CanRestore: boolean, -- empty, but what was erased here can come back
 }
@@ -160,17 +164,32 @@ function SaveSlots.restore(data: Save, slot: number): boolean
 	return true
 end
 
+local function countOf(owned: unknown): number
+	local n = 0
+	if typeof(owned) == "table" then
+		for _ in owned :: { [unknown]: unknown } do
+			n += 1
+		end
+	end
+	return n
+end
+
 function SaveSlots.list(data: Save, count: number): { SlotInfo }
 	local infos: { SlotInfo } = {}
 	for i = 1, count do
 		local slot: Save = find(data, i) or {}
 		local used = isUsed(slot)
+		local upgrades: Save, stats: Save = slot.Upgrades or {}, slot.Stats or {}
 		infos[i] = {
 			Slot = i,
 			Used = used,
 			Coins = if used then slot.Coins or 0 else 0,
 			Rebirths = if used then slot.Rebirths or 0 else 0,
 			Pickaxe = if used then slot.EquippedPickaxe or "" else "",
+			Backpack = if used then upgrades.Backpack or 1 else 1,
+			Warehouse = if used then countOf(slot.Building) else 0,
+			Rocket = if used then countOf(slot.Rocket) else 0,
+			Meteors = if used then stats.MeteorsBroken or 0 else 0,
 			PlayedAt = if used then slot.PlayedAt else 0,
 			CanRestore = not used and data.Erased[tostring(i)] ~= nil,
 		}

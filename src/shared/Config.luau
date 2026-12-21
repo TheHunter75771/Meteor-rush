@@ -200,13 +200,14 @@ Config.Settings = {
 	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
 }
 
--- The land behind the main menu: the camera circles the village.
+-- The main menu: your avatar in the village square, with the statue behind it.
 Config.Menu = {
-	OrbitRadius = 178, -- studs from the middle of the village
-	OrbitHeight = 64,
-	OrbitSpeed = 1.6, -- degrees per second
-	StartAngle = 200,
+	Camera = Vector3.new(30, 6.4, 38), -- studs from the middle of the village; Y is above the square
+	LookAt = Vector3.new(-1, 9.5, -8),
+	Hero = Vector3.new(21, 0, 24.5), -- where your own avatar stands
 	Fov = 55,
+	SwayDegrees = 1.6, -- the camera drifts this far to each side
+	SwayTime = 22, -- seconds for one full drift
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).

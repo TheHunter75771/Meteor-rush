@@ -124,7 +124,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 | Change how many save slots a player has | `Config.SaveSlots.Count` |
-| Change the main menu's camera | `Config.Menu` |
+| Change the main menu's camera and where your avatar stands in it | `Config.Menu` |
+| Change the loading page's picture, logo or meteor | `meshes/pictures`, then `upload-meshes.cmd` |
 
 ## How the code is laid out
 
@@ -141,7 +142,7 @@ src/
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
     Services/      Map, Data (saves), Slot (the save slots on the main menu), Spawn (characters appear after Play), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
-    MainMenu.luau  the main screen with the save slots
+    MainMenu.luau  the main screen with the save slots (MenuHero is your avatar there, Gear the 3D pickaxe and backpack pictures)
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
 
@@ -361,6 +362,10 @@ never breaks the game.
    Then click **Push origin** in GitHub Desktop. Running it again skips files
    it already uploaded. If you delete a file from `meshes`, it asks whether to
    take that mesh out of the game.
+   The loading page's pictures (`Loading.jpg`, `Logo.png` and `Meteor.png` in
+   `meshes/pictures`) come with the repo and upload the same way. Until then,
+   and until they have arrived on a player's screen, the page draws a simpler
+   night scene. Their ids go into `src/first/Pictures.luau`.
 4. **If a pickaxe comes in sideways,** set its `Rotation` in `Config.Meshes`
    in `src/shared/Config.luau` (for example `Vector3.new(0, 0, 90)`).
 

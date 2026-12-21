@@ -391,6 +391,14 @@ function Ui.fit(frame: Frame)
 	fitWindow(frame, scale)
 end
 
+-- Call this after changing the size of a window that uses Ui.fit.
+function Ui.refit(frame: Frame)
+	local scale = fitted[frame]
+	if scale then
+		fitWindow(frame, scale)
+	end
+end
+
 -- How many pixels one UI unit is on this screen.
 function Ui.getScale(): number
 	return currentScale
