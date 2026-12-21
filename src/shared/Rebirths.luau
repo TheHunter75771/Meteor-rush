@@ -55,9 +55,10 @@ function Rebirths.cooldown(cooldown: number, count: number): number
 	return cooldown / Rebirths.speed(count)
 end
 
--- Ore per second, rounded so signs don't show 6.6000000000000005.
+-- Ore per second with the Belt Motor counted in, rounded so signs don't show 6.6000000000000005.
 function Rebirths.refineryRate(levels: Upgrades.Levels, count: number): number
-	return math.round(Upgrades.value(levels, "RefinerySpeed") * Rebirths.speed(count) * 100) / 100
+	local speed = Upgrades.value(levels, "RefinerySpeed") * (1 + Upgrades.value(levels, "BeltMotor") / 100)
+	return math.round(speed * Rebirths.speed(count) * 100) / 100
 end
 
 -- How many times a player has been reborn. The server shares it with every client.

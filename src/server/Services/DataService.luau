@@ -24,6 +24,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Book = require(ReplicatedStorage.Shared.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
@@ -49,10 +50,16 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
+	Book: Book.Save, -- the collection book
 	Offline: {
 		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
 		Pending: number, -- Coins made while away that haven't been collected
 	},
+	Streak: {
+		Last: number, -- the day the last daily reward was taken (0 = never)
+		Count: number, -- rewards taken without a break
+	},
+	Codes: { [string]: number }, -- codes used -> when (Unix time)
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -79,13 +86,19 @@ local TEMPLATE: PlayerData = {
 		Smelter = 1,
 		Polisher = 1,
 		Press = 1,
+		BeltMotor = 1,
+		Sorter = 1,
+		OverdriveEngine = 1,
 		Beacons = 1,
 	},
 	Building = {},
 	Rocket = {},
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	Book = { Found = {}, Broken = {}, Pages = {} },
 	Offline = { LastSeen = 0, Pending = 0 },
+	Streak = { Last = 0, Count = 0 },
+	Codes = {},
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {
@@ -274,7 +287,7 @@ local function undoTest(data: PlayerData)
 end
 
 -- Everything a rebirth takes away goes back to how a new player has it. What
--- isn't named here stays: quests, titles, the rocket, stats and anything added
+-- isn't named here stays: quests, titles, the rocket, the collection book, stats and anything added
 -- to the save later. It never waits, so a save can't catch it halfway.
 -- `isTest` keeps a copy of the old save, which comes back at the next join.
 function DataService.startOver(data: PlayerData, isTest: boolean)
