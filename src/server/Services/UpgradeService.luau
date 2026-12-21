@@ -7,7 +7,8 @@
 	  can afford the next level. The client never sets Coins or levels.
 	- A backpack model on every character that grows and glows as the
 	  Backpack upgrade goes up, so other players can see your progress.
-	- Extra machinery on each refinery for its Speed and Storage levels.
+	- Machine consoles in the refinery: the owner buys that machine's upgrade by
+	  tapping its prompt. RefineryBuilder shows the levels.
 ]]
 
 local Players = game:GetService("Players")
@@ -20,11 +21,11 @@ local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
 local MapService = require(script.Parent.MapService)
+local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 
 local UpgradeService = {}
 
 local BACKPACK_NAME = "BackpackModel"
-local EXTRAS_NAME = "RefineryExtras"
 
 local function newPart(
 	name: string,
@@ -186,106 +187,13 @@ local function refreshBackpack(player: Player)
 	end
 end
 
--- Refinery machinery ------------------------------------------------------------
-
-local function buildRefineryExtras(plot: Model, speedLevel: number, storageLevel: number)
-	local old = plot:FindFirstChild(EXTRAS_NAME)
-	if old then
-		old:Destroy()
-	end
-	local refinery = plot:FindFirstChild("Refinery")
-	if refinery == nil or not refinery:IsA("BasePart") then
-		return
-	end
-	local folder = Instance.new("Model")
-	folder.Name = EXTRAS_NAME
-
-	local function anchored(
-		name: string,
-		size: Vector3,
-		color: Color3,
-		material: Enum.Material,
-		offset: CFrame,
-		shape: Enum.PartType?
-	): Part
-		local p = newPart(name, size, color, material, refinery.CFrame * offset, folder, shape)
-		p.Anchored = true
-		p.CanCollide = false
-		return p
-	end
-
-	-- Speed: a row of glowing turbines on the roof, one per level above 1.
-	local speedColor = Config.Upgrades.RefinerySpeed.Color
-	for i = 2, speedLevel do
-		local x = -8 + (i - 2) * 2.3
-		anchored(
-			"Turbine",
-			Vector3.new(1.6, 1.6, 1.6),
-			Color3.fromRGB(80, 80, 95),
-			Enum.Material.Metal,
-			CFrame.new(x, 9.9, -4),
-			Enum.PartType.Cylinder
-		)
-		anchored(
-			"TurbineGlow",
-			Vector3.new(0.3, 1.2, 1.2),
-			speedColor,
-			Enum.Material.Neon,
-			CFrame.new(x, 10.9, -4) * CFrame.Angles(0, 0, math.rad(90)),
-			Enum.PartType.Cylinder
-		)
-	end
-
-	-- Storage: silos beside the refinery, one per level above 1.
-	local storageColor = Config.Upgrades.RefineryStorage.Color
-	for i = 2, storageLevel do
-		local side = if i % 2 == 0 then -1 else 1
-		local row = math.floor((i - 2) / 2)
-		local silo = anchored(
-			"Silo",
-			Vector3.new(10, 4.5, 4.5),
-			Color3.fromRGB(170, 175, 190),
-			Enum.Material.Metal,
-			CFrame.new(side * (20.5 + row * 5), -3, 4) * CFrame.Angles(0, 0, math.rad(90)),
-			Enum.PartType.Cylinder
-		)
-		-- Glowing band near the top of the silo (the cylinder's X axis points up).
-		local band = newPart(
-			"SiloBand",
-			Vector3.new(0.5, 4.7, 4.7),
-			storageColor,
-			Enum.Material.Neon,
-			silo.CFrame * CFrame.new(3, 0, 0),
-			folder,
-			Enum.PartType.Cylinder
-		)
-		band.Anchored = true
-		band.CanCollide = false
-		local cap = newPart(
-			"SiloCap",
-			Vector3.new(0.6, 4.2, 4.2),
-			Color3.fromRGB(90, 90, 105),
-			Enum.Material.DiamondPlate,
-			silo.CFrame * CFrame.new(5.2, 0, 0),
-			folder,
-			Enum.PartType.Cylinder
-		)
-		cap.Anchored = true
-		cap.CanCollide = false
-	end
-
-	folder.Parent = plot
-end
+-- Refinery machines --------------------------------------------------------------
 
 local function refreshRefinery(player: Player)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
 	if plot and data then
-		buildRefineryExtras(
-			plot,
-			Upgrades.levelOf(data.Upgrades, "RefinerySpeed"),
-			Upgrades.levelOf(data.Upgrades, "RefineryStorage")
-		)
+		RefineryBuilder.setLevels(plot, data.Upgrades)
 	end
 end
 
@@ -348,12 +256,10 @@ function UpgradeService.init()
 
 	-- Clear a plot's machinery when its owner leaves.
 	for _, plot in MapService.getPlots() do
+		RefineryBuilder.setLevels(plot, nil)
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				local extras = plot:FindFirstChild(EXTRAS_NAME)
-				if extras then
-					extras:Destroy()
-				end
+				RefineryBuilder.setLevels(plot, nil)
 			end
 		end)
 	end

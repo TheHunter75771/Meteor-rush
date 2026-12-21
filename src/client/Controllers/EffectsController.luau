@@ -428,15 +428,15 @@ end
 
 local function coinPop(amount: number)
 	local plot = myPlot()
-	local refinery = plot and plot:FindFirstChild("Refinery")
-	if refinery == nil or not refinery:IsA("BasePart") then
+	local vault = plot and plot:FindFirstChild("CoinVault")
+	if vault == nil or not vault:IsA("BasePart") then
 		return
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 44)
 	gui.StudsOffset = Vector3.new(math.random(-2, 2), 7, 0)
 	gui.MaxDistance = 120
-	gui.Adornee = refinery
+	gui.Adornee = vault
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local label = Ui.label({
 		Name = "Coins",

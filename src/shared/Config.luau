@@ -66,6 +66,12 @@ Config.Mining = {
 Config.Refinery = {
 	CoinsPerOre = 2, -- Coins paid out per refined ore
 	-- Speed (ore per second) and storage come from Config.Upgrades.
+	BeltSpeed = 8, -- studs per second the belt moves (ore and players standing on it)
+	BuyCooldown = 0.3, -- seconds between purchases at a machine, so a double tap buys once
+	-- The ore on the belt is only for show. Lower these if phones lag.
+	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
+	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
+	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
 }
 
 -- Upgrades -------------------------------------------------------------------
@@ -242,9 +248,9 @@ Config.Map = {
 	World = "Earth",
 	ArenaRadius = 400, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
-	PlotRingRadius = 125, -- studs from the center to each plot (the hub)
-	PlotSize = 80, -- studs (square); lots of room for future base items
-	HubRadius = 190, -- no meteors, hills or rocks inside this circle
+	PlotRingRadius = 190, -- studs from the center to each plot (the hub)
+	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
+	HubRadius = 270, -- no meteors, hills or rocks inside this circle
 	BeaconCount = 4, -- deposit beacons spread around the wilds
 	BeaconRingRadius = 300, -- studs from the center to each beacon
 }
