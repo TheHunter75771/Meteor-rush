@@ -17,7 +17,7 @@ local Workspace = game:GetService("Workspace")
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
-local Options = require(script.Parent.Parent.Options)
+local NatureController = require(script.Parent.NatureController)
 local Ui = require(script.Parent.Parent.Ui)
 
 local AuroraController = {}
@@ -53,7 +53,7 @@ local function build(): Part
 	part.CanTouch = false
 	part.Transparency = 1
 	part.Size = Vector3.one
-	local count = math.max(18, math.round(STRIPS * Options.quality()))
+	local count = math.max(18, math.round(STRIPS * NatureController.quality()))
 	for i, curtain in CURTAINS do
 		local width = math.rad(curtain.Spread) * curtain.Away / count
 		for k = 1, count do
@@ -119,6 +119,12 @@ function AuroraController.init()
 	RunService.RenderStepped:Connect(function(dt)
 		local on = WorldEvents.isOn("Aurora")
 		if shown == 0 and not on then
+			-- Built again next time, for the graphics setting of that moment.
+			if anchor then
+				anchor:Destroy()
+				anchor = nil
+				table.clear(strips)
+			end
 			return
 		end
 		local target = if on then DayCycle.darkness(DayCycle.hour()) else 0
