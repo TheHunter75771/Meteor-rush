@@ -2,7 +2,7 @@
 --[[
 	SwingController: the pickaxe swing every player sees.
 
-	A one-handed overhead chop, built in code (no animation asset to upload):
+	A one-handed overhead chop, played as a real Roblox animation:
 	  1. Wind-up: the arm lifts the pick high behind the head, the elbow
 	     bends, the chest twists back and leans away, the free arm reaches
 	     forward for balance.
@@ -19,14 +19,15 @@
 	swings start when the server confirms their hit. Hit sparks wait for
 	the pickaxe to land (EffectsController asks impactDelay()).
 
-	This only moves body parts on this device. It never changes game state:
-	the server still decides every hit. Numbers are in Config.Swing.
+	The trail, whoosh and turning are visual only. Nothing here changes game
+	state: the server still decides every hit. Numbers are in Config.Swing.
 ]]
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -36,234 +37,64 @@ local player = Players.LocalPlayer
 
 local SwingController = {}
 
--- Joints -----------------------------------------------------------------------
--- Roblox rigs use a Motor6D (older) or an AnimationConstraint (the "Avatar
--- Joint Upgrade") for each joint. Both are turned the same way: the
--- parent-side offset (Motor6D.C0 or Attachment0.CFrame) gets an extra
--- rotation on top of its original value. The walk and idle animations keep
--- playing underneath.
+-- Animation ------------------------------------------------------------------
+-- The swing is a real Roblox animation (src/shared/Animations/PickaxeSwing,
+-- made by scripts/make-swing-animation.py), played through the Animator, so
+-- it blends with walking and works with every joint type.
+--
+-- Config.Swing.AnimationId is the uploaded animation ("rbxassetid://...").
+-- While it is blank, Studio makes a temporary id from the file so you can
+-- test right away. Live servers need the uploaded id (see README).
 
-type Joint = {
-	base: CFrame,
-	set: (CFrame) -> (),
-	preRotate: boolean, -- rotate in the parent's space instead of the joint's
-}
+local animationId: string? = nil
 
--- Original offsets, remembered the first time we touch a joint so a swing
--- that starts mid-swing never "bakes in" a bent pose.
-local originals: { [Instance]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
-
-local function wrapJoint(instance: Instance?, preRotate: boolean): Joint?
-	if instance == nil then
-		return nil
+local function getAnimationId(): string?
+	if animationId then
+		return animationId
 	end
-	if instance:IsA("Motor6D") then
-		local motor = instance
-		local base = originals[motor] or motor.C0
-		originals[motor] = base
-		return {
-			base = base,
-			set = function(cf: CFrame)
-				motor.C0 = cf
-			end,
-			preRotate = preRotate,
-		}
-	elseif instance:IsA("Weld") then
-		local weld = instance
-		local base = originals[weld] or weld.C0
-		originals[weld] = base
-		return {
-			base = base,
-			set = function(cf: CFrame)
-				weld.C0 = cf
-			end,
-			preRotate = preRotate,
-		}
-	elseif instance:IsA("AnimationConstraint") and instance.Attachment0 then
-		local attachment = instance.Attachment0 :: Attachment
-		local base = originals[attachment] or attachment.CFrame
-		originals[attachment] = base
-		return {
-			base = base,
-			set = function(cf: CFrame)
-				attachment.CFrame = cf
-			end,
-			preRotate = preRotate,
-		}
-	end
-	return nil
-end
-
-local function findJoint(character: Model, partName: string, jointName: string): Instance?
-	local part = character:FindFirstChild(partName)
-	return part and part:FindFirstChild(jointName)
-end
-
-type Rig = {
-	shoulder: Joint?,
-	elbow: Joint?,
-	waist: Joint?,
-	leftShoulder: Joint?,
-	grip: Joint?,
-}
-
-local function getRig(character: Model): Rig
-	local shoulder = findJoint(character, "RightUpperArm", "RightShoulder")
-		or findJoint(character, "Torso", "Right Shoulder")
-	local leftShoulder = findJoint(character, "LeftUpperArm", "LeftShoulder")
-	local pickaxe = character:FindFirstChild("PickaxeModel")
-	local handle = pickaxe and pickaxe:FindFirstChild("Handle")
-	return {
-		shoulder = wrapJoint(shoulder, false),
-		elbow = wrapJoint(findJoint(character, "RightLowerArm", "RightElbow"), false),
-		waist = wrapJoint(findJoint(character, "UpperTorso", "Waist"), false),
-		-- R6 has no LeftUpperArm; its left arm stays still, which is fine.
-		leftShoulder = wrapJoint(leftShoulder, false),
-		grip = wrapJoint(handle and handle:FindFirstChild("Grip"), true),
-	}
-end
-
--- Poses ------------------------------------------------------------------------
--- Angles in degrees. Shoulder X: + lifts the arm forward and up (90 = straight
--- ahead, 180 = straight up). Shoulder Z: + moves the arm out to the side.
--- Elbow X: + bends the forearm up. Grip X: + tips the pick head back,
--- - snaps it forward. Waist X: - leans the chest forward. Waist Y: + turns
--- the right shoulder forward. Left X: + swings the left arm forward.
-
-type Pose = {
-	shoulderX: number,
-	shoulderZ: number,
-	elbow: number,
-	grip: number,
-	waistX: number,
-	waistY: number,
-	leftX: number,
-	leftZ: number,
-}
-
-local REST: Pose = {
-	shoulderX = 0,
-	shoulderZ = 0,
-	elbow = 0,
-	grip = 0,
-	waistX = 0,
-	waistY = 0,
-	leftX = 0,
-	leftZ = 0,
-}
-
-type Key = { at: number, pose: Pose, ease: (number) -> number }
-
-local function easeOutCubic(t: number): number
-	return 1 - (1 - t) ^ 3
-end
-local function easeInCubic(t: number): number
-	return t * t * t
-end
-local function easeOutQuad(t: number): number
-	return 1 - (1 - t) * (1 - t)
-end
-local function easeInOutSine(t: number): number
-	return -(math.cos(math.pi * t) - 1) / 2
-end
-
-local KEYS: { Key } = {
-	-- Wind-up: fast lift that slows at the top (the "hang" before the chop).
-	{
-		at = Config.Swing.WindupEnd,
-		ease = easeOutCubic,
-		pose = {
-			shoulderX = 172,
-			shoulderZ = 12,
-			elbow = 70,
-			grip = 45,
-			waistX = 7,
-			waistY = -22,
-			leftX = 40,
-			leftZ = -18,
-		},
-	},
-	-- Strike: accelerates all the way into the rock.
-	{
-		at = Config.Swing.ImpactAt,
-		ease = easeInCubic,
-		pose = {
-			shoulderX = 42,
-			shoulderZ = 0,
-			elbow = 4,
-			grip = -55,
-			waistX = -15,
-			waistY = 16,
-			leftX = -25,
-			leftZ = -8,
-		},
-	},
-	-- Impact: a tiny bounce off the rock while the hit lands.
-	{
-		at = Config.Swing.ImpactAt + Config.Swing.HoldFraction,
-		ease = easeOutQuad,
-		pose = {
-			shoulderX = 52,
-			shoulderZ = 2,
-			elbow = 12,
-			grip = -42,
-			waistX = -12,
-			waistY = 13,
-			leftX = -20,
-			leftZ = -8,
-		},
-	},
-	-- Recovery: smoothly back to rest.
-	{ at = 1, ease = easeInOutSine, pose = REST },
-}
-
-local function lerpPose(a: Pose, b: Pose, t: number): Pose
-	local function l(x: number, y: number): number
-		return x + (y - x) * t
-	end
-	return {
-		shoulderX = l(a.shoulderX, b.shoulderX),
-		shoulderZ = l(a.shoulderZ, b.shoulderZ),
-		elbow = l(a.elbow, b.elbow),
-		grip = l(a.grip, b.grip),
-		waistX = l(a.waistX, b.waistX),
-		waistY = l(a.waistY, b.waistY),
-		leftX = l(a.leftX, b.leftX),
-		leftZ = l(a.leftZ, b.leftZ),
-	}
-end
-
--- Pose at `progress` (0..1). `from` is where the body was when the swing
--- started, so a swing that starts during the last one blends instead of popping.
-local function sample(from: Pose, progress: number): Pose
-	local previousAt = 0
-	local previousPose = from
-	for _, key in KEYS do
-		if progress <= key.at then
-			local span = key.at - previousAt
-			local t = if span > 0 then math.clamp((progress - previousAt) / span, 0, 1) else 1
-			return lerpPose(previousPose, key.pose, key.ease(t))
+	if Config.Swing.AnimationId ~= "" then
+		animationId = Config.Swing.AnimationId
+	elseif RunService:IsStudio() then
+		local animations = ReplicatedStorage.Shared:FindFirstChild("Animations")
+		local sequence = animations and animations:FindFirstChild("PickaxeSwing")
+		if sequence and sequence:IsA("KeyframeSequence") then
+			animationId = KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
 		end
-		previousAt = key.at
-		previousPose = key.pose
+	else
+		warn("[Meteor Rush] Config.Swing.AnimationId is blank, so the pickaxe swing can't play here.")
+		animationId = ""
 	end
-	return REST
+	return if animationId ~= "" then animationId else nil
 end
 
-local function turn(joint: Joint?, x: number, y: number, z: number)
-	if joint == nil then
+-- A temporary Studio id only exists on this device, so every client plays
+-- other players' swings itself. An uploaded id replicates on its own.
+local function usingTemporaryId(): boolean
+	return Config.Swing.AnimationId == ""
+end
+
+local tracks: { [Animator]: AnimationTrack } = setmetatable({}, { __mode = "k" }) :: any
+
+local function playAnimation(character: Model, duration: number)
+	local id = getAnimationId()
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	if id == nil or animator == nil then
 		return
 	end
-	local rotation = CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
-	joint.set(if joint.preRotate then rotation * joint.base else joint.base * rotation)
-end
-
-local function apply(rig: Rig, pose: Pose)
-	turn(rig.shoulder, pose.shoulderX, 0, pose.shoulderZ)
-	turn(rig.elbow, pose.elbow, 0, 0)
-	turn(rig.grip, pose.grip, 0, 0)
-	turn(rig.waist, pose.waistX, pose.waistY, 0)
-	turn(rig.leftShoulder, pose.leftX, 0, pose.leftZ)
+	local track = tracks[animator]
+	if track == nil then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local loaded = animator:LoadAnimation(animation)
+		loaded.Priority = Enum.AnimationPriority.Action
+		loaded.Looped = false
+		tracks[animator] = loaded
+		track = loaded
+	end
+	local playing = track :: AnimationTrack
+	-- A short blend in, so a swing that starts during the last one doesn't pop.
+	playing:Play(0.05, 1, Config.Swing.AnimationLength / duration)
 end
 
 -- Trail and whoosh ------------------------------------------------------------
@@ -352,8 +183,6 @@ type Swing = {
 	character: Model,
 	start: number,
 	duration: number,
-	from: Pose,
-	current: Pose,
 	trail: Trail?,
 	whooshed: boolean,
 	isMe: boolean,
@@ -378,8 +207,6 @@ local function startSwing(character: Model, isMe: boolean, face: Vector3?)
 		character = character,
 		start = os.clock(),
 		duration = durationFor(who),
-		from = if previous then previous.current else REST,
-		current = if previous then previous.current else REST,
 		trail = getTrail(character),
 		whooshed = false,
 		isMe = isMe,
@@ -397,15 +224,18 @@ local function startSwing(character: Model, isMe: boolean, face: Vector3?)
 		end
 	end
 	active[character] = swing
+	-- Your own swing replicates to everyone through the Animator. Other
+	-- players' swings are played here only while using the temporary
+	-- Studio id, which other devices can't see.
+	if isMe or usingTemporaryId() then
+		playAnimation(character, swing.duration)
+	end
 end
 
 local function finishSwing(swing: Swing)
 	active[swing.character] = nil
 	if swing.trail then
 		swing.trail.Enabled = false
-	end
-	if swing.character.Parent then
-		apply(getRig(swing.character), REST)
 	end
 	if swing.autoRotate ~= nil then
 		local humanoid = swing.character:FindFirstChildOfClass("Humanoid")
@@ -445,17 +275,12 @@ local function step(dt: number)
 			continue
 		end
 
-		-- Far-away players: skip the joint work (you can't see it anyway).
+		-- Far-away players: skip the trail and whoosh (you can't see them anyway).
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local far = false
 		if camera and root and root:IsA("BasePart") then
 			far = (root.Position - camera.CFrame.Position).Magnitude > Config.Swing.MaxAnimateDistance
 		end
-		if not far then
-			swing.current = sample(swing.from, progress)
-			apply(getRig(character), swing.current)
-		end
-
 		if swing.isMe and progress < Config.Swing.ImpactAt then
 			faceTarget(swing, dt)
 		end
