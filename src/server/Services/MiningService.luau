@@ -25,6 +25,7 @@ local Passes = require(ReplicatedStorage.Shared.Passes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BookService = require(script.Parent.BookService)
 local DataService = require(script.Parent.DataService)
 local GiantService = require(script.Parent.GiantService)
 local MeteorService = require(script.Parent.MeteorService)
@@ -155,6 +156,9 @@ local function onMine(player: Player, meteorId: unknown)
 		if meteor.Kind == "Golden" then
 			QuestService.count(data, "Golden", 1)
 		end
+	end
+	if broken then
+		BookService.meteorBroken(meteor)
 	end
 	QuestService.count(data, "Mine", ore)
 	if Workspace:GetAttribute("IsNight") == true then

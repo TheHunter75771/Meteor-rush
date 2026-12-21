@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 local Building = require(script.Parent.Building)
 local Config = require(script.Parent.Config)
 local Rebirths = require(script.Parent.Rebirths)
+local Book = require(script.Parent.Book)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Quests = {}
@@ -886,8 +887,16 @@ function Quests.boost(done: Done): number
 end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
-function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
-	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done)) * Rebirths.coins(rebirths)
+-- `pages` is the finished pages of their collection book.
+function Quests.coinsPerOre(
+	levels: Upgrades.Levels,
+	owned: Building.Owned,
+	done: Done,
+	rebirths: number,
+	pages: { [string]: boolean }
+): number
+	local bonus = Building.bonus(owned) + Quests.boost(done) + Book.bonus(pages)
+	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths)
 end
 
 -- Coins the player's refinery makes in this many minutes, to the nearest 10.
@@ -897,15 +906,22 @@ function Quests.refineryCoins(
 	levels: Upgrades.Levels,
 	owned: Building.Owned,
 	done: Done,
-	rebirths: number
+	rebirths: number,
+	pages: { [string]: boolean }
 ): number
-	local perSecond = Rebirths.refineryRate(levels, rebirths) * Quests.coinsPerOre(levels, owned, done, rebirths)
+	local perSecond = Rebirths.refineryRate(levels, rebirths) * Quests.coinsPerOre(levels, owned, done, rebirths, pages)
 	return math.floor(perSecond * minutes * 60 / 10 + 0.5) * 10
 end
 
 -- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
-function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
-	return Quests.refineryCoins(Config.Quests.DailyMinutes, levels, owned, done, rebirths)
+function Quests.dailyCoins(
+	levels: Upgrades.Levels,
+	owned: Building.Owned,
+	done: Done,
+	rebirths: number,
+	pages: { [string]: boolean }
+): number
+	return Quests.refineryCoins(Config.Quests.DailyMinutes, levels, owned, done, rebirths, pages)
 end
 
 -- What a quest pays, in words, such as "150 Coins and the title Stargazer".
