@@ -24,7 +24,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Book = require(ReplicatedStorage.Shared.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
@@ -42,6 +45,8 @@ export type PlayerData = {
 	},
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
+	Charge: number, -- seconds of Overdrive carried in the backpack (see Shared/Overdrive)
+	Overdrive: number, -- seconds of Overdrive the refinery has left
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
@@ -53,6 +58,22 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
+	Cosmetics: { -- ids from Shared/Cosmetics
+		Shards: number, -- Star Shards, the currency for looks
+		Owned: { [string]: boolean },
+		Worn: { [string]: string }, -- "Skin" | "Trail" | "Paint" -> what is on ("" = nothing)
+		Daily: { [string]: number }, -- villager id -> the day their daily quest last gave shards
+	},
+	Book: Book.Save, -- the collection book
+	Offline: {
+		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
+		Pending: number, -- Coins made while away that haven't been collected
+	},
+	Streak: {
+		Last: number, -- the day the last daily reward was taken (0 = never)
+		Count: number, -- rewards taken without a break
+	},
+	Codes: { [string]: number }, -- codes used -> when (Unix time)
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -69,6 +90,8 @@ local TEMPLATE: PlayerData = {
 	OnBelt = 0,
 	Rich = { Bag = 0, Queue = 0, Belt = 0 },
 	Planet = { Visited = false, Mined = {} },
+	Charge = 0,
+	Overdrive = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
 	EquippedPickaxe = Config.StarterPickaxe,
 	Upgrades = {
@@ -79,12 +102,20 @@ local TEMPLATE: PlayerData = {
 		Smelter = 1,
 		Polisher = 1,
 		Press = 1,
+		BeltMotor = 1,
+		Sorter = 1,
+		OverdriveEngine = 1,
 		Beacons = 1,
 	},
 	Building = {},
 	Rocket = {},
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "" }, Daily = {} },
+	Book = { Found = {}, Broken = {}, Pages = {} },
+	Offline = { LastSeen = 0, Pending = 0 },
+	Streak = { Last = 0, Count = 0 },
+	Codes = {},
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {
@@ -188,9 +219,9 @@ local function getLeaderstat(player: Player, name: string): IntValue
 	return stat :: IntValue
 end
 
-local function ownedList(data: PlayerData): string
+local function ownedList(owns: { [string]: boolean }): string
 	local ids = {}
-	for id, owned in data.OwnedPickaxes do
+	for id, owned in owns do
 		if owned then
 			table.insert(ids, id)
 		end
@@ -217,7 +248,12 @@ function DataService.sync(player: Player)
 	end
 	player:SetAttribute("RefineryQueue", data.RefineryQueue + data.OnBelt)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
-	player:SetAttribute("OwnedPickaxes", ownedList(data))
+	player:SetAttribute("OwnedPickaxes", ownedList(data.OwnedPickaxes))
+	player:SetAttribute("Shards", data.Cosmetics.Shards)
+	player:SetAttribute("OwnedCosmetics", ownedList(data.Cosmetics.Owned))
+	for _, kind in Cosmetics.Kinds do
+		player:SetAttribute("Worn" .. kind, data.Cosmetics.Worn[kind])
+	end
 	for _, callback in syncCallbacks do
 		task.spawn(callback, player, data) -- an error here can't stop whatever changed the data
 	end
@@ -240,6 +276,14 @@ local function sanitize(data: PlayerData)
 	data.Rebirths = math.max(0, math.floor(data.Rebirths))
 	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
+	data.Cosmetics.Shards = math.max(0, data.Cosmetics.Shards)
+	for _, kind in Cosmetics.Kinds do
+		local id = data.Cosmetics.Worn[kind] or ""
+		local item = Cosmetics.get(id)
+		if item == nil or item.Kind ~= kind or not data.Cosmetics.Owned[id] then
+			data.Cosmetics.Worn[kind] = ""
+		end
+	end
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0
@@ -252,6 +296,8 @@ local function sanitize(data: PlayerData)
 	rich.Bag = math.clamp(rich.Bag, 0, data.Ore * most)
 	rich.Queue = math.clamp(rich.Queue + rich.Belt, 0, data.RefineryQueue * most)
 	rich.Belt = 0
+	data.Charge = Overdrive.add(data.Charge, 0)
+	data.Overdrive = Overdrive.add(data.Overdrive, 0)
 end
 
 -- A deep copy, so changing one never changes the other.
@@ -280,7 +326,7 @@ local function undoTest(data: PlayerData)
 end
 
 -- Everything a rebirth takes away goes back to how a new player has it. What
--- isn't named here stays: quests, titles, the rocket, stats and anything added
+-- isn't named here stays: quests, titles, the rocket, the collection book, stats and anything added
 -- to the save later. It never waits, so a save can't catch it halfway.
 -- `isTest` keeps a copy of the old save, which comes back at the next join.
 function DataService.startOver(data: PlayerData, isTest: boolean)
@@ -292,10 +338,13 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.RefineryQueue = 0
 	data.OnBelt = 0
 	data.Rich = copy(TEMPLATE.Rich)
+	data.Charge = 0
+	data.Overdrive = 0
 	data.OwnedPickaxes = copy(TEMPLATE.OwnedPickaxes)
 	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
 	data.Upgrades = copy(TEMPLATE.Upgrades)
 	data.Building = {}
+	data.Offline.Pending = 0 -- or Coins could be saved up for after a rebirth
 	data.Rebirths += 1
 end
 

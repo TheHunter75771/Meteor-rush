@@ -30,6 +30,8 @@ globalTypes.d.luau
 !/meshes/rocket/*.glb
 # The first planet (made by scripts/make-planet-kit.py).
 !/meshes/planet/*.glb
+# The mining drones (made by scripts/make-drone-kit.py).
+!/meshes/drones/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx

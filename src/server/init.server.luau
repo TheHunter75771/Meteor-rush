@@ -19,6 +19,7 @@ local function startServices(): any
 	require(Services.MapService).init() -- builds the world first
 	require(Services.SkyService).init() -- day and night, weather
 	require(Services.MeshAssets).init() -- starts loading 3D meshes in the background
+	require(Services.SettingsService).init()
 	require(Services.DataService).init()
 	require(Services.PlotService).init()
 	require(Services.RefineryService).init()
@@ -29,17 +30,24 @@ local function startServices(): any
 	require(Services.MiningService).init()
 	require(Services.ShopService).init()
 	require(Services.PickaxeService).init()
+	require(Services.CosmeticService).init()
 	require(Services.UpgradeService).init()
 	require(Services.TycoonService).init()
 	require(Services.RebirthService).init()
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
+	require(Services.FirstStepsService).init()
+	require(Services.BookService).init()
 	require(Services.RocketService).init()
 	require(Services.LaunchService).init()
 	require(Services.PlanetService).init() -- builds the planet in the background
 	require(Services.PassService).init()
 	require(Services.FriendService).init()
+	require(Services.CommunityService).init()
 	require(Services.DroneService).init()
+	require(Services.OfflineService).init()
+	require(Services.StreakService).init()
+	require(Services.CodeService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end

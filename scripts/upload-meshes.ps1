@@ -9,7 +9,8 @@
       2. Finds FBX or GLB files in meshes\meteors, meshes\pickaxes and
          meshes\backpacks, and in meshes\refinery, meshes\village and
          meshes\nature (the scripted kits, which come with the repo).
-         The sound file in meshes\sounds is uploaded too.
+         The giant meteor (meshes\giant\Giant.glb) and the sound file in
+         meshes\sounds are uploaded too.
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads.
@@ -18,7 +19,8 @@
     Pickaxe files are named after the pickaxe id in Config.Pickaxes, for
     example meshes\pickaxes\Iron.fbx. Backpack files are named after the
     level, for example meshes\backpacks\Level3.glb. Meteor files can have
-    any name.
+    any name. meshes\skins holds each pickaxe cut in three for the skins
+    (made by scripts\make-skin-pieces.py).
 
     Run with -ResetKey to enter a new user id and API key.
 #>
@@ -196,8 +198,8 @@ function Write-Luau($entries) {
         $lines += "`t} :: { [string]: string },"
     }
     # Backpacks and the scripted kits, one table each.
-    foreach ($kit in @("backpack", "refinery", "village", "nature", "villagers", "rocket", "planet", "sound")) {
-        $title = if ($kit -eq "backpack") { "Backpacks" } else { $kit.Substring(0, 1).ToUpper() + $kit.Substring(1) }
+    foreach ($kit in @("backpack", "skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound")) {
+        $title = if ($kit -eq "backpack") { "Backpacks" } elseif ($kit -eq "item") { "Items" } else { $kit.Substring(0, 1).ToUpper() + $kit.Substring(1) }
         $pieces = @($entries | Where-Object { $_.kind -eq $kit } | Sort-Object name)
         if ($pieces.Count -eq 0) {
             $lines += "`t$title = {} :: { [string]: string },"
@@ -262,13 +264,13 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "planet"), (Join-Path $MeshDir "sounds") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "skins"), (Join-Path $MeshDir "items"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "planet"), (Join-Path $MeshDir "giant"), (Join-Path $MeshDir "drones"), (Join-Path $MeshDir "sounds") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; planet = "planet"; sound = "sounds" }
-foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature", "villagers", "rocket", "planet", "sound")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; skin = "skins"; item = "items"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; planet = "planet"; giant = "giant"; drones = "drones"; sound = "sounds" }
+foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
     $types = if ($kind -eq "sound") { $SoundTypes } else { $ContentTypes }
@@ -288,7 +290,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nat
                 continue
             }
             $name = "Level$($Matches[1])"
-        } elseif ($kind -in @("refinery", "village", "nature", "villagers", "rocket", "planet", "sound")) {
+        } elseif ($kind -in @("skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
                 continue
@@ -322,7 +324,7 @@ foreach ($item in $found) {
     }
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
-        $madeWith = if ($item.kind -in @("refinery", "village", "villagers", "rocket")) { "Blender" } elseif ($item.kind -in @("nature", "planet", "sound")) { "Python" } else { "Meshy" }
+        $madeWith = if ($item.kind -in @("refinery", "village", "villagers", "rocket", "drones")) { "Blender" } elseif ($item.kind -in @("nature", "planet", "sound")) { "Python" } else { "Meshy" }
         # Roblox limits uploads per minute, so wait and try again when it says so.
         for ($try = 1; $true; $try++) {
             try {

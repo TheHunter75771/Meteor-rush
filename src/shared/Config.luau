@@ -55,6 +55,30 @@ Config.Meteor = {
 	CraterFillTime = 3, -- seconds the hole takes to fill back in
 }
 
+-- Rare meteors that can fall in place of a normal one. When each can fall is in
+-- MeteorService (pickKind): Moonlit at night, Frozen around sunrise or in thick
+-- fog, Prism at any time.
+export type RareMeteor = {
+	Label: string, -- floats over it
+	Chance: number, -- how many of the normal meteors turn into this one, while it can fall (0 to 1)
+	Ore: number, -- times the ore
+	Health: number, -- times the health
+}
+
+Config.RareMeteors = {
+	Moonlit = { Label = "MOONLIT", Chance = 0.1, Ore = 2, Health = 1.25 },
+	Frozen = { Label = "FROZEN", Chance = 0.15, Ore = 2, Health = 1.25 },
+	Prism = { Label = "PRISM", Chance = 0.01, Ore = 5, Health = 2 },
+} :: { [string]: RareMeteor }
+
+Config.RareMeteorRules = {
+	FrozenFrom = 4, -- hours of the game's day between which Frozen meteors can fall
+	FrozenTo = 8,
+	FrozenFog = 0.5, -- or whenever the fog is at least this thick (0 to 1)
+	StudioLuck = 5, -- rare meteors fall this many times as often when testing in Studio
+	PrismSpeed = 0.12, -- times per second a Prism meteor goes through every color
+}
+
 -- Mining ---------------------------------------------------------------------
 
 Config.Mining = {
@@ -87,6 +111,32 @@ Config.Refinery = {
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
 	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
+}
+
+-- Overdrive -------------------------------------------------------------------
+-- Bringing home ore from special meteors makes the refinery line faster and its
+-- ore worth more for a while. The time only runs while there is ore to refine.
+
+Config.Overdrive = {
+	-- Seconds from a whole meteor, by kind. Players who share one share these too.
+	Seconds = {
+		Shower = 6,
+		Golden = 30,
+		Obsidian = 30,
+		Moonlit = 15,
+		Frozen = 15,
+		Prism = 45,
+	} :: { [string]: number },
+	MaxSeconds = 180, -- the most a player can store
+	-- How much faster the line runs is the OverdriveEngine's value in Config.Upgrades.
+	CoinShare = 0.5, -- ore pays this much of the extra speed on top (0.5 x 50% = 25% more Coins)
+	BeltSpeed = 1.5, -- the belt itself moves this many times faster; keep it slow enough to walk on
+	Color = Color3.fromRGB(255, 200, 50), -- lamps and belt during Overdrive
+	-- A line that keeps running gets faster, up to WarmBonus % after WarmTime seconds.
+	WarmBonus = 10,
+	WarmTime = 600,
+	HumSpeed = 1.5, -- the machines sound this many times higher
+	Sparks = 60, -- gold sparks per second along the belt
 }
 
 -- Building --------------------------------------------------------------------
@@ -140,6 +190,14 @@ Config.Ui = {
 	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
 	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
 	MaxScale = 1.1,
+}
+
+-- The settings menu. What each choice does, and what a new player starts with.
+Config.Settings = {
+	StoreName = "PlayerSettings_v1", -- a new name forgets everyone's settings (never their save)
+	Defaults = { Effects = 10, Nature = 10, Graphics = "Auto", UiSize = "Normal" }, -- volumes go from 0 to 10
+	UiSizes = { Small = 0.85, Normal = 1, Big = 1.2 } :: { [string]: number }, -- times the normal size
+	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -250,7 +308,7 @@ Config.Upgrades = {
 		},
 	},
 	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
-	-- Washer, Polisher and Press, plus the building bonus (Config.Building).
+	-- Washer, Sorter, Polisher and Press, plus the building bonus (Config.Building).
 	Washer = {
 		Id = "Washer",
 		DisplayName = "Washer",
@@ -326,6 +384,63 @@ Config.Upgrades = {
 			{ Value = 30, Price = 20000 },
 			{ Value = 40, Price = 60000 },
 			{ Value = 50, Price = 170000 },
+		},
+	},
+	BeltMotor = {
+		Id = "BeltMotor",
+		DisplayName = "Belt Motor",
+		Description = "Drive the whole line faster",
+		Unit = "% speed",
+		Order = 9,
+		Color = Color3.fromRGB(120, 200, 95),
+		InRefinery = true,
+		After = "RefinerySpeed",
+		Format = "+%g%% speed",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 4, Price = 600 },
+			{ Value = 8, Price = 2500 },
+			{ Value = 12, Price = 10000 },
+			{ Value = 16, Price = 40000 },
+			{ Value = 20, Price = 130000 },
+		},
+	},
+	Sorter = {
+		Id = "Sorter",
+		DisplayName = "Sorter",
+		Description = "Pick out rich ore for bonus Coins",
+		Unit = "% bonus",
+		Order = 10,
+		Color = Color3.fromRGB(190, 120, 255),
+		InRefinery = true,
+		After = "Washer",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 5, Price = 1000 },
+			{ Value = 10, Price = 4000 },
+			{ Value = 15, Price = 15000 },
+			{ Value = 20, Price = 50000 },
+			{ Value = 25, Price = 150000 },
+		},
+	},
+	-- Its value is how much faster the line runs during Overdrive (Config.Overdrive).
+	OverdriveEngine = {
+		Id = "OverdriveEngine",
+		DisplayName = "Overdrive Engine",
+		Description = "Make the boost from special meteors stronger",
+		Unit = "% faster",
+		Order = 11,
+		Color = Color3.fromRGB(255, 85, 60),
+		InRefinery = true,
+		After = "Smelter",
+		Format = "+%g%% in Overdrive",
+		Levels = {
+			{ Value = 50, Price = 0 },
+			{ Value = 75, Price = 2000 },
+			{ Value = 100, Price = 12000 },
+			{ Value = 125, Price = 50000 },
+			{ Value = 150, Price = 160000 },
 		},
 	},
 	Beacons = {
@@ -550,6 +665,7 @@ Config.Drones = {
 	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
 	MaxCount = 4, -- drones a player can have
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
+	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 3, -- seconds, even for a meteor right by the base
@@ -565,6 +681,48 @@ Config.Drones = {
 	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
 	DetailDistance = 220, -- rotors and sparks stop past this
+	Size = 0.85, -- how big the drones are (1 = about 7.5 studs wide)
+	HumDistance = 60, -- studs from which a drone can be heard
+	HumVolume = 0.12, -- loudness right next to one (0 = silent)
+}
+
+-- Offline earnings ---------------------------------------------------------------
+-- The refinery keeps making some Coins while a player is away. Paid in minutes of
+-- their own refinery's income, so it stays worth coming back for.
+
+Config.Offline = {
+	MinutesPerHour = 2, -- minutes of refinery income for each hour away
+	MaxHours = 8, -- time away past this earns nothing more
+	MinAway = 10, -- minutes away before it pays anything
+	SettleTime = 5, -- seconds after joining before it is worked out (Roblox has to say which passes they own first)
+	SaveTime = 30, -- seconds between noting that a player is still here
+	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
+}
+
+-- Daily streak --------------------------------------------------------------------
+-- A reward for each day a player comes back. After the last day it starts over.
+
+Config.Streak = {
+	Minutes = { 2, 3, 4, 5, 6, 8, 12 }, -- minutes of refinery income paid on each day
+	MissedDays = 1, -- days in a row a player can miss without starting over
+	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
+	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
+}
+
+-- Codes ---------------------------------------------------------------------------
+-- Codes players type in for Coins. The live list isn't here: it is the "Codes"
+-- config on the game's Configs page on Roblox's Creator Hub, so it can change without
+-- publishing the game. Write it as: LAUNCH 10, STORM 5 2027-01-31
+-- That is the code, the minutes of refinery income it pays, and if you like, the
+-- last day it works (UTC). Never use a code's name again: players who had it
+-- before can't get the new one.
+
+Config.Codes = {
+	Key = "Codes", -- the name of the config on the Creator Hub (type: string)
+	MaxMinutes = 14, -- a code never pays more than this, in case of a typo
+	MaxLength = 20, -- letters and numbers in a code
+	Cooldown = 1, -- seconds between two tries
+	StudioList = "TEST 5", -- extra codes that only work in Studio
 }
 
 -- Quests -------------------------------------------------------------------------
@@ -631,6 +789,21 @@ Config.Quests = {
 		InnkeeperDayA = { Amount = 120 },
 		InnkeeperDayB = { Amount = 600 },
 	} :: { [string]: QuestNumbers },
+}
+
+-- First steps --------------------------------------------------------------------
+-- What a new player gets from spawning until their first pickaxe. The quests
+-- themselves are Elder Maren's first four (Shared/Quests, numbers above).
+
+Config.FirstSteps = {
+	RadioDelay = 1.5, -- seconds before a radio quest pays out and the next one starts
+	MeteorDelay = 1.5, -- seconds after spawning before the first meteor falls
+	MeteorHealth = 60, -- enough ore for the first two backpacks (25 ore each)
+	MeteorSpread = 25, -- degrees to either side of straight out from the plot's back gate
+	MeteorRange = 45, -- it lands at most this many studs farther out than it has to
+	ReadSpeed = 22, -- letters per second people read; how long a radio message stays
+	TipTime = 6, -- seconds the tip about the controls stays
+	GuideDistance = 6, -- the beam to a shop or person goes away this close (studs)
 }
 
 -- Rebirths ----------------------------------------------------------------------
@@ -811,6 +984,22 @@ Config.Planet = {
 	WindVolume = 0.35, -- the low wind you hear there
 }
 
+-- Collection book ----------------------------------------------------------------
+-- What can be found is in Shared/Book. Every broken meteor can turn up one ore
+-- that belongs to that part of the map.
+
+Config.Book = {
+	BonusPerPage = 2, -- % more Coins for each finished page, for good
+	FullTitle = "Meteor Hunter", -- shown over the player's name when every page is finished
+	FairShare = 0.1, -- share of a meteor's health you must take off for it to count (0 to 1)
+	-- Chance that a broken meteor turns up an ore this rare. The area's common ores share theirs.
+	Chances = { Common = 0.36, Rare = 0.04, Epic = 0.01 } :: { [string]: number },
+	-- A missing rare ore is certain after this many times the usual number of meteors
+	-- (2 means the 50th for a rare one, and the 200th for a very rare one).
+	CertainAfter = 2,
+	StudioLuck = 5, -- finds come this many times faster when testing in Studio
+}
+
 -- Leaderboards ------------------------------------------------------------------
 -- The boards in the village square. They rank every player of the game, on all
 -- servers, by the all-time stats in their save.
@@ -831,6 +1020,67 @@ Config.Leaderboards = {
 		{ Stat = "OreMined", Title = "TOP MINERS", Color = Color3.fromRGB(62, 118, 190) },
 		{ Stat = "MeteorsBroken", Title = "METEOR BREAKERS", Color = Color3.fromRGB(176, 70, 60) },
 	} :: { LeaderboardConfig },
+}
+
+-- Skins, trails and paint ----------------------------------------------------------
+-- The looks themselves (names and colors) are in Shared/Cosmetics. They cost Star
+-- Shards, which only come from playing and are never sold for Robux or Coins.
+
+export type RarityConfig = {
+	Order: number,
+	Color: Color3,
+	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
+	Shards: number, -- price of one exact skin
+	CrateOdds: number, -- % of Star Crates with a skin of this rarity. All rarities together must be 100
+	Duplicate: number, -- Star Shards back when a crate has a skin you already own
+}
+
+Config.Cosmetics = {
+	Rarities = {
+		Common = {
+			Order = 1,
+			Color = Color3.fromRGB(150, 214, 130),
+			CoinBonus = 0,
+			Shards = 40,
+			CrateOdds = 55,
+			Duplicate = 4,
+		},
+		Rare = {
+			Order = 2,
+			Color = Color3.fromRGB(74, 172, 255),
+			CoinBonus = 2,
+			Shards = 80,
+			CrateOdds = 28,
+			Duplicate = 6,
+		},
+		Epic = {
+			Order = 3,
+			Color = Color3.fromRGB(198, 108, 255),
+			CoinBonus = 4,
+			Shards = 160,
+			CrateOdds = 13,
+			Duplicate = 9,
+		},
+		Legendary = {
+			Order = 4,
+			Color = Color3.fromRGB(255, 190, 50),
+			CoinBonus = 6,
+			Shards = 320,
+			CrateOdds = 4,
+			Duplicate = 12,
+		},
+	} :: { [string]: RarityConfig },
+	CrateShards = 12, -- price of a Star Crate: one random skin
+	CrateOpenTime = 2.6, -- seconds the opening takes on screen
+	TrailShards = 60, -- price of any swing trail
+	PaintShards = 80, -- price of any warehouse paint
+
+	-- Where Star Shards come from.
+	ShowerMeteorShards = 2, -- for breaking a blue meteor from a shower
+	GoldenMeteorShards = 6, -- for breaking a Golden meteor
+	MaxShardsPerShower = 15, -- most a player can get from meteors between one shower's start and the next
+	DailyQuestShards = 4,
+	StudioMultiplier = 20, -- everything above gives this many times more in Studio, for testing
 }
 
 -- Game passes ---------------------------------------------------------------------
@@ -965,7 +1215,7 @@ Config.Products = {
 		Robux = 49,
 		Kind = "Shower",
 		DisplayName = "Call a Meteor Shower",
-		Description = "A meteor shower for the whole server",
+		Description = "A shower for the whole server (no Star Shards)",
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }
@@ -976,6 +1226,26 @@ Config.FriendBoost = {
 	MaxPercent = 20, -- the most a player can get this way
 	CheckEvery = 60, -- seconds between looks for new friendships (joins count at once)
 	StudioCount = 1, -- pretend friends in Studio, to test it (0 = same rules as the live game)
+}
+
+-- Likes, favorites and group members earn everyone more Coins, on every server.
+-- Each of the three gives +PerStep for every 10 up to 1,000, then for every 100 up
+-- to 10,000, every 1,000 up to 100,000, and so on. Added up, they multiply refined ore.
+-- Never offer a player something for their own like, favorite or join: this is for the total only.
+Config.Community = {
+	-- Which game to count. 0 = not set yet, so there is no boost. Studio prints the number to use.
+	-- .github/workflows/community-counts.yml reads both ids from here.
+	UniverseId = 0,
+	GroupId = 0, -- the Roblox group, 0 = no group yet
+	PerStep = 0.01, -- how much each step adds (0.01 = 1% of a new player's Coins)
+	FirstStep = 10, -- how many likes the first steps take
+	StepsPerSize = 100, -- a step gets 10 times bigger at this many of the current size (10 x 100 = 1,000)
+	-- Written twice an hour by the workflow above. Roblox doesn't let a game read its own likes.
+	Url = "https://raw.githubusercontent.com/TheHunter75771/Meteor-rush/community-counts/counts.json",
+	CheckEvery = 300, -- seconds between looks at the file
+	RetryAfter = 30, -- seconds until it looks again when that failed
+	-- Pretend numbers in Studio, to test it (set them all to 0 for no boost).
+	StudioCounts = { Likes = 47, Favorites = 23, Members = 12 } :: { [string]: number },
 }
 
 Config.ProductRules = {
@@ -1288,6 +1558,14 @@ Config.Giant = {
 	CorePlayers = 2, -- the core only cracks while at least this many players are hitting it
 	ShakeScale = 5, -- its landing is felt this many times farther than a normal one
 	CoreMemory = 15, -- seconds that a player still counts as hitting it after a swing
+	Effects = { -- only looks and sounds; lower the counts if phones lag
+		Plates = 14, -- pieces that fly off when a layer breaks
+		Boulders = 12, -- rocks thrown out of the crater when it lands
+		DustPuffs = 12, -- clouds of dust around the rim when it lands
+		BoomVolume = 1.4,
+		IncomingVolume = 0.7, -- the far-off thunder when the warning starts
+		HearRange = 900, -- studs: how far away you can hear it land and break
+	},
 }
 
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
@@ -1368,6 +1646,7 @@ Config.Sounds = {
 	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
+	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
 	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",
 	-- Background sounds: real recordings by Pro Sound Effects on the Roblox

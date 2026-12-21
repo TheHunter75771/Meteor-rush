@@ -1,0 +1,298 @@
+--!strict
+--[[
+	SettingsController: the settings window and its gear button.
+
+	SettingsController.open() works at any time, also before a save slot is
+	picked, because the window has its own screen above everything else.
+	A change works right away here and is sent to the server a moment later,
+	which remembers it (SettingsService).
+]]
+
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Settings = require(ReplicatedStorage.Shared.Settings)
+local Options = require(script.Parent.Parent.Options)
+local SoundMix = require(script.Parent.Parent.SoundMix)
+local Ui = require(script.Parent.Parent.Ui)
+
+local player = Players.LocalPlayer
+
+local SettingsController = {}
+
+local WIDTH, HEIGHT = 560, 420
+local ROW_HEIGHT, ROW_GAP = 72, 10
+local SEND_AFTER = 1 -- seconds without a change before the server is told
+
+local window: Frame? = nil
+local touched = false -- the player changed something, so a late load must not undo it
+local edits = 0
+
+local function change(edit: (Settings.Settings) -> ())
+	local settings = table.clone(Options.get())
+	edit(settings)
+	touched = true
+	Options.set(settings)
+	edits += 1
+	local mine = edits
+	task.delay(SEND_AFTER, function()
+		if mine == edits then
+			Remotes.get().SaveSettings:FireServer(settings)
+		end
+	end)
+end
+
+-- The window -----------------------------------------------------------------------
+
+local function row(parent: Instance, index: number, title: string, note: string): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = title
+	frame.Size = UDim2.new(1, -32, 0, ROW_HEIGHT)
+	frame.Position = UDim2.fromOffset(16, 82 + (index - 1) * (ROW_HEIGHT + ROW_GAP))
+	frame.BackgroundColor3 = Ui.Colors.Well
+	frame.Parent = parent
+	Ui.corner(frame, 16)
+	Ui.stroke(frame, Ui.Colors.Outline, 3)
+	local name = Ui.label({
+		Name = "Title",
+		Text = title,
+		Size = UDim2.fromOffset(210, 28),
+		Position = UDim2.fromOffset(16, 11),
+		Parent = frame,
+	})
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	local small = Ui.label({
+		Name = "Note",
+		Text = note,
+		Size = UDim2.fromOffset(210, 19),
+		Position = UDim2.fromOffset(16, 42),
+		Color = Ui.Colors.Soft,
+		Parent = frame,
+	})
+	small.TextXAlignment = Enum.TextXAlignment.Left
+	return frame
+end
+
+-- Minus, ten little bars, plus.
+local function volumeRow(parent: Instance, index: number, title: string, note: string, key: "Effects" | "Nature")
+	local frame = row(parent, index, title, note)
+	local function step(name: string, text: string, x: number, by: number)
+		Ui.button({
+			Name = name,
+			Text = text,
+			Size = UDim2.fromOffset(50, 50),
+			Position = UDim2.new(1, x, 0.5, 0),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Color = Ui.Colors.Info,
+			Parent = frame,
+		}).Activated
+			:Connect(function()
+				change(function(settings)
+					(settings :: any)[key] = math.clamp((settings :: any)[key] + by, 0, Settings.STEPS)
+				end)
+			end)
+	end
+	step("Less", "-", -226, -1)
+	step("More", "+", -12, 1)
+	local bars: { Frame } = {}
+	for i = 1, Settings.STEPS do
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar" .. i
+		bar.AnchorPoint = Vector2.new(0, 0.5)
+		bar.Size = UDim2.fromOffset(11, 32)
+		bar.Position = UDim2.new(1, -216 + (i - 1) * 14.4, 0.5, 0)
+		bar.BorderSizePixel = 0
+		bar.Parent = frame
+		Ui.corner(bar, 5)
+		table.insert(bars, bar)
+	end
+	Options.onChanged(function(settings)
+		for i, bar in bars do
+			bar.BackgroundColor3 = if i <= (settings :: any)[key] then Ui.Colors.Good else Ui.Colors.CardDeep
+		end
+	end)
+end
+
+-- Three buttons, with the chosen one lit.
+local function choiceRow(
+	parent: Instance,
+	index: number,
+	title: string,
+	notes: { [string]: string },
+	key: string,
+	choices: { string }
+)
+	local frame = row(parent, index, title, "")
+	local buttons: { [string]: TextButton } = {}
+	for i, choice in choices do
+		local button = Ui.button({
+			Name = choice,
+			Text = choice,
+			Size = UDim2.fromOffset(84, 50),
+			Position = UDim2.new(1, -12 - (#choices - i) * 90, 0.5, 0),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Parent = frame,
+		})
+		button.Activated:Connect(function()
+			change(function(settings)
+				(settings :: any)[key] = choice
+			end)
+		end)
+		buttons[choice] = button
+	end
+	local note = frame:FindFirstChild("Note") :: TextLabel
+	Options.onChanged(function(settings)
+		local chosen = (settings :: any)[key]
+		note.Text = notes[chosen]
+		for choice, button in buttons do
+			button.BackgroundColor3 = if choice == chosen then Ui.Colors.Good else Ui.Colors.CardDeep
+		end
+	end)
+end
+
+local function build(): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = "SettingsWindow"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromOffset(WIDTH, HEIGHT)
+	frame.BackgroundColor3 = Ui.Colors.Card
+	frame.Active = true -- taps on it don't mine or move the camera
+	frame.Visible = false
+	frame.Parent = Ui.getMenuScreen()
+	Ui.chunky(frame, 24, 5)
+	Ui.fit(frame)
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, -92, 0, 58)
+	header.Position = UDim2.fromOffset(10, 10)
+	header.BackgroundColor3 = Ui.Colors.Accent
+	header.Parent = frame
+	Ui.chunky(header, 18, 3)
+	Ui.label({
+		Name = "Title",
+		Text = "Settings",
+		Size = UDim2.new(1, -28, 0, 38),
+		Position = UDim2.fromOffset(14, 10),
+		Parent = header,
+	})
+	Ui.button({
+		Name = "Close",
+		Text = "X",
+		Size = UDim2.fromOffset(60, 58),
+		Position = UDim2.new(1, -12, 0, 10),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Bad,
+		Parent = frame,
+	}).Activated
+		:Connect(SettingsController.close)
+
+	volumeRow(frame, 1, "Sound effects", "Mining, steps, machines", "Effects")
+	volumeRow(frame, 2, "Nature sounds", "Wind, rain, birds, thunder", "Nature")
+	choiceRow(frame, 3, "Graphics", {
+		Auto = "Fits your device",
+		Low = "Smoother on phones",
+		Full = "Everything on",
+	}, "Graphics", { "Auto", "Low", "Full" })
+	choiceRow(frame, 4, "UI size", {
+		Small = "More room to see",
+		Normal = "Buttons and text",
+		Big = "Easier to read",
+	}, "UiSize", { "Small", "Normal", "Big" })
+	return frame
+end
+
+function SettingsController.open()
+	if window then
+		window.Visible = true
+	end
+end
+
+function SettingsController.close()
+	if window then
+		window.Visible = false
+	end
+end
+
+-- The gear next to the backpack, always in reach.
+local function buildGear()
+	local gear = Ui.button({
+		Name = "SettingsButton",
+		Text = "",
+		Size = UDim2.fromOffset(42, 42),
+		Position = UDim2.new(0.5, 184, 0, 10),
+		Color = Ui.Colors.Card,
+		Parent = Ui.getScreen(),
+	})
+	-- Inside the button's padding the middle sits a little high, so aim lower.
+	Ui.gearIcon({
+		Size = 28,
+		Position = UDim2.fromScale(0.5, 0.56),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = gear,
+	})
+	gear.Activated:Connect(function()
+		if window and window.Visible then
+			SettingsController.close()
+		else
+			SettingsController.open()
+		end
+	end)
+end
+
+-- What the settings do -----------------------------------------------------------------
+
+-- Low graphics also turns off sun shadows, glow and sun rays. The thinner rain,
+-- grass, wildlife and so on follow Options.quality() by themselves.
+local function applyGraphics(low: boolean)
+	Lighting.GlobalShadows = not low
+	for _, effect in Lighting:GetChildren() do
+		if effect:IsA("BloomEffect") or effect:IsA("SunRaysEffect") then
+			effect.Enabled = not low
+		end
+	end
+end
+
+local function loadSaved()
+	local saved = player:GetAttribute("Settings")
+	if typeof(saved) ~= "string" or touched then
+		return
+	end
+	local ok, raw = pcall(function()
+		return HttpService:JSONDecode(saved)
+	end)
+	if ok then
+		Options.set(Settings.clean(raw))
+	end
+end
+
+function SettingsController.init()
+	SoundMix.init()
+	window = build()
+	buildGear()
+
+	local wasLow = false
+	Options.onChanged(function(settings)
+		Ui.setSize(Config.Settings.UiSizes[settings.UiSize])
+		local low = settings.Graphics == "Low"
+		if low ~= wasLow then
+			wasLow = low
+			applyGraphics(low)
+		end
+	end)
+	Lighting.ChildAdded:Connect(function()
+		if wasLow then
+			applyGraphics(true)
+		end
+	end)
+
+	player:GetAttributeChangedSignal("Settings"):Connect(loadSaved)
+	loadSaved()
+end
+
+return SettingsController

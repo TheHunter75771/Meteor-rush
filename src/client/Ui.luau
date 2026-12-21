@@ -146,6 +146,16 @@ function Ui.bagIcon(props: IconProps): Frame
 	return f
 end
 
+function Ui.calendarIcon(props: IconProps): Frame
+	local f = iconBox("CalendarIcon", props)
+	shape(f, 0.5, 0.56, 0.84, 0.76, Color3.fromRGB(255, 250, 240))
+	shape(f, 0.5, 0.28, 0.84, 0.26, Color3.fromRGB(235, 80, 80))
+	shape(f, 0.3, 0.14, 0.1, 0.22, Color3.fromRGB(205, 212, 235))
+	shape(f, 0.7, 0.14, 0.1, 0.22, Color3.fromRGB(205, 212, 235))
+	shape(f, 0.5, 0.66, 0.34, 0.3, Color3.fromRGB(255, 205, 60))
+	return f
+end
+
 function Ui.pickIcon(props: IconProps): Frame
 	local f = iconBox("PickIcon", props)
 	f.Rotation = 40
@@ -157,11 +167,32 @@ function Ui.pickIcon(props: IconProps): Frame
 	return f
 end
 
+function Ui.gearIcon(props: IconProps): Frame
+	local f = iconBox("GearIcon", props)
+	local steel = Color3.fromRGB(226, 236, 250)
+	for turn = 0, 135, 45 do
+		shape(f, 0.5, 0.5, 0.24, 1, steel, turn)
+	end
+	Ui.corner(shape(f, 0.5, 0.5, 0.7, 0.7, steel), 40)
+	Ui.corner(shape(f, 0.5, 0.5, 0.3, 0.3, Color3.fromRGB(92, 104, 226)), 40)
+	return f
+end
+
 function Ui.meteorIcon(props: IconProps): Frame
 	local f = iconBox("MeteorIcon", props)
 	shape(f, 0.68, 0.24, 0.62, 0.16, Color3.fromRGB(255, 205, 60), -42)
 	shape(f, 0.74, 0.42, 0.46, 0.14, Color3.fromRGB(255, 130, 50), -42)
 	Ui.corner(shape(f, 0.38, 0.62, 0.62, 0.62, Color3.fromRGB(150, 112, 104)), 40)
+	return f
+end
+
+function Ui.radioIcon(props: IconProps): Frame
+	local f = iconBox("RadioIcon", props)
+	shape(f, 0.8, 0.2, 0.07, 0.44, Color3.fromRGB(205, 212, 255), 14)
+	shape(f, 0.5, 0.63, 0.96, 0.62, Color3.fromRGB(206, 128, 66))
+	Ui.corner(shape(f, 0.32, 0.64, 0.42, 0.42, Color3.fromRGB(70, 52, 60)), 40)
+	shape(f, 0.74, 0.53, 0.28, 0.15, Color3.fromRGB(255, 225, 130))
+	Ui.corner(shape(f, 0.74, 0.78, 0.15, 0.15, Color3.fromRGB(110, 230, 120)), 40)
 	return f
 end
 
@@ -259,18 +290,32 @@ end
 
 local screens: { [string]: ScreenGui } = {}
 local scales: { UIScale } = {}
+local chosenSize = 1 -- from the settings menu
+local fitted: { [Frame]: UIScale } = {}
+
+-- Shrinks a window that is too big for a small screen.
+local function fitWindow(frame: Frame, scale: UIScale)
+	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
+	if gui and gui.AbsoluteSize.Y > 0 then
+		local room = gui.AbsoluteSize / currentScale - Vector2.new(16, 16)
+		scale.Scale = math.min(1, room.X / frame.Size.X.Offset, room.Y / frame.Size.Y.Offset)
+	end
+end
 
 local function rescale()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local size = camera.ViewportSize
 		local shortSide = math.min(size.X, size.Y)
-		currentScale = math.clamp(shortSide / Config.Ui.FullSizeAt, Config.Ui.MinScale, Config.Ui.MaxScale)
+		currentScale = math.clamp(shortSide / Config.Ui.FullSizeAt, Config.Ui.MinScale, Config.Ui.MaxScale) * chosenSize
 		for _, scale in scales do
 			scale.Scale = currentScale
 		end
 		for stroke, thickness in strokes do
 			setThickness(stroke, thickness)
+		end
+		for frame, scale in fitted do
+			fitWindow(frame, scale)
 		end
 	end
 end
@@ -313,6 +358,32 @@ end
 -- For pop-up messages, which show above everything.
 function Ui.getMessageScreen(): ScreenGui
 	return makeScreen("MeteorRushMessages", 10)
+end
+
+-- For the settings window, which can open on top of anything, also the main menu.
+function Ui.getMenuScreen(): ScreenGui
+	return makeScreen("MeteorRushSettings", 200)
+end
+
+-- Makes all of the UI bigger or smaller than normal (1).
+function Ui.setSize(size: number)
+	if size ~= chosenSize then
+		chosenSize = size
+		rescale()
+	end
+end
+
+-- Keeps a window with a fixed size inside the screen, however small that is.
+function Ui.fit(frame: Frame)
+	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
+	assert(gui, "a window must be on a screen before Ui.fit")
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	fitted[frame] = scale
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fitWindow(frame, scale)
+	end)
+	fitWindow(frame, scale)
 end
 
 -- How many pixels one UI unit is on this screen.

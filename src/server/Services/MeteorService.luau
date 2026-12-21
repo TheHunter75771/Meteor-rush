@@ -16,11 +16,13 @@
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -30,7 +32,7 @@ local MeshAssets = require(script.Parent.MeshAssets)
 local PlanetKit = require(script.Parent.Parent.World.PlanetKit)
 local PlanetTerrain = require(script.Parent.Parent.World.PlanetTerrain)
 
-export type MeteorKind = "Normal" | "Shower" | "Golden" | "Giant" | "Planet"
+export type MeteorKind = "Normal" | "Shower" | "Golden" | "Giant" | "Moonlit" | "Frozen" | "Prism" | "Planet"
 
 -- What one player has done to a meteor so far.
 export type Contribution = { Damage: number, Hits: number }
@@ -147,9 +149,9 @@ end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
 -- meteors, and off rock outcrops). With `near` (the middle of a plot) it lands
--- just outside that plot instead. Returns the ground point, or nil when there is no
--- free ground.
-local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
+-- just outside that plot instead, and with `ahead` close to its back gate. Returns
+-- the ground point, or nil when there is no free ground.
+local function pickLandingSpot(radius: number, near: Vector3?, ahead: boolean?): Vector3?
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
 	local outer = Config.Map.ArenaRadius - radius - 12
 	for attempt = 1, 160 do
@@ -164,7 +166,14 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
 		local spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
 		if near then
 			local from = Config.Map.PlotSize / 2 + radius * 1.5
-			local away = random:NextNumber(from, from + Config.Meteor.NearZoneWidth)
+			local width = Config.Meteor.NearZoneWidth
+			if ahead then
+				-- Every plot faces the village, so out of the back gate is away from it.
+				local spread = math.rad(Config.FirstSteps.MeteorSpread)
+				theta = math.atan2(near.Z, near.X) + random:NextNumber(-spread, spread)
+				width = Config.FirstSteps.MeteorRange
+			end
+			local away = random:NextNumber(from, from + width)
 			spot = near + Vector3.new(math.cos(theta) * away, 0, math.sin(theta) * away)
 		end
 		local clear = spot.Magnitude > inner
@@ -353,6 +362,27 @@ local KIND_LOOKS: { [MeteorKind]: Look } = {
 		fire = Color3.fromRGB(255, 110, 60),
 		fire2 = Color3.fromRGB(150, 40, 90),
 		glow = Color3.fromRGB(255, 90, 60),
+	},
+	Moonlit = {
+		rock = Color3.fromRGB(196, 206, 232),
+		material = Enum.Material.Marble,
+		fire = Color3.fromRGB(200, 214, 255),
+		fire2 = Color3.fromRGB(120, 130, 220),
+		glow = Color3.fromRGB(205, 220, 255),
+	},
+	Frozen = {
+		rock = Color3.fromRGB(150, 216, 246),
+		material = Enum.Material.Ice,
+		fire = Color3.fromRGB(150, 236, 255),
+		fire2 = Color3.fromRGB(60, 150, 220),
+		glow = Color3.fromRGB(120, 226, 255),
+	},
+	Prism = {
+		rock = Color3.fromRGB(255, 120, 220),
+		material = Enum.Material.Foil,
+		fire = Color3.fromRGB(255, 130, 230),
+		fire2 = Color3.fromRGB(110, 220, 255),
+		glow = Color3.fromRGB(255, 150, 240),
 	},
 }
 
@@ -582,6 +612,10 @@ local function addMeteorMesh(
 	look: { rock: Color3, material: Enum.Material }
 ): boolean
 	local entries = MeshAssets.meteors()
+	local own = if kind == "Giant" then MeshAssets.giant() else nil
+	if own then
+		entries = { own }
+	end
 	if #entries == 0 then
 		return false
 	end
@@ -592,8 +626,8 @@ local function addMeteorMesh(
 	end
 	mesh.Name = "Rock"
 	mesh.CastShadow = true
-	if kind == "Golden" or kind == "Planet" then
-		-- These swap the painted rock for shiny gold, or for the planet's own stone.
+	if kind == "Golden" or kind == "Planet" or Config.RareMeteors[kind] then
+		-- These swap the painted rock for their own: gold, ice, the planet's stone and so on.
 		MeshAssets.clearTexture(mesh)
 		mesh.Color = look.rock
 		mesh.Material = look.material
@@ -765,18 +799,26 @@ end
 -- Drops one meteor of the given kind somewhere in the wilds.
 -- `near` = the middle of a plot: land just outside it, a short walk away.
 -- `giant` is only for a Giant: the ground point from reserveGiantSpot, and its health.
+-- `first` is only for a new player's first one: small, and right outside the back gate.
 -- `planet` is only for a Planet one: its ore, and what finds a spot for a rock this big.
 -- Returns the meteor, or nil when there is no free ground for it right now.
 function MeteorService.spawn(
 	kind: MeteorKind,
 	near: Vector3?,
 	giant: { Ground: Vector3, Health: number }?,
+	first: boolean?,
 	planet: { Ore: Config.PlanetOre, FindSpot: (radius: number) -> Vector3? }?
 ): Meteor?
 	local look = if planet then oreLook(planet.Ore) else KIND_LOOKS[kind]
-	local health = random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
+	local health = if first
+		then Config.FirstSteps.MeteorHealth
+		else random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
 	if kind == "Golden" then
 		health = math.floor(health * Config.Shower.GoldenHealthMultiplier)
+	end
+	local rare = Config.RareMeteors[kind]
+	if rare then
+		health = math.floor(health * rare.Health)
 	end
 	-- Size follows health: weak meteors are small, tough ones are big. Golden
 	-- meteors have extra health, so they come out biggest (capped).
@@ -799,9 +841,16 @@ function MeteorService.spawn(
 		then Config.Planet.OrePerHealth
 		elseif kind == "Golden" then Config.Shower.GoldenOreMultiplier
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
+		elseif rare then rare.Ore
 		else 1
 
-	local free = if giant then giant.Ground elseif planet then planet.FindSpot(radius) else pickLandingSpot(radius, near)
+	local free = if giant
+		then giant.Ground
+		elseif planet then planet.FindSpot(radius)
+		else pickLandingSpot(radius, near, first)
+	if free == nil and first then
+		free = pickLandingSpot(radius, near)
+	end
 	if free == nil and near then
 		free = pickLandingSpot(radius, nil) -- it's full around that plot
 	end
@@ -849,8 +898,8 @@ function MeteorService.spawn(
 	glow.Brightness = 2
 	glow.Parent = part
 
-	if kind == "Golden" or planet then
-		if kind == "Golden" or (planet and planet.Ore.Worth > 5) then
+	if kind == "Golden" or rare or planet then
+		if planet == nil or planet.Ore.Worth > 5 then
 			local sparkles = Instance.new("Sparkles")
 			sparkles.SparkleColor = look.glow
 			sparkles.Parent = part
@@ -867,7 +916,7 @@ function MeteorService.spawn(
 		text.BackgroundTransparency = 1
 		text.Text = if planet
 			then `{planet.Ore.DisplayName:upper()} x{planet.Ore.Worth}`
-			else `GOLDEN x{Config.Shower.GoldenOreMultiplier}`
+			else `{if rare then rare.Label else "GOLDEN"} x{oreMultiplier}`
 		text.TextScaled = true
 		text.Font = Enum.Font.FredokaOne
 		text.TextColor3 = look.glow
@@ -946,7 +995,8 @@ function MeteorService.isAlive(meteor: Meteor): boolean
 end
 
 -- A giant lost a layer: the rock underneath is smaller, on the same crater floor.
-function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number)
+-- `heat` goes from 0 (the outside) to 1 (the core).
+function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number, heat: number)
 	local part = meteor.Part
 	local scale = size / part.Size.X
 	meteor.Radius = size / 2
@@ -964,6 +1014,19 @@ function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number
 			end
 		end
 		decorateMeteor(part, meteor.Radius, KIND_LOOKS.Giant, false)
+	end
+	-- Hotter and brighter the closer to the core.
+	local color = KIND_LOOKS.Giant.glow:Lerp(Color3.fromRGB(255, 208, 84), heat)
+	local light = part:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Color = color
+	end
+	local embers = part:FindFirstChild("Embers")
+	if embers and embers:IsA("ParticleEmitter") then
+		embers.Color = ColorSequence.new(color, Color3.fromRGB(255, 80, 30))
+		embers.Rate = 14 + 30 * heat
+		embers.Speed = NumberRange.new(4, 9)
+		embers.Size = NumberSequence.new(0.7, 0)
 	end
 	updateHealthBar(meteor)
 end
@@ -1013,6 +1076,29 @@ local function neediestPlot(): Vector3?
 	return best
 end
 
+-- Which kind the next meteor of a wave is: nearly always a normal one.
+local function pickKind(): MeteorKind
+	local rules = Config.RareMeteorRules
+	local luck = if RunService:IsStudio() then rules.StudioLuck else 1
+	local hour = DayCycle.hour()
+	local fog = Workspace:GetAttribute("FogAmount")
+	local canFall: { { Kind: MeteorKind, Now: boolean } } = {
+		{ Kind = "Prism", Now = true },
+		{ Kind = "Moonlit", Now = Workspace:GetAttribute("IsNight") == true },
+		{
+			Kind = "Frozen",
+			Now = (DayCycle.enabled() and hour >= rules.FrozenFrom and hour < rules.FrozenTo)
+				or (typeof(fog) == "number" and fog >= rules.FrozenFog),
+		},
+	}
+	for _, option in canFall do
+		if option.Now and random:NextNumber() < Config.RareMeteors[option.Kind].Chance * luck then
+			return option.Kind
+		end
+	end
+	return "Normal"
+end
+
 local function spawnWave()
 	local playerCount = #Players:GetPlayers()
 	if playerCount == 0 or showerActive then
@@ -1026,8 +1112,13 @@ local function spawnWave()
 		if countActive() >= Config.Meteor.MaxActive then
 			break
 		end
-		if MeteorService.spawn("Normal", neediestPlot()) then
+		local kind = pickKind()
+		if MeteorService.spawn(kind, neediestPlot()) then
 			spawned += 1
+			local rare = Config.RareMeteors[kind]
+			if rare then
+				Remotes.get().Notify:FireAllClients(`A {rare.Label} meteor is falling!`, "good")
+			end
 		end
 	end
 	if spawned > 0 then

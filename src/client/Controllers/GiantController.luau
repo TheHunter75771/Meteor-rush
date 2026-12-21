@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(script.Parent.Parent.Ui)
+local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local HudController = require(script.Parent.HudController)
 local ShowerController = require(script.Parent.ShowerController)
 
@@ -255,6 +256,9 @@ function GiantController.init()
 	end
 
 	Workspace:GetAttributeChangedSignal("GiantPhase"):Connect(function()
+		if getPhase() == "Warning" then
+			GiantEffects.incoming()
+		end
 		onPhase()
 		refreshBar()
 		refreshText()

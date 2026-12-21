@@ -23,6 +23,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WeatherController = require(script.Parent.WeatherController)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 local WorldSound = require(script.Parent.Parent.WorldSound)
 
 local StormController = {}
@@ -119,6 +120,7 @@ local function rumble(distance: number)
 		boom.SoundId = Config.Sounds.MeteorImpact
 		boom.PlaybackSpeed = if near then 0.32 else 0.2
 		boom.Volume = volume * 0.6
+		boom.SoundGroup = SoundMix.nature()
 		boom.Parent = SoundService
 		boom:Play()
 		Debris:AddItem(boom, 14)
@@ -380,7 +382,9 @@ function StormController.init()
 	flash.Parent = Lighting
 	WorldSound.init()
 	for _ = 1, 3 do -- one may still roll while the next begins
-		table.insert(thunder, WorldSound.create(SoundService, 10, 1000))
+		local clap = WorldSound.create(SoundService, 10, 1000)
+		clap.SoundGroup = SoundMix.nature()
+		table.insert(thunder, clap)
 	end
 	makeVeils()
 	Workspace:GetAttributeChangedSignal("Lightning"):Connect(function()

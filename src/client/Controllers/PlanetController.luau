@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 local Ui = require(script.Parent.Parent.Ui)
 local GiantController = require(script.Parent.GiantController)
 local ShowerController = require(script.Parent.ShowerController)
@@ -224,6 +225,7 @@ function PlanetController.init()
 	wind.PlaybackSpeed = 0.4 -- slowed down to a deep, hollow howl
 	wind.Volume = settings.WindVolume
 	wind.Looped = true
+	wind.SoundGroup = SoundMix.nature()
 	wind.Parent = SoundService
 
 	-- Not during the launch film: that has its own sky.

@@ -51,6 +51,21 @@ local COLORS: { [string]: Colors } = {
 		Fire = Color3.fromRGB(255, 84, 40),
 		Ozone = Color3.fromRGB(255, 70, 150),
 	},
+	Moonlit = {
+		Core = Color3.fromRGB(255, 255, 255),
+		Fire = Color3.fromRGB(190, 206, 255),
+		Ozone = Color3.fromRGB(150, 140, 255),
+	},
+	Frozen = {
+		Core = Color3.fromRGB(240, 253, 255),
+		Fire = Color3.fromRGB(110, 220, 255),
+		Ozone = Color3.fromRGB(60, 130, 255),
+	},
+	Prism = {
+		Core = Color3.fromRGB(255, 255, 255),
+		Fire = Color3.fromRGB(255, 110, 220),
+		Ozone = Color3.fromRGB(110, 255, 200),
+	},
 }
 
 for _, ore in Config.Planet.Ores do

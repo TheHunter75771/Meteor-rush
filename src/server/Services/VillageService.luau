@@ -11,6 +11,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local PickaxeService = require(script.Parent.PickaxeService)
 local StationService = require(script.Parent.StationService)
@@ -19,6 +20,7 @@ local UpgradeService = require(script.Parent.UpgradeService)
 local VillageService = {}
 
 local PICKAXE_SCALE = 2.2 -- times the size players hold
+local SKIN_SCALE = 1.25
 local BACKPACK_SCALE = 1.6
 local SHELF_DROP = 1.5 -- how far below its spot the shelf is, in studs
 local BACKPACK_ROOM = 4.7 -- studs of height on the shelf
@@ -75,6 +77,16 @@ local function showBackpack(spot: BasePart)
 	stand:SetAttribute("ShopItem", "Backpack" .. level) -- last, so the shop screen never sees it half built
 end
 
+-- A pickaxe wearing a skin, standing on the Skin Stall's counter.
+local function showSkin(spot: BasePart)
+	local id, pickaxeId = spot:GetAttribute("Id"), spot:GetAttribute("Pickaxe")
+	local skin = if typeof(id) == "string" then Cosmetics.skin(id) else nil
+	local pickaxe = if typeof(pickaxeId) == "string" then Pickaxes.get(pickaxeId) else nil
+	if skin and pickaxe then
+		PickaxeService.display(pickaxe, SKIN_SCALE, spot.CFrame, skin).Parent = spot.Parent
+	end
+end
+
 function VillageService.init()
 	for _, counter in CollectionService:GetTagged("ShopStation") do
 		local id = counter:GetAttribute("Station")
@@ -86,6 +98,10 @@ function VillageService.init()
 		if spot:IsA("BasePart") then
 			-- The shop screen finds the spot and its item by this name (see ShopItems on the client).
 			local kind = spot:GetAttribute("Kind")
+			if kind == "Skin" then
+				task.spawn(showSkin, spot)
+				continue
+			end
 			spot:SetAttribute("ShopItem", `{kind}{spot:GetAttribute(if kind == "Pickaxe" then "Id" else "Level")}`)
 			-- Pickaxe meshes take a moment to load, so don't hold up the server.
 			task.spawn(if spot:GetAttribute("Kind") == "Pickaxe" then showPickaxe else showBackpack, spot)

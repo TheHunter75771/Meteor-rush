@@ -9,7 +9,8 @@
 	- Fireflies come out at night.
 
 	It also measures how fast the device runs. NatureController.quality() drops
-	from 1 towards 0.25 on slow devices, and wildlife uses it too.
+	from 1 towards 0.25 on slow devices, and wildlife uses it too. The graphics
+	setting can fix it at low or full (see Options).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
+local Options = require(script.Parent.Parent.Options)
 local WeatherController = require(script.Parent.WeatherController)
 
 local NatureController = {}
@@ -28,7 +30,7 @@ export type Region = "Hub" | "Forest" | "Lake" | "Canyon" | "Meadow"
 local quality = 1
 
 function NatureController.quality(): number
-	return quality
+	return Options.quality(quality)
 end
 
 -- Which part of the map a point is in. (The server's EarthShape has the exact
@@ -79,7 +81,7 @@ local function pickTrees(eye: Vector3)
 		return a.Distance < b.Distance
 	end)
 	local keep: { [Instance]: boolean } = {}
-	for i = 1, math.min(#near, math.floor(Config.Life.SwayTrees * quality)) do
+	for i = 1, math.min(#near, math.floor(Config.Life.SwayTrees * NatureController.quality())) do
 		local pick = near[i]
 		keep[pick.Model] = true
 		local known = swaying[pick.Model]
@@ -271,10 +273,10 @@ function NatureController.init()
 		local gust = WeatherController.gust()
 		leafPart.CFrame = CFrame.new(eye + Vector3.yAxis * 6)
 		leaves.Color = ColorSequence.new(LEAF_COLORS[region] or LEAF_COLORS.Meadow)
-		leaves.Rate = if region == "Hub" or away then 0 else (2 + gust * 14) * quality
+		leaves.Rate = if region == "Hub" or away then 0 else (2 + gust * 14) * NatureController.quality()
 		flyPart.CFrame = CFrame.new(eye - Vector3.yAxis * 4)
-		local flyPlace = region ~= "Canyon" and region ~= "Hub"
-		flies.Rate = if night and not away and flyPlace and not rain then 9 * quality else 0
+		local flyPlace = region ~= "Canyon" and region ~= "Hub" and not away
+		flies.Rate = if night and flyPlace and not rain then 9 * NatureController.quality() else 0
 
 		-- Every few seconds, check whether the device keeps up.
 		if frameTime > 5 then

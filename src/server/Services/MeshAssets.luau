@@ -153,6 +153,14 @@ function MeshAssets.meteors(): { Config.MeshEntry }
 	return entries
 end
 
+-- The giant meteor's own mesh (meshes/giant/Giant.glb), or nil until it is uploaded.
+-- Only the uploader writes MeshUploads, so its table is missing before that.
+function MeshAssets.giant(): Config.MeshEntry?
+	local uploads: { [string]: string } = (MeshUploads :: any).Giant or {}
+	local modelId = uploads.Giant
+	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
+end
+
 -- The mesh for a pickaxe, or nil if none is set. An uploaded mesh wins over
 -- a pasted one, and keeps the Rotation from Config.Meshes.
 function MeshAssets.pickaxe(pickaxeId: string): Config.MeshEntry?
@@ -178,6 +186,21 @@ function MeshAssets.backpack(level: number): Config.MeshEntry?
 	local uploads: { [string]: string } = (MeshUploads :: any).Backpacks or {}
 	local modelId = uploads[`Level{level}`]
 	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
+end
+
+-- A pickaxe cut into the pieces that skins color (see scripts/make-skin-pieces.py):
+-- its grip, head and glowing bits. Nil until all three are uploaded.
+function MeshAssets.skinPieces(pickaxeId: string): { [string]: Config.MeshEntry }?
+	local uploads: { [string]: string } = (MeshUploads :: any).Skin or {}
+	local pieces: { [string]: Config.MeshEntry } = {}
+	for _, name in { "Grip", "Head", "Glow" } do
+		local modelId = uploads[pickaxeId .. name]
+		if modelId == nil then
+			return nil
+		end
+		pieces[name] = { MeshId = "", TextureId = "", ModelId = modelId }
+	end
+	return pieces
 end
 
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
@@ -223,8 +246,10 @@ local KITS: { [string]: { [string]: string } } = {
 	Village = kit("Village"),
 	Nature = kit("Nature"),
 	Villagers = kit("Villagers"),
+	Items = kit("Items"), -- painted, see Shared/VillagerItems
 	Rocket = kit("Rocket"),
 	Planet = kit("Planet"),
+	Drones = kit("Drones"),
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
@@ -287,6 +312,10 @@ end
 -- Load every mesh in the background at startup so the first meteor or
 -- pickaxe doesn't wait.
 function MeshAssets.init()
+	local giant = MeshAssets.giant()
+	if giant then
+		task.spawn(template, giant)
+	end
 	for _, entry in MeshAssets.meteors() do
 		task.spawn(template, entry)
 	end

@@ -172,7 +172,7 @@ end
 
 local function drop(places: { Vector3 }): boolean
 	local near = places[random:NextInteger(1, #places)]
-	return MeteorService.spawn("Planet", nil, nil, {
+	return MeteorService.spawn("Planet", nil, nil, nil, {
 		Ore = Planet.pick(random:NextNumber()),
 		FindSpot = function(radius)
 			return findSpot(radius, near)

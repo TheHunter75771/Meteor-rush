@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local ButtonBuilder = require(script.Parent.ButtonBuilder)
@@ -266,7 +267,8 @@ local function buildScreen(parent: Instance, base: CFrame)
 end
 
 -- Switches smoke, sparks, lights and work-lamp colors in a folder on or off.
-local function applyWorking(container: Instance, working: boolean)
+-- During Overdrive the lamps shine gold.
+local function applyWorking(container: Instance, working: boolean, boosted: boolean)
 	for _, child in container:GetDescendants() do
 		if child:GetAttribute("WhileWorking") == true then
 			if child:IsA("Smoke") or child:IsA("ParticleEmitter") or child:IsA("PointLight") or child:IsA("Fire") then
@@ -275,9 +277,15 @@ local function applyWorking(container: Instance, working: boolean)
 				child.Playing = working
 			end
 		end
+		if child:GetAttribute("WhileBoosted") == true and child:IsA("Fire") then
+			child.Enabled = boosted
+		end
 		local workColor = child:GetAttribute("WorkColor")
 		if child:IsA("BasePart") and typeof(workColor) == "Color3" then
-			child.Color = if working then workColor else MachineBuilder.WORK_OFF
+			child.Color = if not working
+				then MachineBuilder.WORK_OFF
+				elseif boosted then Config.Overdrive.Color
+				else workColor
 		end
 	end
 end
@@ -388,6 +396,9 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame, level: number) -> (
 		MachineBuilder.crystals(parent, base, level)
 	end,
 	Press = MachineBuilder.press,
+	BeltMotor = MachineBuilder.beltMotor,
+	Sorter = MachineBuilder.sorter,
+	OverdriveEngine = MachineBuilder.engine,
 }
 
 -- Public ---------------------------------------------------------------------------
@@ -444,9 +455,10 @@ local function refreshButtons(plot: Model, state: State?)
 				for _, side in { -1, 1 } do
 					-- Faces away from the belt, toward whoever is on the walkway.
 					local at = base
-						* CFrame.new(side * Layout.BoardX, 0.1, z + Layout.BoardOffset)
+						* CFrame.new(side * Layout.BoardX, 0.1, z + (Layout.BoardOffsets[id] or Layout.BoardOffset))
 						* CFrame.Angles(0, math.rad(side * -90), 0)
 					ButtonBuilder.machine(parent, at, Layout.ButtonX - Layout.BoardX, {
+						Scale = Layout.BoardScales[id],
 						Title = upgrade.DisplayName,
 						Color = upgrade.Color,
 						Level = level,
@@ -519,6 +531,7 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 	end
 
 	local working = plot:GetAttribute("Working") == true
+	local boosted = plot:GetAttribute("Boosted") == true
 	local function make(parent: Folder, id: string, fill: (group: Instance) -> ())
 		if parent:FindFirstChild(id) then
 			return
@@ -526,7 +539,7 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 		local group = Instance.new("Folder")
 		group.Name = id
 		fill(group)
-		applyWorking(group, working)
+		applyWorking(group, working, boosted)
 		if id == bought then
 			-- Players who see it now watch it drop in. Players who only come near later don't.
 			group:SetAttribute("Fresh", true)
@@ -583,22 +596,23 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 	end
 end
 
--- Turns smoke, sparks and work lights on or off.
-function RefineryBuilder.setWorking(plot: Model, working: boolean)
-	if plot:GetAttribute("Working") == working then
+-- Turns smoke, sparks and work lights on or off, and gold during Overdrive.
+function RefineryBuilder.setWorking(plot: Model, working: boolean, boosted: boolean)
+	if plot:GetAttribute("Working") == working and plot:GetAttribute("Boosted") == boosted then
 		return
 	end
 	plot:SetAttribute("Working", working)
+	plot:SetAttribute("Boosted", boosted)
 	local factory = plot:FindFirstChild("Factory")
 	if factory == nil then
 		return
 	end
-	applyWorking(plot, working)
+	applyWorking(plot, working, boosted)
 	-- The belt carries players along too.
 	local belt = factory:FindFirstChild("Belt")
 	if belt and belt:IsA("BasePart") then
 		belt.AssemblyLinearVelocity = if working
-			then belt.CFrame.LookVector * Config.Refinery.BeltSpeed
+			then belt.CFrame.LookVector * Config.Refinery.BeltSpeed * Overdrive.belt(boosted)
 			else Vector3.zero
 	end
 end

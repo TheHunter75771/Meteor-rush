@@ -10,16 +10,41 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local VillagerItems = require(ReplicatedStorage.Shared.VillagerItems)
 local VillagerPieces = require(ReplicatedStorage.Shared.VillagerPieces)
 local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
 
 local VillagerKit = {}
+
+-- The painted things they hold. Any that is missing has a plain version in the kit.
+local function shareItems()
+	local old = ReplicatedStorage:FindFirstChild("VillagerItems")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "VillagerItems"
+	for name in VillagerItems.Items do
+		local original = MeshAssets.kitPiece(name, "Items")
+		if original then
+			local p = original:Clone()
+			p.Name = name
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Parent = folder
+		end
+	end
+	folder.Parent = ReplicatedStorage
+end
 
 function VillagerKit.share()
 	local old = ReplicatedStorage:FindFirstChild("VillagerKit")
 	if old then
 		old:Destroy()
 	end
+	shareItems()
 	local folder = Instance.new("Folder")
 	folder.Name = "VillagerKit"
 	for piece in VillagerPieces do
