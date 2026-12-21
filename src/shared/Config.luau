@@ -575,15 +575,17 @@ Config.Effects = {
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
 
 Config.Cracks = {
-	MaxSegments = 70, -- crack pieces on a meteor that is about to break (lower if phones lag)
-	SegmentsPerHit = 2, -- at least this many crack pieces per hit, even on tough meteors
-	MaxSegmentsPerHit = 5, -- most crack pieces added by one hit (cracks grow over several hits)
-	MaxTips = 14, -- how many crack ends can grow at once
-	StepLength = 0.07, -- one crack piece, as a share of the meteor's size
-	Width = 0.22, -- crack width on a 10-stud meteor (scales with size)
-	Wobble = 28, -- degrees a crack can turn per piece (higher = more zig-zag)
-	BranchChance = 0.12, -- chance a crack splits at each piece
-	MarkSize = 0.9, -- impact mark width on a 10-stud meteor (scales with size)
+	MaxSegments = 90, -- crack pieces on a meteor that is about to break (lower if phones lag)
+	EarlySegments = 8, -- the first hits always show up to this many pieces, even on tough meteors
+	SegmentsPerHit = 2, -- pieces per hit for those first hits
+	MaxSegmentsPerHit = 4, -- most crack pieces added by one hit (cracks grow over several hits)
+	MaxTips = 10, -- how many crack ends can grow at once
+	NewCrackEvery = 6, -- a new crack starts at the hit spot every this many hits
+	StepLength = 0.06, -- one crack piece, as a share of the meteor's size
+	Width = 0.12, -- crack width on a 10-stud meteor (scales with size)
+	Wobble = 18, -- degrees a crack can turn per piece (higher = more zig-zag)
+	BranchChance = 0.08, -- chance a crack splits at each piece
+	MarkSize = 0.55, -- impact mark width on a 10-stud meteor (scales with size)
 	CrumbleBelow = 0.3, -- below this share of health, chunks break off and the glow rises
 	ChunkChance = 0.35, -- chance a hit knocks off a chunk while crumbling
 	ChunkSize = 0.12, -- chunk size, as a share of the meteor's size

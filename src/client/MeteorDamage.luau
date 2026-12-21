@@ -41,6 +41,7 @@ type State = {
 	segments: number,
 	marks: number,
 	hits: number,
+	nextTip: number,
 	baseBrightness: number?,
 }
 
@@ -64,6 +65,7 @@ local function getState(meteor: BasePart): State
 			segments = 0,
 			marks = 0,
 			hits = 0,
+			nextTip = 0,
 			baseBrightness = nil,
 		}
 		state = created
@@ -231,15 +233,18 @@ local function targetSegments(meteor: BasePart, state: State): number
 		lost = math.clamp(1 - health / maxHealth, 0, 1)
 	end
 	local max = Config.Cracks.MaxSegments
-	-- Every hit shows at least a little crack, even on a tough meteor.
-	return math.min(max, math.max(math.floor(lost * max), state.hits * Config.Cracks.SegmentsPerHit))
+	-- The first hits always show a little crack, even on a tough meteor.
+	local early = math.min(state.hits * Config.Cracks.SegmentsPerHit, Config.Cracks.EarlySegments)
+	return math.min(max, math.max(math.floor(lost * max), early))
 end
 
 local function growCracks(meteor: BasePart, state: State, point: Vector3, normal: Vector3)
-	-- Each new hit starts a crack that runs both ways through the hit spot
-	-- (until there are enough tips, then the closest crack grows instead).
+	-- Every few hits a new crack starts at the hit spot and runs both ways
+	-- through it. In between, the existing cracks grow longer.
 	local scale = extent(state.rock) / 10
-	if #state.tips < Config.Cracks.MaxTips - 1 then
+	local startNew = #state.tips == 0
+		or (state.hits % Config.Cracks.NewCrackEvery == 1 and #state.tips < Config.Cracks.MaxTips - 1)
+	if startNew then
 		local width = Config.Cracks.Width * scale * random:NextNumber(0.8, 1.2)
 		local first = newTip(point, normal, width)
 		if first then
@@ -256,16 +261,9 @@ local function growCracks(meteor: BasePart, state: State, point: Vector3, normal
 	local target = targetSegments(meteor, state)
 	local budget = Config.Cracks.MaxSegmentsPerHit
 	while state.segments < target and budget > 0 and #state.tips > 0 do
-		-- Prefer the tips nearest this hit, so cracks spread from where you dig.
-		local bestIndex = 1
-		local bestDistance = math.huge
-		for index, tip in state.tips do
-			local distance = (tip.position - point).Magnitude + random:NextNumber() * extent(state.rock) * 0.3
-			if distance < bestDistance then
-				bestIndex = index
-				bestDistance = distance
-			end
-		end
+		-- Take turns between crack ends, so every crack keeps getting longer.
+		state.nextTip = state.nextTip % #state.tips + 1
+		local bestIndex = state.nextTip
 		local tip = state.tips[bestIndex]
 		if not grow(meteor, state, tip) then
 			table.remove(state.tips, bestIndex)
