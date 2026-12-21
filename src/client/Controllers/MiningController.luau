@@ -5,7 +5,9 @@
 	- Big MINE button (hold it to keep swinging). Mines the nearest meteor.
 	- Tap or click a meteor to mine that one.
 	- A guide beam: points to the nearest meteor, or, when your backpack is
-	  full, to whichever is closer: your base or a deposit beacon.
+	  full, to whichever is closer: your base or a deposit beacon. On a new
+	  player's first quests it points to the shop and to Elder Maren too.
+	- A ring pulses around the MINE button while a new player learns to use it.
 
 	The client only sends requests. The server checks range, cooldown and
 	backpack space (MiningService) and decides how much ore you get.
@@ -13,6 +15,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,6 +34,9 @@ local MiningController = {}
 
 local lastRequest = 0
 local lastHint = 0
+local guide: Vector3? = nil
+local teaching = false
+local mineRing: Frame? = nil
 
 local function getRoot(): BasePart?
 	local character = player.Character
@@ -105,6 +111,16 @@ function MiningController.nearestMeteor(position: Vector3, kinds: { [string]: bo
 		end
 	end
 	return nearest
+end
+
+-- Sends the beam to this place instead of the nearest meteor. nil = back to normal.
+function MiningController.setGuide(place: Vector3?)
+	guide = place
+end
+
+-- While on, the MINE button pulses whenever there is a meteor in reach.
+function MiningController.setTeaching(on: boolean)
+	teaching = on
 end
 
 local function hint(text: string)
@@ -218,7 +234,25 @@ local function buildMineButton()
 		Parent = button,
 	})
 
-	-- What is being held down right now: a finger, the mouse button or E.
+	-- The ring that shows a new player where to press.
+	local ring = Instance.new("Frame")
+	ring.Name = "MineRing"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.new(1, -78, 1, -244) -- the middle of the button
+	ring.Size = UDim2.fromOffset(108, 108)
+	ring.BackgroundTransparency = 1
+	ring.Visible = false
+	ring.Parent = screen
+	Ui.corner(ring, 90)
+	Ui.stroke(ring, Ui.Colors.Gold, 6)
+	TweenService:Create(
+		ring,
+		TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1),
+		{ Size = UDim2.fromOffset(152, 152) }
+	):Play()
+	mineRing = ring
+
+	-- What is being held down right now: a finger, the mouse button, E or R2.
 	local held: InputObject? = nil
 	local presses = 0
 	local function letGo()
@@ -245,9 +279,9 @@ local function buildMineButton()
 			hold(input)
 		end
 	end)
-	-- Keyboard players can also hold E.
+	-- Keyboard players can also hold E, and gamepad players the right trigger.
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.E then
+		if not processed and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2) then
 			hold(input)
 		end
 	end)
@@ -332,14 +366,25 @@ local function buildGuideBeam()
 			beam.Attachment0 = rootAttachment
 
 			local target: Vector3? = nil
+			local guided = guide
 			local atGiant = false
+			local inReach = false
 			for _, meteor in landedMeteors() do
-				if isGiant(meteor) and surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
-					atGiant = true
+				if surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
+					atGiant = atGiant or isGiant(meteor)
+					inReach = inReach or canMine(meteor)
 				end
+			end
+			local ring = mineRing
+			if ring then
+				ring.Visible = teaching and inReach and not isFull()
 			end
 			if atGiant then
 				target = nil -- busy with the giant: no beam pulling you away
+			elseif guided then
+				local away = (guided - root.Position) * Vector3.new(1, 0, 1)
+				target = if away.Magnitude > Config.FirstSteps.GuideDistance then guided else nil
+				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			elseif isFull() then
 				target = nearestDropOff(root.Position)
 				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))

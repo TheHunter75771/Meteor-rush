@@ -20,7 +20,8 @@
 	promises a flight.
 
 	Each villager gives their quests in order, one at a time. After their last one
-	they have a small quest every day, which changes from day to day. Never rename a quest
+	they have a small quest every day, which changes from day to day. Maren's first
+	quests come over the radio and lead a new player to their first pickaxe. Never rename a quest
 	or villager Id: saves remember them.
 ]]
 
@@ -67,6 +68,9 @@ export type Quest = {
 	Offer: { string }, -- what they say before you accept, a page each
 	Remind: string, -- while you're still working on it
 	Finish: { string }, -- when you come back
+	-- Told over the radio, so a new player can stay at their plot (see QuestService
+	-- and FirstStepsController). "Start" = begins by itself. "Both" = also pays by itself.
+	Radio: ("Start" | "Both")?,
 }
 
 export type Giver = {
@@ -91,45 +95,43 @@ Quests.Givers = {
 				Id = "Elder1",
 				Title = "Strange stones",
 				Goal = "Mine",
-				Task = "Mine ore from meteors",
+				Radio = "Both",
+				Task = "Mine ore from a meteor",
 				Offer = {
-					"So you're the new miner! I'm Maren. I have watched this sky for seventy years.",
-					"The stars used to stay up there. Now they fall day and night, and nobody can tell me why.",
-					"Go out past the village, find one that has landed, and dig some ore out of it. I want to know what they're made of.",
+					"Hello? Does this old radio still work? It's Maren, from the village. You must be the new miner!",
+					"Stars keep falling here, and nobody can tell me why. Go and dig some ore out of one.",
 				},
 				Remind = "Any meteor outside the village will do. Follow the beam if you can't see one.",
 				Finish = {
-					"Let me hold it up to my ear... there. Do you hear that? It hums.",
-					"Rock doesn't hum. Not any rock from around here.",
+					"Hold it up to the radio... there. Do you hear that? It hums. Rock doesn't hum!",
 				},
 			},
 			{
 				Id = "Elder2",
 				Title = "A home for the ore",
 				Goal = "Drop",
+				Radio = "Both",
 				Task = "Drop off ore at your refinery",
 				Offer = {
-					"That plot outside the village is yours now. It isn't much to look at yet, but the belt works.",
-					"Carry your ore to the pad at the back of it. The belt does the rest, and pays you in Coins.",
+					"Fill your backpack, then carry the ore to the drop pad on your plot. The belt turns it into Coins.",
 				},
 				Remind = "Walk onto the drop pad at the back of your plot with ore in your backpack.",
 				Finish = {
-					"I could hear your belt running from here. It's good to have a miner in the village again.",
+					"I can hear your belt running from here! It's good to have a miner again.",
 				},
 			},
 			{
 				Id = "Elder3",
 				Title = "Honest pay",
 				Goal = "Earn",
+				Radio = "Both",
 				Task = "Earn Coins from your refinery",
 				Offer = {
-					"You'll need Coins if you're going to get anywhere with those stones.",
-					"Keep the refinery fed. Machines and buildings on your plot make every piece of ore worth more.",
+					"Bring it another load while it works. Save the Coins, and you can buy a better pickaxe.",
 				},
 				Remind = "Your refinery pays when the ore reaches the vault at the front.",
 				Finish = {
-					"Well earned. And do you know, the hum got louder when your belt started?",
-					"It's as if the stones were answering each other.",
+					"Well earned. And the hum got louder when your belt started, as if the stones were answering.",
 				},
 			},
 			{
@@ -137,14 +139,16 @@ Quests.Givers = {
 				Title = "The right tool",
 				Goal = "Pickaxe",
 				PickaxeId = "Iron",
+				Radio = "Start",
 				Task = "Buy the Iron Pick at the Pickaxe Shop",
 				Offer = {
-					"That rusty pick won't get you to the heart of a meteor, and the heart is where the hum comes from.",
-					"The Pickaxe Shop is right on this square. Get yourself an Iron Pick.",
+					"That rusty pick won't get to the heart of a meteor. Go to the village and buy an Iron Pick.",
+					"Then come and see me. I'm by the big meteor in the middle of the square.",
 				},
 				Remind = "The Pickaxe Shop has a blue sign and stands right on the square.",
 				Finish = {
-					"Now that will bite. Bram next door will be pleased to see good iron being used.",
+					"So that's the face behind the voice! I'm Maren. I have watched this sky for seventy years.",
+					"And that pick will bite. Bram next door will be pleased to see good iron being used.",
 				},
 			},
 			{
@@ -836,6 +840,22 @@ end
 
 function Quests.isOpen(giver: Giver, done: Done): boolean
 	return giver.Needs == nil or done[giver.Needs] == true
+end
+
+-- The radio quest a player is on, if any: the first steps of a new player.
+function Quests.radio(state: State): (Giver?, Quest?)
+	for _, giver in Quests.Givers do
+		local quest = Quests.current(giver, state)
+		if quest and quest.Radio and Quests.isOpen(giver, state.Done) then
+			return giver, quest
+		end
+	end
+	return nil, nil
+end
+
+-- True until the very first quest is done.
+function Quests.isNewPlayer(done: Done): boolean
+	return not done[Quests.Givers[1].Line[1].Id]
 end
 
 -- How many quests a player is on. Ids that aren't in this file don't count.
