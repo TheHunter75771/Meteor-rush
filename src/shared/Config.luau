@@ -709,6 +709,27 @@ Config.AmbientVolume = {
 	Stream = 0.1, -- right next to the water
 }
 
+-- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
+-- upload-meshes.cmd once to get them. Until then Roblox's plain step is tuned.
+Config.Footsteps = {
+	Volume = 0.45, -- your own steps
+	OtherPlayers = 0.7, -- other players' steps, compared to your own
+	Range = 70, -- studs from which steps can be heard
+	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
+	MinTime = 0.13, -- shortest time between two steps, in seconds
+	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
+	Loudness = {
+		Grass = 0.75,
+		Dirt = 0.8,
+		Sand = 0.7,
+		Snow = 0.8,
+		Stone = 0.9,
+		Wood = 1,
+		Metal = 1,
+		Water = 1,
+	} :: { [string]: number },
+}
+
 -- Data -----------------------------------------------------------------------
 
 Config.Data = {
