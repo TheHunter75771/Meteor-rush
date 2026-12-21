@@ -348,16 +348,29 @@ local LOOKS: { [string]: TreeLook } = {
 	Pine = { Low = 24, High = 46, Made = 26, Piece = "Pine", Kinds = 3, Trunk = 1.2, Wood = Color3.fromRGB(92, 70, 52) },
 }
 
+-- The versions of a tree that have all three pieces. If one piece failed to
+-- upload, that version is left out, so no tree stands there without a trunk.
+local function wholeTrees(look: TreeLook): { string }
+	local whole: { string } = {}
+	for k = 1, look.Kinds do
+		local piece = look.Piece .. k
+		if NatureKit.has(piece .. "Wood") and NatureKit.has(piece .. "Shade") and NatureKit.has(piece .. "Sun") then
+			table.insert(whole, piece)
+		end
+	end
+	return whole
+end
+
 local function meshTree(
 	folder: Instance,
 	random: Random,
 	ground: Vector3,
 	kind: TreeKind,
 	look: TreeLook,
+	piece: string,
 	height: number
 )
 	local tree = newTree(folder)
-	local piece = look.Piece .. random:NextInteger(1, look.Kinds)
 	local size = height / look.Made
 	-- A little wider or narrower than the last one, and turned, so no two look the same.
 	local wide = size * random:NextNumber(0.88, 1.14)
@@ -404,8 +417,9 @@ function NatureKit.tree(parent: Instance, kind: TreeKind, ground: Vector3, heigh
 	if height == nil and kind == "Pine" and random:NextNumber() < 0.08 then
 		tall *= 1.4 -- a few old giants
 	end
-	if NatureKit.has(look.Piece .. "1Wood") then
-		meshTree(parent, random, ground, kind, look, tall)
+	local whole = wholeTrees(look)
+	if #whole > 0 then
+		meshTree(parent, random, ground, kind, look, whole[random:NextInteger(1, #whole)], tall)
 	elseif kind == "Pine" then
 		buildPine(parent, random, ground, tall)
 	else

@@ -310,7 +310,11 @@ foreach ($item in $found) {
                 $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)" $madeWith
                 break
             } catch {
-                if ($try -ge 5 -or "$($_.Exception.Message)" -notlike "*too many uploads*") { throw }
+                $problem = "$($_.Exception.Message)"
+                $busy = $problem -like "*too many uploads*"
+                # Now and then Roblox fails to process a good file, and the next try works.
+                $hiccup = $problem -like '*"message":"Unknown Error"*'
+                if (-not (($busy -and $try -lt 5) -or ($hiccup -and $try -lt 3))) { throw }
                 Write-Host " waiting for Roblox..." -NoNewline
                 Start-Sleep -Seconds 20
             }
