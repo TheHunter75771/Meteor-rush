@@ -32,9 +32,9 @@ Config.Player = {
 Config.Meteor = {
 	SpawnInterval = 30, -- seconds between meteor spawns
 	FirstSpawnDelay = 3, -- seconds after the server starts before the first meteor
-	PerWave = 2, -- meteors in each spawn wave
+	PerWave = 3, -- meteors in each spawn wave
 	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
-	MaxActive = 10, -- no new meteors spawn while this many are on the map (outside showers)
+	MaxActive = 18, -- no new meteors spawn while this many are on the map (outside showers)
 	MinHealth = 40, -- weakest meteor (also the smallest)
 	MaxHealth = 120, -- toughest meteor (also the biggest)
 	Lifetime = 180, -- seconds before an unmined meteor fades away
@@ -44,8 +44,9 @@ Config.Meteor = {
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
 	NearMinimum = 2, -- waves top up meteors near the hub until at least this many are there
-	NearZoneWidth = 45,
-	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near) -- "near" meteors land within this many studs outside the hub edge
+	NearZoneWidth = 60, -- "near" meteors land within this many studs outside the hub edge
+	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
+	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub
 	HiddenCracks = 4, -- extra cracks that open up as a meteor is mined
 	CraterRadiusScale = 0.9, -- hole radius as a multiple of the meteor's size
 	CraterHealDelay = 3, -- seconds after a meteor is gone before its hole starts filling in
@@ -298,13 +299,13 @@ Config.Map = {
 	-- the space map from earlier slices, kept for the rocket slice (not
 	-- reachable in normal play yet; set this to "Moon" to look at it in Studio).
 	World = "Earth",
-	ArenaRadius = 400, -- studs from the center to the edge of the world
+	ArenaRadius = 800, -- studs from the center to the edge of the world
 	PlotCount = 6, -- also set Max Players to this in Game Settings
 	PlotRingRadius = 190, -- studs from the center to each plot (the hub)
 	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
 	HubRadius = 270, -- no meteors, hills or rocks inside this circle
 	BeaconCount = 4, -- deposit beacons spread around the wilds
-	BeaconRingRadius = 300, -- studs from the center to each beacon
+	BeaconRingRadius = 480, -- studs from the center to each beacon
 }
 
 -- How each world looks. The meteor shower fades the sky back to these values.
@@ -359,12 +360,28 @@ Config.Decor = {
 	SaltFlatCount = 12, -- pale flat patches
 	AsteroidCount = 30, -- rocks floating in the sky
 	HubLampCount = 8, -- lamp posts around the plaza
-	-- Earth only:
-	TreeCount = 80,
-	BushCount = 70,
-	FlowerPatchCount = 45,
-	LakeCount = 5,
-	EarthCrystalCount = 12, -- meteor crystals poking out of the grass
+}
+
+-- How much there is to see on Earth. If phones struggle, lower Density first:
+-- it scales every count below (landmarks, trails and bridges always stay).
+Config.Earth = {
+	Density = 1, -- 1 = everything, 0.5 = half as many plants and rocks
+	ForestPines = 210,
+	ForestTrees = 45, -- leafy trees between the pines
+	LakeTrees = 65,
+	MeadowTrees = 50,
+	DeadTrees = 16, -- in the canyon
+	Cacti = 45,
+	Hoodoos = 16, -- stacked rock towers in the canyon
+	Bushes = 110,
+	Ferns = 70,
+	MushroomRings = 30,
+	FallenLogs = 24,
+	FlowerPatches = 95,
+	PollenShare = 0.35, -- share of flower patches with drifting pollen
+	Boulders = 95,
+	CrystalClusters = 22, -- meteor crystals left by old impacts
+	LanternSpacing = 95, -- studs between lanterns along the trails
 }
 
 -- Meteor shower ----------------------------------------------------------------
@@ -374,8 +391,8 @@ Config.Shower = {
 	StudioInterval = 120, -- shorter wait when testing in Studio, so you can see it
 	WarningTime = 30, -- seconds of warning before it starts
 	Duration = 60, -- seconds the shower lasts
-	SpawnEvery = 2, -- seconds between meteors during the shower
-	MaxActive = 30, -- cap on meteors on the map during a shower
+	SpawnEvery = 1.5, -- seconds between meteors during the shower
+	MaxActive = 45, -- cap on meteors on the map during a shower
 	ShowerOreMultiplier = 2, -- shower meteors give this much more ore
 	GoldenChance = 0.1, -- chance a shower meteor is Golden
 	GoldenOreMultiplier = 5,

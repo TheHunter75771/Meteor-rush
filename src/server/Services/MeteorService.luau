@@ -63,12 +63,17 @@ local function pickLandingSpot(radius: number, near: boolean): Vector3
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
 	local outer = if near then inner + Config.Meteor.NearZoneWidth else Config.Map.ArenaRadius - radius - 12
 	local spot = Vector3.zero
-	for _ = 1, 15 do
-		-- Uniform random point in the ring.
-		local r = math.sqrt(random:NextNumber(inner * inner, outer * outer))
+	for attempt = 1, 60 do
+		-- Wants a clearing as wide as the crater and its rubble. If that is hard
+		-- to find, settles for a smaller one rather than a lake or a cliff.
+		local room = radius * (if attempt <= 40 then 3.4 else 1.5)
+		-- Random point in the ring. FarBias pulls more of them towards the hub,
+		-- so a bigger map doesn't mean longer walks.
+		local even = math.sqrt(random:NextNumber(inner * inner, outer * outer))
+		local r = inner + (outer - inner) * ((even - inner) / (outer - inner)) ^ Config.Meteor.FarBias
 		local theta = random:NextNumber() * math.pi * 2
 		spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
-		local clear = not MapService.isNearBeacon(spot, 34) and not MapService.isBlocked(spot, radius * 3.4)
+		local clear = not MapService.isNearBeacon(spot, 34) and not MapService.isBlocked(spot, room)
 		if clear then
 			for _, other in meteors do
 				local flat = other.Part.Position * Vector3.new(1, 0, 1)
