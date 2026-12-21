@@ -75,7 +75,7 @@ function WeatherController.windDirection(): Vector3
 end
 
 local paused = false
-local away = false -- on another planet
+local onPlanet = false
 
 -- No weather and no birds around the camera while it is in space.
 function WeatherController.setPaused(on: boolean)
@@ -102,10 +102,10 @@ local function follow(step: number)
 	-- The wind keeps to one side for minutes and swings a little all the time.
 	local turn = 0.64 + math.noise(now / 170, 3.1) * 2.2 + math.noise(now / 9, 5.5) * 0.35
 	windDirection = Vector3.new(math.cos(turn), 0, math.sin(turn))
-	if paused or away then
+	if paused or onPlanet then
 		rainNow, gustNow = 0, 0
 	end
-	if away then
+	if onPlanet then
 		wetNow, fogNow = 0, 0
 	end
 	-- Moves the clouds, grass, smoke and particles.
@@ -379,7 +379,7 @@ function WeatherController.init()
 		local step = elapsed
 		elapsed = 0
 
-		away = Planet.isAt(eye)
+		onPlanet = Planet.isAt(eye)
 		follow(step)
 		local covered = underRoof(eye)
 		updateRain(eye, look)
@@ -390,7 +390,7 @@ function WeatherController.init()
 		end
 
 		local night = Workspace:GetAttribute("IsNight") == true
-		local quiet = paused or away
+		local quiet = paused or onPlanet
 		local calm = if quiet then 0 else math.clamp(1 - rainNow * 2.5, 0, 1) -- animals go quiet early
 		local open = 1 - inside * 0.4
 		fade(windSound, volumes.Wind * gustNow * open, step)

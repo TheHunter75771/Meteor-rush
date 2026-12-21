@@ -24,12 +24,12 @@ local ShowerController = require(script.Parent.ShowerController)
 
 local GiantController = {}
 
-local away = false
+local onPlanet = false
 local refresh: (() -> ())? = nil
 
 -- A giant on Earth is out of reach from the planet, so nothing about it shows there.
 function GiantController.setAway(on: boolean)
-	away = on
+	onPlanet = on
 	if refresh then
 		refresh()
 	end
@@ -175,7 +175,7 @@ function GiantController.init()
 
 	local function onPhase()
 		local phase = getPhase()
-		local active = phase ~= "Idle" and not away
+		local active = phase ~= "Idle" and not onPlanet
 		panel.Frame.Visible = active
 		-- Messages and the shower banner move down to make room.
 		local drop = if active then PANEL_HEIGHT + 10 else 0
