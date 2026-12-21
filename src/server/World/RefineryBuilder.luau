@@ -14,6 +14,7 @@
 	  Factory      what every plot starts with: floor, belt, hopper, vault, screen
 	  Building     one folder per warehouse piece the owner has bought
 	  Machines     one folder per machine, rebuilt at every level
+	  Site         building materials, until the building they are for stands
 	  Buttons      step-on buttons and displays; TycoonService does the buying
 
 	Moving parts carry the "RefinerySpin" tag. The client turns them, so they
@@ -27,6 +28,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local ButtonBuilder = require(script.Parent.ButtonBuilder)
+local DetailBuilder = require(script.Parent.DetailBuilder)
 local ExteriorBuilder = require(script.Parent.ExteriorBuilder)
 local InteriorBuilder = require(script.Parent.InteriorBuilder)
 local MachineBuilder = require(script.Parent.MachineBuilder)
@@ -165,6 +167,7 @@ local function buildBelt(parent: Instance, base: CFrame)
 		local stretch: MeshKit.Options = { Scale = Vector3.new(1, 1, length / stretches / 11) }
 		place(parent, "BeltFrame", at, BELT_PAINT, Enum.Material.Metal, stretch)
 		place(parent, "BeltRollers", at, PALE, Enum.Material.Metal, stretch)
+		DetailBuilder.belt(parent, at, stretch.Scale :: Vector3)
 	end
 	local drum = Layout.BeltTop - 0.75
 	place(parent, "BeltDrive", base * CFrame.new(0, drum, Layout.BeltEndZ), STEEL, Enum.Material.Metal)
@@ -295,6 +298,7 @@ end
 local PIECES: { [string]: Make } = {
 	Fence = function(parent, base)
 		YardBuilder.fence(parent, base)
+		DetailBuilder.outside(parent, base)
 	end,
 	Frame = function(parent, base)
 		WarehouseBuilder.frame(parent, base)
@@ -305,6 +309,7 @@ local PIECES: { [string]: Make } = {
 		WarehouseBuilder.walls(parent, base, trimOf(plot), indexOf(plot))
 		ExteriorBuilder.wallPaint(parent, base, `{indexOf(plot)}`)
 		InteriorBuilder.wallSigns(parent, base)
+		DetailBuilder.safety(parent, base)
 	end,
 	Doors = function(parent, base)
 		WarehouseBuilder.doors(parent, base)
@@ -326,6 +331,7 @@ local PIECES: { [string]: Make } = {
 	Pipes = function(parent, base)
 		InteriorBuilder.pipes(parent, base)
 		ExteriorBuilder.wallUnits(parent, base)
+		DetailBuilder.power(parent, base)
 	end,
 	Workshop = function(parent, base)
 		InteriorBuilder.workshop(parent, base)
@@ -344,6 +350,7 @@ local PIECES: { [string]: Make } = {
 	end,
 	Loading = function(parent, base)
 		InteriorBuilder.loading(parent, base)
+		DetailBuilder.packing(parent, base)
 	end,
 	Rooftop = function(parent, base)
 		ExteriorBuilder.roof(parent, base)
@@ -398,9 +405,10 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	MachineBuilder.hopper(factory, base)
 	MachineBuilder.vault(plot, factory, base, trim)
 	buildScreen(factory, base)
+	DetailBuilder.hatches(factory, base)
 	InteriorBuilder.hum(factory, base)
 	factory.Parent = plot
-	for _, name in { "Building", "Machines", "Buttons" } do
+	for _, name in { "Building", "Machines", "Buttons", "Site" } do
 		local folder = Instance.new("Folder")
 		folder.Name = name
 		folder.Parent = plot
@@ -499,6 +507,7 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 			old:Destroy()
 		end
 	end
+	DetailBuilder.site(plot:FindFirstChild("Site") :: Folder, base, if state then state.Owned else {})
 	refreshButtons(plot, state)
 	if state == nil then
 		return
@@ -531,6 +540,7 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 				group:SetAttribute("Level", level)
 				MACHINES[id](group, base, level)
 				InteriorBuilder.machineSigns(group, base, id)
+				DetailBuilder.machine(group, base, id)
 			end)
 		end
 	end
