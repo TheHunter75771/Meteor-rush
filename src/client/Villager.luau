@@ -23,11 +23,13 @@ export type Villager = {
 	model: Model, -- its PrimaryPart is the head, to hang speech bubbles, markers and prompts on
 	look: Look,
 	rig: Rig,
+	-- The body comes first, then the details, then the finest ones, so that what is
+	-- hidden is always at the end. Hidden parts are not moved either.
 	parts: { BasePart },
 	offsets: { CFrame }, -- where each part sits on its limb
 	limbs: { string }, -- which limb each part belongs to
-	details: { BasePart }, -- parts to hide from far away
-	detailed: boolean,
+	upTo: { { BasePart } }, -- the parts to move at each level of detail
+	level: number, -- 1 = body only, 2 = with details, 3 = with the finest ones too
 	eyelids: BasePart?,
 	eyeShine: BasePart?,
 	blink: number, -- when the next blink starts
@@ -54,8 +56,8 @@ function Villager.new(look: Look, parent: Instance): Villager
 		parts = {},
 		offsets = {},
 		limbs = {},
-		details = {},
-		detailed = true,
+		upTo = {},
+		level = 3,
 		eyelids = nil,
 		eyeShine = nil,
 		blink = 0,
@@ -66,7 +68,9 @@ function Villager.new(look: Look, parent: Instance): Villager
 		easeStart = 0,
 	}
 
-	local function addPart(limb: string, part: BasePart, offset: CFrame, detail: boolean?)
+	type Piece = { part: BasePart, offset: CFrame, limb: string }
+	local levels: { { Piece } } = { {}, {}, {} }
+	local function addPart(limb: string, part: BasePart, offset: CFrame, detail: boolean?, fine: boolean?)
 		part.Name = limb
 		part.Size *= look.Scale
 		part.Anchored = true
@@ -74,27 +78,25 @@ function Villager.new(look: Look, parent: Instance): Villager
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Parent = model
-		table.insert(villager.parts, part)
-		table.insert(villager.offsets, CFrame.new(offset.Position * look.Scale) * offset.Rotation)
-		table.insert(villager.limbs, limb)
+		table.insert(levels[if fine then 3 elseif detail then 2 else 1], {
+			part = part,
+			offset = CFrame.new(offset.Position * look.Scale) * offset.Rotation,
+			limb = limb,
+		})
 		if limb == "Head" and model.PrimaryPart == nil then
 			model.PrimaryPart = part
-		end
-		if detail then
-			table.insert(villager.details, part)
 		end
 	end
 
 	if modeled then
-		VillagerBody.build(look, function(limb, part, offset, detail)
+		VillagerBody.build(look, function(limb, part, offset, detail, fine)
 			if part.Name == "Eyelids" then
 				villager.eyelids = part
 				part.Transparency = 1
-				detail = false -- these are hidden most of the time anyway
 			elseif part.Name == "EyeShine" then
 				villager.eyeShine = part
 			end
-			addPart(limb, part, offset, detail)
+			addPart(limb, part, offset, detail, fine)
 		end)
 	else
 		VillagerBlocks.build(look, addPart)
@@ -105,7 +107,6 @@ function Villager.new(look: Look, parent: Instance): Villager
 		line.Color = Color3.fromRGB(226, 224, 214)
 		line.CastShadow = false
 		addPart("Line", line, CFrame.identity, true)
-		villager.line = #villager.parts
 		local float = Instance.new("Part")
 		float.Shape = Enum.PartType.Ball
 		float.Size = Vector3.one * 0.26
@@ -113,29 +114,40 @@ function Villager.new(look: Look, parent: Instance): Villager
 		float.CastShadow = false
 		addPart("Line", float, CFrame.identity, true)
 	end
+	for level, pieces in levels do
+		for _, piece in pieces do
+			table.insert(villager.parts, piece.part)
+			table.insert(villager.offsets, piece.offset)
+			table.insert(villager.limbs, piece.limb)
+		end
+		villager.upTo[level] = table.clone(villager.parts)
+	end
+	villager.line = table.find(villager.limbs, "Line")
 
 	model.Parent = parent
 	return villager
 end
 
--- Hides or shows the smallest parts (eyes, buttons), which nobody can see from far away.
-function Villager.setDetailed(villager: Villager, detailed: boolean)
-	if villager.detailed == detailed then
+-- Hides or shows the smallest parts, which nobody can see from far away. 1 = body
+-- only, 2 = with eyes and patterns, 3 = with stitches and laces too. Call pose()
+-- right after it, because hidden parts stay behind.
+function Villager.setLevel(villager: Villager, level: number)
+	local was = villager.level
+	if was == level then
 		return
 	end
-	villager.detailed = detailed
-	for _, part in villager.details do
-		part.Transparency = if detailed then 0 else 1
-	end
-	if not detailed and villager.eyelids then
-		villager.eyelids.Transparency = 1
+	villager.level = level
+	for i = #villager.upTo[math.min(was, level)] + 1, #villager.upTo[math.max(was, level)] do
+		local part = villager.parts[i]
+		-- Open eyes: blinkEyes shuts the lids.
+		part.Transparency = if level > was and part ~= villager.eyelids then 0 else 1
 	end
 end
 
 -- Shuts the eyes for a moment every few seconds. Call it every frame up close.
 function Villager.blinkEyes(villager: Villager, now: number)
 	local lids, shine = villager.eyelids, villager.eyeShine
-	if lids == nil or shine == nil or not villager.detailed then
+	if lids == nil or shine == nil or villager.level == 1 then
 		return
 	end
 	if now > villager.blink + BLINK_TIME then
@@ -288,8 +300,9 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 		Line = CFrame.new(rodTip),
 	}
 	local cframes: { CFrame } = {}
-	for i, limb in villager.limbs do
-		cframes[i] = joints[limb] * villager.offsets[i]
+	local parts = villager.upTo[villager.level]
+	for i = 1, #parts do
+		cframes[i] = joints[villager.limbs[i]] * villager.offsets[i]
 	end
 	local from = villager.easeFrom
 	if from then
@@ -297,14 +310,15 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 		if t < 1 then
 			local share = t * t * (3 - 2 * t)
 			for i, cframe in cframes do
-				cframes[i] = from[i]:Lerp(cframe, share)
+				-- Details that just came into view have no last place.
+				cframes[i] = if from[i] then from[i]:Lerp(cframe, share) else cframe
 			end
 		else
 			villager.easeFrom = nil
 		end
 	end
 	villager.last = cframes
-	Workspace:BulkMoveTo(villager.parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	Workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 return Villager

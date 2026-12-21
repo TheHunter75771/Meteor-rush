@@ -28,6 +28,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SoundMix = require(script.Parent.Parent.SoundMix)
 local Ui = require(script.Parent.Parent.Ui)
 local GiantController = require(script.Parent.GiantController)
+local NatureController = require(script.Parent.NatureController)
 local ShowerController = require(script.Parent.ShowerController)
 local SkyController = require(script.Parent.SkyController)
 
@@ -107,6 +108,7 @@ end
 
 -- Glowing specks that drift through the air around the camera.
 local spores: Part
+local specks: ParticleEmitter
 
 local function buildSpores()
 	spores = Instance.new("Part")
@@ -118,7 +120,7 @@ local function buildSpores()
 	spores.CanTouch = false
 	spores.CanQuery = false
 	spores.CastShadow = false
-	local specks = Instance.new("ParticleEmitter")
+	specks = Instance.new("ParticleEmitter")
 	specks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	specks.Color = ColorSequence.new(Color3.fromRGB(130, 255, 230), Color3.fromRGB(255, 160, 230))
 	specks.LightEmission = 1
@@ -128,7 +130,6 @@ local function buildSpores()
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	specks.Lifetime = NumberRange.new(5, 9)
-	specks.Rate = settings.Spores
 	specks.Speed = NumberRange.new(0.5, 2)
 	specks.SpreadAngle = Vector2.new(180, 180)
 	specks.Parent = spores
@@ -240,6 +241,7 @@ local function setThere(on: boolean)
 	if giantFolder then
 		giantFolder.Parent = if on then Workspace else nil
 	end
+	specks.Rate = settings.Spores * NatureController.quality()
 	spores.Parent = if on then Workspace else nil
 	if on then
 		wind:Play()

@@ -92,6 +92,7 @@ export type Pose = {
 
 -- Takes a new part, the joint it moves with and where it sits on that joint.
 -- `detail` parts are too small to see from far away.
-export type AddPart = (limb: string, part: BasePart, offset: CFrame, detail: boolean?) -> ()
+-- `detail` is hidden far away, `fine` (which goes with it) already at a short distance.
+export type AddPart = (limb: string, part: BasePart, offset: CFrame, detail: boolean?, fine: boolean?) -> ()
 
 return nil

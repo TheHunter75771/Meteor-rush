@@ -7,7 +7,8 @@
 	same few meshes make people who all look different.
 
 	Pieces named Trim... are extras: stripes, stitches, laces and so on. They are
-	hidden far away, and left out if they aren't uploaded yet.
+	left out if they aren't uploaded yet, and hidden far away. Only the patterns in
+	PATTERNS stay as long as the eyes do; the rest can't be made out sooner.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,6 +41,27 @@ local LACE = Color3.fromRGB(178, 146, 102)
 local NAIL = Color3.fromRGB(246, 214, 200)
 local FRECKLE = Color3.fromRGB(140, 74, 40)
 local BLOOD = Color3.fromRGB(168, 62, 54) -- what makes lips and noses redder than the rest
+
+local PATTERNS = {
+	TrimStripeMan = true,
+	TrimStripeWoman = true,
+	TrimStripeUpperArm = true,
+	TrimStripeSleeve = true,
+	TrimCheckMan = true,
+	TrimCheckWoman = true,
+	TrimCheckUpperArm = true,
+	TrimCheckSleeve = true,
+	TrimPatch = true,
+	TrimSkirt = true,
+	TrimPetticoat = true,
+	TrimApronLong = true,
+	TrimApronShort = true,
+	TrimShawl = true,
+	TrimScarf = true,
+	TrimCap = true,
+	TrimKerchief = true,
+	TrimFeather = true,
+}
 
 -- Stripes are light on dark cloth and dark on light cloth.
 local function patternColor(cloth: Color3): Color3
@@ -90,7 +112,8 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		p.Color = color
 		p.Material = material or M.Fabric
 		p.CastShadow = not detail and info.Size.Magnitude > 1
-		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail)
+		local fine = detail and piece:sub(1, 4) == "Trim" and not PATTERNS[piece]
+		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail, fine)
 		return p
 	end
 

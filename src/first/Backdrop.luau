@@ -210,6 +210,7 @@ function Backdrop.create(parent: Instance, scale: number): Backdrop
 				zoom.Scale = 1 + (ZOOM - 1) * math.min(1, age / ZOOM_TIME)
 				if painting.IsLoaded and painting.ImageTransparency > 0 then
 					painting.ImageTransparency = math.max(0, painting.ImageTransparency - dt * 3)
+					sky.Visible = painting.ImageTransparency > 0 -- nothing of it shows anymore
 				end
 			end
 		end,
