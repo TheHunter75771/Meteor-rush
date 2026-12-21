@@ -27,6 +27,7 @@
 local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
+local Community = require(script.Parent.Community)
 local Config = require(script.Parent.Config)
 local Rebirths = require(script.Parent.Rebirths)
 local Upgrades = require(script.Parent.Upgrades)
@@ -887,7 +888,9 @@ end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
 function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
-	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done)) * Rebirths.coins(rebirths)
+	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done))
+		* Rebirths.coins(rebirths)
+		* Community.multiplier()
 end
 
 -- Coins the player's refinery makes in this many minutes, to the nearest 10.
