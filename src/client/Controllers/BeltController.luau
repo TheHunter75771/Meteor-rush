@@ -418,7 +418,8 @@ local function glideAt(time: number, now: number): number
 	return math.clamp(math.sin(now / time * math.pi * 2) * 1.25, -1, 1)
 end
 
--- Sunlight through the skylights: full by day, gone at night.
+-- Sunlight through the skylights is full by day and gone at night, when the
+-- lamps take over.
 local function refreshSun()
 	local hour = Lighting.ClockTime
 	local day = math.clamp(math.min(hour - 6, 18.5 - hour) / 1.5, 0, 1)
@@ -426,6 +427,11 @@ local function refreshSun()
 		if shaft:IsA("Beam") then
 			shaft.Enabled = day > 0
 			shaft.Brightness = day
+		end
+	end
+	for _, cone in CollectionService:GetTagged("RefineryLampCone") do
+		if cone:IsA("Beam") then
+			cone.Brightness = 1 - day * 0.75
 		end
 	end
 end

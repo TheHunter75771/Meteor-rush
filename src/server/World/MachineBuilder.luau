@@ -513,16 +513,27 @@ function MachineBuilder.crystals(parent: Instance, base: CFrame, level: number)
 			METAL,
 			CYLINDER
 		)
-		-- Spinners turn around their pivot's X axis, so point that axis up.
-		local crystal = add(
+		add(
 			parent,
-			"Crystal",
-			Vector3.new(size, size, size),
-			at * CFrame.Angles(math.rad(45), 0, math.rad(35)),
-			color:Lerp(Color3.new(1, 1, 1), (i - 1) * 0.08),
+			"CrystalCore",
+			Vector3.new(0.5, 0.9, 0.5) * size,
+			at * CFrame.new(0, 0.25, 0),
+			color:Lerp(Color3.new(1, 1, 1), 0.3),
 			NEON
 		)
-		spin(crystal, at * UPRIGHT, 2)
+		-- Spinners turn around their pivot's X axis, so point that axis up.
+		local crystal = place(
+			parent,
+			"Crystal",
+			at * CFrame.new(0, 0.25, 0),
+			color:Lerp(Color3.fromRGB(40, 130, 150), 0.25),
+			Enum.Material.Glass,
+			{ Scale = Vector3.one * size, Transparency = 0.25 }
+		)
+		if crystal then
+			crystal.Reflectance = 0.15
+			spin(crystal, at * UPRIGHT, 2)
+		end
 	end
 end
 
