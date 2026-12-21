@@ -35,6 +35,7 @@ local ON_COLOR = Color3.fromRGB(60, 200, 255)
 
 local shiftHeld = false
 local toggled = false -- gamepad / touch toggle
+local wading = 1 -- how much of the speed is left while walking through flood water
 local button: TextButton? = nil
 
 local function isSprinting(): boolean
@@ -73,12 +74,24 @@ local function setWind(on: boolean)
 	end
 end
 
-local function apply()
-	local sprinting = isSprinting()
+local function applySpeed()
 	local humanoid = getHumanoid()
 	if humanoid then
-		humanoid.WalkSpeed = if sprinting then Config.Player.SprintSpeed else Config.Player.WalkSpeed
+		humanoid.WalkSpeed = wading * (if isSprinting() then Config.Player.SprintSpeed else Config.Player.WalkSpeed)
 	end
+end
+
+-- 1 is full speed. FloodController lowers it in deep water.
+function SprintController.setWading(share: number)
+	if share ~= wading then
+		wading = share
+		applySpeed()
+	end
+end
+
+local function apply()
+	local sprinting = isSprinting()
+	applySpeed()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = if sprinting then SPRINT_FOV else NORMAL_FOV })

@@ -4,6 +4,7 @@
 
 	- Lightning: a branching bolt far off, a soft flash, and thunder that arrives
 	  later the farther away it struck, as it does in real life.
+	- Lightning that hits the land: the server picks what it hits (StormService).
 	- Grey veils of rain in the distance during a downpour.
 	- Ground that turns darker when wet and dries again slowly.
 	- A rainbow, when the sun is low and comes out while the air is still wet. It
@@ -19,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WeatherController = require(script.Parent.WeatherController)
 local WorldSound = require(script.Parent.Parent.WorldSound)
 
@@ -143,6 +145,47 @@ local function strike(value: any)
 		Debris:AddItem(model, 0.3)
 	end
 	flicker(math.clamp(1.2 - distance / 7500, 0.3, 1))
+	task.delay(distance / SOUND_SPEED, rumble, distance)
+end
+
+-- A bolt that hits something nearby, with sparks and thunder that comes right after.
+local function strikeLand(spot: any, seed: any)
+	local camera = Workspace.CurrentCamera
+	if typeof(spot) ~= "Vector3" or typeof(seed) ~= "number" or camera == nil then
+		return
+	end
+	local random = Random.new(seed)
+	local model = Instance.new("Model")
+	model.Name = "Lightning"
+	local start = spot + Vector3.new(random:NextNumber(-90, 90), CLOUD_BASE, random:NextNumber(-90, 90))
+	bolt(model, random, start, spot, 2.6, 4)
+	model.Parent = folder
+	Debris:AddItem(model, 0.35)
+
+	local point = hidden("StrikePoint", Vector3.one)
+	point.Position = spot
+	local glow = Instance.new("PointLight")
+	glow.Color = BOLT_COLOR
+	glow.Range = 60
+	glow.Brightness = 8
+	glow.Parent = point
+	TweenService:Create(glow, TweenInfo.new(0.6), { Brightness = 0 }):Play()
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 226, 170))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(1.6, 0)
+	sparks.Lifetime = NumberRange.new(0.5, 1.2)
+	sparks.Speed = NumberRange.new(18, 40)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Acceleration = Vector3.new(0, -60, 0)
+	sparks.Rate = 0
+	sparks.Parent = point
+	sparks:Emit(36)
+	Debris:AddItem(point, 2)
+
+	local distance = (camera.CFrame.Position - spot).Magnitude
+	flicker(math.clamp(1.2 - distance / 900, 0.4, 1))
 	task.delay(distance / SOUND_SPEED, rumble, distance)
 end
 
@@ -339,6 +382,7 @@ function StormController.init()
 	Workspace:GetAttributeChangedSignal("Lightning"):Connect(function()
 		strike(Workspace:GetAttribute("Lightning"))
 	end)
+	Remotes.get().LightningStrike.OnClientEvent:Connect(strikeLand)
 
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)

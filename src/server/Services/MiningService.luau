@@ -7,9 +7,10 @@
 	  - the player's data is loaded and their character is alive,
 	  - the swing cooldown of their equipped pickaxe has passed,
 	  - they have backpack space,
-	  - the meteor exists, has landed, and is within Config.Mining.Range.
+	  - the meteor exists, has landed, and is within Config.Mining.Range,
+	  - their pickaxe is strong enough, if the meteor hardened into obsidian.
 	Ore gained = damage dealt x the meteor's ore multiplier (1 normally,
-	2 for Shower meteors, 5 for Golden ones).
+	2 for Shower meteors, 5 for Golden ones, more for obsidian).
 ]]
 
 local Players = game:GetService("Players")
@@ -27,6 +28,7 @@ local MAX_ID_LENGTH = 16
 
 local lastSwing: { [Player]: number } = {}
 local lastFullWarning: { [Player]: number } = {}
+local lastHardWarning: { [Player]: number } = {}
 
 local function getRootPart(player: Player): BasePart?
 	local character = player.Character
@@ -49,6 +51,15 @@ local function warnFull(player: Player)
 	if now - (lastFullWarning[player] or 0) > 2 then
 		lastFullWarning[player] = now
 		Remotes.get().Notify:FireClient(player, "Backpack full! Take your ore to your base.", "bad")
+	end
+end
+
+local function warnTooHard(player: Player)
+	local now = os.clock()
+	if now - (lastHardWarning[player] or 0) > 2 then
+		lastHardWarning[player] = now
+		local needed = Config.Pickaxes[Config.Weather.Obsidian.Pickaxe].DisplayName
+		Remotes.get().Notify:FireClient(player, `Obsidian is too hard! You need the {needed} or better.`, "bad")
 	end
 end
 
@@ -82,7 +93,7 @@ local function onMine(player: Player, meteorId: unknown)
 	-- 4. Find the meteor and check range.
 	local meteor
 	if meteorId == nil then
-		meteor = MeteorService.findNearest(root.Position, Config.Mining.Range)
+		meteor = MeteorService.findNearest(root.Position, Config.Mining.Range, pickaxe.Id)
 	else
 		meteor = MeteorService.get(meteorId :: string)
 		if meteor and MeteorService.distanceTo(meteor, root.Position) > Config.Mining.Range then
@@ -90,6 +101,10 @@ local function onMine(player: Player, meteorId: unknown)
 		end
 	end
 	if meteor == nil then
+		return
+	end
+	if not MeteorService.canMine(meteor, pickaxe.Id) then
+		warnTooHard(player)
 		return
 	end
 
@@ -125,6 +140,7 @@ function MiningService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastSwing[player] = nil
 		lastFullWarning[player] = nil
+		lastHardWarning[player] = nil
 	end)
 end
 

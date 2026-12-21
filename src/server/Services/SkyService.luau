@@ -15,7 +15,10 @@
 	  Weather       "Clear" | "Breezy" | "Cloudy" | "Fog" | "Rain", in one word
 	  CloudAmount, RainAmount, FogAmount, GroundWet   0 to 1, changing gradually
 	  WindSpeed     studs per second, before gusts
-	  Lightning     a new Vector3 for every strike: degrees, studs away, seed
+	  Lightning     a new Vector3 for every far-off strike: degrees, studs away, seed
+	  Storm         true from the moment a thunderstorm is on its way until it moves on
+	  FloodLevel    height of the flood water in studs (see Shared.Flood)
+	What the weather does to the land is in StormService.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,10 +69,11 @@ local function smooth(value: number, from: number, to: number): number
 	return t * t * (3 - 2 * t)
 end
 
-type Air = { Clouds: number, Rain: number, Fog: number, Wind: number, Wet: number }
+type Air = { Clouds: number, Rain: number, Fog: number, Wind: number, Wet: number, Flood: number }
 
 -- One step of the weather. `dt` is in weather seconds, which can run faster than real ones.
-local function advance(air: Air, kind: string, dt: number, now: number)
+-- `floodDt` leaves out the hurry before a meteor shower: water can't drain in a blink.
+local function advance(air: Air, kind: string, dt: number, floodDt: number, now: number)
 	local target = settings.Kinds[kind]
 	air.Clouds = drift(air.Clouds, target.Clouds, dt, settings.CloudTime)
 
@@ -84,6 +88,18 @@ local function advance(air: Air, kind: string, dt: number, now: number)
 
 	local dry = 1 - air.Rain
 	air.Wet = math.clamp(air.Wet + dt * (air.Rain / 25 - dry * dry * (1 + air.Wind / 12) / settings.DryTime), 0, 1)
+
+	-- Flood water, 0 (none) to 1 (as high as it gets). Light rain drains away as
+	-- fast as it falls, ordinary rain fills the rivers, only a storm goes higher.
+	local flood = settings.Flood
+	local most = if air.Rain > 0.85 then 1 else (flood.RainTop - flood.Lowest) / (flood.StormTop - flood.Lowest)
+	local pour = math.clamp((air.Rain - 0.45) / 0.55, 0, 1)
+	if pour > 0 and air.Flood < most then
+		air.Flood = math.min(most, air.Flood + pour * floodDt / flood.RiseTime)
+	else
+		air.Flood = math.max(0, air.Flood - (1 - pour) * floodDt / flood.DrainTime)
+	end
+
 	-- Mist hangs over wet ground once the rain stops, unless the wind blows it away.
 	local mist = 0.35 * air.Wet * smooth(1 - air.Rain, 0.7, 1) * (1 - smooth(air.Wind, 4, 10))
 	air.Fog = drift(air.Fog, math.max(target.Fog, mist), dt, settings.FogTime)
@@ -112,19 +128,27 @@ local function publish(air: Air)
 	Workspace:SetAttribute("GroundWet", round(air.Wet))
 	Workspace:SetAttribute("WindSpeed", math.round(air.Wind * 10) / 10)
 	Workspace:SetAttribute("Weather", describe(air))
+	local flood = settings.Flood
+	local level = if flood.Enabled then flood.Lowest + (flood.StormTop - flood.Lowest) * air.Flood else flood.Lowest
+	Workspace:SetAttribute("FloodLevel", math.round(level * 100) / 100)
 end
 
 local function runWeather()
 	local clear = settings.Kinds.Clear
-	local air: Air = { Clouds = clear.Clouds, Rain = 0, Fog = 0, Wind = clear.Wind, Wet = 0 }
+	local air: Air = { Clouds = clear.Clouds, Rain = 0, Fog = 0, Wind = clear.Wind, Wet = 0, Flood = 0 }
 	publish(air)
 	local kind = "Clear"
 	local speed = if RunService:IsStudio() then settings.StudioSpeed else 1
 	local left = random:NextNumber(settings.MinTime, settings.MaxTime)
 	local strikeIn = 5
+	if RunService:IsStudio() and settings.Kinds[settings.StudioFirst] then
+		kind = settings.StudioFirst
+		left = settings.MaxTime * (settings.Kinds[kind].Lasts or 1)
+	end
 
 	while true do
 		local dt = task.wait(1) * speed
+		local passed = dt
 		local hour = DayCycle.hour()
 		-- Showers get a clear sky, so the falling stars are easy to see.
 		local phase = Workspace:GetAttribute("ShowerPhase")
@@ -137,11 +161,12 @@ local function runWeather()
 			local burnedOff = kind == "Fog" and hour > 9 and hour < 18
 			if left <= 0 or burnedOff then
 				kind = pickNext(kind, hour)
-				left = random:NextNumber(settings.MinTime, settings.MaxTime)
+				left = random:NextNumber(settings.MinTime, settings.MaxTime) * (settings.Kinds[kind].Lasts or 1)
 			end
 		end
-		advance(air, kind, dt, Workspace:GetServerTimeNow())
+		advance(air, kind, dt, passed, Workspace:GetServerTimeNow())
 		publish(air)
+		Workspace:SetAttribute("Storm", settings.Kinds[kind].Lightning == true)
 
 		if settings.Kinds[kind].Lightning and air.Rain > 0.5 then
 			strikeIn -= dt / speed -- real seconds, so testing doesn't flash faster

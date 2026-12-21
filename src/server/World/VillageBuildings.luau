@@ -724,6 +724,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 
 	counter:SetAttribute("Station", shop.Id)
 	CollectionService:AddTag(counter, "ShopStation")
+	CollectionService:AddTag(counter, "Sandbags") -- piled along its front before a storm
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "ShopPrompt"
 	prompt.ActionText = "Shop"

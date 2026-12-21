@@ -671,6 +671,7 @@ export type WeatherKind = {
 	Fog: number, -- 0 to 1
 	Wind: number, -- studs per second
 	Lightning: boolean?,
+	Lasts: number?, -- times the usual length
 	Next: { [string]: number }, -- what can follow, and how often (bigger = more often)
 }
 
@@ -678,6 +679,7 @@ Config.Weather = {
 	MinTime = 70, -- seconds a kind of weather lasts
 	MaxTime = 170,
 	StudioSpeed = 2, -- weather goes this many times faster when testing in Studio
+	StudioFirst = "Storm", -- the first weather when testing in Studio ("" = start clear)
 	CloudTime = 45, -- seconds for a clear sky to cloud over completely
 	RainTime = 22, -- seconds for rain to grow from nothing to a downpour
 	FogTime = 45, -- seconds for thick fog to form
@@ -687,12 +689,13 @@ Config.Weather = {
 		Breezy = { Clouds = 0.25, Rain = 0, Fog = 0, Wind = 14, Next = { Clear = 3, Cloudy = 3 } },
 		Cloudy = { Clouds = 0.85, Rain = 0, Fog = 0, Wind = 6, Next = { Clear = 4, Breezy = 1, Drizzle = 2, Rain = 2 } },
 		Drizzle = { Clouds = 0.9, Rain = 0.3, Fog = 0.15, Wind = 4, Next = { Cloudy = 2, Rain = 1, Clear = 2 } },
-		Rain = { Clouds = 1, Rain = 0.7, Fog = 0, Wind = 8, Next = { Drizzle = 2, Storm = 2, Clear = 3 } },
+		Rain = { Clouds = 1, Rain = 0.7, Fog = 0, Wind = 8, Next = { Drizzle = 2, Storm = 4, Clear = 2 } },
 		Storm = {
 			Clouds = 1,
 			Rain = 1,
 			Fog = 0,
 			Wind = 17,
+			Lasts = 1.6, -- times as long as other weather, so the water can rise
 			Lightning = true,
 			Next = { Rain = 1, Drizzle = 1, Clear = 3 },
 		},
@@ -705,6 +708,43 @@ Config.Weather = {
 	LightningFlash = 0.12, -- how bright the screen flashes (0 = never)
 	ThunderVolume = 0.8,
 	Rainbow = true, -- after rain, when the sun is low
+
+	-- Lightning that hits the land near players. It never strikes close to anyone.
+	Strikes = {
+		Every = 16, -- seconds between strikes in a storm, on average (0 = none)
+		Range = 380, -- studs from a player, at most
+		SafeDistance = 40, -- studs from every player, at least
+		MeteorChance = 0.4, -- how often it goes for a hot meteor when there is one
+		BurnTime = 18, -- seconds a struck tree burns
+		CharTime = 120, -- seconds it stays black
+		ScorchTime = 90, -- seconds the burnt patch of ground stays
+	},
+
+	-- Hot meteors that cool too fast turn into obsidian: tougher, but worth more.
+	Obsidian = {
+		Pickaxe = "Obsidian", -- the weakest pickaxe that can mine it (an id from Config.Pickaxes)
+		HotTime = 75, -- seconds after landing that a meteor is still hot
+		MinRain = 0.6, -- how hard it must rain (0 to 1)
+		RainChance = 0.35, -- how many of the hot meteors harden in such rain
+		MostAtOnce = 4, -- obsidian meteors on the map at the same time
+		KeepNear = 1, -- normal meteors that always stay near each player's plot
+		Health = 2, -- times the meteor's normal health
+		Ore = 4, -- times the ore
+	},
+
+	-- Floods. Heights are in studs: lakes stand at -2, the village at 0, plots at 1.
+	Flood = {
+		Enabled = true,
+		Lowest = -2.4, -- out of sight, under the lakes
+		RainTop = -0.5, -- as high as ordinary rain can bring it: rivers over their banks
+		StormTop = 2.2, -- as high as a long storm can bring it: knee-deep in the village and on plots
+		RiseTime = 75, -- seconds of the heaviest rain to reach the top
+		DrainTime = 130, -- seconds to drain from the top
+		Slow = 0.45, -- how much of your speed the deepest water takes
+	},
+
+	-- The village gets ready for a storm: sandbags at the doors, planks over the windows.
+	VillagePrepTime = 25, -- seconds to put everything up (and to take it down)
 }
 
 -- Small things that tie the weather to the place you are in.

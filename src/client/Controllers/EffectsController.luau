@@ -565,6 +565,8 @@ end
 
 -- Makes meteor cracks pulse with light, and keeps cracks that haven't opened
 -- yet hidden (the server reveals them as the meteor loses health).
+local OBSIDIAN_VEIN = Color3.fromRGB(150, 90, 235) -- same as in MeteorService
+
 local function pulseCracks()
 	local baseColors: { [BasePart]: Color3 } = {}
 	setmetatable(baseColors :: any, { __mode = "k" })
@@ -588,7 +590,7 @@ local function pulseCracks()
 			local glow = 0.5 + 0.5 * math.sin(t * 3 + seed)
 			for _, child in meteor:GetChildren() do
 				if child.Name == "Vein" and child:IsA("BasePart") and child.Transparency < 1 then
-					local base = baseColors[child]
+					local base = if meteor:GetAttribute("Obsidian") then OBSIDIAN_VEIN else baseColors[child]
 					if base == nil then
 						base = child.Color
 						baseColors[child] = base

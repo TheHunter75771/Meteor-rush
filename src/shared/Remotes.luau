@@ -17,6 +17,7 @@
 		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
+		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
@@ -34,9 +35,10 @@ export type Remotes = {
 	MeteorHit: RemoteEvent,
 	MeteorFalling: RemoteEvent,
 	MeteorLanded: RemoteEvent,
+	LightningStrike: RemoteEvent,
 }
 
-local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorFalling", "MeteorLanded" }
+local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorFalling", "MeteorLanded", "LightningStrike" }
 local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade" }
 
 local cached: Remotes? = nil
@@ -51,6 +53,7 @@ local function build(folder: Instance): Remotes
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
+		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
 	}
 end
 
