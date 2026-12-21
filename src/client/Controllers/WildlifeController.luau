@@ -78,14 +78,14 @@ end
 
 -- Birds --------------------------------------------------------------------------------
 
+type Piece = { Part: BasePart, Offset: CFrame }
 type Bird = {
-	Body: BasePart,
-	Left: BasePart,
-	Right: BasePart,
-	-- From the bird's middle to its body, and from each wing's hinge to that wing.
-	BodyOffset: CFrame,
-	LeftOffset: CFrame,
-	RightOffset: CFrame,
+	-- Offsets go from the bird's middle to a body piece, or from a wing's hinge to a wing piece.
+	Body: { Piece },
+	Left: { Piece },
+	Right: { Piece },
+	Sit: { Piece }, -- the whole bird standing with folded wings; empty if it only flies
+	Sitting: boolean,
 	Offset: Vector3,
 	Phase: number,
 }
@@ -93,55 +93,111 @@ type Flock = { Birds: { Bird }, Center: Vector3, Radius: number, Angle: number, 
 
 local flocks: { Flock } = {}
 
-local function makeBird(kind: "Songbird" | "Hawk", color: Color3, scale: number, offset: Vector3): Bird
-	local dark = color:Lerp(Color3.new(0, 0, 0), 0.22)
-	local phase = random:NextNumber(0, 6)
-	local body = NatureMeshes.place(folder, kind .. "Body", CFrame.identity, scale, color, Enum.Material.Fabric)
-	local left = NatureMeshes.place(folder, kind .. "Left", CFrame.identity, scale, dark, Enum.Material.Fabric)
-	local right = NatureMeshes.place(folder, kind .. "Right", CFrame.identity, scale, dark, Enum.Material.Fabric)
-	if body and left and right then
-		return {
-			Body = body,
-			Left = left,
-			Right = right,
-			BodyOffset = NatureMeshes.offset(kind .. "Body", scale),
-			LeftOffset = NatureMeshes.offset(kind .. "Left", scale),
-			RightOffset = NatureMeshes.offset(kind .. "Right", scale),
-			Offset = offset,
-			Phase = phase,
-		}
-	end
-	return {
-		Body = bit(Vector3.new(0.6, 0.5, 1.9) * scale, color),
-		Left = bit(Vector3.new(1.9, 0.12, 0.8) * scale, dark),
-		Right = bit(Vector3.new(1.9, 0.12, 0.8) * scale, dark),
-		BodyOffset = CFrame.identity,
-		LeftOffset = CFrame.new(-0.95 * scale, 0, 0),
-		RightOffset = CFrame.new(0.95 * scale, 0, 0),
+-- Feather colors: back and wings, breast, and the long wing feathers.
+type Plumage = { Back: Color3, Belly: Color3, Tips: Color3 }
+
+local HORN = Color3.fromRGB(44, 38, 34) -- beak, eyes and feet
+
+local function makeBird(
+	kind: "Songbird" | "Hawk",
+	plumage: Plumage,
+	scale: number,
+	offset: Vector3,
+	stands: boolean
+): Bird
+	local bird: Bird = {
+		Body = {},
+		Left = {},
+		Right = {},
+		Sit = {},
+		Sitting = false,
 		Offset = offset,
-		Phase = phase,
+		Phase = random:NextNumber(0, 6),
 	}
+	local function feathers(list: { Piece }, piece: string, color: Color3)
+		local p = NatureMeshes.place(folder, piece, CFrame.identity, scale, color, Enum.Material.Fabric)
+		if p then
+			table.insert(list, { Part = p, Offset = NatureMeshes.offset(piece, scale) })
+		end
+	end
+	if NatureMeshes.has(kind .. "Back") then
+		feathers(bird.Body, kind .. "Back", plumage.Back)
+		feathers(bird.Body, kind .. "Belly", plumage.Belly)
+		feathers(bird.Body, kind .. "Beak", HORN)
+		feathers(bird.Left, kind .. "Left", plumage.Back)
+		feathers(bird.Left, kind .. "LeftTips", plumage.Tips)
+		feathers(bird.Right, kind .. "Right", plumage.Back)
+		feathers(bird.Right, kind .. "RightTips", plumage.Tips)
+		if stands and NatureMeshes.has(kind .. "SitBack") then
+			feathers(bird.Sit, kind .. "SitBack", plumage.Back)
+			feathers(bird.Sit, kind .. "SitBelly", plumage.Belly)
+			feathers(bird.Sit, kind .. "SitBeak", HORN)
+			feathers(bird.Sit, kind .. "SitWings", plumage.Back:Lerp(plumage.Tips, 0.6))
+			for _, piece in bird.Sit do
+				piece.Part.Transparency = 1
+			end
+		end
+		return bird
+	end
+	local wing = Vector3.new(1.9, 0.12, 0.8) * scale
+	table.insert(bird.Body, {
+		Part = bit(Vector3.new(0.6, 0.5, 1.9) * scale, plumage.Back),
+		Offset = CFrame.identity,
+	})
+	table.insert(bird.Left, { Part = bit(wing, plumage.Tips), Offset = CFrame.new(-0.95 * scale, 0, 0) })
+	table.insert(bird.Right, { Part = bit(wing, plumage.Tips), Offset = CFrame.new(0.95 * scale, 0, 0) })
+	return bird
 end
 
 -- Puts a bird at `place` with its wings raised by `flap` radians and folded back by `fold`.
 local function pose(bird: Bird, place: CFrame, flap: number, fold: number)
 	local hinge = place * CFrame.new(0, 0.1, -0.1)
-	move(bird.Body, place * bird.BodyOffset)
-	move(bird.Left, hinge * CFrame.Angles(0, fold, -flap) * bird.LeftOffset)
-	move(bird.Right, hinge * CFrame.Angles(0, -fold, flap) * bird.RightOffset)
+	for _, piece in bird.Body do
+		move(piece.Part, place * piece.Offset)
+	end
+	for _, piece in bird.Left do
+		move(piece.Part, hinge * CFrame.Angles(0, fold, -flap) * piece.Offset)
+	end
+	for _, piece in bird.Right do
+		move(piece.Part, hinge * CFrame.Angles(0, -fold, flap) * piece.Offset)
+	end
+end
+
+-- Swaps between the standing bird and the flying one.
+local function setSitting(bird: Bird, sitting: boolean)
+	if bird.Sitting == sitting or #bird.Sit == 0 then
+		return
+	end
+	bird.Sitting = sitting
+	for _, piece in bird.Sit do
+		piece.Part.Transparency = if sitting then 0 else 1
+	end
+	for _, list in { bird.Body, bird.Left, bird.Right } do
+		for _, piece in list do
+			piece.Part.Transparency = if sitting then 1 else 0
+		end
+	end
 end
 
 local function dropBird(bird: Bird)
-	bird.Body:Destroy()
-	bird.Left:Destroy()
-	bird.Right:Destroy()
+	for _, list in { bird.Body, bird.Left, bird.Right, bird.Sit } do
+		for _, piece in list do
+			piece.Part:Destroy()
+		end
+	end
 end
 
+local FLOCKS: { Plumage } = {
+	-- Gulls, white with dark wing ends.
+	{ Back = Color3.fromRGB(206, 210, 214), Belly = Color3.fromRGB(240, 240, 236), Tips = Color3.fromRGB(70, 72, 78) },
+	-- Swallows.
+	{ Back = Color3.fromRGB(52, 66, 98), Belly = Color3.fromRGB(222, 206, 182), Tips = Color3.fromRGB(38, 42, 54) },
+}
+local HAWKS: Plumage =
+	{ Back = Color3.fromRGB(104, 76, 54), Belly = Color3.fromRGB(206, 186, 154), Tips = Color3.fromRGB(56, 44, 36) }
+
 local function makeFlock(center: Vector3, canyon: boolean): Flock
-	local color = if canyon
-		then Color3.fromRGB(52, 44, 44)
-		elseif random:NextNumber() < 0.5 then Color3.fromRGB(240, 240, 245)
-		else Color3.fromRGB(84, 98, 128)
+	local plumage = if canyon then HAWKS else FLOCKS[random:NextInteger(1, #FLOCKS)]
 	local scale = if canyon then 1.7 else 1
 	local birds: { Bird } = {}
 	for i = 1, Config.Life.BirdsPerFlock do
@@ -149,7 +205,7 @@ local function makeFlock(center: Vector3, canyon: boolean): Flock
 		local side = if i % 2 == 0 then 1 else -1
 		local row = i // 2
 		local offset = Vector3.new(side * row * 4, random:NextNumber(-1.5, 1.5), row * 3.6) * scale
-		table.insert(birds, makeBird(if canyon then "Hawk" else "Songbird", color, scale, offset))
+		table.insert(birds, makeBird(if canyon then "Hawk" else "Songbird", plumage, scale, offset, false))
 	end
 	return {
 		Birds = birds,
@@ -189,11 +245,12 @@ type GroundBird = { Bird: Bird, Position: Vector3, Heading: number, Away: Vector
 type GroundGroup = { Birds: { GroundBird }, Center: Vector3, LeftAt: number? }
 
 local groups: { GroundGroup } = {}
-local SMALL_BIRDS = {
-	Color3.fromRGB(122, 98, 74),
-	Color3.fromRGB(94, 110, 140),
-	Color3.fromRGB(60, 58, 62),
-	Color3.fromRGB(168, 112, 72),
+local SMALL_BIRDS: { Plumage } = {
+	-- Sparrow, bluebird, blackbird and robin.
+	{ Back = Color3.fromRGB(122, 94, 68), Belly = Color3.fromRGB(206, 192, 168), Tips = Color3.fromRGB(70, 54, 42) },
+	{ Back = Color3.fromRGB(74, 106, 150), Belly = Color3.fromRGB(190, 128, 86), Tips = Color3.fromRGB(44, 54, 78) },
+	{ Back = Color3.fromRGB(44, 42, 46), Belly = Color3.fromRGB(58, 54, 56), Tips = Color3.fromRGB(30, 29, 32) },
+	{ Back = Color3.fromRGB(104, 94, 84), Belly = Color3.fromRGB(186, 98, 56), Tips = Color3.fromRGB(62, 56, 52) },
 }
 
 local function makeGroup(player: Vector3): GroundGroup?
@@ -202,14 +259,14 @@ local function makeGroup(player: Vector3): GroundGroup?
 	if center == nil then
 		return nil
 	end
-	local color = SMALL_BIRDS[random:NextInteger(1, #SMALL_BIRDS)]
+	local plumage = SMALL_BIRDS[random:NextInteger(1, #SMALL_BIRDS)]
 	local group: GroundGroup = { Birds = {}, Center = center, LeftAt = nil }
 	for _ = 1, random:NextInteger(3, 6) do
 		local x, z = center.X + random:NextNumber(-5, 5), center.Z + random:NextNumber(-5, 5)
 		local spot = groundAt(x, z, center.Y)
 		if spot then
 			table.insert(group.Birds, {
-				Bird = makeBird("Songbird", color, 0.5, Vector3.zero),
+				Bird = makeBird("Songbird", plumage, 0.55, Vector3.zero, true),
 				Position = spot,
 				Heading = random:NextNumber(0, 6.28),
 				Away = Vector3.new(random:NextNumber(-1, 1), random:NextNumber(0.55, 0.9), random:NextNumber(-1, 1)),
@@ -239,6 +296,7 @@ local function stepGroup(group: GroundGroup, player: Vector3, now: number, dt: n
 	for _, item in group.Birds do
 		local phase = item.Bird.Phase
 		if leftAt then
+			setSitting(item.Bird, false)
 			local flown = math.max(0, now - leftAt - phase * 0.05) -- they don't all start at once
 			item.Position += item.Away * math.min(flown * 30, 26) * dt
 			local place = CFrame.lookAt(item.Position, item.Position + item.Away)
@@ -257,7 +315,18 @@ local function stepGroup(group: GroundGroup, player: Vector3, now: number, dt: n
 			local place = CFrame.new(item.Position + UP * (0.28 + hop))
 				* CFrame.Angles(0, item.Heading, 0)
 				* CFrame.Angles(-peck, 0, 0)
-			pose(item.Bird, place, -0.2, 1.25) -- wings folded back along the body
+			setSitting(item.Bird, true)
+			if item.Bird.Sitting then
+				-- It tips forward around its feet.
+				local feet = CFrame.new(item.Position + UP * hop)
+					* CFrame.Angles(0, item.Heading, 0)
+					* CFrame.Angles(math.min(-peck, 0), 0, 0)
+				for _, piece in item.Bird.Sit do
+					move(piece.Part, feet * piece.Offset)
+				end
+			else
+				pose(item.Bird, place, -0.2, 1.25) -- wings folded back along the body
+			end
 		end
 	end
 	return leftAt == nil or now - leftAt < 5

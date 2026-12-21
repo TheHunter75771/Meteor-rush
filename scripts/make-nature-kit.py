@@ -141,7 +141,16 @@ class Mesh:
         for x, z in ((-reach, -reach), (reach, reach)):
             self.flat((x, 0, z), (x, 0, z + 0.01), (x + 0.01, 0, z))
 
+    def tidy(self):
+        """Drops points no triangle uses, so the size is the size of what shows."""
+        used = sorted({i for t in self.triangles for i in t})
+        new = {old: i for i, old in enumerate(used)}
+        self.points = [self.points[i] for i in used]
+        self.normals = [self.normals[i] for i in used]
+        self.triangles = [tuple(new[i] for i in t) for t in self.triangles]
+
     def save(self, name):
+        self.tidy()
         low = [min(p[k] for p in self.points) for k in range(3)]
         high = [max(p[k] for p in self.points) for k in range(3)]
         assert len(self.triangles) <= MAX_TRIANGLES, f"{name} has {len(self.triangles)} triangles"
@@ -536,90 +545,496 @@ def paving(name, stones, spread):
             continue
         placed.append((x, z, radius))
         sides = rng.randint(6, 8)
-        turn, top = rng.uniform(0, 6), rng.uniform(0.1, 0.2)
+        sides += 4
+        turn, top = rng.uniform(0, 6), rng.uniform(0.07, 0.14)
         tilt = (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03))
-        rim, foot = [], []
-        for k in range(sides):
-            a = turn + k / sides * math.tau + rng.uniform(-0.2, 0.2)
-            r = radius * rng.uniform(0.82, 1.05)
-            dx, dz = math.cos(a) * r, math.sin(a) * r
-            y = top + dx * tilt[0] + dz * tilt[1]
-            rim.append((x + dx * 0.86, y, z + dz * 0.86))
-            foot.append((x + dx, y - 0.1, z + dz))
-        mesh.flat(*reversed(rim))
+        reach = [radius * rng.uniform(0.86, 1.04) for _ in range(sides)]
+        # Worn round at the edge, then spreading out under the soil.
+        rings = []
+        for wide, drop in ((0.6, 0.0), (0.84, 0.025), (0.97, 0.1), (1.08, 0.32)):
+            ring = []
+            for k in range(sides):
+                a = turn + k / sides * math.tau
+                dx, dz = math.cos(a) * reach[k] * wide, math.sin(a) * reach[k] * wide
+                out = (math.cos(a) * drop * 6, 1, math.sin(a) * drop * 6)
+                ring.append(mesh.vertex((x + dx, top - drop + dx * tilt[0] + dz * tilt[1], z + dz), out))
+            rings.append(ring)
+        middle = mesh.vertex((x, top + 0.01, z), (0, 1, 0))
         for k in range(sides):
             j = (k + 1) % sides
-            low = [(foot[i][0], -0.35, foot[i][2]) for i in (k, j)]
-            mesh.flat(rim[k], rim[j], foot[j], foot[k])
-            mesh.flat(foot[k], foot[j], low[1], low[0])
+            mesh.triangles.append((middle, rings[0][j], rings[0][k]))
+            for a, b in zip(rings, rings[1:]):
+                mesh.triangles += [(a[k], a[j], b[j]), (a[k], b[j], b[k])]
     save(name, mesh)
+
+
+# --- Canyon and wood pieces -------------------------------------------------------------
+
+
+def lathe(mesh, rings, sides, shape, keep=None):
+    """Skin around a stack of rings. shape(angle, ring) gives the radius there.
+    keep(ring) picks which rows to make, so two meshes can share one shape."""
+    ids = []
+    grid = [[(math.cos(k / sides * math.tau) * shape(k / sides * math.tau, r) + rings[r][1], rings[r][0],
+              math.sin(k / sides * math.tau) * shape(k / sides * math.tau, r) + rings[r][2]) for k in range(sides)]
+            for r in range(len(rings))]  # fmt: skip
+    for r in range(len(rings)):
+        ring = []
+        for k in range(sides):
+            up = sub(grid[min(r + 1, len(rings) - 1)][k], grid[max(r - 1, 0)][k])
+            over = sub(grid[r][(k + 1) % sides], grid[r][k - 1])
+            ring.append(mesh.vertex(grid[r][k], cross(up, over)))
+        ids.append(ring)
+    for r, (a, b) in enumerate(zip(ids, ids[1:])):
+        if keep and not keep(r):
+            continue
+        for k in range(sides):
+            j = (k + 1) % sides
+            mesh.triangles += [(a[k], b[k], b[j]), (a[k], b[j], a[j])]
+    if keep and not keep(len(rings) - 1):
+        return
+    top = mesh.vertex((rings[-1][1], rings[-1][0] + 0.02, rings[-1][2]), (0, 1, 0))
+    rim = [mesh.vertex(p, (0, 1, 0)) for p in grid[-1]]
+    for k in range(sides):
+        mesh.triangles.append((top, rim[(k + 1) % sides], rim[k]))
+
+
+def hoodoo(name, layers):
+    """A canyon tower: hard and soft layers worn at different speeds, with a cap.
+    Red and pale bands are two pieces, so each gets its own color."""
+    rng = seeded(name)
+    height, count, sides = 24, 46, 22
+    waves = [(rng.randint(2, 7), rng.uniform(0, 6), rng.uniform(0.1, 0.5)) for _ in range(5)]
+    edges = sorted(rng.uniform(0.1, 0.8) for _ in range(layers))
+    widths = [rng.uniform(-0.55, 0.45) for _ in range(layers + 1)]
+    drift = (rng.uniform(-0.8, 0.8), rng.uniform(-0.8, 0.8))
+    rings, wide = [], []
+    for i in range(count):
+        t = i / (count - 1)
+        layer = sum(1 for e in edges if t > e)
+        base = 3.9 - 2.0 * t + widths[layer] + 1.6 * max(0, 0.12 - t) / 0.12
+        if t > 0.84:  # a neck, then the cap that protects it
+            base = 1.55 if t < 0.87 else 3.5 - 2.4 * max(0, (t - 0.93) / 0.07) ** 2
+        rings.append((-1.2 + t * height, drift[0] * math.sin(t * 3), drift[1] * math.sin(t * 2.4)))
+        wide.append(base * (1 + rng.uniform(-0.03, 0.03)))
+    pale, left, on = [], 0, True
+    for _ in range(count):
+        if left == 0:
+            on, left = not on, rng.randint(1, 3) if not on else rng.randint(3, 7)
+        pale.append(on)
+        left -= 1
+
+    def shape(a, r):
+        return wide[r] * (1 + 0.09 * sum(math.sin(a * n + s + rings[r][0] * f) for n, s, f in waves))
+
+    for part, wanted in (("Red", False), ("Pale", True)):
+        mesh = Mesh()
+        lathe(mesh, rings, sides, shape, lambda r: pale[r] == wanted)
+        save(name + part, mesh)
+
+
+def cactus(name, arms):
+    """A saguaro: a ribbed column with arms that turn upwards."""
+    rng = seeded(name)
+    mesh = Mesh()
+
+    def column(path, radius, sides=20):
+        # Extra rings close to the top, so it ends in a dome.
+        last, before = path[-1], path[-2]
+        path = path[:-1] + [add(last, (0, radius * u, 0)) for u in (-0.9, -0.6, -0.35, -0.16, -0.05, 0)]
+        path = [p for p in path[:-6] if p[1] < path[-6][1] - 0.05 or p[1] < before[1]] + path[-6:]
+        steps = len(path)
+        side, rows = None, []
+        for i, p in enumerate(path):
+            along = unit(sub(path[min(i + 1, steps - 1)], path[max(i - 1, 0)]))
+            side = frame(along)[0] if side is None else unit(add(side, along, -dot(side, along)))
+            other = cross(side, along)
+            left = (last[1] - p[1]) / radius if i >= steps - 6 else 1
+            r = radius * (math.sqrt(max(0.02, 1 - (1 - left) ** 2)) if left < 1 else 1)
+            row = []
+            for k in range(sides):
+                a = k / sides * math.tau
+                out = add(mul(side, math.cos(a)), other, math.sin(a))
+                rib = 1.0 if k % 2 == 0 else 0.8
+                row.append(mesh.vertex(add(p, out, r * rib), add(out, along, 1.2 * (1 - left))))
+            rows.append(row)
+        for low, high in zip(rows, rows[1:]):
+            for k in range(sides):
+                j = (k + 1) % sides
+                mesh.triangles += [(low[k], high[k], high[j]), (low[k], high[j], low[j])]
+        tip = mesh.vertex(add(path[-1], (0, radius * 0.1, 0)), (0, 1, 0))
+        for k in range(sides):
+            mesh.triangles.append((rows[-1][k], tip, rows[-1][(k + 1) % sides]))
+
+    column([(0.12 * math.sin(i * 0.5), -0.6 + i * 0.68, 0.1 * math.cos(i * 0.4)) for i in range(16)], 0.85)
+    for k in range(arms):
+        a = k / arms * math.tau + rng.uniform(-0.5, 0.5)
+        y, reach, tall = rng.uniform(3.2, 5.2), rng.uniform(1.7, 2.3), rng.uniform(2, 4)
+        out = (math.cos(a), 0, math.sin(a))
+        path = [add((0, y, 0), out, reach * u) for u in (0.25, 0.6)]
+        path += [add((0, y + 0.18, 0), out, reach * 0.88), add((0, y + 0.6, 0), out, reach)]
+        path += [add((0, y + 0.6 + tall * u / 6, 0), out, reach) for u in range(1, 7)]
+        column(path, 0.52, 16)
+    save(name, mesh)
+
+
+def dead_tree(name):
+    rng = seeded(name)
+    look = {"thin": 0.55, "bend": 0.34, "up": 0.06, "depth": 3, "split": [4, 3, 2], "tilt": (0.5, 1.0),
+            "shorter": (0.5, 0.72), "low": 2}  # fmt: skip
+    mesh = Mesh()
+    grow(mesh, rng, (0, -0.8, 0), (0, 1, 0), 7, 0.62, 3, [], look)
+    roots(mesh, rng, 0.62, 6)
+    save(name, mesh)
+
+
+def log(name, size, radius):
+    """A fallen trunk along X, with broken ends and the stubs of branches."""
+    rng = seeded(name)
+    mesh = Mesh()
+    path = [(size * (i / 7 - 0.5), radius * 0.72 + 0.12 * math.sin(i * 1.3), 0.16 * math.sin(i * 0.9)) for i in range(8)]
+    ends = [radius * 0.93] + [radius * (1.02 - 0.035 * i) for i in range(1, 7)] + [radius * 0.74]
+    mesh.tube(path, ends, 12, 0.07, rng)
+    for x, s, r in ((path[0], -1, ends[0]), (path[-1], 1, ends[-1])):
+        rim = [add(x, (s * rng.uniform(0, 0.3), math.sin(k / 12 * math.tau) * r, math.cos(k / 12 * math.tau) * r)) for k in range(12)]
+        for k in range(12):
+            mesh.leaf([add(x, (-s * 0.35, 0, 0)), rim[k], rim[(k + 1) % 12]], (s, 0, 0))
+    for _ in range(4):
+        spot, a = path[rng.randint(1, 6)], rng.uniform(-0.2, 3.3)
+        out = unit((rng.uniform(0.1, 0.6), math.sin(a), math.cos(a)))
+        mesh.tube([spot, add(spot, out, radius * 1.25), add(spot, out, radius * rng.uniform(1.5, 2.3))], [radius * 0.26, radius * 0.2, radius * 0.13], 6)
+    # Moss along the top, with a ragged edge.
+    moss, rows = Mesh(), []
+    for i in range(25):
+        t = 0.12 + i / 24 * 0.62
+        k = min(6, int(t * 7))
+        at = add(path[k], sub(path[k + 1], path[k]), t * 7 - k)
+        reach = math.sin((i + 0.3) / 24.6 * math.pi) ** 0.5
+        left, right = -reach * rng.uniform(0.5, 1.2), reach * rng.uniform(0.5, 1.2)
+        row = []
+        for j in range(9):
+            a = left + (right - left) * j / 8
+            out = (0, math.cos(a), math.sin(a))
+            r = radius * 1.03 + (0.09 + rng.uniform(0, 0.07)) * math.sin(j / 8 * math.pi)
+            row.append(moss.vertex(add(at, out, r), out))
+        rows.append(row)
+    for low, high in zip(rows, rows[1:]):
+        for j in range(8):
+            moss.triangles += [(low[j], low[j + 1], high[j + 1]), (low[j], high[j + 1], high[j])]
+    reach = size / 2 + radius * 2.4
+    for part, piece in (("Wood", mesh), ("Moss", moss)):
+        piece.anchor(reach)
+        save(name + part, piece)
+
+
+def mushrooms(name, count):
+    """A loose ring of mushrooms: stems and caps are two pieces."""
+    rng = seeded(name)
+    stems, caps = Mesh(), Mesh()
+    for k in range(count):
+        a, out = k / count * math.tau + rng.uniform(-0.3, 0.3), rng.uniform(1.3, 2.8)
+        x, z, tall = math.cos(a) * out, math.sin(a) * out, rng.uniform(0.7, 1.7)
+        dx, dz = rng.uniform(-0.12, 0.12) * tall, rng.uniform(-0.12, 0.12) * tall
+        r = tall * 0.1
+        stems.tube([(x, -0.15, z), (x + dx * 0.3, tall * 0.4, z + dz * 0.3), (x + dx, tall, z + dz)], [r * 1.5, r, r * 0.9], 8)
+        wide = tall * rng.uniform(0.42, 0.56)
+        # Under the cap, over the rim, up to a round top.
+        shape = ((0.2, 0.9), (0.9, 0.8), (1, 0.86), (0.93, 1.0), (0.72, 1.16), (0.4, 1.28), (0.1, 1.31))
+        rings = [(tall * 0.95 + (h - 0.9) * wide * 1.5, x + dx, z + dz) for _, h in shape]
+        lathe(caps, rings, 14, lambda _, i: shape[i][0] * wide)
+    for part, mesh in (("Stems", stems), ("Caps", caps)):
+        mesh.anchor(3.8)
+        save(name + part, mesh)
+
+
+def reeds(name):
+    """A clump of tall reeds with cattails."""
+    rng = seeded(name)
+    blades, tails = Mesh(), Mesh()
+    for k in range(34):
+        a, b = rng.uniform(0, math.tau), rng.uniform(0, math.tau)
+        base = mul((math.cos(b), 0, math.sin(b)), 1.7 * rng.random() ** 0.5)
+        base = (base[0], -0.6, base[2])
+        out, side = (math.cos(a), 0, math.sin(a)), (-math.sin(a), 0, math.cos(a))
+        tall, lean = rng.uniform(3, 5.4), rng.uniform(0.05, 0.3)
+        if k % 6 == 0:
+            top = add(add(base, (0, tall + 0.6, 0)), out, lean)
+            blades.tube([base, top], [0.05, 0.04], 4)
+            low = add(top, sub(base, top), 0.2)
+            tails.tube([low, add(low, (0, 0.08, 0)), add(low, (0, 0.85, 0)), add(low, (0, 0.95, 0))], [0.05, 0.16, 0.16, 0.05], 8)
+            continue
+        knee = add(add(base, (0, tall * 0.6, 0)), out, tall * lean * 0.3)
+        tip = add(add(base, (0, tall, 0)), out, tall * lean)
+        points = [add(base, side, 0.08), add(knee, side, 0.1), tip, add(knee, side, -0.1), add(base, side, -0.08)]
+        blades.leaf(points, unit(add((0, 1, 0), out, 0.6)))
+    for part, mesh in (("Blades", blades), ("Tails", tails)):
+        mesh.anchor(3.4)
+        save(name + part, mesh)
+
+
+def lily(name):
+    """Lily pads with a notch, and a water flower."""
+    rng = seeded(name)
+    pads, bloom = Mesh(), Mesh()
+    middle = None
+    for k in range(4):
+        a, out = k * GOLDEN, 0 if k == 0 else rng.uniform(2, 2.9)
+        x, z, r, turn = math.cos(a) * out, math.sin(a) * out, rng.uniform(0.8, 1.4), rng.uniform(0, math.tau)
+        middle = middle or (x, z)
+        rim = []
+        for i in range(19):
+            t = turn + 0.22 + i / 18 * (math.tau - 0.44)
+            rim.append((x + math.cos(t) * r, 0.05 + 0.03 * math.sin(i * 1.7), z + math.sin(t) * r))
+        for i in range(18):
+            pads.leaf([(x, 0.02, z), rim[i], rim[i + 1]], (0, 1, 0))
+    for ring, (petals, long, up) in enumerate(((8, 0.62, 0.3), (7, 0.48, 0.75), (5, 0.32, 1.3))):
+        for p in range(petals):
+            t = p / petals * math.tau + ring * 0.4
+            out = unit((math.cos(t), up, math.sin(t)))
+            side = (-math.sin(t), 0, math.cos(t))
+            at = (middle[0], 0.08, middle[1])
+            mid = add(at, out, long * 0.55)
+            bloom.leaf([at, add(mid, side, 0.13), add(at, out, long), add(mid, side, -0.13)], unit(add(out, (0, 1, 0))))
+    for part, mesh in (("Pads", pads), ("Bloom", bloom)):
+        mesh.anchor(4.4)
+        save(name + part, mesh)
+
+
+def stump(name):
+    rng = seeded(name)
+    mesh = Mesh()
+    mesh.tube([(0, -0.5, 0), (0, 0.4, 0), (0, 1.2, 0), (0.05, 1.9, 0)], [1.35, 1.12, 1.0, 0.98], 14, 0.05, rng)
+    roots(mesh, rng, 1.0, 7)
+    save(name, mesh)
+
+
+def crystals(name, count):
+    """Six-sided shards with pointed ends, leaning out of one spot."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for k in range(count):
+        a = k * GOLDEN
+        lean = 0.12 + 0.6 * k / count
+        along = unit((math.cos(a) * lean, 1, math.sin(a) * lean))
+        size = rng.uniform(3.6, 4.6) * (1 - 0.6 * k / count)
+        r = size * rng.uniform(0.1, 0.14)
+        start = (math.cos(a) * 0.9 * k / count, -0.3, math.sin(a) * 0.9 * k / count)
+        side, other = frame(along)
+        rim = [add(mul(side, math.cos(i / 6 * math.tau)), other, math.sin(i / 6 * math.tau)) for i in range(6)]
+        body = add(start, along, size * rng.uniform(0.68, 0.8))
+        tip = add(add(start, along, size), side, r * 0.3)
+        for i in range(6):
+            j = (i + 1) % 6
+            mesh.flat(add(start, rim[i], r * 0.8), add(start, rim[j], r * 0.8), add(body, rim[j], r), add(body, rim[i], r))
+            mesh.flat(add(body, rim[i], r), add(body, rim[j], r), tip)
+    save(name, mesh)
+
+
+def hewn(mesh, rng, a, b, width, sides=6):
+    """A rough-cut length of wood from a to b."""
+    steps = 5
+    path = [add(a, sub(b, a), i / steps) for i in range(steps + 1)]
+    path = [path[0]] + [add(p, anywhere(rng), width * 0.1) for p in path[1:-1]] + [path[-1]]
+    mesh.tube(path, [width / 2 * rng.uniform(0.88, 1.08) for _ in path], sides, 0.1, rng)
+    for end, away in ((a, sub(a, b)), (b, sub(b, a))):
+        side, other = frame(unit(away))
+        rim = [add(end, add(mul(side, math.cos(k / sides * math.tau)), other, math.sin(k / sides * math.tau)), width * 0.46) for k in range(sides)]
+        for k in range(sides):
+            mesh.leaf([add(end, unit(away), 0.03), rim[k], rim[(k + 1) % sides]], away)
+
+
+def lamp_post(name):
+    """A trail lamp: a leaning post, a braced arm towards -Z and an iron hood."""
+    rng = seeded(name)
+    wood, iron = Mesh(), Mesh()
+    hewn(wood, rng, (0, -0.8, 0), (0, 8.7, 0), 0.72, 8)
+    hewn(wood, rng, (0, 8.1, 0.7), (0, 8.1, -3), 0.42)
+    hewn(wood, rng, (0, 6.4, -0.1), (0, 8.0, -1.7), 0.3)
+    for k in range(5):  # stones that hold the post up
+        a = k / 5 * math.tau
+        hewn(wood, rng, (math.cos(a) * 0.5, -0.2, math.sin(a) * 0.5), (math.cos(a) * 0.62, 0.35, math.sin(a) * 0.62), 0.62, 5)
+    x = -2.3
+    iron.tube([(0, 8.0, x), (0, 7.75, x)], [0.05, 0.05], 5)
+    lathe(iron, [(7.4, 0, x), (7.35, 0, x), (7.42, 0, x), (7.62, 0, x), (7.78, 0, x)], 8, lambda a, r: (0.05, 0.92, 0.86, 0.45, 0.1)[r])
+    lathe(iron, [(6.0, 0, x), (6.02, 0, x), (6.1, 0, x), (6.2, 0, x)], 8, lambda a, r: (0.03, 0.3, 0.66, 0.6)[r])
+    for k in range(4):
+        a = (k + 0.5) / 4 * math.tau
+        at = (math.cos(a) * 0.62, x + math.sin(a) * 0.62)
+        iron.tube([(at[0], 6.1, at[1]), (at[0], 7.45, at[1])], [0.05, 0.05], 5)
+    glass = Mesh()
+    jar = ((6.2, 0.3), (6.3, 0.46), (6.6, 0.53), (7.05, 0.5), (7.3, 0.34), (7.38, 0.26))
+    lathe(glass, [(y, 0, x) for y, _ in jar], 16, lambda a, r: jar[r][1])
+    ring = [(0.36 * math.cos(k / 12 * math.tau), 8.02 + 0.2 * math.sin(k / 12 * math.tau), x) for k in range(13)]
+    iron.tube(ring, [0.045] * 13, 5)
+    for y in (6.35, 7.25):  # two hoops around the glass
+        hoop = [(0.6 * math.cos(k / 16 * math.tau), y, x + 0.6 * math.sin(k / 16 * math.tau)) for k in range(17)]
+        iron.tube(hoop, [0.035] * 17, 4)
+    for part, mesh in (("Wood", wood), ("Iron", iron), ("Glass", glass)):
+        save(name + part, mesh)
+
+
+def fence(name):
+    rng = seeded(name)
+    post = Mesh()
+    hewn(post, rng, (0, -0.9, 0), (0, 4, 0), 0.72, 7)
+    save(name + "Post", post)
+    rail = Mesh()
+    hewn(rail, rng, (0, 0, -5), (0.05, 0.05, 5), 0.42, 6)
+    save(name + "Rail", rail)
 
 
 # --- Birds -------------------------------------------------------------------------------
 
 
-def bird_body(name, beak, tail):
-    mesh = Mesh()
-    # Rings from the beak back: distance along Z, height, width, thickness.
-    rings = [(-1.12, 0.17, 0.13, 0.12), (-1.0, 0.2, 0.2, 0.2), (-0.82, 0.21, 0.24, 0.23), (-0.62, 0.13, 0.21, 0.21),
-             (-0.35, 0.03, 0.31, 0.29), (0.0, -0.02, 0.36, 0.33), (0.35, 0.0, 0.29, 0.25), (0.7, 0.05, 0.16, 0.13),
-             (0.95, 0.07, 0.07, 0.05)]  # fmt: skip
-    sides, ids = 10, []
-    for z, y, w, h in rings:
-        ring = []
-        for k in range(sides):
-            a = k / sides * math.tau
-            ring.append(mesh.vertex((math.cos(a) * w, y + math.sin(a) * h, z), (math.cos(a), math.sin(a), 0)))
-        ids.append(ring)
+def feather(mesh, root, out, across, size, width, normal):
+    """One feather with a rounded end, lying along `out`."""
+    outline = [(0.25, 0.8), (0.7, 1.0), (0.92, 0.65), (1.0, 0.0)]
+    right = [add(add(root, out, size * t), across, width * w) for t, w in outline]
+    left = [add(add(root, out, size * t), across, -width * w) for t, w in reversed(outline[:-1])]
+    mesh.leaf([root] + right + left, normal)
+
+
+def smooth(points, steps):
+    """A soft curve through the points (of any number of values)."""
+    curve = []
+    for i in range(len(points) - 1):
+        p0, p1, p2, p3 = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        for k in range(steps):
+            t = k / steps
+            curve.append(tuple(
+                0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3)
+                for a, b, c, d in zip(p0, p1, p2, p3)))  # fmt: skip
+    return curve + [points[-1]]
+
+
+def blob(mesh, at, radius):
+    ids = [[mesh.vertex(add(at, n, radius), n) for n in
+            ((math.sin(i / 4 * math.pi) * math.cos(k / 8 * math.tau), math.cos(i / 4 * math.pi),
+              math.sin(i / 4 * math.pi) * math.sin(k / 8 * math.tau)) for k in range(8))] for i in range(5)]  # fmt: skip
     for a, b in zip(ids, ids[1:]):
+        for k in range(8):
+            j = (k + 1) % 8
+            mesh.triangles += [(a[k], a[j], b[j]), (a[k], b[j], b[k])]
+
+
+def bird_body(name, spine, beak, tail, sitting):
+    """The body as three pieces: Back, Belly and Beak (with eyes and feet), plus
+    folded Wings on a sitting bird. `spine` runs from the beak to the tail:
+    height, distance along Z, half width, half thickness."""
+    rng = seeded(name)
+    back, belly, dark, wings = Mesh(), Mesh(), Mesh(), Mesh()
+    curve = smooth(spine, 5)
+    sides, rows = 18, []
+    for i, (y, z, w, h) in enumerate(curve):
+        a, b = curve[max(i - 1, 0)], curve[min(i + 1, len(curve) - 1)]
+        along = unit((0, b[0] - a[0], b[1] - a[1]))
+        up = (0, along[2], -along[1])
+        row = []
+        for k in range(sides):
+            t = k / sides * math.tau
+            n = unit(add((math.cos(t) / w, 0, 0), up, math.sin(t) / h))
+            n = unit(add(n, along, -(b[2] - a[2]) / max(0.05, length((0, b[0] - a[0], b[1] - a[1]))) * 0.7))
+            row.append((add(add((0, y, z), (1, 0, 0), math.cos(t) * w), up, math.sin(t) * h), n, along))
+        rows.append(row)
+
+    def side_of(i, k):  # the throat, breast and belly are pale
+        high = math.sin((k + 0.5) / sides * math.tau)
+        return belly if i > 3 and high < -0.15 else back
+
+    for i in range(len(rows) - 1):
         for k in range(sides):
             j = (k + 1) % sides
-            mesh.triangles += [(a[k], a[j], b[j]), (a[k], b[j], b[k])]
-    base = [(-0.07, 0.17, -1.08), (0, 0.25, -1.08), (0.07, 0.17, -1.08), (0, 0.09, -1.08)]
-    tip = (0, 0.17 - beak * 0.35, -1.12 - beak)
-    for k in range(4):
-        mesh.flat(base[(k + 1) % 4], base[k], tip)
-    for k in range(7):  # tail feathers, fanned out
-        a = (k - 3) * 0.13
-        out, side = (math.sin(a), 0, math.cos(a)), (math.cos(a), 0, -math.sin(a))
-        end = add((0, 0.05 + abs(k - 3) * 0.015, 0.7), out, tail * (1 - abs(k - 3) * 0.05))
-        root = (0, 0.07, 0.68)
-        mid = add(root, out, tail * 0.75)
-        mesh.leaf([root, add(mid, side, 0.085), end, add(mid, side, -0.085)], (0, 1, 0))
-    save(name, mesh)
+            mesh = side_of(i, k)
+            a, b, c, d = (mesh.vertex(q[0], q[1]) for q in (rows[i][k], rows[i][j], rows[i + 1][j], rows[i + 1][k]))
+            mesh.triangles += [(a, b, c), (a, c, d)]
+    # Small feathers all over, lying back along the body.
+    for _ in range(170 if sitting else 90):  # flying birds are far away
+        i, k = rng.randint(5, len(rows) - 4), rng.randrange(sides)
+        point, normal, along = rows[i][k]
+        out = unit(add(along, normal, 0.1))
+        size = 0.13 + 0.1 * min(1, i / 16)
+        feather(side_of(i, k), add(point, normal, 0.004), out, unit(cross(out, normal)), size, size * 0.3, normal)
+    # Tail feathers, a little fanned out.
+    y, z, _, _ = curve[-5]
+    along = rows[-1][0][2]
+    for k in range(9):
+        a = (k - 4) * (0.045 if sitting else 0.11)
+        out = unit(add(mul(along, math.cos(a)), (1, 0, 0), math.sin(a)))
+        feather(back, (0, y + 0.02 - abs(k - 4) * 0.007, z), out, (1, 0, 0), tail * (1 - abs(k - 4) * 0.03), 0.075, unit((0, along[2], -along[1])))
+    # The beak: an upper and a lower half, the upper one bent down at the tip.
+    y, z, w, h = curve[0]
+    for low, high, reach, droop in ((0.0, 0.8, 1.0, 0.3), (-0.7, 0.0, 0.8, 0.12)):
+        tip = (0, y - beak * droop, z - beak * reach)
+        base = [(-w, y + h * low, z + 0.03), (-w * 0.6, y + h * high, z + 0.03), (w * 0.6, y + h * high, z + 0.03), (w, y + h * low, z + 0.03)]
+        for k in range(4):
+            dark.leaf([base[k], base[(k + 1) % 4], tip], unit((base[k][0], base[k][1] - y, -0.05)))
+    y, z, w, h = curve[7]
+    for x in (-1, 1):
+        blob(dark, (x * w * 0.88, y + h * 0.22, z), 0.042)
+    for x in (-1, 1):
+        if sitting:
+            hip, foot = (x * 0.13, 0.55, 0.12), (x * 0.15, 0.02, 0.02)
+            dark.tube([hip, (x * 0.14, 0.3, 0.16), foot], [0.035, 0.024, 0.022], 5)
+            for a in (-0.5, 0, 0.5, math.pi):
+                dark.tube([foot, add(foot, (math.sin(a), -0.05, -math.cos(a)), 0.2)], [0.02, 0.01], 4)
+            # A folded wing: rows of feathers that all point at the tail.
+            for row, (count, size, wide) in enumerate(((9, 0.95, 0.075), (8, 0.52, 0.075), (8, 0.3, 0.07))):
+                for k in range(count):
+                    t = k / (count - 1)
+                    root = (x * (0.4 + row * 0.014 - 0.07 * t), 1.12 - t * 0.36, -0.12 + t * 0.12 + 0.05 * (2 - row))
+                    aim = unit((-x * 0.17, -0.2 + 0.12 * t, 1))
+                    normal = unit((x, 0.45 - 0.5 * t, 0.1))
+                    feather(wings, root, aim, unit(cross(aim, normal)), size * (1 - 0.25 * t), wide, normal)
+        else:  # feet tucked up under the tail
+            dark.tube([(x * 0.1, -0.2, 0.35), (x * 0.09, -0.16, 0.75)], [0.03, 0.02], 5)
+    save(name + "Back", back)
+    save(name + "Belly", belly)
+    save(name + "Beak", dark)
+    if sitting:
+        save(name + "Wings", wings)
 
 
 def bird_wing(name, side, span, chord, fingers):
-    """One wing, hinged at the origin and pointing along `side` X. Real feathers:
-    a covered front half, then separate flight feathers along the back edge."""
-    mesh = Mesh()
+    """One wing, hinged at the origin and pointing along `side` X: an arm covered
+    in rows of small feathers, and (as a second piece) the long flight feathers."""
+    rng = seeded(name.replace("Left", "").replace("Right", ""))
+    cover, tips = Mesh(), Mesh()
 
     def front(t):  # the leading edge: out to the wrist, then swept back
-        z = -0.32 * chord * math.sin(min(1, t / 0.45) * math.pi / 2) + (max(0, t - 0.45) / 0.55) ** 1.5 * chord * 0.75
-        return (side * span * t * 0.8, 0.05 * math.sin(t * math.pi), z)
+        z = -0.34 * chord * math.sin(min(1, t / 0.45) * math.pi / 2) + (max(0, t - 0.45) / 0.55) ** 1.5 * chord * 0.75
+        return (side * span * t * 0.8, 0.09 * math.sin(t * math.pi) * chord, z)
 
-    steps = 9
-    for i in range(steps):
-        a, b = front(i / steps), front((i + 1) / steps)
-        depth_a = chord * (0.6 - 0.42 * i / steps)
-        depth_b = chord * (0.6 - 0.42 * (i + 1) / steps)
-        mesh.leaf([a, b, add(b, (0, -0.01, depth_b)), add(a, (0, -0.01, depth_a))], (0, 1, 0))
-    count = 15
+    def fan(t):  # near the body feathers point back, at the tip they spread outwards
+        a = max(0, t - 0.35) / 0.65 * 1.2
+        return (side * math.sin(a), -0.05, math.cos(a)), (math.cos(a), 0, -side * math.sin(a))
+
+    arm = [front(k / 10) for k in range(11)]
+    cover.tube(arm, [chord * (0.1 - 0.075 * k / 10) for k in range(11)], 8)
+    count = 20
     for k in range(count):
         t = k / (count - 1)
-        root = add(front(t), (0, -0.02 - 0.003 * k, chord * 0.12))
-        # Near the body feathers point back; at the tip they spread outwards.
-        a = max(0, t - 0.35) / 0.65 * 1.15
-        out = (side * math.sin(a), 0, math.cos(a))
-        across = (math.cos(a), 0, -side * math.sin(a))
-        size = chord * (0.8 + 0.5 * math.sin(t * math.pi * 0.9)) * (1 + fingers * max(0, t - 0.6))
-        width = chord * (0.13 - 0.05 * t * fingers)
-        mid, end = add(root, out, size * 0.8), add(root, out, size)
-        mesh.leaf(
-            [add(root, across, width * 0.6), add(mid, across, width), end, add(mid, across, -width), add(root, across, -width * 0.6)],
-            (0, 1, 0),
-        )
-    save(name, mesh)
+        out, across = fan(t)
+        root = add(front(t), (0, -0.012 - 0.0025 * k, chord * 0.05))
+        size = chord * (0.98 + 0.5 * math.sin(t * math.pi * 0.9)) * (1 + fingers * max(0, t - 0.6))
+        width = chord * (0.105 - 0.04 * t * fingers)
+        up = unit((side * -0.25 * (k % 2 * 2 - 1), 1, 0))  # each one catches the light differently
+        feather(tips, root, unit(out), across, size, width, up)
+    for row, (number, size, start) in enumerate(((17, 0.62, 0.03), (16, 0.42, 0.0), (16, 0.24, -0.03))):
+        for k in range(number):
+            t = (k + 0.5 * (row % 2)) / number
+            out, across = fan(t * 0.92)
+            root = add(front(t), (0, 0.02 + row * 0.014, chord * start))
+            up = unit((rng.uniform(-0.2, 0.2), 1, rng.uniform(-0.1, 0.25)))
+            feather(cover, root, unit(out), across, chord * size * (1.05 - 0.4 * t), chord * 0.085, up)
+    save(name, cover)
+    save(name + "Tips", tips)
+
+
+# Height, distance along Z, half width, half thickness: beak, forehead, head, neck, breast, belly, rump, tail.
+FLYING = [(0.17, -1.12, 0.06, 0.06), (0.2, -1.0, 0.18, 0.18), (0.21, -0.82, 0.23, 0.23), (0.14, -0.55, 0.24, 0.23),
+          (0.03, -0.25, 0.33, 0.31), (-0.01, 0.1, 0.33, 0.3), (0.03, 0.5, 0.21, 0.18), (0.07, 0.9, 0.09, 0.05)]  # fmt: skip
+SITTING = [(1.46, -0.86, 0.06, 0.06), (1.52, -0.75, 0.18, 0.18), (1.52, -0.56, 0.24, 0.24), (1.3, -0.36, 0.26, 0.26),
+           (1.02, -0.18, 0.36, 0.36), (0.84, 0.2, 0.37, 0.36), (0.78, 0.62, 0.22, 0.2), (0.76, 1.0, 0.09, 0.05)]  # fmt: skip
 
 
 # --- The list -----------------------------------------------------------------------------
@@ -651,10 +1066,27 @@ def main():
     rock("Stone2", (1, 0.7, 1.2), 7, 0.05, 1)
     paving("Paving1", 9, 3.4)
     paving("Paving2", 8, 3.4)
-    bird_body("SongbirdBody", 0.2, 0.75)
+    for k in range(1, 4):
+        hoodoo(f"Hoodoo{k}", 3 + k)
+        cactus(f"Cactus{k}", k - 1 if k < 3 else 3)
+    dead_tree("DeadTree1")
+    dead_tree("DeadTree2")
+    log("Log1", 11, 1.0)
+    log("Log2", 9, 0.8)
+    stump("Stump")
+    for k in range(1, 3):
+        mushrooms(f"Mushrooms{k}", 4 + k)
+        reeds(f"Reeds{k}")
+        lily(f"Lily{k}")
+    crystals("Crystal1", 7)
+    crystals("Crystal2", 5)
+    lamp_post("Lamp")
+    fence("Fence")
+    bird_body("Songbird", FLYING, 0.2, 0.75, False)
+    bird_body("SongbirdSit", SITTING, 0.2, 0.85, True)
     bird_wing("SongbirdLeft", -1, 1.75, 0.75, 0)
     bird_wing("SongbirdRight", 1, 1.75, 0.75, 0)
-    bird_body("HawkBody", 0.24, 0.85)
+    bird_body("Hawk", FLYING, 0.26, 0.85, False)
     bird_wing("HawkLeft", -1, 2.9, 0.95, 0.7)
     bird_wing("HawkRight", 1, 2.9, 0.95, 0.7)
 

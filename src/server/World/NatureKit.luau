@@ -71,7 +71,7 @@ function NatureKit.has(piece: string): boolean
 end
 
 -- Places a mesh so that its foot is at `cframe`, `scale` times its made size.
-local function mesh(
+function NatureKit.place(
 	parent: Instance,
 	piece: string,
 	cframe: CFrame,
@@ -98,6 +98,24 @@ local function mesh(
 	p.CanTouch = false
 	p.CastShadow = shadow == true
 	p.Parent = parent
+	return p
+end
+
+local mesh = NatureKit.place
+
+-- A hidden solid shape to bump into, because the meshes themselves are not solid.
+-- It also keeps meteors from landing there. `cframe` is its middle.
+function NatureKit.solid(parent: Instance, size: Vector3, cframe: CFrame, shape: Enum.PartType?): Part
+	local p = part({
+		Name = "Solid",
+		Size = size,
+		CFrame = cframe,
+		Color = BLACK,
+		Shape = shape,
+		Transparency = 1,
+		Parent = parent,
+	})
+	p.CastShadow = false
 	return p
 end
 
