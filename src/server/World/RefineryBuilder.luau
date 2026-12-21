@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local ExteriorBuilder = require(script.Parent.ExteriorBuilder)
 local InteriorBuilder = require(script.Parent.InteriorBuilder)
 local MachineBuilder = require(script.Parent.MachineBuilder)
 local MeshKit = require(script.Parent.MeshKit)
@@ -58,7 +59,26 @@ local function buildDropPad(plot: Model, parent: Instance, base: CFrame)
 		Enum.Material.Metal,
 		SOLID
 	)
-	local pad = add(plot, "DepositPad", Vector3.new(16, 1, 9), padCFrame, YELLOW, Enum.Material.Neon, SOLID)
+	local pad = add(plot, "DepositPad", Vector3.new(16, 1, 9), padCFrame, YELLOW, Enum.Material.DiamondPlate, SOLID)
+	-- Lit edges, so it is easy to find from the gate.
+	for _, side in { -1, 1 } do
+		add(
+			parent,
+			"PadGlow",
+			Vector3.new(16.6, 0.2, 0.25),
+			padCFrame * CFrame.new(0, 0.46, side * 4.75),
+			YELLOW,
+			Enum.Material.Neon
+		)
+		add(
+			parent,
+			"PadGlow",
+			Vector3.new(0.25, 0.2, 9.6),
+			padCFrame * CFrame.new(side * 8.25, 0.46, 0),
+			YELLOW,
+			Enum.Material.Neon
+		)
+	end
 	local paint = WorldParts.surfaceScreen(pad, "Paint", Enum.NormalId.Top)
 	paint.PixelsPerStud = 30
 	local label = WorldParts.screenText(
@@ -363,6 +383,7 @@ function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
 	factory.Name = "Factory"
 
 	WarehouseBuilder.build(factory, base, trim)
+	ExteriorBuilder.build(factory, base, `{plot:GetAttribute("Index") or 1}`)
 	buildDropPad(plot, factory, base)
 	buildBelt(factory, base)
 	MachineBuilder.hopper(factory, base)

@@ -10,6 +10,8 @@
 	pieces on top of them (MeshKit) carry the detail.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+
 local Layout = require(game:GetService("ReplicatedStorage").Shared.RefineryLayout)
 local MeshKit = require(script.Parent.MeshKit)
 local WorldParts = require(script.Parent.WorldParts)
@@ -108,7 +110,11 @@ local function wall(parent: Instance, at: CFrame, width: number, from: number, t
 			parent,
 			"WallSheet",
 			at * CFrame.new(x, y, 0),
-			if seed == 4 then WALL:Lerp(RUSTY, 0.45) elseif seed == 7 then WALL:Lerp(WALL_DARK, 0.3) else WALL,
+			-- No two sheets have faded quite the same.
+			if seed == 4
+				then WALL:Lerp(RUSTY, 0.45)
+				elseif seed == 7 then WALL:Lerp(WALL_DARK, 0.35)
+				else WALL:Lerp(WALL_DARK, (seed * 5 % 4) * 0.055),
 			if seed == 4 then RUST else METAL,
 			{ Scale = Vector3.new(width / sheets / 10, height / 14, 1) }
 		)
@@ -138,6 +144,31 @@ local function buildFloor(parent: Instance, base: CFrame)
 	end
 	for _, x in { -36, -18, 18, 36 } do
 		add(parent, "FloorJoint", Vector3.new(0.12, 0.04, LENGTH), base * CFrame.new(x, 0.15, MIDDLE), DARK, PAINT)
+	end
+	-- Dark sealed floor under the machines, with a warning edge.
+	local bayLength = Layout.BeltStartZ - Layout.BeltEndZ + 9
+	local bayMiddle = (Layout.BeltStartZ + Layout.BeltEndZ) / 2 - 3
+	local bay = add(
+		parent,
+		"MachineBay",
+		Vector3.new(20.6, 0.04, bayLength),
+		base * CFrame.new(0, 0.16, bayMiddle),
+		Color3.fromRGB(70, 80, 88),
+		PAINT
+	)
+	bay.Reflectance = 0.04
+	local dashes = math.floor(bayLength / 2.5)
+	for _, side in { -1, 1 } do
+		for i = 1, dashes do
+			add(
+				parent,
+				"BayEdge",
+				Vector3.new(0.5, 0.05, bayLength / dashes),
+				base * CFrame.new(side * 10.4, 0.17, bayMiddle + (i - (dashes + 1) / 2) * bayLength / dashes),
+				if i % 2 == 0 then YELLOW else DARK,
+				PAINT
+			)
+		end
 	end
 	-- Painted walkways on both sides of the belt, and one along each wall.
 	for _, side in { -1, 1 } do
@@ -305,7 +336,9 @@ local function buildRoof(parent: Instance, base: CFrame)
 						parent,
 						"RoofPanel",
 						at,
-						if worn then ROOF:Lerp(RUSTY, 0.4) else ROOF,
+						if worn
+							then ROOF:Lerp(RUSTY, 0.4)
+							else ROOF:Lerp(WALL_DARK, (bay * 3 + row * 2 + side) % 4 * 0.12),
 						if worn then RUST else METAL,
 						{ Solid = true, Shadow = true }
 					)
@@ -539,6 +572,27 @@ local function buildLights(parent: Instance, base: CFrame)
 			-- Every other lamp is a real light. The rest only glow.
 			if (bay + column) % 2 == 0 then
 				WorldParts.light(bulb, LAMP, 48, 0.9)
+				-- A soft cone of light under the lamp. The client makes it stronger at night.
+				local from = Instance.new("Attachment")
+				from.Position = Vector3.new(0, 0, 0)
+				from.Parent = bulb
+				local to = Instance.new("Attachment")
+				to.Position = Vector3.new(-22, 0, 0)
+				to.Parent = bulb
+				local cone = Instance.new("Beam")
+				cone.Name = "LampCone"
+				cone.Attachment0 = from
+				cone.Attachment1 = to
+				cone.FaceCamera = true
+				cone.Segments = 1
+				cone.Width0 = 3.4
+				cone.Width1 = 15
+				cone.LightEmission = 1
+				cone.LightInfluence = 0
+				cone.Color = ColorSequence.new(LAMP)
+				cone.Transparency = NumberSequence.new(0.9, 1)
+				cone.Parent = bulb
+				CollectionService:AddTag(cone, "RefineryLampCone")
 			end
 		end
 	end
@@ -551,7 +605,7 @@ local function buildSigns(parent: Instance, base: CFrame, trim: Color3)
 			{ Z = Layout.BackZ + 0.8, Text = "ORE DROP", Face = Enum.NormalId.Back, Turn = -90 },
 		}
 	do
-		local sign = add(parent, "HallSign", Vector3.new(34, 5.4, 0.5), base * CFrame.new(0, 26.4, spot.Z), DARK, METAL)
+		local sign = add(parent, "HallSign", Vector3.new(34, 5.4, 0.5), base * CFrame.new(0, 28.2, spot.Z), DARK, METAL)
 		add(parent, "HallSignFrame", Vector3.new(35, 6.4, 0.3), sign.CFrame, trim, METAL)
 		local gui = WorldParts.surfaceScreen(sign, "Paint", spot.Face)
 		gui.PixelsPerStud = 25
@@ -568,7 +622,7 @@ local function buildSigns(parent: Instance, base: CFrame, trim: Color3)
 		)
 		for _, x in { -11, 0, 11 } do
 			local out = if spot.Z < 0 then -0.3 else 0.3
-			place(parent, "WallLamp", sign.CFrame * CFrame.new(x, 3.4, out) * turned(spot.Turn), DARK, METAL)
+			place(parent, "WallLamp", sign.CFrame * CFrame.new(x, 3.2, out) * turned(spot.Turn), DARK, METAL)
 		end
 	end
 end
