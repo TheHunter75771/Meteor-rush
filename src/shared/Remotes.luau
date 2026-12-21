@@ -22,6 +22,7 @@
 		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
+		BookFind (RemoteEvent)      (findId: string, count: number) -- something for the collection book; count 1 = the first one
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
@@ -46,6 +47,7 @@ export type Remotes = {
 	MeteorFalling: RemoteEvent,
 	MeteorLanded: RemoteEvent,
 	LightningStrike: RemoteEvent,
+	BookFind: RemoteEvent,
 	Launch: RemoteEvent,
 }
 
@@ -59,6 +61,7 @@ local EVENTS = {
 	"MeteorFalling",
 	"MeteorLanded",
 	"LightningStrike",
+	"BookFind",
 	"Launch",
 }
 local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
@@ -80,6 +83,7 @@ local function build(folder: Instance): Remotes
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
+		BookFind = folder:WaitForChild("BookFind") :: RemoteEvent,
 		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
 	}
 end

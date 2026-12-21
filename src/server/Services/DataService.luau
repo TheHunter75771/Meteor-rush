@@ -24,6 +24,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
+local Book = require(ReplicatedStorage.Shared.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -46,6 +47,7 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
+	Book: Book.Save, -- the collection book
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -76,6 +78,7 @@ local TEMPLATE: PlayerData = {
 	Rocket = {},
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	Book = { Found = {}, Broken = {}, Pages = {} },
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {
@@ -262,7 +265,7 @@ local function undoTest(data: PlayerData)
 end
 
 -- Everything a rebirth takes away goes back to how a new player has it. What
--- isn't named here stays: quests, titles, the rocket, stats and anything added
+-- isn't named here stays: quests, titles, the rocket, the collection book, stats and anything added
 -- to the save later. It never waits, so a save can't catch it halfway.
 -- `isTest` keeps a copy of the old save, which comes back at the next join.
 function DataService.startOver(data: PlayerData, isTest: boolean)
