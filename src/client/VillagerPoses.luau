@@ -6,194 +6,222 @@
 	one to another at any moment.
 ]]
 
-local Villager = require(script.Parent.Villager)
+local VillagerTypes = require(script.Parent.VillagerTypes)
 
-type Pose = Villager.Pose
+type Pose = VillagerTypes.Pose
 
 local VillagerPoses = {}
 
 local sin, cos, pi = math.sin, math.cos, math.pi
 
+-- Eases a number from 0 to 1 so movement starts and stops softly.
+local function ease(t: number): number
+	return t * t * (3 - 2 * t)
+end
+
+-- Rises from 0 to 1 during the `up` share of a cycle, then drops back faster and faster.
+local function stroke(cycle: number, up: number): number
+	return if cycle < up then ease(cycle / up) else 1 - ((cycle - up) / (1 - up)) ^ 2
+end
+
 -- `stride` goes up as the villager covers ground. `carrying` keeps the left
--- arm bent around a basket.
+-- arm still beside a basket.
 function VillagerPoses.walk(stride: number, carrying: boolean): Pose
-	local s = sin(stride)
+	local s, c = sin(stride), cos(stride)
 	return {
 		Lean = 0.05,
-		Turn = s * 0.06,
-		HeadTurn = -s * 0.04,
-		LeftArm = if carrying then 0.35 else -s * 0.55,
-		RightArm = s * 0.55,
-		LeftElbow = if carrying then 0.5 else 0.3,
-		RightElbow = 0.3,
-		LeftLeg = s * 0.55,
-		RightLeg = -s * 0.55,
+		Turn = -s * 0.09,
+		Tip = c * 0.025,
+		HeadTurn = s * 0.08,
+		HeadNod = 0.02,
+		LeftArm = if carrying then -s * 0.08 else -s * 0.5,
+		RightArm = s * 0.5,
+		LeftOut = if carrying then 0.32 else 0.09,
+		LeftElbow = if carrying then 0.35 else 0.3 - s * 0.16,
+		RightElbow = 0.3 + s * 0.16,
+		LeftLeg = s * 0.5 + math.max(0, c) * 0.16,
+		RightLeg = -s * 0.5 + math.max(0, -c) * 0.16,
 		-- The knee bends while its leg swings forward.
-		LeftKnee = -math.max(0, cos(stride)) * 0.8,
-		RightKnee = -math.max(0, -cos(stride)) * 0.8,
-		Lift = math.abs(cos(stride)) * 0.07,
+		LeftKnee = -0.06 - math.max(0, c) ^ 1.5 * 0.85,
+		RightKnee = -0.06 - math.max(0, -c) ^ 1.5 * 0.85,
 	}
 end
 
+-- Breathing, looking around and shifting weight from foot to foot.
 function VillagerPoses.stand(time: number): Pose
+	local shift = sin(time * 0.31)
 	return {
 		HeadTurn = sin(time * 0.5) * 0.35,
 		HeadNod = sin(time * 0.7) * 0.05,
-		LeftArm = sin(time * 1.1) * 0.05,
-		RightArm = -sin(time * 1.1) * 0.05,
-		Turn = sin(time * 0.4) * 0.05,
+		HeadTip = sin(time * 0.37) * 0.05,
+		LeftArm = 0.04 + sin(time * 1.1) * 0.04,
+		RightArm = 0.04 - sin(time * 1.1) * 0.04,
+		LeftOut = 0.1 + sin(time * 1.6) * 0.012,
+		RightOut = 0.1 + sin(time * 1.6) * 0.012,
+		Turn = sin(time * 0.4) * 0.06,
+		Tip = shift * 0.025,
+		LeftLeg = 0.03 + math.max(0, shift) * 0.12,
+		LeftKnee = -0.04 - math.max(0, shift) * 0.2,
+		RightLeg = 0.03 + math.max(0, -shift) * 0.12,
+		RightKnee = -0.04 - math.max(0, -shift) * 0.2,
 	}
 end
 
 -- `amount` (0 to 1) raises the right arm into a wave.
 function VillagerPoses.wave(time: number, amount: number): Pose
 	local pose = VillagerPoses.stand(time)
-	pose.HeadTurn = (pose.HeadTurn or 0) * (1 - amount)
-	pose.RightOut = amount * 2.5
-	pose.RightElbow = 0.12
-	pose.Turn = amount * sin(time * 8) * 0.04
-	pose.RightArm = amount * sin(time * 8) * 0.35
+	local up = ease(amount)
+	pose.HeadTurn = (pose.HeadTurn or 0) * (1 - up)
+	pose.HeadTip = (pose.HeadTip or 0) * (1 - up) + up * 0.08
+	-- The hand travels from the hip to beside the head, then rocks side to side.
+	if up > 0.02 then
+		local rock = sin(time * 9) * 0.22 * up
+		pose.RightHand = Vector3.new(0.92 + up * 0.22 + rock, -0.2 + up * 2.35, -0.1 - sin(up * pi) * 0.5 - up * 0.3)
+		pose.PalmOut = up > 0.5
+	end
 	return pose
 end
 
 local JOBS: { [string]: (time: number) -> Pose } = {
 	-- Chatting with both hands.
 	Talk = function(t)
-		local beat = 0.5 + 0.5 * sin(t * 2.1)
+		local beat, other = 0.5 + 0.5 * sin(t * 2.1), 0.5 + 0.5 * sin(t * 1.7 + 1)
 		return {
-			HeadNod = sin(t * 3.3) * 0.08,
+			HeadNod = sin(t * 3.3) * 0.07,
 			HeadTurn = sin(t * 0.8) * 0.12,
-			LeftArm = 0.25 + beat * 0.4,
-			RightArm = 0.3 + (1 - beat) * 0.6,
-			LeftOut = 0.12,
-			RightOut = 0.15,
-			LeftElbow = 1.1 + sin(t * 2.7) * 0.3,
-			RightElbow = 1.2 + sin(t * 3.4) * 0.35,
+			HeadTip = sin(t * 1.3) * 0.07,
+			LeftHand = Vector3.new(-0.5 - other * 0.25, 0.55 + other * 0.35, -0.85),
+			RightHand = Vector3.new(0.5 + beat * 0.3, 0.55 + beat * 0.5, -0.9),
 			Turn = sin(t * 1.2) * 0.08,
+			LeftLeg = 0.1,
+			LeftKnee = -0.14,
 		}
 	end,
 	-- Arms folded, nodding along.
 	Listen = function(t)
+		local nod = math.max(0, sin(t * 1.6)) ^ 4
 		return {
-			HeadNod = math.max(0, sin(t * 1.6)) ^ 4 * 0.22,
+			HeadNod = nod * 0.18,
 			HeadTurn = sin(t * 0.45) * 0.1,
-			LeftArm = 0.55,
-			RightArm = 0.5,
-			LeftElbow = 1.75,
-			RightElbow = 1.8,
+			HeadTip = 0.06 + sin(t * 0.6) * 0.04,
+			LeftHand = Vector3.new(0.34, 0.92 + sin(t * 1.6) * 0.012, -0.55),
+			RightHand = Vector3.new(-0.34, 0.8 + sin(t * 1.6) * 0.012, -0.68),
 			Turn = sin(t * 0.6) * 0.05,
+			RightLeg = 0.14,
+			RightKnee = -0.2,
 		}
 	end,
-	-- Seats are 1.65 studs high, and the hips are 2 up when standing.
+	-- Seats are 1.65 studs high. Hands rest on the knees.
 	Sit = function(t)
 		return {
-			Lift = -0.1,
-			Lean = -0.08 + sin(t * 0.9) * 0.02,
+			Seat = 1.93,
+			Lean = 0.06 + sin(t * 0.9) * 0.015,
 			HeadTurn = sin(t * 0.4) * 0.45,
-			LeftArm = 0.6,
-			RightArm = 0.6,
-			LeftElbow = 0.55,
-			RightElbow = 0.55,
-			LeftLeg = pi / 2,
-			RightLeg = pi / 2,
-			LeftKnee = -pi / 2 + sin(t * 1.3) * 0.08,
-			RightKnee = -pi / 2,
+			HeadNod = 0.04,
+			LeftHand = Vector3.new(-0.38, 0.34, -0.86),
+			RightHand = Vector3.new(0.38, 0.34, -0.86),
+			LeftLeg = pi / 2 - 0.12,
+			RightLeg = pi / 2 - 0.08,
+			LeftKnee = -pi / 2 + 0.02 + sin(t * 1.3) * 0.05,
+			RightKnee = -pi / 2 + 0.22,
 		}
 	end,
 	-- Sitting on the end of the jetty with a rod.
 	Fish = function(t)
 		local tug = math.max(0, sin(t * 0.55)) ^ 12
 		return {
-			Lift = -1.55,
-			Lean = -tug * 0.2,
-			HeadNod = 0.12,
-			LeftArm = 0.75,
-			RightArm = 0.75 + tug * 0.4,
-			LeftElbow = 0.5,
-			RightElbow = -0.1 + tug * 0.3 + sin(t * 1.1) * 0.03,
-			LeftLeg = pi / 2,
-			RightLeg = pi / 2,
-			LeftKnee = -pi / 2 + sin(t * 1.7) * 0.2,
-			RightKnee = -pi / 2 - sin(t * 1.7) * 0.2,
+			Seat = 0.3,
+			Lean = 0.08 - tug * 0.2,
+			HeadNod = 0.1,
+			HeadTurn = sin(t * 0.3) * 0.15,
+			Tool = CFrame.new(0.32, 1.1 + tug * 0.15, -1.15)
+				* CFrame.Angles(0.42 + tug * 0.3 + sin(t * 1.1) * 0.02, 0, 0),
+			ToolReach = -0.35,
+			LeftLeg = pi / 2 - 0.05,
+			RightLeg = pi / 2 - 0.05,
+			LeftKnee = -pi / 2 + sin(t * 1.7) * 0.18,
+			RightKnee = -pi / 2 - sin(t * 1.7) * 0.18,
 		}
 	end,
-	-- Up slowly, down fast.
+	-- The hoe goes up slowly and down fast.
 	Hoe = function(t)
-		local cycle = (t * 0.55) % 1
-		local up = if cycle < 0.6 then sin(cycle / 0.6 * pi / 2) else 1 - ((cycle - 0.6) / 0.4) ^ 0.5
+		local up = stroke((t * 0.5) % 1, 0.62)
+		local grip = Vector3.new(0.22, 2.75 + up * 0.55, -0.5 - up * 0.1)
 		return {
-			Lean = 0.45 - up * 0.35,
-			HeadNod = 0.25,
-			RightArm = 0.35 + up * 1.2,
-			LeftArm = 0.75 + up * 1.1,
-			RightElbow = 0.1,
-			LeftElbow = 0.35,
-			LeftLeg = 0.25,
+			Lean = 0.42 - up * 0.24,
+			HeadNod = 0.12,
+			Turn = 0.12,
+			Tool = CFrame.lookAt(grip, Vector3.new(0, 0.95 + up * 3.1, -3.1)),
+			ToolReach = 1.25,
+			LeftLeg = 0.38,
 			RightLeg = -0.3,
-			LeftKnee = -0.3,
+			LeftKnee = -0.42 + up * 0.14,
+			RightKnee = -0.08,
 		}
 	end,
 	Smith = function(t)
-		local cycle = (t * 1.1) % 1
-		local up = if cycle < 0.65 then sin(cycle / 0.65 * pi / 2) else 1 - ((cycle - 0.65) / 0.35) ^ 0.5
+		local up = stroke((t * 1.05) % 1, 0.65)
 		return {
-			Lean = 0.18,
-			HeadNod = 0.3,
-			RightArm = 0.55 + up * 1.3,
-			RightElbow = 0.35 + up * 0.5,
-			LeftArm = 0.8,
-			LeftElbow = 0.35,
-			LeftLeg = 0.15,
-			RightLeg = -0.15,
+			Lean = 0.2 - up * 0.06,
+			HeadNod = 0.24,
+			Turn = up * -0.16,
+			Tool = CFrame.new(0.42 + up * 0.35, 2.5 + up * 1.5, -1.15 + up * 0.45)
+				* CFrame.Angles(-0.05 + up * 1.75, 0, 0),
+			LeftHand = Vector3.new(-0.42, 0.5, -1.05),
+			LeftLeg = 0.22,
+			LeftKnee = -0.26,
+			RightLeg = -0.18,
 		}
 	end,
 	Sweep = function(t)
-		local s = sin(t * 2.4)
+		local s = sin(t * 2.2)
 		return {
-			Lean = 0.2,
-			Turn = s * 0.4,
-			HeadNod = 0.2,
-			RightArm = 0.5,
-			RightElbow = 0.05,
-			LeftArm = 0.75,
-			LeftElbow = 0.5,
+			Lean = 0.16,
+			Turn = s * 0.22,
+			HeadNod = 0.22,
+			HeadTurn = -s * 0.1,
+			Tool = CFrame.lookAt(Vector3.new(0.18 + s * 0.12, 3.45, -0.72), Vector3.new(-s * 1.15, 0.12, -2.95)),
+			ToolReach = 1.2,
+			LeftLeg = 0.2,
+			LeftKnee = -0.2,
+			RightLeg = -0.12,
 		}
 	end,
 	-- Reaching up into a tree, then down to a basket.
 	Pick = function(t)
-		local up = 0.5 + 0.5 * sin(t * 1.1)
+		local up = ease(0.5 + 0.5 * sin(t * 1.1))
 		return {
-			Lean = 0.3 * (1 - up),
-			HeadNod = 0.35 - up * 0.8,
-			RightArm = 0.6 + up * 2.2,
-			LeftArm = 0.5 + up * 1.2,
-			RightElbow = 0.3,
-			LeftElbow = 0.6,
+			Lean = 0.34 * (1 - up),
+			HeadNod = 0.25 - up * 0.6,
+			RightHand = Vector3.new(0.42, 0.45 + up * 2.25, -0.95 + up * 0.25),
+			LeftHand = Vector3.new(-0.42, 0.4 + up * 1.3, -0.9),
+			LeftLeg = 0.15,
+			LeftKnee = -0.22,
 		}
 	end,
 	-- Rearranging the goods and calling out to customers.
 	Seller = function(t)
 		local calling = math.max(0, sin(t * 0.5)) ^ 3
+		local busy = 1 - calling
 		return {
-			Lean = 0.12 * (1 - calling),
-			HeadNod = 0.12 * (1 - calling),
+			Lean = 0.14 * busy,
+			HeadNod = 0.16 * busy - calling * 0.05,
 			HeadTurn = sin(t * 0.6) * 0.4,
-			LeftArm = 0.7 + sin(t * 1.7) * 0.2 * (1 - calling),
-			RightArm = 0.7 - sin(t * 1.7) * 0.2 * (1 - calling) + calling * 0.5,
-			LeftElbow = 0.7 + calling,
-			RightElbow = 0.7 + calling * 0.6,
-			RightOut = calling * 0.7,
+			LeftHand = Vector3.new(-0.42 + sin(t * 1.7) * 0.12 * busy, 0.3 + calling * 0.25, -1.0),
+			RightHand = Vector3.new(
+				0.42 + sin(t * 1.4) * 0.14 * busy + calling * 0.55,
+				0.3 + calling * 1.0,
+				-1.0 + calling * 0.1
+			),
 		}
 	end,
 	Serve = function(t)
-		return {
-			HeadTurn = sin(t * 0.5) * 0.5,
-			RightArm = 0.5,
-			RightElbow = 1.05 + sin(t * 0.9) * 0.1,
-			LeftArm = 0.05,
-			LeftElbow = 0.2,
-			Turn = sin(t * 0.35) * 0.2,
-		}
+		local pose = VillagerPoses.stand(t)
+		pose.HeadTurn = sin(t * 0.5) * 0.5
+		pose.RightArm = 0.35
+		pose.RightElbow = 1.2 + sin(t * 0.9) * 0.08
+		pose.Turn = sin(t * 0.35) * 0.2
+		return pose
 	end,
 }
 

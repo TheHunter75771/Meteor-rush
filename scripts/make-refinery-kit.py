@@ -25,6 +25,7 @@ OUT = REPO / "meshes" / "refinery"
 SIZES = REPO / "src" / "server" / "World" / "KitPieces.luau"
 SOURCE, FOLDER = "make-refinery-kit.py", "meshes/refinery"
 MAX_TRIANGLES = 15000
+SHARP_ANGLE = 35  # degrees: edges sharper than this keep a hard corner
 
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 
@@ -2132,7 +2133,7 @@ def export(name):
     m.bm.to_mesh(mesh)
     m.bm.free()
     mesh.shade_smooth()
-    mesh.set_sharp_from_angle(angle=math.radians(35))
+    mesh.set_sharp_from_angle(angle=math.radians(SHARP_ANGLE))
     triangles = len(mesh.polygons)
     if triangles > MAX_TRIANGLES:
         raise SystemExit(f"{name} has {triangles} triangles, over the {MAX_TRIANGLES} limit")

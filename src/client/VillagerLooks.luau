@@ -1,7 +1,9 @@
 --!strict
--- VillagerLooks: picks clothes, hair and tools for villagers.
+-- VillagerLooks: decides who the villagers are: age, hair, clothes and tools.
 
-local Villager = require(script.Parent.Villager)
+local VillagerTypes = require(script.Parent.VillagerTypes)
+
+type Look = VillagerTypes.Look
 
 local VillagerLooks = {}
 
@@ -9,109 +11,202 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
+-- Colors people could dye wool and linen with, a little washed out.
 local SHIRTS = {
-	rgb(178, 76, 70),
-	rgb(76, 122, 170),
-	rgb(92, 142, 88),
-	rgb(206, 160, 76),
-	rgb(140, 100, 164),
-	rgb(226, 214, 190),
-	rgb(196, 118, 72),
-	rgb(84, 148, 150),
+	rgb(214, 202, 178), -- linen
+	rgb(196, 182, 152),
+	rgb(146, 74, 62), -- madder red
+	rgb(84, 108, 136), -- woad blue
+	rgb(106, 122, 86), -- moss
+	rgb(186, 146, 82), -- ochre
+	rgb(118, 92, 116), -- plum
+	rgb(168, 108, 76), -- rust
+	rgb(92, 124, 122),
 }
-local TROUSERS = { rgb(84, 66, 52), rgb(70, 74, 92), rgb(104, 96, 84), rgb(66, 84, 70), rgb(120, 62, 62) }
-local SKINS = { rgb(244, 208, 174), rgb(224, 178, 138), rgb(190, 138, 98), rgb(146, 98, 68), rgb(98, 66, 48) }
+local BOTTOMS = {
+	rgb(92, 74, 58),
+	rgb(72, 74, 84),
+	rgb(108, 98, 82),
+	rgb(74, 84, 68),
+	rgb(104, 66, 58),
+	rgb(66, 80, 100),
+}
+local ACCENTS = { rgb(150, 62, 52), rgb(74, 98, 128), rgb(188, 148, 76), rgb(88, 108, 76), rgb(110, 82, 108) }
+local SKINS = {
+	rgb(238, 200, 170),
+	rgb(226, 182, 146),
+	rgb(204, 156, 116),
+	rgb(172, 122, 86),
+	rgb(130, 88, 62),
+	rgb(94, 64, 48),
+}
 local HAIR =
-	{ rgb(50, 36, 28), rgb(120, 76, 42), rgb(206, 164, 90), rgb(176, 176, 178), rgb(166, 78, 44), rgb(30, 28, 32) }
-local STYLES = { "Short", "Long", "Bun", "Short", "Bald" }
+	{ rgb(44, 32, 26), rgb(84, 56, 38), rgb(122, 82, 50), rgb(178, 138, 84), rgb(146, 74, 42), rgb(28, 25, 26) }
+local DARK_HAIR = { rgb(28, 24, 24), rgb(44, 32, 26), rgb(62, 42, 32) }
+local GRAY_HAIR = { rgb(176, 172, 166), rgb(206, 202, 194), rgb(138, 134, 130) }
+local EYES = { rgb(82, 56, 36), rgb(62, 44, 32), rgb(84, 118, 146), rgb(92, 116, 78), rgb(108, 82, 50) }
+local DARK_EYES = { rgb(58, 40, 30), rgb(82, 56, 36) }
+
+local MENS_HAIR = { "Short", "Quiff", "Curly", "Short", "Bald" }
+local WOMENS_HAIR = { "Long", "Bob", "Bun", "Braid", "Ponytail", "Curly", "Puff" }
+-- Hair that fits under a hat.
+local UNDER_HATS = { Short = true, Ring = true, Braid = true, Bald = true }
 
 local function pick<T>(list: { T }, random: Random): T
 	return list[random:NextInteger(1, #list)]
 end
 
--- Everyday clothes.
-function VillagerLooks.anyone(random: Random): Villager.Look
-	local style = pick(STYLES, random)
-	local shirt = pick(SHIRTS, random)
-	local roll = random:NextNumber()
-	return {
-		Shirt = shirt,
-		Trousers = pick(TROUSERS, random),
-		Skin = pick(SKINS, random),
-		Hair = pick(HAIR, random),
-		HairStyle = style :: any,
-		Hat = if roll < 0.18 then "Straw" elseif roll < 0.32 then "Cap" elseif roll < 0.4 then "Hood" else nil,
-		Beard = (style == "Short" or style == "Bald") and random:NextNumber() < 0.45,
-		Dress = (style == "Long" or style == "Bun") and random:NextNumber() < 0.6,
-		Vest = if random:NextNumber() < 0.35 then shirt:Lerp(Color3.new(), 0.45) else nil,
-		Scarf = if random:NextNumber() < 0.3 then pick(SHIRTS, random) else nil,
-		Carry = if random:NextNumber() < 0.28 then "Satchel" elseif random:NextNumber() < 0.3 then "Basket" else nil,
-		Scale = random:NextNumber(0.94, 1.06),
-	}
+local function chance(random: Random, share: number): boolean
+	return random:NextNumber() < share
 end
 
-function VillagerLooks.child(random: Random): Villager.Look
-	local look = VillagerLooks.anyone(random)
-	look.Beard = false
-	look.Carry = nil
-	look.HairStyle = pick({ "Short", "Long", "Bun" }, random) :: any
-	look.Scale = random:NextNumber(0.62, 0.7)
+local function wearHat(look: Look, hat: any)
+	look.Hat = hat
+	if not UNDER_HATS[look.HairStyle] then
+		look.HairStyle = if look.Torso == "Woman" then "Braid" else "Short"
+	end
+end
+
+-- Someone with plain clothes and nothing in their hands.
+local function person(woman: boolean, old: boolean, random: Random): Look
+	local skin = random:NextInteger(1, #SKINS)
+	local dark = skin >= 4
+	local style = pick(if woman then WOMENS_HAIR else MENS_HAIR, random)
+	if style == "Puff" and not dark then
+		style = "Curly"
+	end
+	if old then
+		style = if woman then "Bun" else pick({ "Ring", "Ring", "Short", "Bald" }, random)
+	end
+	local look: Look = {
+		Shirt = pick(SHIRTS, random),
+		Trousers = pick(BOTTOMS, random),
+		Skin = SKINS[skin],
+		Hair = pick(if old then GRAY_HAIR elseif dark then DARK_HAIR else HAIR, random),
+		Eyes = pick(if dark then DARK_EYES else EYES, random),
+		Accent = pick(ACCENTS, random),
+		Head = if old then "Old" elseif woman then "Woman" elseif chance(random, 0.4) then "Broad" else "Man",
+		Torso = if woman then "Woman" else "Man",
+		HairStyle = style :: any,
+		Beard = if woman
+			then nil
+			elseif old then pick({ "Long", "Short", "Moustache" } :: { any }, random)
+			elseif chance(random, 0.55) then pick({ "Short", "Short", "Moustache", "Long" } :: { any }, random)
+			else nil,
+		Dress = woman and (old or chance(random, 0.7)),
+		Rolled = not old and chance(random, 0.5),
+		Scale = (if woman then 0.93 else 0.98) * random:NextNumber(0.96, 1.04) * (if old then 0.96 else 1),
+		Build = if woman then random:NextNumber(0.96, 1.1) else random:NextNumber(0.94, 1.14),
+		HeadScale = 1,
+		Stoop = if old then random:NextNumber(0.1, 0.18) else 0,
+	}
 	return look
 end
 
-function VillagerLooks.shopkeeper(color: Color3, random: Random): Villager.Look
-	local look = VillagerLooks.anyone(random)
-	look.Shirt = color
-	look.Hat = nil
-	look.Vest = nil
-	look.Scarf = nil
-	look.Carry = nil
-	look.Apron = true
+-- Everyday clothes.
+function VillagerLooks.anyone(random: Random): Look
+	local woman, old = chance(random, 0.5), chance(random, 0.18)
+	local look = person(woman, old, random)
+	if old and woman then
+		look.Shawl = pick(ACCENTS, random)
+	elseif chance(random, 0.45) then
+		look.Vest = pick(BOTTOMS, random)
+	elseif not woman and chance(random, 0.4) then
+		look.Suspenders = true
+	elseif chance(random, 0.3) then
+		look.Scarf = true
+	end
+	if chance(random, 0.35) then
+		wearHat(look, if woman then "Kerchief" else pick({ "Cap", "Cap", "Straw" } :: { any }, random))
+	end
+	if chance(random, 0.25) then
+		look.Carry = "Basket"
+	elseif not look.Shawl and chance(random, 0.3) then
+		look.Carry = "Satchel"
+	end
+	return look
+end
+
+function VillagerLooks.child(random: Random): Look
+	local girl = chance(random, 0.5)
+	local look = person(girl, false, random)
+	look.Head = "Child"
+	look.HairStyle =
+		pick((if girl then { "Pigtails", "Ponytail", "Bob" } else { "Mop", "Curly", "Mop" }) :: { any }, random)
+	look.Beard = nil
+	look.Suspenders = not girl and chance(random, 0.6)
+	look.Rolled = true
+	look.Scale = random:NextNumber(0.62, 0.7)
+	look.Build = 1
+	look.HeadScale = 1.24
+	return look
+end
+
+function VillagerLooks.shopkeeper(color: Color3, random: Random): Look
+	local look = person(chance(random, 0.5), false, random)
+	local hue, saturation, value = color:ToHSV()
+	look.Shirt = pick({ SHIRTS[1], SHIRTS[2] }, random)
+	local cloth = Color3.fromHSV(hue, saturation * 0.6, value * 0.75) -- the shop's color, but washed out
+	look.Apron = cloth
+	look.Accent = cloth
+	look.Rolled = true
 	look.Scale = 1
 	return look
 end
 
 -- Clothes for the jobs named on VillagerSpot markers.
-function VillagerLooks.forJob(job: string, random: Random): Villager.Look
+function VillagerLooks.forJob(job: string, random: Random): Look
 	if job == "Play" then
 		return VillagerLooks.child(random)
+	elseif job == "Smith" then
+		local look = person(false, false, random)
+		look.Head = "Broad"
+		look.HairStyle = "Bald"
+		look.Beard = "Long"
+		look.Shirt = rgb(150, 138, 118)
+		look.Trousers = rgb(62, 56, 52)
+		look.Apron = rgb(98, 68, 46)
+		look.LeatherApron = true
+		look.Rolled = true
+		look.Tool = "Hammer"
+		look.Scale, look.Build = 1.03, 1.18
+		return look
+	elseif job == "Fish" then
+		local look = person(false, chance(random, 0.6), random)
+		look.Vest = pick(BOTTOMS, random)
+		look.Stoop = 0
+		look.Tool = "Rod"
+		wearHat(look, "Straw")
+		return look
+	elseif job == "Hoe" or job == "Pick" then
+		local look = person(chance(random, 0.5), false, random)
+		look.Rolled = true
+		look.Suspenders = look.Torso == "Man"
+		look.Tool = if job == "Hoe" then "Hoe" else nil
+		wearHat(look, "Straw")
+		return look
+	elseif job == "Sweep" then
+		local look = person(chance(random, 0.6), false, random)
+		look.Apron = SHIRTS[1]
+		look.Tool = "Broom"
+		look.Rolled = true
+		wearHat(look, if look.Torso == "Woman" then "Kerchief" else "Cap")
+		return look
+	elseif job == "Seller" or job == "Serve" then
+		local look = person(chance(random, 0.5), false, random)
+		look.Apron = pick({ SHIRTS[1], rgb(128, 72, 60), rgb(84, 104, 88) }, random)
+		look.Rolled = true
+		if job == "Serve" then
+			look.Tool = "Mug"
+		elseif chance(random, 0.5) then
+			wearHat(look, "Baker")
+		end
+		return look
 	end
 	local look = VillagerLooks.anyone(random)
-	look.Scale = 1
-	if job == "Hoe" or job == "Pick" then
-		look.Hat = "Straw"
-		look.Carry = nil
-		look.Tool = if job == "Hoe" then "Hoe" else nil
-	elseif job == "Sweep" then
-		look.Tool = "Broom"
-		look.Carry = nil
-		look.Apron = true
-	elseif job == "Fish" then
-		look.Tool = "Rod"
-		look.Hat = "Straw"
+	look.Carry = nil
+	if job == "Sit" then
 		look.Dress = false
-		look.Carry = nil
-	elseif job == "Smith" then
-		look.Tool = "Hammer"
-		look.Shirt = rgb(92, 78, 70)
-		look.HairStyle = "Bald"
-		look.Beard = true
-		look.Hat = nil
-		look.Scarf = nil
-		look.Dress = false
-		look.Carry = nil
-		look.Apron = true
-	elseif job == "Seller" then
-		look.Apron = true
-		look.Carry = nil
-		look.Hat = if random:NextNumber() < 0.5 then "Chef" else "Cap"
-	elseif job == "Serve" then
-		look.Apron = true
-		look.Carry = nil
-		look.Tool = "Mug"
-	elseif job == "Sit" then
-		look.Dress = false
-		look.Carry = nil
 	end
 	return look
 end

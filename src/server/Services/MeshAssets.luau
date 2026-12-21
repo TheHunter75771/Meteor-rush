@@ -1,6 +1,7 @@
 --!strict
 --[[
-	MeshAssets: loads the 3D meshes for meteors, pickaxes, refineries and the village.
+	MeshAssets: loads the 3D meshes for meteors, pickaxes, refineries, the village and
+	its people.
 
 	Two sources, checked in this order:
 	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
@@ -174,6 +175,7 @@ local KITS: { [string]: { [string]: string } } = {
 	Refinery = kit("Refinery"),
 	Village = kit("Village"),
 	Nature = kit("Nature"),
+	Villagers = kit("Villagers"),
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't

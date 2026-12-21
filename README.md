@@ -160,6 +160,19 @@ If the pieces all face backwards in the game, set `MeshTurn` to 180 under
 `Config.Refinery`. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
+## The villagers
+
+The people of the village are put together from about 75 pieces (heads, hair,
+clothes, tools) in `meshes/villagers`. Upload them the same way: double-click
+`upload-meshes.cmd`, then **Push origin**. Until all of them are uploaded, the
+old blocky villagers stand in.
+
+| To change | Edit |
+| --- | --- |
+| Who people are: hair, clothes, colors, ages | `src/client/VillagerLooks.luau` |
+| How they move at each job | `src/client/VillagerPoses.luau` |
+| The shape of a piece | `scripts/make-villager-kit.py`, then run it and upload again |
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that

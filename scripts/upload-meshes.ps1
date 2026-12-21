@@ -7,8 +7,8 @@
          The key is saved encrypted for your Windows account only, in
          %APPDATA%\MeteorRush\open-cloud.json. It never goes in the repo.
       2. Finds FBX or GLB files in meshes\meteors, meshes\pickaxes and
-         meshes\refinery, meshes\village and meshes\nature (the scripted
-         kits, which come with the repo).
+         meshes\refinery, meshes\village, meshes\nature and
+         meshes\villagers (the scripted kits, which come with the repo).
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads.
@@ -190,7 +190,7 @@ function Write-Luau($entries) {
         $lines += "`t} :: { [string]: string },"
     }
     # The scripted kits, one table each.
-    foreach ($kit in @("refinery", "village", "nature")) {
+    foreach ($kit in @("refinery", "village", "nature", "villagers")) {
         $title = $kit.Substring(0, 1).ToUpper() + $kit.Substring(1)
         $pieces = @($entries | Where-Object { $_.kind -eq $kit } | Sort-Object name)
         if ($pieces.Count -eq 0) {
@@ -256,13 +256,13 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; refinery = "refinery"; village = "village"; nature = "nature" }
-foreach ($kind in @("meteor", "pickaxe", "refinery", "village", "nature")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers" }
+foreach ($kind in @("meteor", "pickaxe", "refinery", "village", "nature", "villagers")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
     $files = @(Get-ChildItem -Path $folder -File | Where-Object { $ContentTypes.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
@@ -275,7 +275,7 @@ foreach ($kind in @("meteor", "pickaxe", "refinery", "village", "nature")) {
                 continue
             }
             $name = $match
-        } elseif ($kind -in @("refinery", "village", "nature")) {
+        } elseif ($kind -in @("refinery", "village", "nature", "villagers")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
                 continue
@@ -309,7 +309,7 @@ foreach ($item in $found) {
     }
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
-        $madeWith = if ($item.kind -in @("refinery", "village")) { "Blender" } elseif ($item.kind -eq "nature") { "Python" } else { "Meshy" }
+        $madeWith = if ($item.kind -in @("refinery", "village", "villagers")) { "Blender" } elseif ($item.kind -eq "nature") { "Python" } else { "Meshy" }
         # Roblox limits uploads per minute, so wait and try again when it says so.
         for ($try = 1; $true; $try++) {
             try {

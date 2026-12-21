@@ -1,0 +1,45 @@
+--!strict
+--[[
+	VillagerKit: hands the pieces of the villagers to every player's device, which
+	puts the people together and moves them (see VillagerBody on the client).
+
+	The pieces are made by scripts/make-villager-kit.py and uploaded with
+	upload-meshes.cmd. If any is missing, the attribute NoVillagerKit tells the
+	devices to draw their plain villagers instead.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local VillagerPieces = require(ReplicatedStorage.Shared.VillagerPieces)
+local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
+
+local VillagerKit = {}
+
+function VillagerKit.share()
+	local old = ReplicatedStorage:FindFirstChild("VillagerKit")
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "VillagerKit"
+	for piece in VillagerPieces do
+		local original = MeshAssets.kitPiece(piece, "Villagers")
+		if original == nil then
+			ReplicatedStorage:SetAttribute("NoVillagerKit", true)
+			folder:Destroy()
+			return
+		end
+		local p = original:Clone()
+		MeshAssets.clearTexture(p)
+		p.Name = piece
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Parent = folder
+	end
+	ReplicatedStorage:SetAttribute("NoVillagerKit", nil)
+	folder.Parent = ReplicatedStorage
+end
+
+return VillagerKit
