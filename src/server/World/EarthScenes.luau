@@ -10,7 +10,9 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local NaturePieces = require(ReplicatedStorage.Shared.NaturePieces)
 local EarthDecor = require(script.Parent.EarthDecor)
+local NatureKit = require(script.Parent.NatureKit)
 local WorldParts = require(script.Parent.WorldParts)
 
 local EarthScenes = {}
@@ -385,6 +387,21 @@ local function woodPile(m: Instance, at: CFrame, random: Random)
 end
 
 local function cairn(m: Instance, at: CFrame, random: Random)
+	if NatureKit.has("Rock2") then
+		local up = -0.5
+		for k = 1, 6 do
+			local width = 3.8 - k * 0.5
+			local info = NaturePieces.Rock2
+			local thick = width * random:NextNumber(0.34, 0.44)
+			local scale = Vector3.new(width / info.Size.X, thick / info.Size.Y, width * 0.85 / info.Size.Z)
+			local turn = CFrame.new(random:NextNumber(-0.12, 0.12), up, 0) * CFrame.Angles(0, k * 1.3, 0)
+			local color = STONE:Lerp(Color3.new(0, 0, 0), random:NextNumber(0, 0.25))
+			NatureKit.place(m, "Rock2", at * turn, scale, color, M.Slate, true)
+			up += thick * 0.72
+		end
+		NatureKit.solid(m, Vector3.new(2.6, up, 2.6), at * CFrame.new(0, up / 2, 0))
+		return
+	end
 	local y = -0.3
 	for k = 1, 6 do
 		local width = 3.4 - k * 0.45

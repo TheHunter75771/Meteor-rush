@@ -127,8 +127,34 @@ local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- stands a cylinder on its en
 
 local trunk, randomLean = NatureKit.trunk, NatureKit.lean
 
+local function turned(ground: Vector3, random: Random): CFrame
+	return CFrame.new(ground) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+end
+
+-- The same, but tipped to lie flat on a slope. `reach` is how far the piece spreads.
+local function onSlope(ground: Vector3, random: Random, reach: number): CFrame
+	local x = WorldParts.groundAt(ground.X + reach, ground.Z) - WorldParts.groundAt(ground.X - reach, ground.Z)
+	local z = WorldParts.groundAt(ground.X, ground.Z + reach) - WorldParts.groundAt(ground.X, ground.Z - reach)
+	local up = z:Cross(x).Unit
+	return CFrame.lookAt(ground, ground + z, up) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+end
+
+local place, solid, has = NatureKit.place, NatureKit.solid, NatureKit.has
+local WOOD = Enum.Material.Wood
+local GRASS = Enum.Material.Grass
+local SANDSTONE = Enum.Material.Sandstone
+local ROUND = Enum.PartType.Cylinder
+
 local function buildDeadTree(folder: Instance, random: Random, ground: Vector3)
 	local height = random:NextNumber(9, 15)
+	local piece = "DeadTree" .. random:NextInteger(1, 2)
+	if has(piece) then
+		local size = height / 14.5
+		local bark = shade(random, Color3.fromRGB(150, 132, 112), 0.25)
+		place(folder, piece, turned(ground, random), Vector3.one * size, bark, WOOD, true)
+		solid(folder, Vector3.new(7, 1.3, 1.3) * size, CFrame.new(ground + Vector3.yAxis * 3 * size) * UPRIGHT, ROUND)
+		return
+	end
 	local lean = randomLean(random, 0.18)
 	local color = Color3.fromRGB(142, 116, 92)
 	local tree = Instance.new("Model")
@@ -157,6 +183,14 @@ end
 
 local function buildMushroomRing(folder: Instance, random: Random, ground: Vector3)
 	local red = random:NextNumber() < 0.6
+	local ring = "Mushrooms" .. random:NextInteger(1, 2)
+	if has(ring .. "Caps") then
+		local at, size = onSlope(ground, random, 2.5), Vector3.one * random:NextNumber(0.7, 1.15)
+		local cap = if red then Color3.fromRGB(166, 52, 40) else Color3.fromRGB(150, 110, 74)
+		place(folder, ring .. "Stems", at, size, Color3.fromRGB(224, 212, 190), Enum.Material.Sand)
+		place(folder, ring .. "Caps", at, size, shade(random, cap, 0.15), Enum.Material.Sand)
+		return
+	end
 	for k = 1, random:NextInteger(4, 7) do
 		local a = k * 1.1 + random:NextNumber(0, 0.5)
 		local spread = random:NextNumber(1.2, 3)
@@ -191,7 +225,16 @@ local FLOWER_COLORS = {
 
 local function buildFlowers(folder: Instance, random: Random, ground: Vector3)
 	local color = FLOWER_COLORS[random:NextInteger(1, #FLOWER_COLORS)]
-	for _ = 1, random:NextInteger(5, 9) do
+	local kind = if random:NextNumber() < 0.5 then "Daisy" else "Poppy"
+	local meshes = has(kind .. "Petals")
+	for _ = 1, if meshes then 3 else 0 do
+		local x, z = ground.X + random:NextNumber(-4, 4), ground.Z + random:NextNumber(-4, 4)
+		local at, size = onSlope(WorldParts.groundAt(x, z), random, 1.5), Vector3.one * random:NextNumber(0.85, 1.2)
+		place(folder, kind .. "Stems", at, size, Color3.fromRGB(78, 118, 54), GRASS)
+		place(folder, kind .. "Petals", at, size, shade(random, color, 0.12), Enum.Material.SmoothPlastic)
+		place(folder, kind .. "Hearts", at, size, Color3.fromRGB(214, 164, 50), Enum.Material.Sand)
+	end
+	for _ = 1, if meshes then 0 else random:NextInteger(5, 9) do
 		local x, z = ground.X + random:NextNumber(-5, 5), ground.Z + random:NextNumber(-5, 5)
 		local spot = WorldParts.groundAt(x, z)
 		local height = random:NextNumber(0.8, 1.6)
@@ -242,6 +285,28 @@ end
 local function buildLog(folder: Instance, random: Random, ground: Vector3)
 	local length = random:NextNumber(8, 14)
 	local width = random:NextNumber(1.6, 2.4)
+	local index = random:NextInteger(1, 2)
+	local piece = "Log" .. index
+	if has(piece .. "Wood") then
+		local made = if index == 1 then Vector3.new(11, 2, 2) else Vector3.new(9, 1.6, 1.6)
+		local size = Vector3.new(length / made.X, width / made.Y, width / made.Z)
+		-- Lies along the slope of the ground.
+		local turn = random:NextNumber(0, 6.28)
+		local along = Vector3.new(math.cos(turn), 0, math.sin(turn)) * length * 0.42
+		local from = WorldParts.groundAt(ground.X - along.X, ground.Z - along.Z)
+		local to = WorldParts.groundAt(ground.X + along.X, ground.Z + along.Z)
+		local at = CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.rad(90), 0)
+		local bark = shade(random, Color3.fromRGB(104, 82, 62), 0.25)
+		place(folder, piece .. "Wood", at, size, bark, WOOD, true)
+		place(folder, piece .. "Moss", at, size, Color3.fromRGB(84, 112, 56), GRASS)
+		solid(folder, Vector3.new(length, width, width), at * CFrame.new(0, width * 0.36, 0), ROUND)
+		local side = at.LookVector * (width + 3)
+		local foot = WorldParts.groundAt(to.X + side.X, to.Z + side.Z)
+		local wide = width / 2.2
+		place(folder, "Stump", turned(foot, random), Vector3.one * wide, bark, WOOD, true)
+		solid(folder, Vector3.new(2.4, 2.1, 2.1) * wide, CFrame.new(foot + Vector3.yAxis * 0.7 * wide) * UPRIGHT, ROUND)
+		return
+	end
 	local log = part({
 		Name = "Log",
 		Size = Vector3.new(length, width, width),
@@ -284,6 +349,33 @@ local function buildBoulders(folder: Instance, random: Random, ground: Vector3)
 end
 
 local function buildHoodoo(folder: Instance, random: Random, ground: Vector3)
+	local piece = "Hoodoo" .. random:NextInteger(1, 3)
+	if has(piece .. "Red") then
+		-- One tall tower, often with smaller ones worn out of the same rock beside it.
+		local tall = random:NextNumber(0.75, 1.2)
+		for k = 1, random:NextInteger(1, 3) do
+			local size = tall * (if k == 1 then 1 else random:NextNumber(0.35, 0.6))
+			local foot = ground
+			if k > 1 then
+				local a = k * 2.4 + tall * 9
+				foot = WorldParts.groundAt(ground.X + math.cos(a) * 5.5, ground.Z + math.sin(a) * 5.5)
+				piece = "Hoodoo" .. random:NextInteger(1, 3)
+			end
+			local wide = size * random:NextNumber(0.85, 1.1)
+			local scale = Vector3.new(wide, size, wide)
+			local at = turned(foot, random) * CFrame.Angles(random:NextNumber(-0.04, 0.04), 0, 0)
+			local red = shade(random, Color3.fromRGB(184, 112, 78), 0.12)
+			place(folder, piece .. "Red", at, scale, red, SANDSTONE, true)
+			place(folder, piece .. "Pale", at, scale, red:Lerp(Color3.fromRGB(226, 190, 150), 0.55), SANDSTONE, true)
+			solid(
+				folder,
+				Vector3.new(22 * size, 6.4 * wide, 6.4 * wide),
+				at * CFrame.new(0, 10 * size, 0) * UPRIGHT,
+				ROUND
+			)
+		end
+		return
+	end
 	local y = -1
 	local width = random:NextNumber(6, 9)
 	local layers = random:NextInteger(4, 6)
@@ -308,6 +400,24 @@ end
 
 local function buildCactus(folder: Instance, random: Random, ground: Vector3)
 	local height = random:NextNumber(5, 11)
+	-- Young ones have no arms yet.
+	local piece = "Cactus" .. (if height < 6.5 then 1 else random:NextInteger(2, 3))
+	if has(piece) then
+		local size = height / 9.6
+		local skin = Color3.fromRGB(random:NextInteger(82, 104), random:NextInteger(116, 130), 80)
+		place(folder, piece, turned(ground, random), Vector3.one * size, skin, GRASS, true)
+		solid(
+			folder,
+			Vector3.new(height, 1.7 * size, 1.7 * size),
+			CFrame.new(ground + Vector3.yAxis * height * 0.47) * UPRIGHT,
+			ROUND
+		)
+		if random:NextNumber() < 0.6 then
+			local top = CFrame.new(ground + Vector3.yAxis * height * 1.005)
+			place(folder, "Lily1Bloom", top, Vector3.one, Color3.fromRGB(226, 104, 140), GRASS)
+		end
+		return
+	end
 	local green = Color3.fromRGB(random:NextInteger(70, 92), random:NextInteger(126, 146), 78)
 	local turn = CFrame.new(ground) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
 	local width = height * 0.17
@@ -346,6 +456,35 @@ end
 
 function EarthDecor.crystals(folder: Instance, random: Random, ground: Vector3, scale: number, lit: boolean)
 	local color = Color3.fromHSV(random:NextNumber(0.5, 0.85), 0.7, 1)
+	local piece = "Crystal" .. random:NextInteger(1, 2)
+	if has(piece) then
+		local size = scale * random:NextNumber(0.8, 1.35)
+		local deep = Color3.fromHSV(random:NextNumber(0.5, 0.8), 0.55, 0.85)
+		local cluster =
+			place(folder, piece, turned(ground, random), Vector3.one * size, deep, Enum.Material.Glass, true)
+		if cluster then
+			cluster.Transparency = 0.12
+			cluster.Reflectance = 0.08
+			if lit then
+				WorldParts.light(cluster, deep, 14 * scale, 1)
+			end
+		end
+		-- Broken stone where the crystals pushed out of the ground.
+		for k = 1, 3 do
+			local a = k * 2.1 + size
+			local spot = ground + Vector3.new(math.cos(a), -0.15, math.sin(a)) * 1.5 * size
+			local stone = CFrame.new(spot) * CFrame.Angles(0, a * 3, 0)
+			place(
+				folder,
+				"Rock" .. k,
+				stone,
+				Vector3.one * 0.24 * size,
+				Color3.fromRGB(104, 100, 98),
+				Enum.Material.Slate
+			)
+		end
+		return
+	end
 	for k = 1, random:NextInteger(3, 5) do
 		local height = random:NextNumber(2, 6) * scale
 		local shard = trim({
@@ -374,6 +513,17 @@ local function buildLakeLife(folder: Instance, random: Random)
 			local r = lake.Radius * random:NextNumber(0.55, 0.85)
 			local x, z = lake.Spot.x + math.cos(a) * r, lake.Spot.z + math.sin(a) * r
 			if EarthShape.waterDistanceAt(x, z) > -5 then
+				continue
+			end
+			local lily = "Lily" .. random:NextInteger(1, 2)
+			if has(lily .. "Pads") then
+				local at = turned(Vector3.new(x, waterY, z), random)
+				local size = Vector3.one * random:NextNumber(0.8, 1.4)
+				place(folder, lily .. "Pads", at, size, Color3.fromRGB(74, 112, 56), GRASS)
+				if random:NextNumber() < 0.5 then
+					local pink = Color3.fromRGB(240, 206, 216)
+					place(folder, lily .. "Bloom", at, size, pink, Enum.Material.SmoothPlastic)
+				end
 				continue
 			end
 			local width = random:NextNumber(1.8, 3.4)
@@ -406,6 +556,15 @@ local function buildLakeLife(folder: Instance, random: Random)
 			local x, z = lake.Spot.x + math.cos(a) * r, lake.Spot.z + math.sin(a) * r
 			local height = random:NextNumber(2.5, 5)
 			if EarthShape.trailDistanceAt(x, z) < 8 then
+				continue
+			end
+			local clump = "Reeds" .. random:NextInteger(1, 2)
+			if has(clump .. "Blades") then
+				local at = turned(Vector3.new(x, EarthShape.heightAt(x, z), z), random)
+				local size = Vector3.one * random:NextNumber(0.7, 1.15)
+				local green = Color3.fromRGB(random:NextInteger(104, 130), 124, 66)
+				place(folder, clump .. "Blades", at, size, green, GRASS)
+				place(folder, clump .. "Tails", at, size, Color3.fromRGB(98, 66, 42), Enum.Material.Fabric)
 				continue
 			end
 			local lean = CFrame.Angles(random:NextNumber(-0.15, 0.15), 0, random:NextNumber(-0.15, 0.15))
