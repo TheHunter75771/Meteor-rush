@@ -116,6 +116,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the settings menu does and starts with | `Config.Settings` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change Star Shard prices, rewards or skin bonuses | `Config.Cosmetics` |
+| Add or recolor a skin, trail or paint | `src/shared/Cosmetics.luau` |
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
 | Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
@@ -256,6 +258,23 @@ send players on to the planet, add it to `land` in
 | Cameras and how the rocket flies | `src/shared/Launch.luau` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
+
+## The Skin Stall
+
+The purple stall in the village market sells looks for Star Shards: 12 pickaxe
+skins, 6 swing trails and 6 warehouse paints. Rare, Epic and Legendary skins add a
+few percent to refinery Coins while worn; only the worn one counts.
+
+Star Shards come from breaking shower and Golden meteors (with a limit per shower)
+and from daily quests. They are never sold. A shower called with Robux gives none,
+because then shards would count as bought. Studio gives 20 times more, for testing.
+
+A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). They
+are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
+`upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
+color, with bands on the handle.
+
+Never rename the id of a look: players' saves remember what they own by it.
 
 ## Adding 3D meshes (meteors and pickaxes)
 

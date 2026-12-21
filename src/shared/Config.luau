@@ -910,6 +910,35 @@ Config.Leaderboards = {
 	} :: { LeaderboardConfig },
 }
 
+-- Skins, trails and paint ----------------------------------------------------------
+-- The looks themselves (names and colors) are in Shared/Cosmetics. They cost Star
+-- Shards, which only come from playing and are never sold for Robux or Coins.
+
+export type RarityConfig = {
+	Order: number,
+	Color: Color3,
+	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
+	Shards: number, -- price of one exact skin
+}
+
+Config.Cosmetics = {
+	Rarities = {
+		Common = { Order = 1, Color = Color3.fromRGB(150, 214, 130), CoinBonus = 0, Shards = 40 },
+		Rare = { Order = 2, Color = Color3.fromRGB(74, 172, 255), CoinBonus = 2, Shards = 80 },
+		Epic = { Order = 3, Color = Color3.fromRGB(198, 108, 255), CoinBonus = 4, Shards = 160 },
+		Legendary = { Order = 4, Color = Color3.fromRGB(255, 190, 50), CoinBonus = 6, Shards = 320 },
+	} :: { [string]: RarityConfig },
+	TrailShards = 60, -- price of any swing trail
+	PaintShards = 80, -- price of any warehouse paint
+
+	-- Where Star Shards come from.
+	ShowerMeteorShards = 2, -- for breaking a blue meteor from a shower
+	GoldenMeteorShards = 6, -- for breaking a Golden meteor
+	MaxShardsPerShower = 15, -- most a player can get from meteors between one shower's start and the next
+	DailyQuestShards = 4,
+	StudioMultiplier = 20, -- everything above gives this many times more in Studio, for testing
+}
+
 -- Game passes ---------------------------------------------------------------------
 -- Shown in the village's game pass shop. An Id of 0 means it isn't on Roblox yet, so
 -- the shop says "Opening soon". In Studio you can then tap its button to try it for
@@ -1042,7 +1071,7 @@ Config.Products = {
 		Robux = 49,
 		Kind = "Shower",
 		DisplayName = "Call a Meteor Shower",
-		Description = "A meteor shower for the whole server",
+		Description = "A shower for the whole server (no Star Shards)",
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }

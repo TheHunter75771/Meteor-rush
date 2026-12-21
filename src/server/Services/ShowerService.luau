@@ -15,6 +15,7 @@
 	  ShowerPhase    "Idle" | "Warning" | "Active"
 	  ShowerStartsAt server time (Workspace:GetServerTimeNow()) of the next start
 	  ShowerEndsAt   server time it ends
+	  ShowerCalled   true from the start of a called (bought) shower to the next start
 ]]
 
 local Players = game:GetService("Players")
@@ -102,6 +103,7 @@ function ShowerService.init()
 			while Workspace:GetServerTimeNow() < startsAt do
 				task.wait(0.25)
 			end
+			Workspace:SetAttribute("ShowerCalled", called ~= nil)
 			setPhase("Active", startsAt)
 			if called then
 				called.Started = true
