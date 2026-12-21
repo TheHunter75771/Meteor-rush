@@ -280,6 +280,12 @@ function RefineryService.coinsPerSecond(player: Player, data: DataService.Player
 		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 end
 
+-- Coins for this many minutes of a player's refinery income, to the nearest 10.
+-- For rewards that should stay worth getting as the refinery grows.
+function RefineryService.incomeCoins(player: Player, data: DataService.PlayerData, minutes: number): number
+	return math.floor(RefineryService.coinsPerSecond(player, data) * minutes * 60 / 10 + 0.5) * 10
+end
+
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
 function RefineryService.beamHome(player: Player): boolean
 	return deposit(player, true)

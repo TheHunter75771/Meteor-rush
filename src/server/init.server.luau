@@ -38,6 +38,7 @@ local function startServices(): any
 	require(Services.LaunchService).init()
 	require(Services.PassService).init()
 	require(Services.DroneService).init()
+	require(Services.OfflineService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end

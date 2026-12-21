@@ -567,6 +567,19 @@ Config.Drones = {
 	DetailDistance = 220, -- rotors and sparks stop past this
 }
 
+-- Offline earnings ---------------------------------------------------------------
+-- The refinery keeps making some Coins while a player is away. Paid in minutes of
+-- their own refinery's income, so it stays worth coming back for.
+
+Config.Offline = {
+	MinutesPerHour = 2, -- minutes of refinery income for each hour away
+	MaxHours = 8, -- time away past this earns nothing more
+	MinAway = 10, -- minutes away before it pays anything
+	SettleTime = 5, -- seconds after joining before it is worked out (Roblox has to say which passes they own first)
+	SaveTime = 30, -- seconds between noting that a player is still here
+	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
+}
+
 -- Quests -------------------------------------------------------------------------
 -- What each quest asks for and pays. The story, and what each one counts, is in
 -- Shared/Quests. Never rename a quest: saves remember them.
