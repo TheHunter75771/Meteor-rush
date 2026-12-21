@@ -285,6 +285,9 @@ never breaks the game.
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
      `Starter.fbx`, `Iron.fbx`, `Steel.glb` and so on;
+   - villagers' things go in `meshes\items\`, named as in
+     `src/shared/VillagerItems.luau` (`Anvil.glb`, `Broom.glb` and so on). That
+     file also says how big they are and how a hand holds them.
    - backpacks go in `meshes\backpacks\`, named after the level:
      `Level1.glb` to `Level9.glb`.
 

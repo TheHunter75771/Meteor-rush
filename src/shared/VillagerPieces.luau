@@ -64,7 +64,7 @@ return {
 	Mug = { Size = Vector3.new(0.43, 0.46, 0.63), Middle = Vector3.new(0, -0.01, -0.26) },
 	MugFoam = { Size = Vector3.new(0.356, 0.234, 0.348), Middle = Vector3.new(0.001, 0.189, -0.363) },
 	Pupils = { Size = Vector3.new(0.448, 0.097, 0.116), Middle = Vector3.new(0, 0.79, -0.48) },
-	Rod = { Size = Vector3.new(0.2, 0.335, 6.902), Middle = Vector3.new(0, -0.092, -2.751) },
+	Rod = { Size = Vector3.new(0.193, 0.337, 6.942), Middle = Vector3.new(0, -0.084, -2.751) },
 	Satchel = { Size = Vector3.new(0.308, 0.656, 0.67), Middle = Vector3.new(0.801, -0.153, 0.05) },
 	SatchelStrap = { Size = Vector3.new(1.407, 1.821, 1.06), Middle = Vector3.new(-0.027, 0.811, -0.022) },
 	Scarf = { Size = Vector3.new(0.942, 1.143, 1.033), Middle = Vector3.new(-0.006, 1.371, -0.042) },

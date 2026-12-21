@@ -55,6 +55,30 @@ Config.Meteor = {
 	CraterFillTime = 3, -- seconds the hole takes to fill back in
 }
 
+-- Rare meteors that can fall in place of a normal one. When each can fall is in
+-- MeteorService (pickKind): Moonlit at night, Frozen around sunrise or in thick
+-- fog, Prism at any time.
+export type RareMeteor = {
+	Label: string, -- floats over it
+	Chance: number, -- how many of the normal meteors turn into this one, while it can fall (0 to 1)
+	Ore: number, -- times the ore
+	Health: number, -- times the health
+}
+
+Config.RareMeteors = {
+	Moonlit = { Label = "MOONLIT", Chance = 0.1, Ore = 2, Health = 1.25 },
+	Frozen = { Label = "FROZEN", Chance = 0.15, Ore = 2, Health = 1.25 },
+	Prism = { Label = "PRISM", Chance = 0.01, Ore = 5, Health = 2 },
+} :: { [string]: RareMeteor }
+
+Config.RareMeteorRules = {
+	FrozenFrom = 4, -- hours of the game's day between which Frozen meteors can fall
+	FrozenTo = 8,
+	FrozenFog = 0.5, -- or whenever the fog is at least this thick (0 to 1)
+	StudioLuck = 5, -- rare meteors fall this many times as often when testing in Studio
+	PrismSpeed = 0.12, -- times per second a Prism meteor goes through every color
+}
+
 -- Mining ---------------------------------------------------------------------
 
 Config.Mining = {
@@ -99,6 +123,9 @@ Config.Overdrive = {
 		Shower = 6,
 		Golden = 30,
 		Obsidian = 30,
+		Moonlit = 15,
+		Frozen = 15,
+		Prism = 45,
 	} :: { [string]: number },
 	MaxSeconds = 180, -- the most a player can store
 	-- How much faster the line runs is the OverdriveEngine's value in Config.Upgrades.

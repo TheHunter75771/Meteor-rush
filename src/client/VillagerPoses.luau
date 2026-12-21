@@ -12,6 +12,8 @@ type Pose = VillagerTypes.Pose
 
 local VillagerPoses = {}
 
+local MUG = Vector3.new(0.85, 2.95, -0.85) -- where a hand holds a mug, upright
+
 local sin, cos, pi = math.sin, math.cos, math.pi
 
 -- Eases a number from 0 to 1 so movement starts and stops softly.
@@ -94,8 +96,7 @@ function VillagerPoses.attend(time: number, tool: string?, talking: boolean): Po
 	elseif tool == "Hammer" then
 		pose.Tool = CFrame.lookAt(Vector3.new(1.05, 2.05, -0.2), Vector3.new(1.2, 0.6, -0.75))
 	elseif tool == "Mug" then
-		pose.RightArm = 0.35
-		pose.RightElbow = 1.2
+		pose.Tool = CFrame.new(MUG) * CFrame.Angles(0, 0.35, 0)
 	end
 	if talking then
 		local beat = 0.5 + 0.5 * sin(time * 2.4)
@@ -189,7 +190,7 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 			Lean = 0.2 - up * 0.06,
 			HeadNod = 0.24,
 			Turn = up * -0.16,
-			Tool = CFrame.new(0.42 + up * 0.35, 2.5 + up * 1.5, -1.15 + up * 0.45)
+			Tool = CFrame.new(0.42 + up * 0.35, 3.15 + up * 0.95, -1.1 + up * 0.4)
 				* CFrame.Angles(-0.05 + up * 1.75, 0, 0),
 			LeftHand = Vector3.new(-0.42, 0.5, -1.05),
 			LeftLeg = 0.22,
@@ -242,8 +243,7 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 	Serve = function(t)
 		local pose = VillagerPoses.stand(t)
 		pose.HeadTurn = sin(t * 0.5) * 0.5
-		pose.RightArm = 0.35
-		pose.RightElbow = 1.2 + sin(t * 0.9) * 0.08
+		pose.Tool = CFrame.new(MUG + Vector3.new(0, sin(t * 0.9) * 0.06, 0)) * CFrame.Angles(0, 0.35, 0)
 		pose.Turn = sin(t * 0.35) * 0.2
 		return pose
 	end,
