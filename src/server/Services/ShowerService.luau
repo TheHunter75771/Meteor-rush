@@ -28,6 +28,12 @@ local MeteorService = require(script.Parent.MeteorService)
 
 local ShowerService = {}
 
+-- A shower that a player called. Started turns true when it begins.
+export type Request = { Name: string, Started: boolean }
+
+local requests: { Request } = {}
+local paidRunning = false
+
 local random = Random.new()
 
 local function interval(): number
@@ -50,8 +56,7 @@ local function runShower(endsAt: number)
 	while Workspace:GetServerTimeNow() < endsAt do
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
 			local kind = if random:NextNumber() < Config.Shower.GoldenChance then "Golden" else "Shower"
-			MeteorService.spawn(kind)
-			if kind == "Golden" then
+			if MeteorService.spawn(kind) and kind == "Golden" then
 				notifyAll("A GOLDEN meteor is falling!", "good")
 			end
 		end
@@ -61,28 +66,58 @@ local function runShower(endsAt: number)
 	notifyAll("The meteor shower is over.", "info")
 end
 
+-- Calls a shower as soon as there is room for one. Everyone gets the usual warning first.
+function ShowerService.request(name: string): Request
+	local request = { Name = name, Started = false }
+	table.insert(requests, request)
+	return request
+end
+
+-- Called showers that aren't over yet.
+function ShowerService.waiting(): number
+	return #requests + (if paidRunning then 1 else 0)
+end
+
 function ShowerService.init()
 	task.spawn(function()
 		local nextStart = Workspace:GetServerTimeNow() + interval()
 		setPhase("Idle", nextStart)
 		while true do
 			-- Idle until the warning.
-			while Workspace:GetServerTimeNow() < nextStart - Config.Shower.WarningTime do
+			while Workspace:GetServerTimeNow() < nextStart - Config.Shower.WarningTime and #requests == 0 do
 				task.wait(1)
 			end
-			setPhase("Warning", nextStart)
-			notifyAll(`Meteor shower in {Config.Shower.WarningTime} seconds! Get ready!`, "info")
+			local called = table.remove(requests, 1)
+			local startsAt = nextStart
+			if called then
+				paidRunning = true
+				startsAt = Workspace:GetServerTimeNow() + Config.Shower.WarningTime
+				notifyAll(`{called.Name} called a meteor shower! Get ready!`, "good")
+			else
+				notifyAll(`Meteor shower in {Config.Shower.WarningTime} seconds! Get ready!`, "info")
+			end
+			setPhase("Warning", startsAt)
 
-			while Workspace:GetServerTimeNow() < nextStart do
+			while Workspace:GetServerTimeNow() < startsAt do
 				task.wait(0.25)
 			end
-			setPhase("Active", nextStart)
-			runShower(nextStart + Config.Shower.Duration)
+			setPhase("Active", startsAt)
+			if called then
+				called.Started = true
+			end
+			runShower(startsAt + Config.Shower.Duration)
+			paidRunning = false
 
 			-- Schedule the next one, start to start.
-			nextStart += interval()
-			if nextStart < Workspace:GetServerTimeNow() + Config.Shower.WarningTime then
-				nextStart = Workspace:GetServerTimeNow() + interval()
+			-- A called shower is extra: the usual one still comes, a little later if need be.
+			local soonest = Workspace:GetServerTimeNow() + Config.Shower.WarningTime + 5
+			if called then
+				nextStart = math.max(nextStart, soonest)
+			else
+				nextStart += interval()
+				if nextStart < soonest then
+					nextStart = Workspace:GetServerTimeNow() + interval()
+				end
 			end
 			setPhase("Idle", nextStart)
 		end

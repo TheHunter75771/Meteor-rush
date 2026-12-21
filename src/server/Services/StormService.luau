@@ -60,14 +60,15 @@ end
 
 -- Obsidian ------------------------------------------------------------------------------
 
-local decided: { [string]: boolean } = {} -- each meteor gets one chance
+-- Each meteor gets one chance. Weak, so the ones that are gone are forgotten.
+local decided: { [MeteorService.Meteor]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function coolMeteors()
 	local pouring = amount("RainAmount") >= settings.Obsidian.MinRain
 	for _, meteor in MeteorService.hotMeteors() do
 		local drowned = Flood.depth(meteor.Landing.Y) > meteor.Radius * 0.6
-		if (pouring or drowned) and not decided[meteor.Id] then
-			decided[meteor.Id] = true
+		if (pouring or drowned) and not decided[meteor] then
+			decided[meteor] = true
 			if random:NextNumber() < settings.Obsidian.RainChance then
 				task.delay(random:NextNumber(2, 14), function()
 					-- It may have been mined, or be somebody's last one, by now.

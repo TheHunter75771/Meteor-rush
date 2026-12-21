@@ -12,6 +12,8 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 local player = Players.LocalPlayer
@@ -22,12 +24,9 @@ local UNLOCKED_COLOR = Color3.fromRGB(80, 200, 255)
 local LOCKED_COLOR = Color3.fromRGB(90, 90, 100)
 
 local function myPlotPosition(): Vector3?
+	-- Worked out, not looked up: far from home, your plot may not be loaded.
 	local index = player:GetAttribute("PlotIndex")
-	local map = Workspace:FindFirstChild("Map")
-	local plots = map and map:FindFirstChild("Plots")
-	local plot = plots and typeof(index) == "number" and plots:FindFirstChild("Plot" .. index)
-	local floor = plot and plot:FindFirstChild("Floor")
-	return if floor and floor:IsA("BasePart") then floor.Position else nil
+	return if typeof(index) == "number" and Config.Map.PlotSpots[index] then PlotSpots.center(index) else nil
 end
 
 local function levels(): Upgrades.Levels
@@ -104,7 +103,8 @@ function BeaconController.init()
 	player:GetAttributeChangedSignal("UpgradeBeacons"):Connect(refresh)
 	player:GetAttributeChangedSignal("PlotIndex"):Connect(refresh)
 	refresh()
-	-- Beacons may stream in late on big maps; refresh a few more times.
+	-- Beacons can arrive a little after you do. The server keeps them loaded from then on.
+	Workspace.PersistentLoaded:Connect(refresh)
 	task.spawn(function()
 		for _ = 1, 5 do
 			task.wait(2)

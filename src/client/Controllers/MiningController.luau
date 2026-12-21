@@ -31,7 +31,6 @@ local MiningController = {}
 
 local lastRequest = 0
 local lastHint = 0
-local holding = false
 
 local function getRoot(): BasePart?
 	local character = player.Character
@@ -112,7 +111,8 @@ local function hint(text: string)
 end
 
 -- Sends one mine request if the cooldown has passed. `meteorId` nil = nearest.
-local function requestMine(meteorId: string?)
+-- `quiet` leaves out the hints, for Auto Mine.
+local function requestMine(meteorId: string?, quiet: boolean?)
 	local now = os.clock()
 	if now - lastRequest < cooldown() then
 		return
@@ -124,7 +124,9 @@ local function requestMine(meteorId: string?)
 	end
 
 	if isFull() then
-		hint("Backpack full! Follow the beam to your base or a beacon.")
+		if not quiet then
+			hint("Backpack full! Follow the beam to your base or a beacon.")
+		end
 		return
 	end
 
@@ -142,7 +144,9 @@ local function requestMine(meteorId: string?)
 		end
 	end
 	if target == nil then
-		hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		if not quiet then
+			hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+		end
 		return
 	end
 
@@ -156,6 +160,11 @@ local function requestMine(meteorId: string?)
 	Remotes.get().Mine:FireServer(meteorId)
 	-- Start the swing now instead of waiting for the server, so it feels instant.
 	SwingController.playLocal(target.Position)
+end
+
+-- One swing at the nearest meteor, if there is one in reach (the Auto Mine pass).
+function MiningController.autoMine()
+	requestMine(nil, true)
 end
 
 local function meteorAtScreenPoint(screenPoint: Vector2): string?
@@ -204,45 +213,52 @@ local function buildMineButton()
 		Parent = button,
 	})
 
+	-- What is being held down right now: a finger, the mouse button or E.
+	local held: InputObject? = nil
+	local presses = 0
+	local function letGo()
+		held = nil
+		presses += 1 -- ends the loop of the last press
+	end
+	local function hold(input: InputObject)
+		letGo()
+		held = input
+		local press = presses
+		task.spawn(function()
+			while presses == press do
+				requestMine(nil)
+				task.wait(0.05)
+			end
+		end)
+	end
+
 	button.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.Touch
 			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
-		end
-	end)
-	button.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			holding = false
+			hold(input)
 		end
 	end)
 	-- Keyboard players can also hold E.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.E then
-			holding = true
-			task.spawn(function()
-				while holding do
-					requestMine(nil)
-					task.wait(0.05)
-				end
-			end)
+			hold(input)
 		end
 	end)
+	-- Heard for the whole screen, so sliding off the button before letting go also stops.
 	UserInputService.InputEnded:Connect(function(input)
-		if input.KeyCode == Enum.KeyCode.E then
-			holding = false
+		if held == nil then
+			return
+		end
+		-- Another finger can lift while this one keeps mining.
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local same = input.UserInputType == held.UserInputType and input.KeyCode == held.KeyCode
+		if input == held or (same and not touch) then
+			letGo()
 		end
 	end)
+	UserInputService.WindowFocusReleased:Connect(letGo)
 end
 
 local function buildGuideBeam()
