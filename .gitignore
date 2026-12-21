@@ -20,6 +20,10 @@ globalTypes.d.luau
 /meshes/**/*.glb
 # The warehouse pieces are part of the repo (made by scripts/make-refinery-kit.py).
 !/meshes/refinery/*.glb
+# So are the village pieces (made by scripts/make-village-kit.py).
+!/meshes/village/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx
+
+__pycache__/

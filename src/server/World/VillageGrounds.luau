@@ -10,6 +10,7 @@
 ]]
 
 local Kit = require(script.Parent.VillageKit)
+local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
 local VillageGrounds = {}
@@ -21,23 +22,35 @@ local block, deco, pillar, beam = Kit.block, Kit.deco, Kit.pillar, Kit.beam
 
 local WHITE = Color3.fromRGB(250, 243, 228)
 local SOIL = Color3.fromRGB(94, 66, 46)
-local HAY = Color3.fromRGB(222, 190, 104)
-local WATER = Color3.fromRGB(70, 150, 190)
+local HAY = Color3.fromRGB(196, 166, 96)
+local WATER = Color3.fromRGB(62, 112, 122)
 
 -- Square and market ---------------------------------------------------------------------
 
 -- A market stall with a cloth roof and goods for sale. Customers stand at -Z.
-function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods: { Color3 })
-	for _, x in { -4.2, 4.2 } do
+function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods: { Color3 }, bread: boolean?)
+	local modeled = Meshes.place(parent, "StallFrame", at, C.Timber, M.Wood) ~= nil
+	local dyed = Kit.faded(cloth, 0.25)
+	if modeled then
+		Kit.stopper(parent, Vector3.new(9, 3.2, 4.4), at * CFrame.new(0, 1.6, -0.4))
+	end
+	for _, x in if modeled then {} else { -4.2, 4.2 } do
 		for _, z in { -2.4, 2.4 } do
 			block(parent, "StallPost", Vector3.new(0.5, 8, 0.5), at * CFrame.new(x, 4, z), C.Timber, M.Wood)
 		end
 	end
-	block(parent, "StallTable", Vector3.new(9, 0.5, 4), at * CFrame.new(0, 3, -0.6), C.Plank, M.WoodPlanks)
-	deco(parent, "StallSkirt", Vector3.new(9, 2.6, 0.2), at * CFrame.new(0, 1.5, -2.5), cloth, M.Fabric)
+	if not modeled then
+		block(parent, "StallTable", Vector3.new(9, 0.5, 4), at * CFrame.new(0, 3, -0.6), C.Plank, M.WoodPlanks)
+		deco(parent, "StallSkirt", Vector3.new(9, 2.6, 0.2), at * CFrame.new(0, 1.5, -2.5), cloth, M.Fabric)
+	end
 	for i = 0, 3 do
 		local x = -3.75 + i * 2.5
 		for _, side in { -1, 1 } do
+			local ridge = at * CFrame.new(x, 9.75, 0) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0)
+			local stripe = if i % 2 == 0 then dyed else Color3.fromRGB(228, 218, 196)
+			if Meshes.place(parent, "StallStripe", ridge, stripe, M.Fabric) then
+				continue
+			end
 			deco(
 				parent,
 				"StallRoof",
@@ -50,6 +63,12 @@ function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods
 	end
 	for i, color in goods do
 		local tray = at * CFrame.new(-4.3 + i * 2.9 - 1.5, 3.4, -0.8) * CFrame.Angles(math.rad(-8), 0, 0)
+		if Meshes.place(parent, "Tray", tray * CFrame.new(0, -0.1, 0), C.Plank, M.Wood) then
+			local heap = if bread then "BreadHeap" else "FruitHeap"
+			local shade = Kit.faded(color, 0.2)
+			Meshes.place(parent, heap, tray * CFrame.new(0, -0.1, 0), shade, if bread then M.Sand else M.SmoothPlastic)
+			continue
+		end
 		deco(parent, "Tray", Vector3.new(2.4, 0.5, 3), tray, C.Timber, M.WoodPlanks)
 		for n = 0, 5 do
 			deco(
@@ -78,7 +97,18 @@ function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods
 end
 
 function VillageGrounds.well(parent: Instance, at: CFrame)
-	pillar(parent, "WellWall", 3, 7, at * CFrame.new(0, 1.5, 0), C.Stone, M.Cobblestone, true)
+	local small = Vector3.new(7 / 17, 0.6, 7 / 17)
+	local modeled = Meshes.place(parent, "TowerStones", at, C.Stone, M.Slate, small) ~= nil
+	pillar(
+		parent,
+		"WellWall",
+		3,
+		if modeled then 6.8 else 7,
+		at * CFrame.new(0, 1.5, 0),
+		if modeled then C.Mortar else C.Stone,
+		if modeled then M.Concrete else M.Cobblestone,
+		true
+	)
 	pillar(parent, "WellRim", 0.5, 7.6, at * CFrame.new(0, 3.1, 0), C.DarkStone, M.Slate, true)
 	pillar(parent, "WellWater", 0.2, 5.4, at * CFrame.new(0, 3.35, 0), WATER, M.Glass)
 	for _, x in { -3, 3 } do
@@ -108,6 +138,14 @@ end
 
 -- A bench. Whoever sits on it faces -Z.
 function VillageGrounds.bench(parent: Instance, at: CFrame, sitter: boolean?)
+	if Meshes.place(parent, "Bench", at, C.Plank, M.Wood) then
+		Meshes.place(parent, "BenchIron", at, C.Iron, M.Metal)
+		Kit.stopper(parent, Vector3.new(6, 0.4, 2), at * CFrame.new(0, 1.45, 0))
+		if sitter then
+			Kit.villagerSpot(parent, at * CFrame.new(1.3, 0, 0), "Sit")
+		end
+		return
+	end
 	local seat = block(parent, "Bench", Vector3.new(6, 0.4, 2), at * CFrame.new(0, 1.45, 0), C.Plank, M.WoodPlanks)
 	for _, y in { 0.9, 1.8 } do
 		deco(
@@ -157,7 +195,7 @@ export type Arrow = { Text: string, Color: Color3, Target: Vector3 }
 -- A post with one painted arrow board for each place, pointing the way there.
 function VillageGrounds.signpost(parent: Instance, at: CFrame, arrows: { Arrow })
 	local origin = at.Position
-	block(parent, "SignpostFoot", Vector3.new(2, 1, 2), at * CFrame.new(0, 0.5, 0), C.DarkStone, M.Cobblestone)
+	Kit.masonry(parent, "SignpostFoot", Vector3.new(2, 1, 2), at, C.DarkStone)
 	block(parent, "Signpost", Vector3.new(0.7, 13, 0.7), at * CFrame.new(0, 6.5, 0), C.DarkTimber, M.Wood)
 	for i, arrow in arrows do
 		local y = origin.Y + 12 - (i - 1) * 1.8
@@ -169,8 +207,9 @@ function VillageGrounds.signpost(parent: Instance, at: CFrame, arrows: { Arrow }
 			"SignpostBoard",
 			Vector3.new(6.4, 1.4, 0.35),
 			toward * CFrame.new(0, 0, -3.1) * CFrame.Angles(0, math.pi / 2, 0),
-			arrow.Color,
-			M.WoodPlanks
+			Kit.faded(arrow.Color),
+			M.Wood,
+			Enum.PartType.Block
 		)
 		for _, tilt in { -1, 1 } do
 			deco(
@@ -178,8 +217,8 @@ function VillageGrounds.signpost(parent: Instance, at: CFrame, arrows: { Arrow }
 				"SignpostTip",
 				Vector3.new(0.34, 0.99, 0.99),
 				toward * CFrame.new(tilt * 0.004, 0, -6.3) * CFrame.Angles(math.rad(45), 0, 0),
-				arrow.Color,
-				M.WoodPlanks
+				Kit.faded(arrow.Color),
+				M.Wood
 			)
 		end
 		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
@@ -222,8 +261,7 @@ function VillageGrounds.bunting(parent: Instance, from: Vector3, to: Vector3, co
 	end
 end
 
--- A two-wheeled hand cart with something in it.
-function VillageGrounds.cart(parent: Instance, at: CFrame, load: Color3, material: Enum.Material)
+function VillageGrounds.plainCart(parent: Instance, at: CFrame)
 	block(parent, "CartBed", Vector3.new(4.4, 0.4, 6), at * CFrame.new(0, 2, 0), C.Plank, M.WoodPlanks)
 	for _, side in { -1, 1 } do
 		deco(parent, "CartSide", Vector3.new(0.3, 1.5, 6), at * CFrame.new(side * 2.1, 2.9, 0), C.Timber, M.WoodPlanks)
@@ -240,7 +278,32 @@ function VillageGrounds.cart(parent: Instance, at: CFrame, load: Color3, materia
 		pillar(parent, "CartWheel", 0.4, 3.4, wheel * CFrame.Angles(0, 0, math.rad(90)), C.DarkTimber, M.Wood)
 		pillar(parent, "CartHub", 0.6, 0.9, wheel * CFrame.Angles(0, 0, math.rad(90)), C.Iron, M.Metal)
 	end
+end
+
+-- A two-wheeled hand cart with something in it.
+function VillageGrounds.cart(parent: Instance, at: CFrame, load: Color3, material: Enum.Material)
+	local modeled = Meshes.place(parent, "CartBody", at, C.Timber:Lerp(C.Plank, 0.5), M.Wood) ~= nil
+	if modeled then
+		Kit.stopper(parent, Vector3.new(5, 4, 6.4), at * CFrame.new(0, 2, 0))
+		for _, side in { -1, 1 } do
+			Meshes.place(parent, "Wheel", at * CFrame.new(side * 2.85, 1.7, 0.6), C.DarkTimber, M.Wood)
+		end
+	else
+		VillageGrounds.plainCart(parent, at)
+	end
 	for i, lump in { { -0.9, 3, -1.5, 2 }, { 0.8, 3.1, -0.6, 2.2 }, { -0.6, 3.2, 0.8, 2.3 }, { 0.9, 3, 1.7, 1.9 } } do
+		local spot = at * CFrame.new(lump[1], lump[2], lump[3])
+		local shade = Kit.faded(load, 0.15):Lerp(Color3.new(), (i % 2) * 0.12)
+		local piece = if material == M.SmoothPlastic then "Pumpkin" elseif material == M.Grass then "HayBale" else "Sack"
+		local by = if piece == "HayBale"
+			then Vector3.new(0.5, 0.55, 0.65)
+			else Vector3.one * lump[4] * (if piece == "Sack" then 0.45 else 0.7)
+		if piece == "Sack" then
+			spot *= CFrame.new(0, -0.9, 0)
+		end
+		if Meshes.place(parent, piece, spot * CFrame.Angles(0, i * 2, 0), shade, material, by) then
+			continue
+		end
 		deco(
 			parent,
 			"CartLoad",
@@ -282,6 +345,11 @@ end
 -- Outer lots ------------------------------------------------------------------------------
 
 local function duck(parent: Instance, at: CFrame, color: Color3)
+	local paint = Kit.faded(color, 0.1)
+	if Meshes.place(parent, "Duck", at, paint, M.Fabric) then
+		Meshes.place(parent, "DuckBill", at, Color3.fromRGB(206, 140, 50), M.SmoothPlastic)
+		return
+	end
 	deco(parent, "Duck", Vector3.new(1, 0.8, 1.7), at * CFrame.new(0, 0.3, 0), color, M.SmoothPlastic)
 	deco(parent, "DuckTail", Vector3.new(0.7, 0.4, 0.6), at * CFrame.new(0, 0.75, 0.9), color, M.SmoothPlastic)
 	deco(parent, "DuckHead", Vector3.one * 0.75, at * CFrame.new(0, 1.15, -0.8), color, M.SmoothPlastic, BALL)
@@ -300,7 +368,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 	pillar(parent, "PondBank", 1.4, 41, at * CFrame.new(0, -0.45, 0), Color3.fromRGB(196, 172, 126), M.Sand, true)
 	local water = pillar(parent, "PondWater", 1.4, 36, at * CFrame.new(0, -0.35, 0), WATER, M.Glass, true)
 	water.Reflectance = 0.12
-	pillar(parent, "PondDeep", 1.4, 24, at * CFrame.new(1.5, -0.32, 1), Color3.fromRGB(48, 118, 164), M.Glass)
+	pillar(parent, "PondDeep", 1.4, 24, at * CFrame.new(1.5, -0.32, 1), Color3.fromRGB(40, 84, 98), M.Glass)
 	for i = 0, 25 do
 		-- Leave a gap for the jetty.
 		if i ~= 19 and i ~= 20 then
@@ -375,6 +443,10 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 end
 
 local function sheep(parent: Instance, at: CFrame)
+	if Meshes.place(parent, "SheepWool", at, Color3.fromRGB(222, 214, 198), M.Fabric) then
+		Meshes.place(parent, "SheepSkin", at, Color3.fromRGB(58, 50, 48), M.Fabric)
+		return
+	end
 	local wool = Color3.fromRGB(240, 236, 226)
 	local dark = Color3.fromRGB(58, 50, 48)
 	deco(parent, "Sheep", Vector3.new(2.2, 2, 3.2), at * CFrame.new(0, 2.3, 0), wool, M.Fabric)
@@ -390,11 +462,20 @@ end
 
 -- A red barn with a silo, a sheep pen and a vegetable field with a scarecrow.
 function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
-	local red = Color3.fromRGB(158, 58, 50)
+	local red = Color3.fromRGB(128, 58, 48)
 	local barn = at * CFrame.new(-8, 0, 6)
 	local W, D, H, RISE = 22, 24, 11, 9
-	block(parent, "BarnBase", Vector3.new(W + 1, 1, D + 1), barn * CFrame.new(0, 0.3, 0), C.Stone, M.Cobblestone)
+	Kit.masonry(parent, "BarnBase", Vector3.new(W + 1, 0.8, D + 1), barn, C.Stone)
 	block(parent, "Barn", Vector3.new(W, H, D), barn * CFrame.new(0, 0.8 + H / 2, 0), red, M.WoodPlanks)
+	-- Upright boards over the walls.
+	for i = 0, 3 do
+		local wide, deep = if i % 2 == 0 then W else D, if i % 2 == 0 then D else W
+		local wall = barn * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0.8 + H / 2, -deep / 2)
+		for j = -1, 1 do
+			local spot = wall * CFrame.new(j * wide / 3, 0, 0)
+			Meshes.place(parent, "Boards", spot, red, M.Wood, Vector3.new(wide / 24, H / 8, 0.3))
+		end
+	end
 	local top = barn * CFrame.new(0, 0.8 + H, 0)
 	Kit.roof(parent, W, D, RISE, top, Color3.fromRGB(92, 78, 74))
 	for _, z in { -D / 2 + 0.4, D / 2 - 0.4 } do
@@ -469,6 +550,16 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 		deco(parent, "FieldRow", Vector3.new(19, 0.9, 2.4), bed * CFrame.new(0, 0.2, 0), SOIL, M.Ground)
 		for j = -4, 4 do
 			local plant = bed * CFrame.new(j * 2.1, 0.9, 0)
+			local size = Vector3.one * random:NextNumber(0.85, 1.15)
+			local spun = plant * CFrame.Angles(0, j * 2.3, 0)
+			if row % 2 == 0 and Meshes.place(parent, "Cabbage", spun, Color3.fromRGB(112, 142, 84), M.Grass, size) then
+				continue
+			elseif
+				row % 2 == 1
+				and Meshes.place(parent, "Pumpkin", spun, Color3.fromRGB(196, 112, 42), M.SmoothPlastic, size)
+			then
+				continue
+			end
 			if row % 2 == 0 then
 				deco(parent, "Cabbage", Vector3.one * random:NextNumber(1.2, 1.6), plant, C.Leaf, M.Grass, BALL)
 			else
@@ -521,6 +612,10 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 	sheep(parent, pen * CFrame.new(5.6, 0, -1.4) * CFrame.Angles(0, 2.6, 0))
 	VillageGrounds.cart(parent, at * CFrame.new(-17, 0, -17) * CFrame.Angles(0, 0.5, 0), HAY, M.Grass)
 	for i, bale in { { 0, 1.5 }, { 4.6, 1.5 }, { 2.2, 4.4 } } do
+		local spot = at * CFrame.new(-24 + bale[1], bale[2], -10) * CFrame.Angles(0, i * 0.15, 0)
+		if Meshes.place(parent, "HayBale", spot, HAY, M.Grass) then
+			continue
+		end
 		deco(
 			parent,
 			"Hay",
@@ -563,7 +658,7 @@ function VillageGrounds.orchard(parent: Instance, at: CFrame, random: Random)
 	end
 	for _, spot in { { -5, -13 }, { 7, -14 }, { 3, 2 } } do
 		local basket = at * CFrame.new(spot[1], 0, spot[2])
-		pillar(parent, "Basket", 1.5, 2.2, basket * CFrame.new(0, 0.75, 0), C.Plank, M.WoodPlanks)
+		Kit.basket(parent, basket)
 		for j = 0, 3 do
 			deco(
 				parent,
@@ -629,16 +724,20 @@ function VillageGrounds.campfire(parent: Instance, at: CFrame)
 	WorldParts.light(ember, Color3.fromRGB(255, 150, 70), 34, 1.5)
 	for i = 0, 4 do
 		local seat = at * CFrame.Angles(0, math.rad(20 + i * 72), 0) * CFrame.new(0, 0, 9.5)
-		pillar(
-			parent,
-			"LogSeat",
-			6,
-			1.7,
-			seat * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			C.Timber,
-			M.Wood,
-			true
-		)
+		if Meshes.place(parent, "LogSeat", seat, C.Timber, M.Wood) then
+			Kit.stopper(parent, Vector3.new(6, 1.7, 1.5), seat * CFrame.new(0, 0.85, 0))
+		else
+			pillar(
+				parent,
+				"LogSeat",
+				6,
+				1.7,
+				seat * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				C.Timber,
+				M.Wood,
+				true
+			)
+		end
 		if i % 2 == 0 then
 			Kit.villagerSpot(parent, seat * CFrame.new(0.8, 0.2, 0), "Sit")
 		end
@@ -672,6 +771,21 @@ function VillageGrounds.backGarden(parent: Instance, at: CFrame, index: number, 
 			local bed = at * CFrame.new(-5, 0, -2 + row * 4)
 			deco(parent, "VegetableBed", Vector3.new(14, 0.9, 1.8), bed * CFrame.new(0, 0.2, 0), SOIL, M.Ground)
 			for j = -3, 3 do
+				local plant = bed * CFrame.new(j * 1.9, 0.9, 0) * CFrame.Angles(0, j * 2.3, 0)
+				local size = Vector3.one * random:NextNumber(0.6, 0.85)
+				local orange = row == 1
+				if
+					Meshes.place(
+						parent,
+						if orange then "Pumpkin" else "Cabbage",
+						plant,
+						if orange then Color3.fromRGB(196, 112, 42) else Color3.fromRGB(112, 142, 84),
+						if orange then M.SmoothPlastic else M.Grass,
+						size
+					)
+				then
+					continue
+				end
 				deco(
 					parent,
 					"Vegetable",

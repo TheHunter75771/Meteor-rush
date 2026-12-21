@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local Kit = require(script.Parent.VillageKit)
+local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
 local VillageBuildings = {}
@@ -33,7 +34,7 @@ local WHITE = Color3.fromRGB(250, 246, 236)
 local GOLD = Color3.fromRGB(240, 190, 70)
 
 -- An invisible marker part.
-local function marker(parent: Instance, name: string, tag: string, cframe: CFrame): Part
+local function marker(parent: Instance, name: string, tag: string, cframe: CFrame): BasePart
 	local p = deco(parent, name, Vector3.one, cframe, WHITE, M.SmoothPlastic)
 	p.Transparency = 1
 	p.CastShadow = false
@@ -294,16 +295,18 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 -- A small shop sign hanging from an iron arm on a wall. `cframe` is where the
 -- arm meets the wall, with -Z pointing away from it.
 local function hangingSign(parent: Instance, cframe: CFrame, text: string, color: Color3)
-	deco(parent, "SignArm", Vector3.new(0.3, 0.3, 5), cframe * CFrame.new(0, 0, -2.5), C.Iron, M.Metal)
-	beam(
-		parent,
-		"SignBrace",
-		(cframe * CFrame.new(0, -1.6, 0)).Position,
-		(cframe * CFrame.new(0, 0, -2)).Position,
-		0.22,
-		C.Iron,
-		M.Metal
-	)
+	if not Meshes.place(parent, "SignBracket", cframe, C.Iron, M.Metal) then
+		deco(parent, "SignArm", Vector3.new(0.3, 0.3, 5), cframe * CFrame.new(0, 0, -2.5), C.Iron, M.Metal)
+		beam(
+			parent,
+			"SignBrace",
+			(cframe * CFrame.new(0, -1.6, 0)).Position,
+			(cframe * CFrame.new(0, 0, -2)).Position,
+			0.22,
+			C.Iron,
+			M.Metal
+		)
+	end
 	local board = cframe * CFrame.new(0, -1.9, -3)
 	for _, z in { -1.4, 1.4 } do
 		deco(parent, "SignChain", Vector3.new(0.1, 0.8, 0.1), board * CFrame.new(0, 1.4, z), C.Iron, M.Metal)
@@ -478,7 +481,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 		-- Baskets of wool and leather stretched on a frame.
 		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(90, 140, 200), Color3.fromRGB(230, 200, 110) } do
 			local basket = at * CFrame.new(1 + (i % 2) * 2.8, 0, -5 + i * 2.2)
-			pillar(parent, "Basket", 1.6, 2.3, basket * CFrame.new(0, 0.8, 0), C.Plank, M.WoodPlanks)
+			Kit.basket(parent, basket)
 			for j = 0, 2 do
 				deco(
 					parent,
@@ -571,14 +574,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	local front = -D / 2
 
 	-- Floor and the open ground floor.
-	block(
-		model,
-		"Foundation",
-		Vector3.new(W + 2, FLOOR, D + 2),
-		at * CFrame.new(0, FLOOR / 2, 0),
-		C.Stone,
-		M.Cobblestone
-	)
+	Kit.masonry(model, "Foundation", Vector3.new(W + 2, FLOOR, D + 2), at, C.Stone)
 	block(model, "Floor", Vector3.new(W, 0.2, D), base * CFrame.new(0, 0.05, 0), C.Plank, M.WoodPlanks)
 	block(
 		model,
@@ -652,7 +648,15 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		Kit.gable(model, UW, RISE, 0.8, eaves * CFrame.new(0, 0, z), C.Plaster, M.Plaster)
 	end
 	local plaque = eaves * CFrame.new(0, 3.9, -UD / 2 - 0.3)
-	pillar(model, "IconPlaque", 0.5, 7.6, plaque * CFrame.Angles(math.rad(90), 0, 0), shop.Color, M.WoodPlanks)
+	pillar(
+		model,
+		"IconPlaque",
+		0.5,
+		7.6,
+		plaque * CFrame.Angles(math.rad(90), 0, 0),
+		Kit.faded(shop.Color, 0.45),
+		M.WoodPlanks
+	)
 	pillar(
 		model,
 		"IconPlaqueRim",
@@ -676,7 +680,14 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		M.WoodPlanks
 	)
 	block(model, "CounterTop", Vector3.new(W - 2.6, 0.4, 3), base * CFrame.new(0, 3.2, front + 0.4), C.Plank, M.Wood)
-	deco(model, "CounterCloth", Vector3.new(6, 2.4, 0.2), base * CFrame.new(0, 2.1, front - 0.45), shop.Color, M.Fabric)
+	deco(
+		model,
+		"CounterCloth",
+		Vector3.new(6, 2.4, 0.2),
+		base * CFrame.new(0, 2.1, front - 0.45),
+		Kit.faded(shop.Color, 0.25),
+		M.Fabric
+	)
 	deco(model, "CounterClothTrim", Vector3.new(6, 0.35, 0.25), base * CFrame.new(0, 1, front - 0.45), GOLD, M.Fabric)
 	-- A coin box and an open ledger on the counter.
 	deco(model, "CoinBox", Vector3.new(1.6, 0.9, 1.1), base * CFrame.new(5.6, 3.85, front + 0.5), C.DarkTimber, M.Wood)
@@ -729,7 +740,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	sideShelves(model, base, W / 2 - 0.8, shop.Color, random)
 	OUTSIDE[shop.Id](model, at * CFrame.new(W / 2 + 4, 0, front + 1))
 	-- A welcome mat in front of the counter shows where to stand.
-	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), shop.Color, M.Fabric)
+	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), Kit.faded(shop.Color), M.Fabric)
 	deco(model, "MatTrim", Vector3.new(9.8, 0.16, 4.8), at * CFrame.new(0, 0.42, front - 3.4), GOLD, M.Fabric)
 
 	-- Goods stacked outside.
@@ -759,22 +770,12 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	local W, D, RISE = 20, 16, 9
 	local H = if look.Tall then 17 else 10
 	local base = at * CFrame.new(0, 0.8, 0)
-	block(
-		model,
-		"Foundation",
-		Vector3.new(W + 1.4, 0.8, D + 1.4),
-		at * CFrame.new(0, 0.4, 0),
-		C.DarkStone,
-		M.Cobblestone
-	)
-	block(
-		model,
-		"Walls",
-		Vector3.new(W, H, D),
-		base * CFrame.new(0, H / 2, 0),
-		look.Wall,
-		if look.Stone then M.Cobblestone else M.Plaster
-	)
+	Kit.masonry(model, "Foundation", Vector3.new(W + 1.4, 0.8, D + 1.4), at, C.DarkStone)
+	if look.Stone then
+		Kit.masonry(model, "Walls", Vector3.new(W, H, D), base, look.Wall)
+	else
+		block(model, "Walls", Vector3.new(W, H, D), base * CFrame.new(0, H / 2, 0), look.Wall, M.Plaster)
+	end
 	local sides = faces(base, W, D)
 	for _, face in sides do
 		-- One frame per floor, so the slanted braces stay clear of the windows.
@@ -924,21 +925,16 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 		Kit.window(model, top * CFrame.new(0, 3, -D / 2 - 0.2), 2.6, 2.8, look.Trim)
 	end
 	-- A stone chimney stack that climbs the side wall and out of the roof.
-	block(
-		model,
-		"ChimneyStack",
-		Vector3.new(2.4, H + 1, 4),
-		at * CFrame.new(W / 2 + 0.9, (H + 1) / 2, D * 0.24),
-		C.Stone,
-		M.Cobblestone
-	)
+	Kit.stoneStack(model, at * CFrame.new(W / 2 + 0.9, 0, D * 0.24), Vector3.new(2.4, H + 1, 4))
 	Kit.chimney(model, top * CFrame.new(W / 2 + 0.9, 0, D * 0.24), RISE + 1)
 
 	-- Hedges under the window, a woodpile and a barrel.
 	for _, x in { 2.6, 7.4 } do
-		deco(model, "Bush", Vector3.one * 3, front * CFrame.new(x, 0.2, -2), C.DarkLeaf, M.Grass, BALL)
+		Kit.bush(model, front * CFrame.new(x, -0.8, -2), 2.8)
 	end
-	for i = 0, 5 do
+	local woodpile = sides[3].cframe * CFrame.new(-3, -0.8, -0.3)
+	local stacked = Meshes.place(model, "Firewood", woodpile, C.Plank, M.Wood, Vector3.new(0.8, 1, 1))
+	for i = 0, if stacked then -1 else 5 do
 		deco(
 			model,
 			"Log",
@@ -963,15 +959,8 @@ function VillageBuildings.inn(folder: Instance, at: CFrame, random: Random)
 	local trim = Color3.fromRGB(150, 56, 50)
 	local flowers = Color3.fromRGB(255, 205, 90)
 	local base = at * CFrame.new(0, 0.8, 0)
-	block(
-		model,
-		"Foundation",
-		Vector3.new(W + 1.4, 0.8, D + 1.4),
-		at * CFrame.new(0, 0.4, 0),
-		C.DarkStone,
-		M.Cobblestone
-	)
-	block(model, "GroundFloor", Vector3.new(W, H, D), base * CFrame.new(0, H / 2, 0), C.Stone, M.Cobblestone)
+	Kit.masonry(model, "Foundation", Vector3.new(W + 1.4, 0.8, D + 1.4), at, C.DarkStone)
+	Kit.masonry(model, "GroundFloor", Vector3.new(W, H, D), base, C.Stone)
 	local upper = base * CFrame.new(0, H, 0)
 	block(model, "FloorBeam", Vector3.new(W + 2.2, 0.9, D + 2.2), upper * CFrame.new(0, 0.45, 0), C.DarkTimber, M.Wood)
 	block(
@@ -1082,6 +1071,12 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 	local model = Instance.new("Model")
 	model.Name = "Windmill"
 	local levels = 6
+	local modeled = Meshes.has("TowerStones")
+	for i = 1, if modeled then 2 else 0 do
+		local wide = (18 - i * 1.3) / 17
+		local ring = at * CFrame.new(0, (i - 1) * 5, 0) * CFrame.Angles(0, i, 0)
+		Meshes.place(model, "TowerStones", ring, C.Stone, M.Slate, Vector3.new(wide, 1.01, wide))
+	end
 	for i = 1, levels do
 		pillar(
 			model,
@@ -1089,8 +1084,8 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 			5.1,
 			18 - i * 1.3,
 			at * CFrame.new(0, (i - 0.5) * 5, 0) * CFrame.Angles(0, i * 0.4, 0),
-			if i <= 2 then C.Stone else C.Plaster,
-			if i <= 2 then M.Cobblestone else M.Plaster,
+			if i > 2 then C.Plaster elseif modeled then C.Mortar else C.Stone,
+			if i > 2 then M.Plaster elseif modeled then M.Concrete else M.Cobblestone,
 			true
 		)
 		if i > 1 then
@@ -1098,7 +1093,9 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 		end
 	end
 	local roofColor = Color3.fromRGB(150, 74, 52)
-	for i = 0, 9 do
+	local cap = at * CFrame.new(0, 30, 0)
+	Meshes.place(model, "ConeTiles", cap, Kit.faded(roofColor, 0.4), M.Slate, Vector3.new(0.9, 0.9, 0.9))
+	for i = 0, if modeled then -1 else 9 do
 		pillar(
 			model,
 			"Cap",
@@ -1123,6 +1120,10 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 	local middle = pillar(blades, "Hub", 1.4, 2.4, hub * CFrame.Angles(math.rad(90), 0, 0), C.DarkTimber, M.Wood)
 	for i = 0, 3 do
 		local arm = hub * CFrame.Angles(0, 0, i * math.pi / 2)
+		if Meshes.place(blades, "MillSail", arm * CFrame.new(0, 0, -0.3), C.Timber, M.Wood) then
+			Meshes.place(blades, "MillCloth", arm * CFrame.new(0, 0, -0.3), Color3.fromRGB(226, 216, 194), M.Fabric)
+			continue
+		end
 		deco(blades, "Arm", Vector3.new(0.6, 14, 0.5), arm * CFrame.new(0, 7.4, -0.3), C.Timber, M.Wood)
 		deco(
 			blades,
@@ -1152,6 +1153,11 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 
 	-- Sacks of grain by the door.
 	for i, spot in { { 6.4, -7.6, 2.4 }, { 8.4, -5.8, 2.1 }, { 6.6, -9.8, 1.9 } } do
+		local sack = at * CFrame.new(spot[1], 0, spot[2]) * CFrame.Angles(0, i * 2, 0)
+		local canvas = Color3.fromRGB(186, 164, 124)
+		if Meshes.place(model, "Sack", sack, canvas, M.Fabric, Vector3.one * spot[3] / 2) then
+			continue
+		end
 		deco(
 			model,
 			"Sack",
@@ -1168,21 +1174,27 @@ end
 function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 	local model = Instance.new("Model")
 	model.Name = "BellTower"
-	block(model, "Foundation", Vector3.new(17, 1.6, 17), at * CFrame.new(0, 0.8, 0), C.DarkStone, M.Cobblestone)
-	block(model, "Tower", Vector3.new(13, 30, 13), at * CFrame.new(0, 16.6, 0), C.Stone, M.Cobblestone)
+	Kit.masonry(model, "Foundation", Vector3.new(17, 1.6, 17), at, C.DarkStone)
+	Kit.masonry(model, "Tower", Vector3.new(13, 30, 13), at * CFrame.new(0, 1.6, 0), C.Stone)
+	local modeled = Meshes.has("Quoins")
+	if modeled then
+		Kit.cornerStones(model, at * CFrame.new(0, 1.6, 0), 13.4, 13.4, 30)
+	end
 	for _, y in { 11, 21 } do
 		block(model, "Ledge", Vector3.new(14, 0.9, 14), at * CFrame.new(0, y, 0), C.DarkStone, M.Slate)
 	end
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			block(
-				model,
-				"CornerStone",
-				Vector3.new(1.8, 30, 1.8),
-				at * CFrame.new(x * 6.2, 16.6, z * 6.2),
-				C.DarkStone,
-				M.Slate
-			)
+			if not modeled then
+				block(
+					model,
+					"CornerStone",
+					Vector3.new(1.8, 30, 1.8),
+					at * CFrame.new(x * 6.2, 16.6, z * 6.2),
+					C.DarkStone,
+					M.Slate
+				)
+			end
 			-- Posts holding up the roof over the bell.
 			block(
 				model,
@@ -1203,9 +1215,11 @@ function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 		Kit.window(model, face.cframe * CFrame.new(0, 16, -0.2), 2.4, 3.6, Color3.fromRGB(80, 90, 110))
 		-- Clock face with hands at ten past ten.
 		local clock = face.cframe * CFrame.new(0, 26.4, -0.3)
-		pillar(model, "ClockRim", 0.5, 7.4, clock * CFrame.Angles(math.rad(90), 0, 0), C.DarkTimber, M.Wood)
+		if not Meshes.place(model, "ClockRim", clock * CFrame.new(0, 0, -0.1), C.Iron, M.Metal) then
+			pillar(model, "ClockRim", 0.5, 7.4, clock * CFrame.Angles(math.rad(90), 0, 0), C.DarkTimber, M.Wood)
+		end
 		pillar(model, "ClockFace", 0.6, 6.4, clock * CFrame.Angles(math.rad(90), 0, 0), WHITE, M.SmoothPlastic)
-		for h = 0, 3 do
+		for h = 0, if modeled then -1 else 3 do
 			deco(
 				model,
 				"ClockMark",
@@ -1229,14 +1243,25 @@ function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 	-- The bell.
 	local bell = at * CFrame.new(0, 37, 0)
 	deco(model, "BellBeam", Vector3.new(11, 0.8, 0.8), bell * CFrame.new(0, 3.6, 0), C.Timber, M.Wood)
-	pillar(model, "BellTop", 1.6, 2.4, bell * CFrame.new(0, 2.4, 0), GOLD, M.Metal)
-	pillar(model, "BellBody", 2, 3.4, bell * CFrame.new(0, 0.8, 0), GOLD, M.Metal)
-	pillar(model, "BellLip", 0.5, 4.2, bell * CFrame.new(0, -0.4, 0), GOLD, M.Metal)
-	deco(model, "BellClapper", Vector3.one, bell * CFrame.new(0, -1, 0), C.Iron, M.Metal, BALL)
+	local bronze = Color3.fromRGB(150, 112, 58)
+	if not Meshes.place(model, "Bell", bell * CFrame.new(0, 3.2, 0), bronze, M.Metal) then
+		pillar(model, "BellTop", 1.6, 2.4, bell * CFrame.new(0, 2.4, 0), GOLD, M.Metal)
+		pillar(model, "BellBody", 2, 3.4, bell * CFrame.new(0, 0.8, 0), GOLD, M.Metal)
+		pillar(model, "BellLip", 0.5, 4.2, bell * CFrame.new(0, -0.4, 0), GOLD, M.Metal)
+		deco(model, "BellClapper", Vector3.one, bell * CFrame.new(0, -1, 0), C.Iron, M.Metal, BALL)
+	end
 	-- Stepped pointed roof.
 	local roofColor = Color3.fromRGB(66, 92, 128)
 	local steps = 13
-	for i = 0, steps - 1 do
+	for i = 0, 3 do
+		local side = at * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 41, -8.7)
+		local shade = Kit.faded(roofColor, 0.4)
+		Meshes.place(model, "SpireTiles", side, shade, M.Slate, Vector3.new(0.97, 0.96, 0.97))
+	end
+	if modeled then
+		block(model, "BellCeiling", Vector3.new(16.6, 0.5, 16.6), at * CFrame.new(0, 41, 0), C.DarkTimber, M.WoodPlanks)
+	end
+	for i = 0, if modeled then -1 else steps - 1 do
 		local size = 17 * (1 - i / steps) + 0.6
 		deco(
 			model,
@@ -1276,13 +1301,13 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 	local W, H = 13, 12
 	for _, side in { -1, 1 } do
 		local x = side * (W / 2 + 0.8)
-		block(model, "BoardFoot", Vector3.new(2.6, 1.6, 3), at * CFrame.new(x, 0.8, 0), C.DarkStone, M.Cobblestone)
+		Kit.masonry(model, "BoardFoot", Vector3.new(2.6, 1.6, 3), at * CFrame.new(x, 0, 0), C.DarkStone)
 		block(model, "BoardPost", Vector3.new(1.1, H + 4, 1.1), at * CFrame.new(x, (H + 4) / 2, 0), C.Timber, M.Wood)
 		Kit.lantern(model, at * CFrame.new(side * (W / 2 + 2), H + 2.4, 0))
 	end
 	local middle = at * CFrame.new(0, 2.2 + H / 2, 0)
 	block(model, "BoardFrame", Vector3.new(W + 1, H + 1, 0.7), middle, C.DarkTimber, M.Wood)
-	local panel = block(model, "Board", Vector3.new(W, H, 1), middle, Color3.fromRGB(44, 34, 32), M.WoodPlanks)
+	local panel = block(model, "Board", Vector3.new(W, H, 1), middle, Color3.fromRGB(44, 34, 32), M.Wood)
 	panel:SetAttribute("Stat", board.Stat)
 	CollectionService:AddTag(panel, "LeaderboardPanel")
 	Kit.roof(
