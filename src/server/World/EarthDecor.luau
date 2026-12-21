@@ -9,6 +9,7 @@
 	Trees are Models tagged "SwayTree" so clients can move them in the wind.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -505,6 +506,13 @@ end
 
 -- Water plants -----------------------------------------------------------------------
 
+-- Lets a flood lift it (see FloodController on the client).
+local function floats(p: BasePart?)
+	if p then
+		CollectionService:AddTag(p, "Floats")
+	end
+end
+
 local function buildLakeLife(folder: Instance, random: Random)
 	for _, lake in EarthShape.Lakes do
 		local waterY = WorldParts.waterAt(lake.Spot.x, lake.Spot.z, EarthShape.WATER_LEVEL) + 0.1
@@ -519,10 +527,10 @@ local function buildLakeLife(folder: Instance, random: Random)
 			if has(lily .. "Pads") then
 				local at = turned(Vector3.new(x, waterY, z), random)
 				local size = Vector3.one * random:NextNumber(0.8, 1.4)
-				place(folder, lily .. "Pads", at, size, Color3.fromRGB(74, 112, 56), GRASS)
+				floats(place(folder, lily .. "Pads", at, size, Color3.fromRGB(74, 112, 56), GRASS))
 				if random:NextNumber() < 0.5 then
 					local pink = Color3.fromRGB(240, 206, 216)
-					place(folder, lily .. "Bloom", at, size, pink, Enum.Material.SmoothPlastic)
+					floats(place(folder, lily .. "Bloom", at, size, pink, Enum.Material.SmoothPlastic))
 				end
 				continue
 			end

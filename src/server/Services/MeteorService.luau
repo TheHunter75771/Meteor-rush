@@ -32,6 +32,8 @@ export type Meteor = {
 	MaxHealth: number,
 	Radius: number,
 	Landed: boolean,
+	LandedAt: number, -- os.clock(), 0 while it falls
+	Obsidian: boolean, -- hardened by rain or lightning (see harden)
 	Landing: Vector3, -- where it comes to rest (its Part waits in the sky until then)
 	Crater: Crater?,
 }
@@ -52,10 +54,14 @@ local meteors: { [string]: Meteor } = {}
 local nextId = 0
 local random = Random.new()
 
+-- Obsidian ones don't count: they must never take the place of a meteor that
+-- everyone can mine.
 local function countActive(): number
 	local n = 0
-	for _ in meteors do
-		n += 1
+	for _, meteor in meteors do
+		if not meteor.Obsidian then
+			n += 1
+		end
 	end
 	return n
 end
@@ -662,6 +668,8 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
 		MaxHealth = health,
 		Radius = radius,
 		Landed = false,
+		LandedAt = 0,
+		Obsidian = false,
 		Landing = landing,
 	}
 	meteors[id] = meteor
@@ -674,6 +682,7 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
 		end
 		part.CFrame = CFrame.new(landing)
 		meteor.Landed = true
+		meteor.LandedAt = os.clock()
 		updateHealthBar(meteor)
 		part.CanCollide = true
 		part:SetAttribute("Landed", true)
@@ -706,12 +715,15 @@ function MeteorService.setShowerActive(active: boolean)
 	showerActive = active
 end
 
--- How many meteors are close to a plot (given by its middle).
+-- How many meteors that anyone can mine are close to a plot (given by its middle).
 local function countNear(plot: Vector3): number
 	local n = 0
 	for _, meteor in meteors do
 		local flat = meteor.Landing * Vector3.new(1, 0, 1)
-		if (flat - plot).Magnitude < Config.Map.PlotSize / 2 + 25 + Config.Meteor.NearZoneWidth then
+		if
+			not meteor.Obsidian
+			and (flat - plot).Magnitude < Config.Map.PlotSize / 2 + 25 + Config.Meteor.NearZoneWidth
+		then
 			n += 1
 		end
 	end
@@ -758,6 +770,134 @@ local function spawnWave()
 	end
 end
 
+-- Obsidian -------------------------------------------------------------------------
+
+local obsidian = Config.Weather.Obsidian
+local OBSIDIAN_ROCK = Color3.fromRGB(24, 20, 32)
+local OBSIDIAN_GLOW = Color3.fromRGB(150, 90, 235)
+
+-- Can this pickaxe break this meteor? Obsidian needs a strong one.
+function MeteorService.canMine(meteor: Meteor, pickaxeId: string): boolean
+	if not meteor.Obsidian then
+		return true
+	end
+	local pickaxe = Config.Pickaxes[pickaxeId]
+	return pickaxe ~= nil and pickaxe.Order >= Config.Pickaxes[obsidian.Pickaxe].Order
+end
+
+-- Landed meteors that are still hot, so rain or lightning could harden them.
+function MeteorService.hotMeteors(): { Meteor }
+	local list = {}
+	for _, meteor in meteors do
+		if
+			meteor.Landed
+			and meteor.Kind == "Normal"
+			and not meteor.Obsidian
+			and meteor.Health == meteor.MaxHealth -- never harden one that someone is mining
+			and os.clock() - meteor.LandedAt < obsidian.HotTime
+		then
+			table.insert(list, meteor)
+		end
+	end
+	return list
+end
+
+-- Would hardening this one leave a player without a normal meteor near their plot?
+local function isNeeded(meteor: Meteor): boolean
+	local flat = meteor.Landing * Vector3.new(1, 0, 1)
+	for _, player in Players:GetPlayers() do
+		local index = player:GetAttribute("PlotIndex")
+		if typeof(index) == "number" then
+			local plot = PlotSpots.workEnd(index)
+			local close = (flat - plot).Magnitude < Config.Map.PlotSize / 2 + 25 + Config.Meteor.NearZoneWidth
+			if close and countNear(plot) - 1 < obsidian.KeepNear then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Turns a hot meteor into obsidian: black glass, tougher, and worth more ore.
+-- Returns false when it has to stay a normal one.
+function MeteorService.harden(meteor: Meteor): boolean
+	local already = 0
+	for _, other in meteors do
+		if other.Obsidian then
+			already += 1
+		end
+	end
+	if meteors[meteor.Id] == nil or meteor.Obsidian or already >= obsidian.MostAtOnce or isNeeded(meteor) then
+		return false
+	end
+	meteor.Obsidian = true
+	meteor.OreMultiplier *= obsidian.Ore
+	meteor.MaxHealth = math.floor(meteor.MaxHealth * obsidian.Health)
+	meteor.Health = meteor.MaxHealth
+
+	local part = meteor.Part
+	part:SetAttribute("MaxHealth", meteor.MaxHealth)
+	part:SetAttribute("Obsidian", true)
+	part.Color = OBSIDIAN_ROCK
+	part.Material = Enum.Material.Glass
+	part.Reflectance = 0.12
+	for _, child in part:GetDescendants() do
+		if child:IsA("Fire") then
+			child:Destroy()
+		elseif child:IsA("ParticleEmitter") then
+			child.Enabled = false
+		elseif child:IsA("PointLight") then
+			child.Color = OBSIDIAN_GLOW
+		elseif child:IsA("BasePart") then
+			if child.Name == "Vein" then
+				child.Color = OBSIDIAN_GLOW
+			else
+				if child:IsA("MeshPart") then
+					MeshAssets.clearTexture(child)
+				end
+				child.Color = OBSIDIAN_ROCK
+				child.Material = Enum.Material.Glass
+				child.Reflectance = 0.12
+			end
+		end
+	end
+
+	-- A cloud of steam as it cools in a moment.
+	local steam = Instance.new("ParticleEmitter")
+	steam.Name = "Steam"
+	steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	steam.Color = ColorSequence.new(Color3.fromRGB(226, 232, 238))
+	steam.Transparency = NumberSequence.new(0.45, 1)
+	steam.Size = NumberSequence.new(meteor.Radius, meteor.Radius * 3)
+	steam.Lifetime = NumberRange.new(1.5, 3)
+	steam.Speed = NumberRange.new(4, 9)
+	steam.SpreadAngle = Vector2.new(50, 50)
+	steam.Rate = 22
+	steam.Parent = part
+	task.delay(5, function()
+		steam.Enabled = false
+	end)
+
+	local label = Instance.new("BillboardGui")
+	label.Name = "KindLabel"
+	label.Size = UDim2.fromScale(10, 2)
+	label.StudsOffset = Vector3.new(0, meteor.Radius + 3.5, 0)
+	label.LightInfluence = 0
+	label.MaxDistance = 140
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = `OBSIDIAN x{obsidian.Ore}\nneeds {Config.Pickaxes[obsidian.Pickaxe].DisplayName}`
+	text.TextScaled = true
+	text.Font = Enum.Font.FredokaOne
+	text.TextColor3 = Color3.fromRGB(200, 160, 255)
+	text.TextStrokeTransparency = 0.2
+	text.Parent = label
+	label.Parent = part
+	updateHealthBar(meteor)
+	return true
+end
+
 -- Finds a landed meteor by id, or nil.
 function MeteorService.get(id: string): Meteor?
 	local meteor = meteors[id]
@@ -772,12 +912,13 @@ function MeteorService.distanceTo(meteor: Meteor, position: Vector3): number
 	return math.max(0, (meteor.Part.Position - position).Magnitude - meteor.Radius)
 end
 
--- The closest landed meteor within `range` studs of `position`, or nil.
-function MeteorService.findNearest(position: Vector3, range: number): Meteor?
+-- The closest landed meteor within `range` studs of `position` that this pickaxe
+-- can mine, or nil.
+function MeteorService.findNearest(position: Vector3, range: number, pickaxeId: string): Meteor?
 	local best: Meteor? = nil
 	local bestDistance = range
 	for _, meteor in meteors do
-		if meteor.Landed and meteor.Health > 0 then
+		if meteor.Landed and meteor.Health > 0 and MeteorService.canMine(meteor, pickaxeId) then
 			local distance = MeteorService.distanceTo(meteor, position)
 			if distance <= bestDistance then
 				best = meteor

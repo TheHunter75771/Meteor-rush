@@ -1173,6 +1173,73 @@ def puddle(name, stretch):
     save(name, mesh)
 
 
+def sandbag(name):
+    """A full sack lying on its side, 2.4 long, sagging under its own weight, with
+    a pinched seam at both ends. The origin is in the middle of its underside."""
+    rng = seeded(name)
+    points, faces = ball(2)
+    waves = [(mul(anywhere(rng), rng.uniform(3, 8)), rng.uniform(0, 6)) for _ in range(6)]
+    shaped = []
+    for x, y, z in points:
+        # Boxier than a ball, then squeezed flat towards the ends.
+        square = lambda v: math.copysign(abs(v) ** 0.62, v)
+        px, py, pz = square(x), square(y), square(z)
+        pinch = 1 - 0.5 * max(0, abs(px) - 0.62) / 0.38
+        fold = 1 + 0.035 * sum(math.sin(dot((x, y, z), w) + s) for w, s in waves)
+        shaped.append((px * 1.12, 0.4 + py * 0.4 * pinch * fold * (0.92 if py < 0 else 1), pz * 0.66 * fold))
+    totals = [(0, 0, 0)] * len(shaped)
+    for a, b, c in faces:
+        normal = cross(sub(shaped[b], shaped[a]), sub(shaped[c], shaped[a]))
+        for v in (a, b, c):
+            totals[v] = add(totals[v], normal)
+    mesh = Mesh()
+    for p, n in zip(shaped, totals):
+        mesh.vertex(p, n)
+    mesh.triangles += faces
+    for side in (-1, 1):
+        path = [(side * (1.12 + rng.uniform(0, 0.05)), 0.4 + rng.uniform(-0.05, 0.05), z / 5 * 0.6) for z in range(-5, 6)]
+        mesh.tube(path, [0.055] * len(path), 5)
+    save(name, mesh)
+
+
+def board(name):
+    """A rough board, 6 long, with torn ends and nails. It lies along X against a
+    wall behind it (+Z)."""
+    rng = seeded(name)
+    mesh = Mesh()
+    steps = 12
+    rows = []
+    for i in range(steps + 1):
+        x = (i / steps - 0.5) * 6
+        low, high = -0.42 + rng.uniform(-0.03, 0.03), 0.42 + rng.uniform(-0.03, 0.03)
+        rows.append((x, low, high))
+    first = [-3 + rng.uniform(-0.16, 0.16) for _ in range(4)]
+    last = [3 + rng.uniform(-0.16, 0.16) for _ in range(4)]
+    grid = []
+    for i, (x, low, high) in enumerate(rows):
+        column = []
+        for k in range(4):
+            px = first[k] if i == 0 else last[k] if i == steps else x
+            column.append((px, low + (high - low) * k / 3, -0.09 + (0.02 if k in (0, 3) else 0) + rng.uniform(-0.008, 0.008)))
+        grid.append(column)
+    back = lambda p: (p[0], p[1], 0.09)
+    for a, b in zip(grid, grid[1:]):
+        for k in range(3):
+            mesh.flat(a[k], a[k + 1], b[k + 1], b[k])
+        mesh.flat(back(a[0]), back(b[0]), back(b[3]), back(a[3]))
+        mesh.flat(a[3], back(a[3]), back(b[3]), b[3])
+        mesh.flat(back(a[0]), a[0], b[0], back(b[0]))
+    for column, turn in ((grid[0], 1), (grid[-1], -1)):
+        for k in range(3):
+            face = [column[k], back(column[k]), back(column[k + 1]), column[k + 1]]
+            mesh.flat(*(face if turn > 0 else face[::-1]))
+    for side in (-1, 1):
+        for up in (-0.2, 0.2):
+            x, y = side * 2.55 + rng.uniform(-0.08, 0.08), up + rng.uniform(-0.05, 0.05)
+            mesh.tube([(x, y, -0.08), (x, y, -0.13)], [0.06, 0.06], 6)
+    save(name, mesh)
+
+
 def waterfall(name, strands, wide, thin, drop):
     """Water going over an edge, 40 high and 20 wide. It pours towards -Z, and the
     origin is at the foot. Every strand has its own path, so the curtain is ragged."""
@@ -1263,6 +1330,9 @@ def main():
     churn("FoamChurn", 10)
     for k in range(1, 4):
         puddle(f"Puddle{k}", 0.95 + 0.13 * k)
+    for k in range(1, 3):
+        sandbag(f"Sandbag{k}")
+        board(f"Board{k}")
     waterfall("FallBack", 9, (1.3, 2.0), 0.02, 0.95)
     waterfall("FallFront", 52, (0.04, 0.32), 0.01, 0.5)
     bird_body("Songbird", FLYING, 0.2, 0.75, False)

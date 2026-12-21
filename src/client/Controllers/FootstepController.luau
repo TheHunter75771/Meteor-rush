@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Flood = require(ReplicatedStorage.Shared.Flood)
 local WorldSound = require(script.Parent.Parent.WorldSound)
 
 local FootstepController = {}
@@ -94,6 +95,9 @@ local function floorUnder(walker: Walker): string?
 	end
 	local wet = Workspace:Raycast(from, Vector3.new(0, hit.Position.Y - from.Y, 0), waterParams)
 	if wet and wet.Material == M.Water and wet.Position.Y - hit.Position.Y > 0.25 then
+		return "Water"
+	end
+	if Flood.depth(hit.Position.Y) > 0.25 then
 		return "Water"
 	end
 	local named = hit.Instance:GetAttribute("FloorSound")
