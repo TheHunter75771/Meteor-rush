@@ -625,6 +625,22 @@ Config.Streak = {
 	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
 }
 
+-- Codes ---------------------------------------------------------------------------
+-- Codes players type in for Coins. The live list isn't here: it is the "Codes"
+-- config on the game's Configs page on Roblox's Creator Hub, so it can change without
+-- publishing the game. Write it as: LAUNCH 10, STORM 5 2027-01-31
+-- That is the code, the minutes of refinery income it pays, and if you like, the
+-- last day it works (UTC). Never use a code's name again: players who had it
+-- before can't get the new one.
+
+Config.Codes = {
+	Key = "Codes", -- the name of the config on the Creator Hub (type: string)
+	MaxMinutes = 14, -- a code never pays more than this, in case of a typo
+	MaxLength = 20, -- letters and numbers in a code
+	Cooldown = 1, -- seconds between two tries
+	StudioList = "TEST 5", -- extra codes that only work in Studio
+}
+
 -- Quests -------------------------------------------------------------------------
 -- What each quest asks for and pays. The story, and what each one counts, is in
 -- Shared/Quests. Never rename a quest: saves remember them.
