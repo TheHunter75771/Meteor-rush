@@ -64,7 +64,7 @@ Config.Mining = {
 -- Refinery -------------------------------------------------------------------
 
 Config.Refinery = {
-	CoinsPerOre = 2, -- Coins paid out per refined ore
+	CoinsPerOre = 2, -- Coins paid out per refined ore, before the Smelter and Polisher
 	-- Speed (ore per second) and storage come from Config.Upgrades.
 	BeltSpeed = 8, -- studs per second the belt moves (ore and players standing on it)
 	BuyCooldown = 0.3, -- seconds between purchases at a machine, so a double tap buys once
@@ -93,6 +93,7 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
+	InRefinery: boolean?, -- sold at a machine on your own belt, so the Upgrades panel skips it
 	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
@@ -124,6 +125,7 @@ Config.Upgrades = {
 		Unit = "ore/s",
 		Order = 2,
 		Color = Color3.fromRGB(255, 160, 60),
+		InRefinery = true,
 		Station = "Crusher", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 1, Price = 0 },
@@ -144,6 +146,7 @@ Config.Upgrades = {
 		Unit = "ore",
 		Order = 3,
 		Color = Color3.fromRGB(90, 200, 255),
+		InRefinery = true,
 		Station = "Hopper", -- the machine on the belt that sells it
 		Levels = {
 			{ Value = 500, Price = 0 },
@@ -152,6 +155,45 @@ Config.Upgrades = {
 			{ Value = 2000, Price = 3500 },
 			{ Value = 3000, Price = 9000 },
 			{ Value = 4500, Price = 22000 },
+		},
+	},
+	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the Polisher's bonus.
+	-- With both maxed, ore is worth 3 times as much as with neither.
+	Smelter = {
+		Id = "Smelter",
+		DisplayName = "Smelter",
+		Description = "Melt ore into ingots worth more Coins",
+		Unit = "x value",
+		Order = 5,
+		Color = Color3.fromRGB(255, 95, 70),
+		InRefinery = true,
+		Station = "Smelter", -- the machine on the belt that sells it
+		Levels = {
+			{ Value = 1, Price = 0 },
+			{ Value = 1.15, Price = 250 },
+			{ Value = 1.3, Price = 800 },
+			{ Value = 1.45, Price = 2500 },
+			{ Value = 1.6, Price = 7000 },
+			{ Value = 1.8, Price = 18000 },
+			{ Value = 2, Price = 45000 },
+		},
+	},
+	Polisher = {
+		Id = "Polisher",
+		DisplayName = "Polisher",
+		Description = "Polish ingots into gems for bonus Coins",
+		Unit = "% bonus",
+		Order = 6,
+		Color = Color3.fromRGB(110, 235, 220),
+		InRefinery = true,
+		Station = "Polisher", -- the machine on the belt that sells it
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 10, Price = 1500 },
+			{ Value = 20, Price = 5000 },
+			{ Value = 30, Price = 14000 },
+			{ Value = 40, Price = 32000 },
+			{ Value = 50, Price = 70000 },
 		},
 	},
 	Beacons = {
