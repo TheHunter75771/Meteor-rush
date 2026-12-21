@@ -146,6 +146,16 @@ function Ui.bagIcon(props: IconProps): Frame
 	return f
 end
 
+function Ui.calendarIcon(props: IconProps): Frame
+	local f = iconBox("CalendarIcon", props)
+	shape(f, 0.5, 0.56, 0.84, 0.76, Color3.fromRGB(255, 250, 240))
+	shape(f, 0.5, 0.28, 0.84, 0.26, Color3.fromRGB(235, 80, 80))
+	shape(f, 0.3, 0.14, 0.1, 0.22, Color3.fromRGB(205, 212, 235))
+	shape(f, 0.7, 0.14, 0.1, 0.22, Color3.fromRGB(205, 212, 235))
+	shape(f, 0.5, 0.66, 0.34, 0.3, Color3.fromRGB(255, 205, 60))
+	return f
+end
+
 function Ui.pickIcon(props: IconProps): Frame
 	local f = iconBox("PickIcon", props)
 	f.Rotation = 40

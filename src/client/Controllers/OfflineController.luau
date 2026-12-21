@@ -22,6 +22,12 @@ local OfflineController = {}
 
 local GRAY = Color3.fromRGB(120, 122, 168)
 
+local shown: Frame? = nil
+
+function OfflineController.isOpen(): boolean
+	return shown ~= nil and shown.Visible
+end
+
 local function attribute(name: string): number
 	local value = player:GetAttribute(name)
 	return if typeof(value) == "number" then value else 0
@@ -52,6 +58,7 @@ function OfflineController.init()
 	card.Visible = false
 	card.ZIndex = 10
 	card.Parent = Ui.getScreen()
+	shown = card
 	Ui.chunky(card, 22, 4)
 	local pop = Instance.new("UIScale")
 	pop.Parent = card

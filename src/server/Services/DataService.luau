@@ -50,6 +50,10 @@ export type PlayerData = {
 		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
 		Pending: number, -- Coins made while away that haven't been collected
 	},
+	Streak: {
+		Last: number, -- the day the last daily reward was taken (0 = never)
+		Count: number, -- rewards taken without a break
+	},
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -81,6 +85,7 @@ local TEMPLATE: PlayerData = {
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Offline = { LastSeen = 0, Pending = 0 },
+	Streak = { Last = 0, Count = 0 },
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {

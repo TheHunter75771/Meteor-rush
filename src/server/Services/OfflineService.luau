@@ -15,7 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Claims = require(script.Parent.Claims)
 local DataService = require(script.Parent.DataService)
 local RefineryService = require(script.Parent.RefineryService)
 
@@ -66,11 +66,7 @@ local function onLoaded(player: Player)
 end
 
 -- Pays out what is waiting. Never waits, so it can't be paid twice.
-local function collect(player: Player): (boolean, string)
-	local data = DataService.getData(player)
-	if data == nil then
-		return false, "Your data is still loading."
-	end
+local function collect(player: Player, data: DataService.PlayerData): (boolean, string)
 	local coins = data.Offline.Pending
 	if coins <= 0 then
 		return false, "There is nothing to collect."
@@ -83,12 +79,7 @@ local function collect(player: Player): (boolean, string)
 end
 
 function OfflineService.init()
-	Remotes.get().Claim.OnServerInvoke = function(player: Player, what: unknown): (boolean, string)
-		if what == "Offline" then
-			return collect(player)
-		end
-		return false, "That can't be collected."
-	end
+	Claims.add("Offline", collect)
 
 	DataService.onSync(function(player, data)
 		player:SetAttribute("OfflineCoins", data.Offline.Pending)
