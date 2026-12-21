@@ -12,6 +12,8 @@ while player:GetAttribute("DataLoaded") ~= true do
 	player:GetAttributeChangedSignal("DataLoaded"):Wait()
 end
 
+require(Controllers.SkyController).init()
+require(Controllers.MeteorFallController).init()
 require(Controllers.HudController).init()
 require(Controllers.BeaconController).init()
 require(Controllers.SwingController).init()
@@ -25,3 +27,6 @@ require(Controllers.VillageController).init()
 require(Controllers.EffectsController).init()
 require(Controllers.BeltController).init()
 require(Controllers.ShowerController).init()
+require(Controllers.WeatherController).init()
+require(Controllers.NatureController).init()
+require(Controllers.WildlifeController).init()

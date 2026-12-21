@@ -9,10 +9,11 @@
 	Meadow: windmill, and a farm with a barn, crops and hay.
 	Between regions: a ruined observatory and a giant old crater.
 
-	Names other scripts use: Windmill/Blades (spins), WaterfallSheet (flows),
-	parts named NightLamp (their light switches on at night).
+	Tags other scripts use: WindmillBlades (spins), NightLamp and NightWindow
+	(light up at night), FishWater (fish jump there), StreamSound (running water).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -89,7 +90,11 @@ local function maker(parent: Instance, name: string, origin: CFrame): Maker
 	return {
 		folder = model,
 		box = function(partName, size, cframe, color, material, solid)
-			return make(partName, size, cframe, color, material, solid)
+			local p = make(partName, size, cframe, color, material, solid)
+			if partName == "NightWindow" then
+				CollectionService:AddTag(p, "NightWindow")
+			end
+			return p
 		end,
 		post = function(partName, width, height, cframe, color, material, solid)
 			local size = Vector3.new(height, width, width)
@@ -122,6 +127,7 @@ end
 local function nightLamp(m: Maker, size: Vector3, cframe: CFrame, range: number)
 	local lamp = m.box("NightLamp", size, cframe, WARM, Enum.Material.Neon, false)
 	lamp.CanQuery = false
+	CollectionService:AddTag(lamp, "NightLamp")
 	WorldParts.light(lamp, WARM, range, 1.3)
 end
 
@@ -698,6 +704,7 @@ local function buildWindmill(folder: Instance)
 	end
 	-- One piece, so a far-away client never sees half a sail.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	CollectionService:AddTag(model, "WindmillBlades")
 end
 
 local function buildFarm(folder: Instance)
@@ -1260,7 +1267,35 @@ local function buildSigns(folder: Instance)
 	end
 end
 
+-- Invisible markers that tell clients where the water is.
+local function markWater(folder: Instance)
+	local function marker(tag: string, x: number, z: number, radius: number)
+		local p = WorldParts.part({
+			Name = tag,
+			Size = Vector3.one,
+			CFrame = CFrame.new(x, EarthShape.WATER_LEVEL, z),
+			Color = Color3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			Parent = folder,
+		})
+		p.CanQuery = false
+		p.CanTouch = false
+		p:SetAttribute("Radius", radius)
+		CollectionService:AddTag(p, tag)
+	end
+	for _, lake in EarthShape.Lakes do
+		marker("FishWater", lake.Spot.x, lake.Spot.z, lake.Radius * 0.6)
+	end
+	for _, river in EarthShape.River do
+		for i = 4, #river, 9 do
+			marker("StreamSound", river[i].x, river[i].z, 0)
+		end
+	end
+end
+
 function EarthLandmarks.build(folder: Folder)
+	markWater(folder)
 	buildTower(folder)
 	buildCabin(folder)
 	buildDock(folder)
