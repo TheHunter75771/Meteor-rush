@@ -41,8 +41,14 @@ local ROW_HEIGHT = 62
 local MARKER_HEIGHT = 2.5 -- studs above the middle of the head
 local LOOK_EVERY = 0.4 -- seconds between looking again for the nearest meteor and so on
 
-local done: Quests.Done = {}
-local active: Quests.Active = {}
+-- Goals that only some meteors count for. The arrow waits until one has landed.
+local WANTED_METEORS: { [string]: { [string]: boolean } } = {
+	Shower = { Shower = true, Golden = true },
+	Golden = { Golden = true },
+}
+
+local state: Quests.State = { Done = {}, Active = {}, Daily = {} }
+local dailyCoins = 0
 local changed: { () -> () } = {}
 
 -- What the player's quests look like -----------------------------------------------
@@ -52,25 +58,25 @@ local function read()
 	if typeof(raw) ~= "string" then
 		return
 	end
-	local ok, state = pcall(HttpService.JSONDecode, HttpService, raw)
-	if ok and typeof(state) == "table" then
-		done = state.Done or {}
-		active = state.Active or {}
+	local ok, sent = pcall(HttpService.JSONDecode, HttpService, raw)
+	if ok and typeof(sent) == "table" then
+		state = { Done = sent.Done or {}, Active = sent.Active or {}, Daily = sent.Daily or {} }
+		dailyCoins = sent.DailyCoins or 0
 	end
 end
 
 local function isReady(quest: Quests.Quest): boolean
-	return (active[quest.Id] or 0) >= Quests.target(quest)
+	return (state.Active[quest.Id] or 0) >= Quests.target(quest)
 end
 
 -- What a villager has for you, and the quest it is about.
 function QuestController.status(giver: Quests.Giver): (Status, Quests.Quest?)
-	local quest = Quests.current(giver, done)
+	local quest = Quests.current(giver, state)
 	if quest == nil then
 		return "Finished", nil
-	elseif not Quests.isOpen(giver, done) then
+	elseif not Quests.isOpen(giver, state.Done) then
 		return "Locked", nil
-	elseif active[quest.Id] == nil then
+	elseif state.Active[quest.Id] == nil then
 		return "Offer", quest
 	end
 	return if isReady(quest) then "Ready" else "Working", quest
@@ -82,7 +88,11 @@ function QuestController.progressText(quest: Quests.Quest): string
 	if target <= 1 then
 		return ""
 	end
-	return `{Ui.formatNumber(active[quest.Id] or 0)} / {Ui.formatNumber(target)}`
+	return `{Ui.formatNumber(state.Active[quest.Id] or 0)} / {Ui.formatNumber(target)}`
+end
+
+function QuestController.rewardText(quest: Quests.Quest): string
+	return Quests.describeReward(quest, dailyCoins)
 end
 
 -- Runs `callback` whenever quest progress changes.
@@ -92,13 +102,10 @@ end
 
 -- Where to go ----------------------------------------------------------------------
 
-local function findTagged(tag: string, attribute: string, value: string): Vector3?
-	for _, part in CollectionService:GetTagged(tag) do
-		if part:IsA("BasePart") and part:GetAttribute(attribute) == value then
-			return part.Position
-		end
-	end
-	return nil
+-- Places the server has told us about (see QuestService).
+local function placeNamed(name: string): Vector3?
+	local place = Workspace:GetAttribute("Place" .. name)
+	return if typeof(place) == "Vector3" then place else nil
 end
 
 local function myPlotPart(name: string): Vector3?
@@ -111,20 +118,25 @@ local function myPlotPart(name: string): Vector3?
 end
 
 local function placeFor(giver: Quests.Giver, quest: Quests.Quest?, from: Vector3): Vector3?
-	if quest == nil or active[quest.Id] == nil or isReady(quest) then
-		return findTagged("VillagerSpot", "Giver", giver.Id)
+	if quest == nil or state.Active[quest.Id] == nil or isReady(quest) then
+		return placeNamed("Giver" .. giver.Id)
 	elseif quest.Goal == "Pickaxe" then
-		return findTagged("ShopStation", "Station", "PickaxeShop")
+		return placeNamed("PickaxeShop")
+	elseif quest.Goal == "Upgrade" then
+		local upgrade = Config.Upgrades[quest.UpgradeId or ""]
+		return if upgrade and upgrade.Station then placeNamed(upgrade.Station) else nil
+	elseif quest.Goal == "Visit" then
+		return placeNamed(quest.Place or "")
 	end
 	local ore, capacity = player:GetAttribute("Ore"), player:GetAttribute("Capacity")
 	local carried = if typeof(ore) == "number" then ore else 0
 	local full = typeof(capacity) == "number" and carried >= capacity
 	local delivering = quest.Goal == "Drop" or quest.Goal == "Earn"
 	-- With a full backpack, or enough ore for a delivery, it's time to go home.
-	if full or (delivering and carried >= Quests.target(quest) - (active[quest.Id] or 0)) then
+	if full or (delivering and carried >= Quests.target(quest) - (state.Active[quest.Id] or 0)) then
 		return myPlotPart("DepositPad")
 	end
-	return MiningController.nearestMeteor(from)
+	return MiningController.nearestMeteor(from, WANTED_METEORS[quest.Goal])
 end
 
 -- Markers over villagers -------------------------------------------------------------
@@ -135,7 +147,7 @@ local hiddenMarker: Instance? = nil
 local function refreshMarkers()
 	for model, marker in markers do
 		local status = QuestController.status(marker.giver)
-		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker
+		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker and not Ui.isFocused() -- a shop is on screen
 		marker.label.Text = if status == "Ready" then "!" else "?"
 		marker.label.TextColor3 = if status == "Ready" then READY_COLOR else NEW_COLOR
 	end
@@ -305,7 +317,7 @@ local function refreshTracker()
 		if quest and status == "Ready" then
 			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
 		elseif quest and status == "Working" then
-			local share = (active[quest.Id] or 0) / Quests.target(quest)
+			local share = (state.Active[quest.Id] or 0) / Quests.target(quest)
 			show(giver, quest, quest.Title, quest.Task, share)
 		end
 	end
@@ -390,6 +402,7 @@ function QuestController.init()
 		end
 	end
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
+	Ui.onFocus(refreshMarkers)
 	refresh()
 
 	CollectionService:GetInstanceAddedSignal("Villager"):Connect(addMarker)
@@ -399,11 +412,16 @@ function QuestController.init()
 	end
 
 	local sinceLook = 0
+	local day = Quests.today()
 	RunService.Heartbeat:Connect(function(dt)
 		sinceLook += dt
 		if sinceLook >= LOOK_EVERY then
 			sinceLook = 0
 			findPlaces()
+			if Quests.today() ~= day then
+				day = Quests.today() -- new daily quests
+				refresh()
+			end
 		end
 		pointArrows()
 		-- Markers bob gently.

@@ -134,6 +134,34 @@ Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
 }
 
+-- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
+Config.ShopView = {
+	GlideTime = 0.8, -- seconds for the camera to glide to an item
+	Fov = 50,
+	MaxFov = 80, -- the lens widens up to this when a narrow screen needs more room
+	Fill = 0.72, -- how much of the free part of the screen an item fills
+	MinDistance = 6, -- studs
+	MaxDistance = 9.5, -- studs; the shopkeeper stands just behind this
+	PickaxeSize = Vector2.new(5, 5.8), -- studs across and up that must fit on screen
+	BackpackSize = Vector2.new(5, 5.2),
+	StepForward = 1.1, -- studs an item moves off the wall while you look at it
+	TurnDegrees = 24, -- how far it turns to each side
+	TurnTime = 6, -- seconds for a full turn there and back
+	WalkAway = 4, -- studs you can move before the shop closes
+	-- Card color for each backpack level, picked to match the bag.
+	BackpackColors = {
+		Color3.fromRGB(168, 118, 78),
+		Color3.fromRGB(214, 104, 52),
+		Color3.fromRGB(128, 150, 62),
+		Color3.fromRGB(60, 150, 235),
+		Color3.fromRGB(92, 196, 240),
+		Color3.fromRGB(190, 84, 240),
+		Color3.fromRGB(255, 112, 40),
+		Color3.fromRGB(134, 74, 240),
+		Color3.fromRGB(240, 180, 50),
+	},
+}
+
 -- Upgrades -------------------------------------------------------------------
 -- Each upgrade has levels. Level 1 is what every player starts with (Price 0).
 -- Value is what the level gives: backpack size, refinery ore per second, or
@@ -502,13 +530,16 @@ Config.Village = {
 
 export type QuestNumbers = {
 	Amount: number?, -- how much to do (left out when the goal is to own something)
-	Coins: number,
+	Level: number?, -- the upgrade level to reach
+	Coins: number?, -- daily quests pay by DailyMinutes instead
 	Boost: number?, -- % more Coins from the refinery, for good
 	Title: string?, -- shown over the player's name
 }
 
 Config.Quests = {
 	MaxActive = 3, -- quests a player can be on at once
+	DailyMinutes = 3, -- a daily quest pays what the player's refinery earns in this many minutes
+	VisitDistance = 45, -- studs from the middle of a place that count as having found it
 	TalkDistance = 9, -- studs from a villager at which their name and Talk button appear (keep below GreetDistance)
 	LeaveDistance = 15, -- walking this far away ends the talk (keep below Stations.Range)
 	MarkerDistance = 260, -- studs from which the ? and ! over villagers can be seen
@@ -524,7 +555,85 @@ Config.Quests = {
 		Smith3 = { Amount = 250, Coins = 400 },
 		Smith4 = { Coins = 450 },
 		Smith5 = { Amount = 600, Coins = 1000, Boost = 5 },
+		Seller1 = { Amount = 100, Coins = 200 },
+		Seller2 = { Amount = 500, Coins = 250 },
+		Seller3 = { Level = 3, Coins = 300 },
+		Seller4 = { Coins = 350 },
+		Seller5 = { Amount = 500, Coins = 800, Title = "Trader" },
+		Farmer1 = { Amount = 10, Coins = 250 },
+		Farmer2 = { Coins = 300 },
+		Farmer3 = { Amount = 300, Coins = 400 },
+		Farmer4 = { Level = 4, Coins = 500 },
+		Farmer5 = { Amount = 25, Coins = 900, Boost = 5 },
+		Angler1 = { Coins = 250 },
+		Angler2 = { Amount = 250, Coins = 300 },
+		Angler3 = { Coins = 400 },
+		Angler4 = { Level = 2, Coins = 300 },
+		Angler5 = { Amount = 800, Coins = 1000, Title = "Deep Diver" },
+		Innkeeper1 = { Amount = 100, Coins = 300 },
+		Innkeeper2 = { Amount = 5, Coins = 400 },
+		Innkeeper3 = { Coins = 400 },
+		Innkeeper4 = { Amount = 1, Coins = 600 },
+		Innkeeper5 = { Amount = 1000, Coins = 1200, Boost = 5 },
+		ElderDayA = { Amount = 200 },
+		ElderDayB = { Amount = 8 },
+		SmithDayA = { Amount = 250 },
+		SmithDayB = { Amount = 10 },
+		SellerDayA = { Amount = 600 },
+		SellerDayB = { Amount = 250 },
+		FarmerDayA = { Amount = 10 },
+		FarmerDayB = { Amount = 200 },
+		AnglerDayA = { Amount = 200 },
+		AnglerDayB = { Amount = 250 },
+		InnkeeperDayA = { Amount = 120 },
+		InnkeeperDayB = { Amount = 600 },
 	} :: { [string]: QuestNumbers },
+}
+
+-- Rocket ------------------------------------------------------------------------
+-- The launch site in the meadow. Finishing a villager's quest line unlocks one
+-- piece, and the player then pays its price on a step-on button at the site.
+-- Everyone shares the site but sees their own rocket. Never rename an Id:
+-- saves remember them.
+export type RocketPiece = {
+	Id: string,
+	DisplayName: string,
+	Price: number, -- Coins
+	Quest: string, -- the quest that unlocks it (ids from Shared/Quests)
+	Giver: string, -- whose quests those are, for the sign
+}
+
+Config.Rocket = {
+	-- In Studio every piece is unlocked and free, starts unbuilt and is never
+	-- saved, so the whole site can be looked at. false = same rules as the live game.
+	StudioTest = true,
+	RebirthsNeeded = 0, -- rebirths a player needs before they can build any piece (0 = none)
+	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
+	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
+	-- When several move at once, each starts LowerGap seconds after the one below it.
+	LowerHeight = 36,
+	LowerTime = 3.2,
+	LowerGap = 1.4,
+	Pieces = {
+		{ Id = "Plans", DisplayName = "Control room", Price = 15000, Quest = "Elder5", Giver = "Elder Maren" },
+		{ Id = "Foundation", DisplayName = "Launch pad", Price = 200000, Quest = "Farmer5", Giver = "Odo" },
+		{
+			Id = "Wiring",
+			DisplayName = "Power and lights",
+			Price = 300000,
+			Quest = "Seller5",
+			Giver = "Tilly",
+		},
+		{ Id = "Frame", DisplayName = "Tower and body", Price = 400000, Quest = "Smith5", Giver = "Bram" },
+		{
+			Id = "StarChart",
+			DisplayName = "Crew capsule",
+			Price = 550000,
+			Quest = "Innkeeper5",
+			Giver = "Juniper",
+		},
+		{ Id = "Engine", DisplayName = "Engines and fuel", Price = 700000, Quest = "Angler5", Giver = "Finn" },
+	} :: { RocketPiece },
 }
 
 -- Leaderboards ------------------------------------------------------------------

@@ -137,7 +137,7 @@ function HudController.init()
 	toastFrame.Position = UDim2.new(0.5, 0, 0, 96)
 	toastFrame.Size = UDim2.fromOffset(380, 130)
 	toastFrame.BackgroundTransparency = 1
-	toastFrame.Parent = screen
+	toastFrame.Parent = Ui.getMessageScreen()
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
 	list.SortOrder = Enum.SortOrder.LayoutOrder

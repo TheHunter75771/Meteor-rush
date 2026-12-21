@@ -14,7 +14,6 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -25,6 +24,7 @@ local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
+local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local VillagerPeople = require(script.Parent.Parent.VillagerPeople)
 
@@ -68,7 +68,7 @@ local function close()
 	end
 	talkingTo = nil
 	panel.Visible = false
-	ProximityPromptService.Enabled = true
+	PromptLock.set("Talk", false)
 end
 
 -- Shows one page, with a button for each choice.
@@ -134,7 +134,7 @@ end
 local GOODBYE: Choice = { text = "Goodbye", action = close }
 
 local function offer(giver: Quests.Giver, quest: Quests.Quest)
-	sayAll(quest.Offer, `{quest.Title}: {Quests.describeReward(quest)}`, {
+	sayAll(quest.Offer, `{quest.Title}: {QuestController.rewardText(quest)}`, {
 		{
 			text = "Accept quest",
 			color = Ui.Colors.Good,
@@ -151,13 +151,13 @@ local function talkAboutQuests(giver: Quests.Giver)
 	if status == "Locked" then
 		say(giver.Locked or giver.Idle, nil, { GOODBYE })
 	elseif quest == nil then
-		say(giver.Idle, nil, { GOODBYE })
+		sayAll({ giver.Idle, "Come back tomorrow. I'll have something new for you to do." }, nil, { GOODBYE })
 	elseif status == "Offer" then
 		offer(giver, quest)
 	elseif status == "Working" then
 		say(quest.Remind, `{quest.Task} {QuestController.progressText(quest)}`, { GOODBYE })
 	else
-		sayAll(quest.Finish, `Reward: {Quests.describeReward(quest)}`, {
+		sayAll(quest.Finish, `Reward: {QuestController.rewardText(quest)}`, {
 			{
 				text = "Take reward",
 				color = Ui.Colors.Good,
@@ -185,7 +185,7 @@ local function open(model: Model)
 	nameLabel.Text = text(model, "DisplayName")
 	jobLabel.Text = text(model, "JobTitle")
 	panel.Visible = true
-	ProximityPromptService.Enabled = false -- no other buttons while talking
+	PromptLock.set("Talk", true) -- no other buttons while talking
 	local giver = giverOf(model)
 	if giver then
 		talkAboutQuests(giver)
@@ -285,7 +285,9 @@ local function cardQuestLine(model: Model): (string, Color3, string)
 	if giver then
 		local status, quest = QuestController.status(giver)
 		if quest and status == "Offer" then
-			return `? Quest: {quest.Title}`, Ui.Colors.Accent, "Quest"
+			return `? {if Quests.isDaily(quest) then "Daily quest" else "Quest"}: {quest.Title}`,
+				Ui.Colors.Accent,
+				"Quest"
 		elseif quest and status == "Ready" then
 			return `! Quest done: {quest.Title}`, Ui.Colors.Good, "Get reward"
 		elseif quest and status == "Working" then

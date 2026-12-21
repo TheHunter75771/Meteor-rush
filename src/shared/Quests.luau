@@ -11,17 +11,20 @@
 	villager's line ends with one piece of it:
 		Elder Maren (elder)       the plans for the pad
 		Bram (blacksmith)         proof that somebody lived up there, and the frame
-		Market seller             the wiring, traded away years ago   (not written yet)
-		Farmer                    the old foundation, under the field (not written yet)
-		Angler                    the engine, at the bottom of the lake (not written yet)
-		Innkeeper                 the star chart that says where to aim (not written yet)
+		Tilly (market seller)     the wiring, traded away years ago
+		Odo (farmer)              the old foundation, under the field
+		Finn (angler)             the engine, at the bottom of the lake
+		Juniper (innkeeper)       the star chart that says where to aim
 	Then the player builds the pad and the rocket, to go to the first planet. Until
 	that planet exists the rocket can be built but not launched, so nobody here
 	promises a flight.
 
-	Each villager gives their quests in order, one at a time. Never rename a quest
+	Each villager gives their quests in order, one at a time. After their last one
+	they have a small quest every day, which changes from day to day. Never rename a quest
 	or villager Id: saves remember them.
 ]]
+
+local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
 local Config = require(script.Parent.Config)
@@ -34,14 +37,31 @@ local Quests = {}
 --   Break  meteors broken
 --   Drop   ore dropped off at the refinery
 --   Earn   Coins paid by the refinery
---   Pickaxe  owning this pickaxe or a better one (Id)
-export type Goal = "Mine" | "Break" | "Drop" | "Earn" | "Pickaxe"
+--   MineNight  ore dug at night
+--   Shower  meteors broken that fell in a shower, golden ones too
+--   Golden  golden meteors broken
+--   Visit  going somewhere (Place)
+--   Pickaxe  owning this pickaxe or a better one (PickaxeId)
+--   Upgrade  having an upgrade (UpgradeId) at the level in Config.Quests
+export type Goal =
+	"Mine"
+	| "MineNight"
+	| "Break"
+	| "Shower"
+	| "Golden"
+	| "Drop"
+	| "Earn"
+	| "Visit"
+	| "Pickaxe"
+	| "Upgrade"
 
 export type Quest = {
 	Id: string,
 	Title: string,
 	Goal: Goal,
 	PickaxeId: string?, -- for the Pickaxe goal
+	UpgradeId: string?, -- for the Upgrade goal
+	Place: string?, -- for the Visit goal: a name from EarthShape.Sites
 	Task: string, -- what to do, for the tracker
 	Offer: { string }, -- what they say before you accept, a page each
 	Remind: string, -- while you're still working on it
@@ -56,6 +76,7 @@ export type Giver = {
 	Locked: string?, -- what they say until then
 	Idle: string, -- when all their quests are done
 	Line: { Quest },
+	Daily: { Quest }, -- after the line: one a day, in turn
 }
 
 Quests.Givers = {
@@ -139,7 +160,35 @@ Quests.Givers = {
 					"All the same? Then it's true. They are all pieces of one place, and it's calling.",
 					"My grandmother believed it too. Before I was born, this village built a rocket pad to go and see.",
 					"It never flew. They took it apart, and the pieces are all over this valley. But I kept the plans. Here.",
-					"Go and see Bram, the blacksmith by the Pickaxe Shop. Tell Bram that Maren says it's time.",
+					"Bram the blacksmith, Tilly at the market, Odo at the farm, Finn at the pond, Juniper at the inn. Tell them Maren says it's time.",
+				},
+			},
+		},
+		Daily = {
+			{
+				Id = "ElderDayA",
+				Title = "Fresh stones",
+				Goal = "Mine",
+				Task = "Mine ore from meteors",
+				Offer = {
+					"The hum changes a little every day. Bring me fresh stones, so I can write it down.",
+				},
+				Remind = "Any stones will do, as long as they fell lately.",
+				Finish = {
+					"Hmm. A little higher than yesterday. Thank you.",
+				},
+			},
+			{
+				Id = "ElderDayB",
+				Title = "Hearts of stone",
+				Goal = "Break",
+				Task = "Break meteors all the way open",
+				Offer = {
+					"I'm counting the hearts today. Break a few meteors for me and tell me what you hear.",
+				},
+				Remind = "All the way down to the heart, remember.",
+				Finish = {
+					"The same song as ever. I'll add it to my book.",
 				},
 			},
 		},
@@ -150,7 +199,7 @@ Quests.Givers = {
 		Role = "Blacksmith",
 		Needs = "Elder5",
 		Locked = "Can't stop, the iron's hot. If you're new here, go and see Elder Maren on the square first.",
-		Idle = "I'm forging the frame for the pad. Someone in this village must know where the other pieces went.",
+		Idle = "The frame is ready. Tilly, Odo, Finn and Juniper each know where another piece of the pad went.",
 		Line = {
 			{
 				Id = "Smith1",
@@ -224,20 +273,508 @@ Quests.Givers = {
 				},
 			},
 		},
+		Daily = {
+			{
+				Id = "SmithDayA",
+				Title = "More for the forge",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"The forge is hungry again. Run some ore through your refinery for me.",
+				},
+				Remind = "Keep it coming.",
+				Finish = {
+					"That will keep the fire busy until tomorrow.",
+				},
+			},
+			{
+				Id = "SmithDayB",
+				Title = "Break them down",
+				Goal = "Break",
+				Task = "Break meteors for Bram",
+				Offer = {
+					"I need offcuts today, all shapes. Break some open for me.",
+				},
+				Remind = "A few more should do it.",
+				Finish = {
+					"Perfect. Even the splinters are worth keeping.",
+				},
+			},
+		},
+	},
+	{
+		Id = "Seller",
+		Name = "Tilly",
+		Role = "Market seller",
+		Needs = "Elder5",
+		Locked = "Fresh food, friend! If you're after stories, Elder Maren by the monument has more than I do.",
+		Idle = "The wiring is waiting for the pad. If anybody asks, I drove a hard bargain for it.",
+		Line = {
+			{
+				Id = "Seller1",
+				Title = "Fair trade",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"Maren sent you? About the pad? Oh dear. Then I have something to own up to.",
+					"My great-grandfather traded its wiring away. For a cow! I'd like to buy it back, but first I need something to trade.",
+					"Put some ore through your refinery. Metal always sells.",
+				},
+				Remind = "Ore first, then trading. That's how it works.",
+				Finish = {
+					"Lovely. I know just who wants metal like that.",
+				},
+			},
+			{
+				Id = "Seller2",
+				Title = "Good business",
+				Goal = "Earn",
+				Task = "Earn Coins from your refinery",
+				Offer = {
+					"Traders only take you seriously if you look successful.",
+					"Keep that refinery of yours busy for a while. Word gets around.",
+				},
+				Remind = "A busy refinery is the best advertising there is.",
+				Finish = {
+					"Three people asked me about you this morning. It's working.",
+				},
+			},
+			{
+				Id = "Seller3",
+				Title = "A bigger bag",
+				Goal = "Upgrade",
+				UpgradeId = "Backpack",
+				Task = "Get a bigger backpack at the Backpack Shop",
+				Offer = {
+					"You can't carry a deal home in a lunch bag.",
+					"Go to the Backpack Shop across the square and get yourself a proper one.",
+				},
+				Remind = "The Backpack Shop has a purple sign.",
+				Finish = {
+					"Now you look like somebody who means business.",
+				},
+			},
+			{
+				Id = "Seller4",
+				Title = "The trader's cabin",
+				Goal = "Visit",
+				Place = "Cabin",
+				Task = "Find the cabin in the forest",
+				Offer = {
+					"I found out who has the wiring! The family built a cabin in the forest, out past the beacon.",
+					"They left it years ago, but a trader never throws anything away. Go and have a look around.",
+				},
+				Remind = "Follow the arrow into the forest. It's a wooden cabin with a clearing around it.",
+				Finish = {
+					"You found it? Copper, as thick as my thumb, and it still hums!",
+					"They left a note. 'Not for sale. Well, maybe for the right price.' Typical.",
+				},
+			},
+			{
+				Id = "Seller5",
+				Title = "One last trade",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"I wrote to them. They'll give up the wiring for one big load of metal.",
+					"It's a lot, I know. But it's cheaper than a cow, these days.",
+				},
+				Remind = "One big load, all through your refinery.",
+				Finish = {
+					"Done, and signed! The wiring comes home at last.",
+					"Great-grandfather would be furious. He loved that cow.",
+					"You bargain like one of the family now. That makes you a Trader.",
+				},
+			},
+		},
+		Daily = {
+			{
+				Id = "SellerDayA",
+				Title = "Market day",
+				Goal = "Earn",
+				Task = "Earn Coins from your refinery",
+				Offer = {
+					"It's market day! Go and make some money, so you can come back and spend it.",
+				},
+				Remind = "Coins, friend, coins!",
+				Finish = {
+					"There's the sound I like. Here's your share.",
+				},
+			},
+			{
+				Id = "SellerDayB",
+				Title = "Special order",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"I have a special order for metal, and it's due today. Can you help?",
+				},
+				Remind = "The customer is waiting.",
+				Finish = {
+					"Delivered on time. You're a treasure.",
+				},
+			},
+		},
+	},
+	{
+		Id = "Farmer",
+		Name = "Odo",
+		Role = "Farmer",
+		Needs = "Elder5",
+		Locked = "Mind the carrots. If you're new, Elder Maren by the monument is the one to talk to.",
+		Idle = "The old foundation is clean and level. Best thing that ever grew in this field.",
+		Line = {
+			{
+				Id = "Farmer1",
+				Title = "Rocks in the wheat",
+				Goal = "Break",
+				Task = "Break meteors for Odo",
+				Offer = {
+					"Maren told you about the pad? Then you'll want what's under my field. But I can't dig with rocks raining on my head.",
+					"Break up some of those meteors out there. Fewer rocks, happier farmer.",
+				},
+				Remind = "I can still hear them landing.",
+				Finish = {
+					"Quieter already. Even the sheep have calmed down.",
+				},
+			},
+			{
+				Id = "Farmer2",
+				Title = "The far field",
+				Goal = "Visit",
+				Place = "Farm",
+				Task = "Find the old farm in the meadow",
+				Offer = {
+					"My grandmother worked another farm, out in the meadow. She helped take the pad apart, you know.",
+					"She painted a mark on the barn there, to remember where the stones went. Go and look for it.",
+				},
+				Remind = "The meadow is where the flowers and the beehives are. Look for the barn.",
+				Finish = {
+					"A circle with six lines? That's this field, seen from above!",
+					"I've been ploughing around it my whole life.",
+				},
+			},
+			{
+				Id = "Farmer3",
+				Title = "Heavy ground",
+				Goal = "Mine",
+				Task = "Mine ore from meteors",
+				Offer = {
+					"The stones down there are heavy, and my plough is only wood. I need metal for a better one.",
+					"Dig me some good meteor ore. Bram will do the rest.",
+				},
+				Remind = "Good solid ore, please. No dust.",
+				Finish = {
+					"That's the stuff. Bram says the new plough cuts through anything.",
+				},
+			},
+			{
+				Id = "Farmer4",
+				Title = "Carrying stones",
+				Goal = "Upgrade",
+				UpgradeId = "Backpack",
+				Task = "Get a bigger backpack at the Backpack Shop",
+				Offer = {
+					"There are tons of earth to move. With that bag, we'd be here until next harvest.",
+					"Get a bigger one, and then we'll dig.",
+				},
+				Remind = "One size up from what you'd think you need.",
+				Finish = {
+					"You could fit a sheep in that! Please don't.",
+				},
+			},
+			{
+				Id = "Farmer5",
+				Title = "Under the field",
+				Goal = "Break",
+				Task = "Break meteors for Odo",
+				Offer = {
+					"This is it. We're nearly down to the stones, but meteors keep landing where I want to dig.",
+					"Clear out as many as you can, and I'll have it open by the time you're back.",
+				},
+				Remind = "Keep going! I can see the corner of something.",
+				Finish = {
+					"Look at it! Six lines, and a circle as wide as a barn. The old foundation, without a crack in it.",
+					"And the soil on top of it is full of meteor dust. I'll send some for your washer. Your ore will be worth more, for good.",
+				},
+			},
+		},
+		Daily = {
+			{
+				Id = "FarmerDayA",
+				Title = "Clear the field",
+				Goal = "Break",
+				Task = "Break meteors for Odo",
+				Offer = {
+					"They've been at it again all night. Would you clear a few away?",
+				},
+				Remind = "Not on the carrots, please.",
+				Finish = {
+					"Much better. Take this, and have an apple too.",
+				},
+			},
+			{
+				Id = "FarmerDayB",
+				Title = "Feed for the soil",
+				Goal = "Mine",
+				Task = "Mine ore from meteors",
+				Offer = {
+					"The dust in that ore is the best feed there is for the soil. Could you dig me some?",
+				},
+				Remind = "The dusty kind, if you can.",
+				Finish = {
+					"The cabbages will be the size of wagons.",
+				},
+			},
+		},
+	},
+	{
+		Id = "Angler",
+		Name = "Finn",
+		Role = "Angler",
+		Needs = "Elder5",
+		Locked = "Shh. Talk to Elder Maren first. And quietly.",
+		Idle = "The engine is drying out in the shed. It still smells of fish.",
+		Line = {
+			{
+				Id = "Angler1",
+				Title = "The old dock",
+				Goal = "Visit",
+				Place = "Dock",
+				Task = "Find the dock at the big lake",
+				Offer = {
+					"Shh. Sit down. So Maren wants the engine? I know where it is. Everybody who fishes does.",
+					"There's a big lake far outside the village, with an old dock. Go to the end of it and look down.",
+				},
+				Remind = "Follow the river down to the water.",
+				Finish = {
+					"You saw it, then. Something big and shiny, that never rusts.",
+					"When they took the pad apart, nobody wanted that thing in their barn. So they sank it.",
+				},
+			},
+			{
+				Id = "Angler2",
+				Title = "The right bait",
+				Goal = "Mine",
+				Task = "Mine ore from meteors",
+				Offer = {
+					"Now, how do you catch an engine? Same as a fish. You find out what it likes.",
+					"I dropped a bit of meteor ore in the water once, and the whole thing lit up. Bring me more.",
+				},
+				Remind = "Little pieces, big pieces, it isn't fussy.",
+				Finish = {
+					"Watch the water... There. It's glowing. It knows its own kind.",
+				},
+			},
+			{
+				Id = "Angler3",
+				Title = "Chain and hooks",
+				Goal = "Visit",
+				Place = "Mine",
+				Task = "Find the old mine in the canyon",
+				Offer = {
+					"My line won't hold that. We need real chain, the kind miners used.",
+					"There's an old mine out in the canyon. See if they left any behind.",
+				},
+				Remind = "The canyon is all red rock and cactus. The mine is at the far end.",
+				Finish = {
+					"That's chain! You could lift a whale with that. Not that I've ever had to.",
+				},
+			},
+			{
+				Id = "Angler4",
+				Title = "A light on the water",
+				Goal = "Upgrade",
+				UpgradeId = "Beacons",
+				Task = "Unlock an Ore Beacon at the Upgrade Shop",
+				Offer = {
+					"We'll be pulling at night, when the lake is still. I want a light to work by.",
+					"Those beacons shine right across the valley. Get one going for us. The Upgrade Shop sells them.",
+				},
+				Remind = "The Upgrade Shop has a green sign.",
+				Finish = {
+					"I can see it from here. It even makes the fish look good.",
+				},
+			},
+			{
+				Id = "Angler5",
+				Title = "The big catch",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"Everything's ready. We need a weight on the other end of the chain, and it has to be heavy.",
+					"Run a mountain of ore through your refinery. I'll use the bars.",
+				},
+				Remind = "Heavier. It's a very big fish.",
+				Finish = {
+					"Pull! Pull! PULL... There she is. An engine, after all these years, and not a spot of rust on it.",
+					"Best catch of my life, and I can't even eat it. You've earned a name for this one: Deep Diver.",
+				},
+			},
+		},
+		Daily = {
+			{
+				Id = "AnglerDayA",
+				Title = "Bait for tomorrow",
+				Goal = "Mine",
+				Task = "Mine ore from meteors",
+				Offer = {
+					"I'm out of bait. The sparkly kind. Would you?",
+				},
+				Remind = "No hurry. The fish aren't going anywhere.",
+				Finish = {
+					"That'll do nicely. Shh, now.",
+				},
+			},
+			{
+				Id = "AnglerDayB",
+				Title = "New weights",
+				Goal = "Drop",
+				Task = "Drop off ore at your refinery",
+				Offer = {
+					"I lost all my weights to a pike. Put some ore through your refinery, and I'll use the bars.",
+				},
+				Remind = "It was a very big pike.",
+				Finish = {
+					"Good and heavy. Let it try that again.",
+				},
+			},
+		},
+	},
+	{
+		Id = "Innkeeper",
+		Name = "Juniper",
+		Role = "Innkeeper",
+		Needs = "Elder5",
+		Locked = "Welcome, welcome! Have you met Elder Maren yet? You should start there.",
+		Idle = "The star chart hangs over the fireplace now. Come and look at it whenever you like.",
+		Line = {
+			{
+				Id = "Innkeeper1",
+				Title = "Night shift",
+				Goal = "MineNight",
+				Task = "Mine ore at night",
+				Offer = {
+					"You want the star chart? A traveler paid for a room with it, long ago. But it's blank! Paper as empty as a plate after supper.",
+					"They said it only wakes up for somebody who knows the night. So go and work a night out there.",
+				},
+				Remind = "It has to be dark. The stars come out after sunset.",
+				Finish = {
+					"You have starlight in your hair. And look, a dot on the paper! Just one.",
+				},
+			},
+			{
+				Id = "Innkeeper2",
+				Title = "When it rains stars",
+				Goal = "Shower",
+				Task = "Break meteors from a shower",
+				Offer = {
+					"One dot isn't much of a map. Let's try something bigger.",
+					"When the sky turns red and the shower comes, be out there in the middle of it. Break some of the ones that fall.",
+				},
+				Remind = "Watch the timer for the next shower. The ones that fall in it are blue or golden.",
+				Finish = {
+					"Five more dots! They're in the shape of a hook. Or a ladle. I'm hungry.",
+				},
+			},
+			{
+				Id = "Innkeeper3",
+				Title = "The observatory",
+				Goal = "Visit",
+				Place = "Observatory",
+				Task = "Find the observatory on the hill",
+				Offer = {
+					"I can't read stars, but there's an observatory on a hill outside the village. The traveler was on the way there.",
+					"Take a look through the big telescope and find me that ladle.",
+				},
+				Remind = "It's the round building on the hill.",
+				Finish = {
+					"So the dots are real stars, and there's a gap in the middle of them?",
+					"Then that's where it was. The place all of this came from.",
+				},
+			},
+			{
+				Id = "Innkeeper4",
+				Title = "A piece of gold",
+				Goal = "Golden",
+				Task = "Break a golden meteor",
+				Offer = {
+					"The last part of the chart is a small golden sun. I think it wants to see a real one.",
+					"Golden meteors only fall in showers, and not many of them. They're tough, too.",
+				},
+				Remind = "Showers only, and look for the gold glow.",
+				Finish = {
+					"Warm, like bread out of the oven. And there it is, the last line on the chart!",
+				},
+			},
+			{
+				Id = "Innkeeper5",
+				Title = "Where to aim",
+				Goal = "Mine",
+				Task = "Mine ore for one last look",
+				Offer = {
+					"The chart shows the way, but it fades every morning. We need enough of that humming ore around it to keep it awake.",
+					"Bring in a really good haul, and it will never go blank again.",
+				},
+				Remind = "More! It's still blinking.",
+				Finish = {
+					"Look at it shine! Every star, and one little line from here to there.",
+					"So that's where to aim. Whoever drew this wanted to be found.",
+					"I'll have a copy sent to your refinery. The machines seem to like the hum, and you'll earn more for good.",
+				},
+			},
+		},
+		Daily = {
+			{
+				Id = "InnkeeperDayA",
+				Title = "Late hours",
+				Goal = "MineNight",
+				Task = "Mine ore at night",
+				Offer = {
+					"The night guests want a story. Go and work a while in the dark, and bring me one.",
+				},
+				Remind = "Wait for the stars to come out.",
+				Finish = {
+					"Ha! That one will keep them up until breakfast.",
+				},
+			},
+			{
+				Id = "InnkeeperDayB",
+				Title = "Full house",
+				Goal = "Earn",
+				Task = "Earn Coins from your refinery",
+				Offer = {
+					"The inn is full, and everybody wants to hear about your refinery. Give me something to brag about.",
+				},
+				Remind = "I've told them you're the best. No pressure.",
+				Finish = {
+					"I told them double. They believed me.",
+				},
+			},
+		},
 	},
 } :: { Giver }
 
 local byId: { [string]: Quest } = {}
+local dailies: { [string]: boolean } = {}
 for _, giver in Quests.Givers do
-	for _, quest in giver.Line do
-		assert(byId[quest.Id] == nil, `Two quests are called {quest.Id}`)
-		assert(Config.Quests.List[quest.Id], `{quest.Id} has no numbers in Config.Quests.List`)
-		byId[quest.Id] = quest
+	for _, list in { giver.Line, giver.Daily } do
+		for _, quest in list do
+			assert(byId[quest.Id] == nil, `Two quests are called {quest.Id}`)
+			assert(Config.Quests.List[quest.Id], `{quest.Id} has no numbers in Config.Quests.List`)
+			byId[quest.Id] = quest
+			dailies[quest.Id] = list == giver.Daily
+		end
 	end
 end
 
 export type Done = { [string]: boolean }
 export type Active = { [string]: number } -- quest id -> how far along
+export type State = {
+	Done: Done, -- story quests handed in
+	Active: Active,
+	Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
+}
 
 function Quests.get(id: string): Quest?
 	return byId[id]
@@ -261,15 +798,39 @@ function Quests.target(quest: Quest): number
 	return Quests.numbers(quest).Amount or 1
 end
 
--- The quest this villager is on for a player: the first one not handed in yet.
--- nil when the whole line is done.
-function Quests.current(giver: Giver, done: Done): Quest?
+-- Days since 1970, the same for every server. Daily quests change at midnight UTC.
+function Quests.today(): number
+	return math.floor(Workspace:GetServerTimeNow() / 86400)
+end
+
+function Quests.isDaily(quest: Quest): boolean
+	return dailies[quest.Id]
+end
+
+-- The quest this villager is on for a player: the first one of their story not
+-- handed in yet, then today's daily quest. nil when that is done too.
+function Quests.current(giver: Giver, state: State): Quest?
 	for _, quest in giver.Line do
-		if not done[quest.Id] then
+		if not state.Done[quest.Id] then
 			return quest
 		end
 	end
-	return nil
+	-- One taken on an earlier day can still be finished.
+	for _, quest in giver.Daily do
+		if state.Active[quest.Id] then
+			return quest
+		end
+	end
+	local today = Quests.today()
+	if (state.Daily[giver.Id] or 0) >= today then
+		return nil
+	end
+	return giver.Daily[today % #giver.Daily + 1]
+end
+
+-- Whether a villager's whole story line is done.
+function Quests.isLineDone(giver: Giver, done: Done): boolean
+	return done[giver.Line[#giver.Line].Id] == true
 end
 
 function Quests.isOpen(giver: Giver, done: Done): boolean
@@ -289,7 +850,16 @@ end
 
 -- How far along a quest is. Goals about owning something look at what the player
 -- has, so buying it before taking the quest counts too.
-function Quests.progress(quest: Quest, counted: number, ownedPickaxes: { [string]: boolean }): number
+function Quests.progress(
+	quest: Quest,
+	counted: number,
+	ownedPickaxes: { [string]: boolean },
+	levels: Upgrades.Levels
+): number
+	if quest.Goal == "Upgrade" then
+		local wanted = Quests.numbers(quest).Level or 1
+		return if Upgrades.levelOf(levels, quest.UpgradeId or "") >= wanted then 1 else 0
+	end
 	if quest.Goal == "Pickaxe" then
 		local wanted = Config.Pickaxes[quest.PickaxeId or ""]
 		for id, owned in ownedPickaxes do
@@ -319,10 +889,16 @@ function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done
 	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done))
 end
 
+-- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
+function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
+	local perSecond = Upgrades.value(levels, "RefinerySpeed") * Quests.coinsPerOre(levels, owned, done)
+	return math.floor(perSecond * Config.Quests.DailyMinutes * 60 / 10 + 0.5) * 10
+end
+
 -- What a quest pays, in words, such as "150 Coins and the title Stargazer".
-function Quests.describeReward(quest: Quest): string
+function Quests.describeReward(quest: Quest, dailyCoins: number): string
 	local numbers = Quests.numbers(quest)
-	local parts = { `{numbers.Coins} Coins` }
+	local parts = { `{if Quests.isDaily(quest) then dailyCoins else numbers.Coins or 0} Coins` }
 	if numbers.Boost then
 		table.insert(parts, `+{numbers.Boost}% Coins for good`)
 	end

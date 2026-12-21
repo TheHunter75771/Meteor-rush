@@ -300,8 +300,9 @@ local function addWorker(marker: Instance, folder: Instance, random: Random)
 		return
 	end
 	local giver = marker:GetAttribute("Giver")
-	-- Quest givers look the same for everyone, every time.
-	local look = VillagerLooks.forJob(job, if giver then Random.new(7) else random)
+	local look = if typeof(giver) == "string"
+		then VillagerLooks.forGiver(giver, job)
+		else VillagerLooks.forJob(job, random)
 	local villager = Villager.new(look, folder)
 	villager.model:SetAttribute("Job", job)
 	introduce(villager, giver, job, random)

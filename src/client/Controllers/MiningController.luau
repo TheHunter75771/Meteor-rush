@@ -86,12 +86,14 @@ local function surfaceDistance(meteor: BasePart, position: Vector3): number
 end
 
 -- Where the nearest meteor you can mine is, for the quest tracker's arrow.
-function MiningController.nearestMeteor(position: Vector3): Vector3?
+-- `kinds` limits it to some kinds of meteor, such as { Golden = true }.
+function MiningController.nearestMeteor(position: Vector3, kinds: { [string]: boolean }?): Vector3?
 	local nearest: Vector3? = nil
 	local best = math.huge
 	for _, meteor in landedMeteors() do
 		local distance = surfaceDistance(meteor, position)
-		if distance < best and canMine(meteor) then
+		local wanted = kinds == nil or kinds[meteor:GetAttribute("Kind") :: string] == true
+		if wanted and distance < best and canMine(meteor) then
 			nearest, best = meteor.Position, distance
 		end
 	end

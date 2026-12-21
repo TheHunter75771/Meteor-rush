@@ -15,6 +15,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -121,8 +122,17 @@ local function onMine(player: Player, meteorId: unknown)
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
+		if meteor.Kind ~= "Normal" then
+			QuestService.count(data, "Shower", 1)
+		end
+		if meteor.Kind == "Golden" then
+			QuestService.count(data, "Golden", 1)
+		end
 	end
 	QuestService.count(data, "Mine", ore)
+	if Workspace:GetAttribute("IsNight") == true then
+		QuestService.count(data, "MineNight", ore)
+	end
 	DataService.sync(player)
 
 	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)

@@ -106,6 +106,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change pickaxe size on the character | `Config.PickaxeScale` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
+| Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
@@ -187,9 +188,32 @@ old blocky villagers stand in.
 | --- | --- |
 | How much a quest asks for and pays | `Config.Quests` in `src/shared/Config.luau` |
 | The story and what quest givers say | `src/shared/Quests.luau` |
+| How the six quest givers look | `GIVERS` in `src/client/VillagerLooks.luau` |
 | Names, jobs and small talk of everyone else | `src/client/VillagerPeople.luau` |
 
+After a villager's last story quest they give one daily quest a day. Those change at
+midnight UTC and pay a few minutes of the player's own refinery income
+(`Config.Quests.DailyMinutes`).
+
 Never rename a quest: players' saves remember them by name.
+
+## The rocket and its launch site
+
+The launch site stands in the meadow east of the farm. Finishing a villager's quest
+line unlocks one of six pieces, and stepping on its button at the site pays for
+it. Everyone shares the site but sees their own rocket. The 3D pieces are in
+`meshes/rocket`; upload them with `upload-meshes.cmd`, then **Push origin**. Until
+then, plain shapes stand in.
+
+In Studio every piece is unlocked and free, and nothing built there is saved. Set
+`StudioTest = false` under `Config.Rocket` to test the real prices and quests.
+Launching isn't in the game yet: it waits for the first planet.
+
+| To change | Edit |
+| --- | --- |
+| Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
+| Where things stand on the site | `src/server/World/RocketBuilder.luau` |
+| The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 
 ## Adding 3D meshes (meteors and pickaxes)
 
