@@ -32,6 +32,7 @@ local function startServices(): any
 	require(Services.TycoonService).init()
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
+	require(Services.RocketService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end

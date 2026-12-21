@@ -1198,6 +1198,7 @@ local function buildSigns(folder: Instance)
 	local windmill = { Name = "Windmill", Spot = sites.Windmill.Spot }
 	local observatory = { Name = "Observatory", Spot = sites.Observatory.Spot }
 	local crater = { Name = "Giant Crater", Spot = EarthShape.Crater.Spot }
+	local launchPad = { Name = "Launch Site", Spot = sites.LaunchPad.Spot }
 	local edge = Config.Map.HubRadius + 6
 	local ring = Config.Map.BeaconRingRadius - 26
 	-- Where each trail leaves the hub, a little to the side of it.
@@ -1208,12 +1209,13 @@ local function buildSigns(folder: Instance)
 			{ 150, edge, { dock, waterfall } },
 			{ 210, edge, { mine } },
 			{ 270, edge, { crater } },
-			{ 330, edge, { farm, windmill } },
+			{ 330, edge, { farm, windmill, launchPad } },
 			-- By the beacons, where the ring trail crosses.
 			{ 45, ring, { tower, cabin, village } },
 			{ 135, ring, { dock, waterfall, village } },
 			{ 225, ring, { mine, crater, village } },
-			{ 315, ring, { farm, windmill, village } },
+			{ 315, ring, { farm, windmill, launchPad, village } },
+			{ 345, ring, { launchPad, village } },
 		} :: { { any } }
 	do
 		local spot = EarthShape.atStuds(sign[1], sign[2])
