@@ -115,13 +115,13 @@ local function buildButton()
 	local b = Ui.button({
 		Name = "SprintButton",
 		Text = "SPRINT",
-		Size = UDim2.fromOffset(84, 84),
-		Position = UDim2.new(1, -168, 1, -170),
+		Size = UDim2.fromOffset(72, 72),
+		Position = UDim2.new(1, -146, 1, -176),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
 		Parent = screen,
 	})
-	Ui.corner(b, 42)
+	Ui.corner(b, 36)
 	b.Activated:Connect(function()
 		toggled = not toggled
 		apply()

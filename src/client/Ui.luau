@@ -5,7 +5,19 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
 local Ui = {}
+
+local currentScale = 1
+local strokes: { [UIStroke]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Outlines don't follow a UIScale by themselves, so they would look too heavy on
+-- a small screen. This keeps them in step with everything else.
+local function setThickness(stroke: UIStroke, thickness: number)
+	strokes[stroke] = thickness
+	stroke.Thickness = math.max(1, thickness * currentScale)
+end
 
 Ui.Colors = {
 	Panel = Color3.fromRGB(62, 58, 168),
@@ -38,7 +50,7 @@ function Ui.stroke(parent: Instance, color: Color3?, thickness: number?)
 	local s = if old and old:IsA("UIStroke") then old else Instance.new("UIStroke")
 	s.Name = "Border"
 	s.Color = color or Color3.new(0, 0, 0)
-	s.Thickness = thickness or 2
+	setThickness(s, thickness or 2)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
 end
@@ -49,7 +61,7 @@ function Ui.outline(label: Instance, thickness: number?): UIStroke
 	local s = if old and old:IsA("UIStroke") then old else Instance.new("UIStroke")
 	s.Name = "TextOutline"
 	s.Color = Ui.Colors.Outline
-	s.Thickness = thickness or 2
+	setThickness(s, thickness or 2)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	s.LineJoinMode = Enum.LineJoinMode.Round
 	s.Parent = label
@@ -246,16 +258,19 @@ function Ui.button(props: {
 end
 
 local screens: { [string]: ScreenGui } = {}
-local currentScale = 1
 local scales: { UIScale } = {}
 
 local function rescale()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local size = camera.ViewportSize
-		currentScale = math.clamp(math.min(size.X, size.Y) / 720, 0.6, 1.3)
+		local shortSide = math.min(size.X, size.Y)
+		currentScale = math.clamp(shortSide / Config.Ui.FullSizeAt, Config.Ui.MinScale, Config.Ui.MaxScale)
 		for _, scale in scales do
 			scale.Scale = currentScale
+		end
+		for stroke, thickness in strokes do
+			setThickness(stroke, thickness)
 		end
 	end
 end

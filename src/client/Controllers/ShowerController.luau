@@ -84,12 +84,12 @@ function ShowerController.init()
 	local pill = Instance.new("Frame")
 	pill.Name = "ShowerTimer"
 	pill.Position = UDim2.fromOffset(16, 64)
-	pill.Size = UDim2.fromOffset(200, 40)
+	pill.Size = UDim2.fromOffset(172, 34)
 	pill.BackgroundColor3 = IDLE_COLOR
 	pill.Parent = screen
-	Ui.chunky(pill, 20, 3)
+	Ui.chunky(pill, 17, 3)
 	Ui.meteorIcon({
-		Size = 34,
+		Size = 28,
 		Position = UDim2.new(0, 6, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
@@ -97,8 +97,8 @@ function ShowerController.init()
 	local pillLabel = Ui.label({
 		Name = "Value",
 		Text = "Shower in --:--",
-		Size = UDim2.new(1, -60, 0, 25),
-		Position = UDim2.new(0, 46, 0.5, 0),
+		Size = UDim2.new(1, -50, 0, 21),
+		Position = UDim2.new(0, 39, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
 	})
@@ -108,14 +108,14 @@ function ShowerController.init()
 	local banner = Ui.label({
 		Name = "ShowerBanner",
 		Text = "",
-		Size = UDim2.fromOffset(560, 70),
+		Size = UDim2.fromOffset(400, 46),
 		Position = UDim2.fromScale(0.5, 0.24),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = Color3.fromRGB(255, 90, 70),
 		Parent = screen,
 	})
 	banner.Visible = false
-	Ui.outline(banner, 4)
+	Ui.outline(banner, 3)
 	local bannerScale = Instance.new("UIScale")
 	bannerScale.Parent = banner
 	local bannerPulse = TweenService:Create(
