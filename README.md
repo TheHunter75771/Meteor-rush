@@ -119,6 +119,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change Star Shard prices, rewards or skin bonuses | `Config.Cosmetics` |
 | Add or recolor a skin, trail or paint | `src/shared/Cosmetics.luau` |
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
+| Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -161,6 +162,20 @@ selene src          # find common mistakes
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
 - **Output says `[MeshAssets] Could not load mesh model:...`:** Roblox may still be reviewing a new upload. Wait a few minutes and press Play again. If it keeps failing, check the model shows up under *Creations > Development Items > Models* on the Creator Dashboard.
 - **`upload-meshes.cmd` says the key was not accepted:** run `upload-meshes.cmd -ResetKey` and paste the key again, or make a new key.
+
+## The community boost
+
+Likes, favorites and group members earn everyone more Coins. Roblox doesn't let a
+game read its own likes, so GitHub does it: `.github/workflows/community-counts.yml`
+asks Roblox twice an hour and saves the numbers on the `community-counts` branch.
+The game reads that file, so the repo has to stay public. To switch it on:
+
+1. In Studio, press Play and copy the line that starts with `[Community]` from the
+   Output. Put its number in `Config.Community.UniverseId`.
+2. Turn on *Game Settings > Security > Allow HTTP Requests*, then click Save.
+3. Once there is a Roblox group, put its number in `Config.Community.GroupId`.
+
+Studio uses the pretend numbers in `Config.Community.StudioCounts`.
 
 ## The warehouse pieces
 

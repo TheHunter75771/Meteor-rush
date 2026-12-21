@@ -11,6 +11,7 @@
 	  - DisplaySpot: where a pickaxe or backpack goes on show (attributes Kind, Id, Level)
 	  - WindmillBlades: a model the client spins
 	  - LeaderboardPanel: a leaderboard's board (attribute Stat)
+	  - CommunityPanel: the board with the likes and the boost they give
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -1425,6 +1426,33 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 	for _, side in { -1, 1 } do
 		deco(model, "CupHandle", Vector3.new(0.8, 1, 0.3), cup * CFrame.new(side * 1.2, 2, 0), GOLD, M.Metal)
 	end
+	model.Parent = folder
+end
+
+-- A small two-sided notice board. CommunityService writes the likes, favorites and
+-- group members on it, and the boost they give.
+function VillageBuildings.communityBoard(folder: Instance, at: CFrame)
+	local model = Instance.new("Model")
+	model.Name = "CommunityBoard"
+	local W, H = 8.4, 6.6
+	for _, side in { -1, 1 } do
+		local x = side * (W / 2 + 0.5)
+		Kit.masonry(model, "BoardFoot", Vector3.new(1.5, 1, 1.8), at * CFrame.new(x, 0, 0), C.DarkStone)
+		block(model, "BoardPost", Vector3.new(0.7, H + 2.4, 0.7), at * CFrame.new(x, H / 2 + 1.2, 0), C.Timber, M.Wood)
+	end
+	local middle = at * CFrame.new(0, 1.7 + H / 2, 0)
+	block(model, "BoardFrame", Vector3.new(W + 0.6, H + 0.6, 0.5), middle, C.DarkTimber, M.Wood)
+	local panel = block(model, "Board", Vector3.new(W, H, 0.8), middle, Color3.fromRGB(44, 34, 32), M.Wood)
+	CollectionService:AddTag(panel, "CommunityPanel")
+	Kit.roof(
+		model,
+		3,
+		W + 1.8,
+		1.4,
+		at * CFrame.new(0, H + 2.3, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		Color3.fromRGB(206, 84, 110),
+		0.5
+	)
 	model.Parent = folder
 end
 
