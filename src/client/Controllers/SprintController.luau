@@ -93,7 +93,8 @@ local function apply()
 	local sprinting = isSprinting()
 	applySpeed()
 	local camera = Workspace.CurrentCamera
-	if camera then
+	-- A shop may be using the camera. It calls refresh() when it is done.
+	if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
 		TweenService:Create(camera, TweenInfo.new(0.25), { FieldOfView = if sprinting then SPRINT_FOV else NORMAL_FOV })
 			:Play()
 	end
@@ -102,6 +103,10 @@ local function apply()
 		button.BackgroundColor3 = if sprinting then ON_COLOR else OFF_COLOR
 		button.Text = if toggled then "SPRINT ON" else "SPRINT"
 	end
+end
+
+function SprintController.refresh()
+	apply()
 end
 
 local function buildButton()
