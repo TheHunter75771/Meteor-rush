@@ -14,6 +14,7 @@
 	character's "Swings" attribute goes up (MiningService bumps it on a hit).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -603,6 +604,16 @@ local function buildSkinned(pickaxe: Config.PickaxeConfig, skin: Cosmetics.Skin?
 	local model = skinnable(pickaxe):Clone()
 	model.Name = MODEL_NAME
 	SkinFinish.apply(model, skin)
+	-- Clients add the ornaments (see SkinController). They wait for all of these parts.
+	local pieces = 0
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			pieces += 1
+		end
+	end
+	model:SetAttribute("Pieces", pieces)
+	model:SetAttribute("SkinId", skin.Id)
+	CollectionService:AddTag(model, "SkinnedPickaxe")
 	return model
 end
 

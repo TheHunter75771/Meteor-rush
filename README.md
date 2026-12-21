@@ -304,6 +304,8 @@ color, with bands on the handle.
 
 The stall itself is built in `SkinStall`. The ornaments on each skin (flames, icicles,
 planets and so on) are in `Shared/SkinDecor` and fit every pickaxe.
+Each device adds them only to its own player's pickaxe and the nearest others. If phones
+lag near skins, lower `Config.Cosmetics.Ornaments`.
 
 A Star Crate costs 12 shards and has one random skin. Its odds are in
 `Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows
