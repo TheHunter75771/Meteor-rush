@@ -27,6 +27,7 @@ local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local World = script.Parent.Parent.World
 local EarthDecor = require(World.EarthDecor)
 local EarthLandmarks = require(World.EarthLandmarks)
+local EarthScenes = require(World.EarthScenes)
 local EarthShape = require(World.EarthShape)
 local EarthTerrain = require(World.EarthTerrain)
 local HubBuilder = require(World.HubBuilder)
@@ -443,7 +444,7 @@ local function buildLighting()
 	Lighting.Brightness = look.Brightness
 	Lighting.OutdoorAmbient = look.OutdoorAmbient
 	for _, child in Lighting:GetChildren() do
-		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("BloomEffect") then
+		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("PostEffect") then
 			child:Destroy()
 		end
 	end
@@ -467,6 +468,12 @@ local function buildLighting()
 	bloom.Size = 24
 	bloom.Threshold = if world == "Moon" then 1.6 else 2
 	bloom.Parent = Lighting
+	if world == "Earth" then
+		local rays = Instance.new("SunRaysEffect")
+		rays.Intensity = 0.05
+		rays.Spread = 0.6
+		rays.Parent = Lighting
+	end
 
 	local old = terrain:FindFirstChildOfClass("Clouds")
 	if old then
@@ -520,6 +527,7 @@ function MapService.init()
 		decor.Name = "Decor"
 		decor.Parent = map
 		EarthLandmarks.build(decor)
+		EarthScenes.build(decor)
 		EarthDecor.build(decor)
 		buildWalls(decor)
 	end
@@ -558,7 +566,9 @@ function MapService.isBlocked(position: Vector3, radius: number): boolean
 	-- A tall box so rocks on a slope above or below still count.
 	local hits = Workspace:GetPartBoundsInBox(CFrame.new(ground), Vector3.new(radius * 2, 80, radius * 2), blockParams)
 	for _, hit in hits do
-		if hit.Name ~= "Wall" then
+		-- The box has corners but a crater is round, so leave out what only sits in a corner.
+		local away = (hit.Position - ground) * Vector3.new(1, 0, 1)
+		if hit.Name ~= "Wall" and away.Magnitude < radius + hit.Size.Magnitude / 2 then
 			return true
 		end
 	end

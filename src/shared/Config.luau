@@ -428,22 +428,35 @@ Config.Decor = {
 -- it scales every count below (landmarks, trails and bridges always stay).
 Config.Earth = {
 	Density = 1, -- 1 = everything, 0.5 = half as many plants and rocks
-	ForestPines = 210,
-	ForestTrees = 45, -- leafy trees between the pines
-	LakeTrees = 65,
-	MeadowTrees = 50,
+	ForestPines = 290,
+	ForestTrees = 70, -- leafy trees between the pines
+	LakeTrees = 110,
+	MeadowTrees = 85,
 	DeadTrees = 16, -- in the canyon
 	Cacti = 45,
 	Hoodoos = 16, -- stacked rock towers in the canyon
-	Bushes = 110,
-	Ferns = 70,
+	Bushes = 170,
+	Ferns = 110,
 	MushroomRings = 30,
-	FallenLogs = 24,
-	FlowerPatches = 95,
+	FallenLogs = 30,
+	FlowerPatches = 130,
 	PollenShare = 0.35, -- share of flower patches with drifting pollen
-	Boulders = 95,
+	Boulders = 115,
 	CrystalClusters = 22, -- meteor crystals left by old impacts
 	LanternSpacing = 95, -- studs between lanterns along the trails
+	-- Little places to find near the trails, and how many of each.
+	Scenes = {
+		Camp = 6,
+		Picnic = 4,
+		Wagon = 5,
+		StandingStones = 2,
+		Ruins = 3,
+		Beehives = 3,
+		WoodPile = 5,
+		Cairn = 12,
+		Bones = 2,
+	} :: { [string]: number },
+	GroundCoverRange = 66, -- studs of grass tufts, flowers and pebbles around you (0 = none)
 }
 
 -- Day and night (Earth only) -----------------------------------------------------
@@ -482,6 +495,7 @@ Config.Stars = {
 	SkyStars = 5000, -- small background stars (Roblox allows up to 5000)
 	Distance = 620, -- studs away the bright stars are drawn (keep above 500)
 	Size = 2.4, -- studs, average bright star
+	ShootingEvery = 9, -- seconds between small shooting stars at night, on average
 }
 
 -- Weather and wildlife -------------------------------------------------------------
@@ -510,6 +524,8 @@ Config.Life = {
 	Tumbleweeds = 3, -- canyon, when it's windy
 	FleeDistance = 26, -- animals run when you get this close
 	FishJumpEvery = 5, -- seconds between jumping fish at a lake near you
+	Balloons = 4, -- hot-air balloons drifting over the map
+	BalloonSpeed = 5, -- studs per second
 	SwayRange = 95, -- studs: trees closer than this move in the wind
 	SwayTrees = 22, -- most trees moving at once
 	SlowFps = 32, -- below this many frames per second, wildlife is cut down
@@ -584,26 +600,27 @@ Config.Sounds = {
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	Swing = "rbxasset://sounds/action_falling.ogg",
-	-- Background sounds. Wind and rain reuse the rushing-air sound at a low
-	-- volume. Birds, Crickets and Stream are from Pro Sound Effects on the
-	-- Roblox Creator Store. "" turns a sound off.
-	Wind = "rbxasset://sounds/action_falling.ogg",
-	Rain = "rbxasset://sounds/action_falling.ogg",
+	-- Background sounds: real recordings by Pro Sound Effects on the Roblox
+	-- Creator Store. "" turns a sound off.
+	Wind = "rbxassetid://9116258071", -- Leaves Rustle, Wind Blowing Through Trees 1
+	Rain = "rbxassetid://9112851846", -- Rain Bright 1
 	Splash = "rbxasset://sounds/impact_water.mp3",
 	Birds = "rbxassetid://9112832081", -- Morning Forest Birds 3
 	Crickets = "rbxassetid://9112764040", -- Crickets Canyon 1
 	Stream = "rbxassetid://9119646409", -- Stream Bed 1
 }
 
--- Loudness of the background sounds (0 = silent). They should sit well under
--- the mining and meteor sounds. Master turns all of them up or down at once.
+-- Loudness of the background sounds (0 = silent). The numbers differ a lot
+-- because the recordings do: rain is recorded 28 dB quieter than the stream.
+-- They are set so each one ends up about equally soft. Master turns all of
+-- them up or down at once.
 Config.AmbientVolume = {
 	Master = 1,
-	Wind = 0.012, -- in a strong wind; quieter when calm
-	Rain = 0.035,
-	Birds = 0.045,
-	Crickets = 0.035,
-	Stream = 0.07, -- right next to the water
+	Wind = 0.6, -- in a strong wind; quieter when calm
+	Rain = 2,
+	Birds = 0.2,
+	Crickets = 0.8,
+	Stream = 0.1, -- right next to the water
 }
 
 -- Data -----------------------------------------------------------------------

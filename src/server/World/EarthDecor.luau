@@ -13,6 +13,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local EarthShape = require(script.Parent.EarthShape)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -31,7 +32,10 @@ type SpotRules = {
 	Grove: boolean?, -- true = grow in groves, leaving clearings for meteors
 }
 
--- True if a landmark, beacon or crater needs this spot.
+-- Places taken by EarthScenes.
+local scenes: { { X: number, Z: number, Room: number } } = {}
+
+-- True if a landmark, beacon, crater or scene needs this spot.
 local function reserved(x: number, z: number, room: number): boolean
 	for _, site in EarthShape.Sites do
 		if (site.Spot.x - x) ^ 2 + (site.Spot.z - z) ^ 2 < (site.Radius + room + 4) ^ 2 then
@@ -41,6 +45,11 @@ local function reserved(x: number, z: number, room: number): boolean
 	for i = 1, Config.Map.BeaconCount do
 		local spot = EarthShape.atStuds((i - 0.5) / Config.Map.BeaconCount * 360, Config.Map.BeaconRingRadius)
 		if (spot.x - x) ^ 2 + (spot.z - z) ^ 2 < (26 + room) ^ 2 then
+			return true
+		end
+	end
+	for _, scene in scenes do
+		if (scene.X - x) ^ 2 + (scene.Z - z) ^ 2 < (scene.Room + room) ^ 2 then
 			return true
 		end
 	end
@@ -63,7 +72,33 @@ local function findSpot(random: Random, rules: SpotRules): Vector3?
 			and (not rules.Grove or math.noise(x / 75, z / 75, 5.5) > -0.12)
 			and EarthShape.isOpen(x, z, rules.Room)
 			and not reserved(x, z, rules.Room)
+			and PlotSpots.distance(x, z) > rules.Room * 3
 		then
+			return (WorldParts.groundAt(x, z))
+		end
+	end
+	return nil
+end
+
+-- Finds and claims level ground for a scene: near a trail, but not on it.
+function EarthDecor.reserveScene(random: Random, region: string, room: number): Vector3?
+	local inner, outer = Config.Map.HubRadius + room + 10, Config.Map.ArenaRadius - 40
+	for _ = 1, 400 do
+		local r = math.sqrt(random:NextNumber(inner * inner, outer * outer))
+		local a = random:NextNumber(0, math.pi * 2)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		local trail = EarthShape.trailDistanceAt(x, z)
+		if
+			trail > room + 5
+			and trail < room + 30
+			and EarthShape.regionAt(x, z) == region
+			and EarthShape.waterDistanceAt(x, z) > room + 6
+			and EarthShape.isOpen(x, z, room + 4)
+			and EarthShape.slopeAt(x, z, room) < 0.12
+			and PlotSpots.distance(x, z) > room + 25 -- meteors land by the plots
+			and not reserved(x, z, room + 6)
+		then
+			table.insert(scenes, { X = x, Z = z, Room = room })
 			return (WorldParts.groundAt(x, z))
 		end
 	end
@@ -149,6 +184,9 @@ end
 local function buildPine(folder: Instance, random: Random, ground: Vector3)
 	local tree = newTree(folder)
 	local height = random:NextNumber(17, 34)
+	if random:NextNumber() < 0.08 then
+		height *= 1.5 -- a few old giants
+	end
 	local lean = randomLean(random, 0.03)
 	trunk(tree, ground, lean, height * 0.9, height * 0.055, Color3.fromRGB(88, 64, 46))
 	-- Round skirts that shrink towards the tip.
@@ -610,7 +648,7 @@ function EarthDecor.build(folder: Folder)
 	local random = Random.new(Config.Decor.Seed)
 
 	-- Pine forest.
-	local forestTree: SpotRules = { Region = "Forest", Trail = 9, Room = 4, Grove = true }
+	local forestTree: SpotRules = { Region = "Forest", Trail = 14, Room = 5, Grove = true }
 	scatter(random, amounts.ForestPines, forestTree, function(ground)
 		buildPine(folder, random, ground)
 	end)

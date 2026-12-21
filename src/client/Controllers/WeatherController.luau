@@ -104,8 +104,8 @@ function WeatherController.init()
 		return
 	end
 	local rainPart, rain = makeRain()
-	local windSound = loop(Config.Sounds.Wind, 0.6)
-	local rainSound = loop(Config.Sounds.Rain, 1.5)
+	local windSound = loop(Config.Sounds.Wind, 1)
+	local rainSound = loop(Config.Sounds.Rain, 1)
 	local birds = loop(Config.Sounds.Birds, 1)
 	local crickets = loop(Config.Sounds.Crickets, 1)
 	local stream = loop(Config.Sounds.Stream, 1)
@@ -143,7 +143,9 @@ function WeatherController.init()
 		wetness += ((if weather == "Rain" then 1 else 0) - wetness) * math.min(1, step * 0.5)
 		local character = Players.LocalPlayer.Character
 		roofRay.FilterDescendantsInstances = if character then { character } else {}
-		local covered = Workspace:Raycast(eye, Vector3.yAxis * 60, roofRay) ~= nil
+		local above = Workspace:Raycast(eye, Vector3.yAxis * 60, roofRay)
+		-- Rain drips through trees; only a real roof keeps it out.
+		local covered = above ~= nil and not (above.Instance.Parent :: Instance):HasTag("SwayTree")
 		rain.Enabled = wetness > 0.05 and not covered
 		rain.Rate = Config.Weather.RainRate * wetness
 		rain.Acceleration = windDirection * wind * 2
