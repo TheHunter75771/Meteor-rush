@@ -150,6 +150,15 @@ Config.Settings = {
 	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
 }
 
+-- The land behind the main menu: the camera circles the village.
+Config.Menu = {
+	OrbitRadius = 178, -- studs from the middle of the village
+	OrbitHeight = 64,
+	OrbitSpeed = 1.6, -- degrees per second
+	StartAngle = 200,
+	Fov = 55,
+}
+
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
 Config.ShopView = {
 	GlideTime = 0.8, -- seconds for the camera to glide to an item
@@ -1334,6 +1343,10 @@ Config.Footsteps = {
 }
 
 -- Data -----------------------------------------------------------------------
+
+Config.SaveSlots = {
+	Count = 3, -- saves per player. Lowering this hides the higher ones (they stay stored)
+}
 
 Config.Data = {
 	-- Changing this name starts everyone with fresh data. Only change it on purpose.

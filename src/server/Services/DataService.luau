@@ -14,6 +14,10 @@
 			DataService.sync(player)
 		end
 
+	Every player has a few save slots. getData() gives the slot being played, and
+	nothing until the player has picked one in the main menu. A slot can't be
+	switched during a visit. How slots are stored is in SaveSlots.
+
 	sync() copies the saved values onto the player as Attributes so the client
 	UI can show them. The client can read Attributes but cannot change the
 	server's copy, so the server stays in charge of all currency.
@@ -27,6 +31,7 @@ local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local SaveSlots = require(script.Parent.Parent.SaveSlots)
 
 export type PlayerData = {
 	Coins: number,
@@ -46,16 +51,22 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
-	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
-	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
 		CoinsEarned: number,
 	},
+	PlayedAt: number, -- os.time() when this slot was last played, 0 = never
+	-- The same in every slot (see SHARED):
+	Slot: number, -- the slot being played
+	Slots: { [string]: any }, -- the other slots
+	Erased: { [string]: any }, -- erased slots, which can still come back
+	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
+	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 }
 
-local TEMPLATE: PlayerData = {
+-- A new slot. Anything added here is separate in every slot.
+local TEMPLATE = {
 	Coins = Config.Player.StartingCoins,
 	Ore = 0,
 	RefineryQueue = 0,
@@ -76,14 +87,29 @@ local TEMPLATE: PlayerData = {
 	Rocket = {},
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
-	BoostLeft = 0,
-	Receipts = {},
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
 		CoinsEarned = 0,
 	},
+	PlayedAt = 0,
 }
+
+-- What belongs to the player, whichever slot they play. Put things here that were
+-- bought with Robux, or that may be claimed only once per player.
+local SHARED = {
+	Slot = 1,
+	Slots = {},
+	Erased = {},
+	BoostLeft = 0,
+	Receipts = {},
+}
+SaveSlots.setup(SHARED)
+
+local NEW_SAVE: { [string]: any } = table.clone(TEMPLATE) :: any
+for key, value in SHARED :: { [string]: any } do
+	NEW_SAVE[key] = value
+end
 
 -- The parts of a ProfileStore profile this game uses. (Declared here so the
 -- type checker does not depend on how Wally re-exports ProfileStore's types.)
@@ -98,9 +124,10 @@ type Profile = {
 	OnSessionEnd: { Connect: (self: any, listener: () -> ()) -> any },
 }
 
-local PlayerStore = ProfileStore.New(Config.Data.StoreName, TEMPLATE :: any)
+local PlayerStore = ProfileStore.New(Config.Data.StoreName, NEW_SAVE :: any)
 
 local profiles: { [Player]: Profile } = {}
+local playing: { [Player]: boolean } = {} -- players who have picked a slot
 local loadedCallbacks: { (Player) -> () } = {}
 local syncCallbacks: { (Player, PlayerData) -> () } = {}
 local leavingCallbacks: { (Player, PlayerData) -> () } = {}
@@ -111,7 +138,7 @@ local SAVE_WAIT = 60 -- most seconds to wait for a save to go through
 
 function DataService.getData(player: Player): PlayerData?
 	local profile = profiles[player]
-	if profile == nil or not profile:IsActive() then
+	if profile == nil or not playing[player] or not profile:IsActive() then
 		return nil
 	end
 	return profile.Data
@@ -138,16 +165,17 @@ function DataService.saveNow(player: Player, isSaved: (PlayerData) -> boolean): 
 	return true
 end
 
--- Runs `callback(player)` once each player's data has loaded.
+-- Runs `callback(player)` once each player has picked a slot.
 function DataService.onLoaded(callback: (Player) -> ())
 	table.insert(loadedCallbacks, callback)
-	for player in profiles do
+	for player in playing do
 		task.spawn(callback, player)
 	end
 end
 
 -- Runs `callback(player, data)` when a player leaves, just before their save is
--- closed. It must not wait for anything: the save closes right after.
+-- closed. It must not wait for anything: the save closes right after. It doesn't
+-- run for players who leave from the main menu.
 function DataService.onLeaving(callback: (Player, PlayerData) -> ())
 	table.insert(leavingCallbacks, callback)
 end
@@ -236,46 +264,21 @@ local function sanitize(data: PlayerData)
 	data.OnBelt = 0
 end
 
--- A deep copy, so changing one never changes the other.
-local function copy(value: any): any
-	if typeof(value) ~= "table" then
-		return value
-	end
-	local new = {}
-	for key, inner in value do
-		new[key] = copy(inner)
-	end
-	return new
-end
-
--- Puts back the save from before a free Studio rebirth.
-local function undoTest(data: PlayerData)
-	local before = data.BeforeTest
-	if typeof(before) ~= "table" then
-		return
-	end
-	local save = data :: any
-	table.clear(save)
-	for key, value in before do
-		save[key] = value
-	end
-end
-
 -- Everything a rebirth takes away goes back to how a new player has it. What
 -- isn't named here stays: quests, titles, the rocket, stats and anything added
 -- to the save later. It never waits, so a save can't catch it halfway.
 -- `isTest` keeps a copy of the old save, which comes back at the next join.
 function DataService.startOver(data: PlayerData, isTest: boolean)
 	if isTest and data.BeforeTest == nil then
-		data.BeforeTest = copy(data)
+		SaveSlots.backUp(data :: any)
 	end
 	data.Coins = TEMPLATE.Coins
 	data.Ore = 0
 	data.RefineryQueue = 0
 	data.OnBelt = 0
-	data.OwnedPickaxes = copy(TEMPLATE.OwnedPickaxes)
+	data.OwnedPickaxes = SaveSlots.copy(TEMPLATE.OwnedPickaxes)
 	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
-	data.Upgrades = copy(TEMPLATE.Upgrades)
+	data.Upgrades = SaveSlots.copy(TEMPLATE.Upgrades)
 	data.Building = {}
 	data.Rebirths += 1
 end
@@ -298,11 +301,12 @@ local function onPlayerAdded(player: Player)
 	end
 
 	profile:AddUserId(player.UserId) -- GDPR compliance
-	undoTest(profile.Data)
+	SaveSlots.prepare(profile.Data :: any, os.time())
 	profile:Reconcile() -- fills in any fields added to TEMPLATE since the last save
 
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
+		playing[player] = nil
 		player:Kick("Your save was opened on another server. Please rejoin.")
 	end)
 
@@ -313,23 +317,74 @@ local function onPlayerAdded(player: Player)
 	end
 
 	profiles[player] = profile
-	sanitize(profile.Data)
-	DataService.sync(player)
+	player:SetAttribute("SaveReady", true) -- the main menu can open now
+end
 
+-- The save of a player who is still in the main menu.
+local function menuProfile(player: Player): Profile?
+	local profile = profiles[player]
+	if profile == nil or playing[player] or not profile:IsActive() then
+		return nil
+	end
+	return profile
+end
+
+function DataService.listSlots(player: Player): { SaveSlots.SlotInfo }
+	local profile = profiles[player]
+	return if profile then SaveSlots.list(profile.Data :: any, Config.SaveSlots.Count) else {}
+end
+
+-- Starts playing a slot. Works once per visit, from the main menu.
+function DataService.play(player: Player, slot: number): boolean
+	local profile = menuProfile(player)
+	if profile == nil then
+		return false
+	end
+	local data = profile.Data
+	SaveSlots.open(data :: any, slot)
+	profile:Reconcile() -- an empty slot becomes a new game here
+	sanitize(data)
+	data.PlayedAt = os.time()
+	playing[player] = true
+	DataService.sync(player)
 	for _, callback in loadedCallbacks do
 		task.spawn(callback, player)
 	end
+	return true
+end
+
+-- Empties a slot, from the main menu only. restoreSlot can bring it back.
+function DataService.eraseSlot(player: Player, slot: number): boolean
+	local profile = menuProfile(player)
+	if profile == nil or not SaveSlots.erase(profile.Data :: any, slot) then
+		return false
+	end
+	profile:Reconcile()
+	return true
+end
+
+function DataService.restoreSlot(player: Player, slot: number): boolean
+	local profile = menuProfile(player)
+	if profile == nil or not SaveSlots.restore(profile.Data :: any, slot) then
+		return false
+	end
+	profile:Reconcile()
+	return true
 end
 
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if profile then
-		for _, callback in leavingCallbacks do
-			task.spawn(callback, player, profile.Data) -- an error here can't stop the save
+		if playing[player] then
+			profile.Data.PlayedAt = os.time()
+			for _, callback in leavingCallbacks do
+				task.spawn(callback, player, profile.Data) -- an error here can't stop the save
+			end
 		end
 		profile:EndSession() -- saves and releases the lock
 	end
 	profiles[player] = nil
+	playing[player] = nil
 end
 
 function DataService.init()
