@@ -3,7 +3,8 @@
 	HubBuilder: lays out the village in the middle of the world.
 
 	From the middle outward:
-	  - the square, with the meteor monument, market stalls and a well
+	  - the square, with the meteor monument, market stalls, a well and the
+	    leaderboards
 	  - a ring of twelve lots facing the square: four shops, an inn, a windmill,
 	    a bell tower and five cottages
 	  - back gardens with trees, fences and vegetable beds
@@ -461,6 +462,14 @@ local function buildSquare(parent: Instance)
 	buildWell(parent, facingIn(225, 46) * CFrame.new(0, 0.5, 0))
 	for _, degrees in { 15, 75, 135, 195, 255, 315 } do
 		buildBench(parent, facingIn(degrees, 31) * CFrame.new(0, 0.6, 0))
+	end
+
+	-- Leaderboards, readable from both sides.
+	for i, board in Config.Leaderboards.Boards do
+		local degrees = ({ 90, 255, 345 })[i]
+		if degrees then
+			Buildings.leaderboard(parent, facingIn(degrees, 44) * CFrame.new(0, 0.5, 0), board)
+		end
 	end
 
 	-- Lamps around the edge, with flags strung between them.

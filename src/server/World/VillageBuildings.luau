@@ -10,6 +10,7 @@
 	  - KeeperSpot: where a shopkeeper stands (attribute Color)
 	  - DisplaySpot: where a pickaxe or backpack goes on show (attributes Kind, Id, Level)
 	  - WindmillBlades: a model the client spins
+	  - LeaderboardPanel: a leaderboard's board (attribute Stat)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -826,6 +827,44 @@ function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 	deco(model, "SpireBall", Vector3.one * 1.5, at * CFrame.new(0, 55.6, 0), GOLD, M.Metal, BALL)
 	for _, side in { -1, 1 } do
 		Kit.lantern(model, at * CFrame.new(side * 3.6, 9.8, -7.2))
+	end
+	model.Parent = folder
+end
+
+-- A big two-sided leaderboard under a little roof. LeaderboardService writes
+-- the names on it.
+function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Config.LeaderboardConfig)
+	local model = Instance.new("Model")
+	model.Name = "Leaderboard" .. board.Stat
+	local W, H = 13, 12
+	for _, side in { -1, 1 } do
+		local x = side * (W / 2 + 0.8)
+		block(model, "BoardFoot", Vector3.new(2.6, 1.6, 3), at * CFrame.new(x, 0.8, 0), C.DarkStone, M.Cobblestone)
+		block(model, "BoardPost", Vector3.new(1.1, H + 4, 1.1), at * CFrame.new(x, (H + 4) / 2, 0), C.Timber, M.Wood)
+		Kit.lantern(model, at * CFrame.new(side * (W / 2 + 2), H + 2.4, 0))
+	end
+	local middle = at * CFrame.new(0, 2.2 + H / 2, 0)
+	block(model, "BoardFrame", Vector3.new(W + 1, H + 1, 0.7), middle, C.DarkTimber, M.Wood)
+	local panel = block(model, "Board", Vector3.new(W, H, 1), middle, Color3.fromRGB(44, 34, 32), M.WoodPlanks)
+	panel:SetAttribute("Stat", board.Stat)
+	CollectionService:AddTag(panel, "LeaderboardPanel")
+	Kit.roof(
+		model,
+		5,
+		W + 2,
+		2.4,
+		at * CFrame.new(0, H + 3.6, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		board.Color:Lerp(Color3.new(), 0.2),
+		0.8
+	)
+	-- A gold cup on top.
+	local cup = at * CFrame.new(0, H + 7, 0)
+	pillar(model, "CupBase", 0.5, 2, cup, C.DarkTimber, M.Wood)
+	pillar(model, "CupStem", 1, 0.6, cup * CFrame.new(0, 0.7, 0), GOLD, M.Metal)
+	pillar(model, "CupBowl", 1.5, 1.9, cup * CFrame.new(0, 1.9, 0), GOLD, M.Metal)
+	pillar(model, "CupRim", 0.3, 2.3, cup * CFrame.new(0, 2.7, 0), GOLD, M.Metal)
+	for _, side in { -1, 1 } do
+		deco(model, "CupHandle", Vector3.new(0.8, 1, 0.3), cup * CFrame.new(side * 1.2, 2, 0), GOLD, M.Metal)
 	end
 	model.Parent = folder
 end

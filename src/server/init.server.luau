@@ -21,5 +21,6 @@ require(Services.ShopService).init()
 require(Services.PickaxeService).init()
 require(Services.UpgradeService).init()
 require(Services.VillageService).init()
+require(Services.LeaderboardService).init()
 
 print("[Meteor Rush] Server ready")
