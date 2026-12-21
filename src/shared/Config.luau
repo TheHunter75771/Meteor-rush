@@ -1141,6 +1141,33 @@ Config.Shower = {
 	GoldenHealthMultiplier = 2.5, -- Golden meteors are tougher
 }
 
+-- Giant meteors ----------------------------------------------------------------
+-- Too big for one player. One falls halfway between two showers. It breaks in
+-- layers, and every layer pays Coins to everyone who helped break it.
+
+Config.Giant = {
+	WarningTime = 30, -- seconds between the warning (with a marker at the spot) and the landing
+	StayTime = 4 * 60, -- seconds it stays after landing
+	MaxDistance = 650, -- studs from the middle of the map, at most
+	Size = 45, -- studs (diameter) when it lands
+	CraterWidth = 68, -- studs
+	CraterDepth = 9, -- studs; shallow, so everyone can walk in and out
+	-- From the outside in. Hits: how many swings it takes, whatever the pickaxe.
+	-- Minutes: the pay, in minutes of your own refinery at full speed.
+	-- Size: how big the rock still is while you work on this layer.
+	Layers = {
+		{ Name = "Crust", Hits = 100, Minutes = 0.5, Size = 45 },
+		{ Name = "Mantle", Hits = 140, Minutes = 0.5, Size = 39 },
+		{ Name = "Molten layer", Hits = 180, Minutes = 0.75, Size = 33 },
+		{ Name = "Core", Hits = 230, Minutes = 1.25, Size = 26 },
+	},
+	ExtraPerPlayer = 0.15, -- this much tougher for every player on the server past the second
+	MinHits = 8, -- hits you must land on a layer to be paid for it
+	CorePlayers = 2, -- the core only cracks while at least this many players are hitting it
+	ShakeScale = 5, -- its landing is felt this many times farther than a normal one
+	CoreMemory = 15, -- seconds that a player still counts as hitting it after a swing
+}
+
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
@@ -1173,6 +1200,7 @@ Config.Cracks = {
 	CrumbleBelow = 0.3, -- below this share of health, chunks break off and the glow rises
 	ChunkChance = 0.35, -- chance a hit knocks off a chunk while crumbling
 	ChunkSize = 0.12, -- chunk size, as a share of the meteor's size
+	MaxChunkSize = 2.5, -- studs, so a giant doesn't drop boulders on people
 	ChunkLifetime = 3, -- seconds before a broken-off chunk disappears
 	GlowBoost = 1.5, -- extra glow just before breaking (1.5 = 2.5x as bright)
 }

@@ -45,6 +45,11 @@ local COLORS: { [string]: Colors } = {
 		Fire = Color3.fromRGB(255, 196, 56),
 		Ozone = Color3.fromRGB(120, 255, 190),
 	},
+	Giant = {
+		Core = Color3.fromRGB(255, 232, 200),
+		Fire = Color3.fromRGB(255, 84, 40),
+		Ozone = Color3.fromRGB(255, 70, 150),
+	},
 }
 
 type Shell = { Part: Part, Mesh: SpecialMesh, Width: number, Length: number, Alpha: number }
