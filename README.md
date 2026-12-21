@@ -178,11 +178,14 @@ never breaks the game.
      - Iron Pick: leather-wrapped handle, clean steel head.
      - Crystal Pick: dark handle, glowing blue crystal head.
      - Plasma Pick: dark metal handle, glowing purple energy core in the head.
-     - Steel, Obsidian, Magma, Frost, Void and Starforged: modeled in scripts/make-village-kit.py.
+     - Steel, Obsidian, Magma, Frost, Void and Starforged: a simpler scripted
+       version from `scripts/make-village-kit.py` shows until yours is uploaded.
 2. **Drop the file in the `meshes` folder** of the repo:
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
-     `Starter.fbx`, `Iron.fbx`, `Crystal.fbx` or `Plasma.fbx`.
+     `Starter.fbx`, `Iron.fbx`, `Steel.glb` and so on;
+   - backpacks go in `meshes\backpacks\`, named after the level:
+     `Level1.glb` to `Level9.glb`.
 
    The mesh files stay on your PC. Git ignores them.
 3. **Double-click `upload-meshes.cmd`.** It uploads every new or changed file
