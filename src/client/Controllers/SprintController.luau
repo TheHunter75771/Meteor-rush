@@ -30,8 +30,8 @@ local SprintController = {}
 
 local NORMAL_FOV = 70
 local SPRINT_FOV = 78
-local OFF_COLOR = Color3.fromRGB(60, 110, 200)
-local ON_COLOR = Color3.fromRGB(60, 200, 255)
+local OFF_COLOR = Color3.fromRGB(74, 144, 255)
+local ON_COLOR = Color3.fromRGB(80, 210, 120)
 
 local shiftHeld = false
 local toggled = false -- gamepad / touch toggle
@@ -101,7 +101,7 @@ local function apply()
 	setWind(sprinting)
 	if button then
 		button.BackgroundColor3 = if sprinting then ON_COLOR else OFF_COLOR
-		button.Text = if toggled then "SPRINT ON" else "SPRINT"
+		button.Text = if toggled then "SPRINT!" else "SPRINT"
 	end
 end
 
