@@ -163,7 +163,9 @@ Config.Upgrades = {
 -- Properties here. Leave an id as "" to keep the part-built look for that item.
 -- Meteors pick a random mesh. Pickaxe meshes should stand upright: handle
 -- down, head at the top. Rotation (degrees) turns a pickaxe mesh if it comes
--- in facing the wrong way, for uploaded and pasted meshes alike.
+-- in facing the wrong way, for uploaded and pasted meshes alike. Meshy makes
+-- pickaxes with the blades pointing left and right, so Y = 90 turns them to
+-- point the way the swing goes, like the part-built pickaxes.
 
 export type MeshEntry = { MeshId: string, TextureId: string, Rotation: Vector3?, ModelId: string? }
 
@@ -174,10 +176,10 @@ Config.Meshes = {
 		{ MeshId = "", TextureId = "" },
 	} :: { MeshEntry },
 	Pickaxes = {
-		Starter = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
-		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
-		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
-		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.zero },
+		Starter = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 	} :: { [string]: MeshEntry },
 	-- How long a pickaxe mesh is from end of handle to top of head, in studs,
 	-- before Config.PickaxeScale.
