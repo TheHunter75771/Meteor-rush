@@ -198,14 +198,16 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		if not modeled then
 			deco(parent, "Forge", Vector3.new(4, 3, 4), forge * CFrame.new(0, 1.5, 0), C.DarkStone, M.Cobblestone)
 		end
+		-- The model has painted coals, so there it's only the glow above them.
 		local coals = deco(
 			parent,
 			"Coals",
-			Vector3.new(2.8, 0.4, 2.8),
-			forge * CFrame.new(0, 3.1, 0),
+			if modeled then Vector3.new(2, 0.2, 1) else Vector3.new(2.8, 0.4, 2.8),
+			forge * CFrame.new(0, if modeled then 3.4 else 3.1, if modeled then -0.6 else 0),
 			Color3.fromRGB(255, 120, 40),
 			M.Neon
 		)
+		coals.Transparency = if modeled then 1 else 0
 		WorldParts.light(coals, Color3.fromRGB(255, 140, 60), 12, 1.2)
 	end,
 	BackpackShop = function(parent, back)
@@ -481,16 +483,20 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 				deco(parent, "GrindstoneLeg", Vector3.new(0.4, 2.6, 1.8), at * CFrame.new(x, 1.3, 2), C.Timber, M.Wood)
 			end
 		end
-		if not Kit.item(parent, "Anvil", at * CFrame.new(1, 0, -4.5)) then
-			pillar(parent, "AnvilStump", 1.8, 2.2, at * CFrame.new(1, 0.9, -4.5), C.Timber, M.Wood, true)
-			deco(parent, "Anvil", Vector3.new(1.2, 0.6, 1.2), at * CFrame.new(1, 2.1, -4.5), C.Iron, M.Metal)
-			deco(parent, "Anvil", Vector3.new(3, 0.8, 1.3), at * CFrame.new(1, 2.7, -4.5), C.Iron, M.Metal)
+		-- The smith's hammer comes down on the hot iron (see Smith in VillagerPoses).
+		local anvil = at * CFrame.new(1, 0, -5)
+		if Kit.item(parent, "Anvil", anvil) then
+			Kit.stopper(parent, Vector3.new(2, 2.9, 2), anvil * CFrame.new(0, 1.45, 0))
+		else
+			pillar(parent, "AnvilStump", 1.6, 2.2, anvil * CFrame.new(0, 0.8, 0), C.Timber, M.Wood, true)
+			deco(parent, "Anvil", Vector3.new(1.2, 0.6, 1.2), anvil * CFrame.new(0, 1.85, 0), C.Iron, M.Metal)
+			deco(parent, "Anvil", Vector3.new(3, 0.8, 1.3), anvil * CFrame.new(0, 2.5, 0), C.Iron, M.Metal)
 		end
 		deco(
 			parent,
 			"HotIron",
-			Vector3.new(1.8, 0.25, 0.4),
-			at * CFrame.new(0.6, 3.2, -4.5),
+			Vector3.new(1.4, 0.14, 0.26),
+			anvil * CFrame.new(0.35, 2.97, 0) * CFrame.Angles(0, 0.12, 0),
 			Color3.fromRGB(255, 130, 50),
 			M.Neon
 		)
@@ -575,7 +581,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 			Config.Upgrades.Beacons.Color,
 			M.Neon
 		)
-		pillar(parent, "OilDrum", 3.2, 2.4, at * CFrame.new(2, 1.6, -3.4), Color3.fromRGB(62, 108, 84), M.Metal, true)
+		Kit.barrel(parent, at * CFrame.new(2, 0, -3.4))
 	end,
 	PassShop = function(parent, at)
 		-- Tall banners and golden rope posts.
