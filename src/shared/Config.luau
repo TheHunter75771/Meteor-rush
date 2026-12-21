@@ -322,7 +322,7 @@ Config.Map = {
 	PlotCount = #plotSpots, -- also set Max Players to this in Game Settings
 	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
 	HubRadius = 210, -- no meteors, hills or rocks inside this circle
-	VillageRadius = 130, -- the village is built up to here, and the trails start here
+	VillageRadius = 200, -- the village is built up to here, and the trails start here
 	BeaconCount = 4, -- deposit beacons spread around the wilds
 	BeaconRingRadius = 480, -- studs from the center to each beacon
 }
@@ -331,9 +331,10 @@ Config.Map = {
 
 Config.Village = {
 	PromptDistance = 14, -- studs from a shop counter at which the Shop button appears (keep below Stations.Range)
-	VillagerCount = 9, -- villagers walking around (drawn on each player's device; 0 = none)
+	VillagerCount = 14, -- villagers walking the streets, besides the ones at work (drawn on each player's device; 0 = none)
 	VillagerSpeed = 5, -- studs per second
-	VillagerRange = 220, -- villagers and the windmill stop moving when the camera is farther than this
+	VillagerRange = 320, -- villagers and the windmill stop moving when the camera is farther than this
+	GreetDistance = 11, -- villagers stop and wave when you come this close
 	WindmillSpeed = 20, -- degrees per second
 }
 

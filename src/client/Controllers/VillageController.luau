@@ -2,9 +2,12 @@
 --[[
 	VillageController: makes the village move.
 
-	Villagers stroll around the square, shopkeepers stand behind their counters
-	and wave when you come close, and the windmill turns. All of it is drawn on
-	this device only and pauses when the camera is far away.
+	- Walkers stroll along the roads and stop to wave when you come close.
+	- Workers do the job named on their VillagerSpot: farming, fishing, sweeping,
+	  hammering, selling, chatting, sitting, and children running about.
+	- Shopkeepers stand behind their counters and wave.
+	- The windmill turns.
+	All of it is drawn on this device only and pauses when the camera is far away.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -14,7 +17,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Villager = require(script.Parent.Parent.Villager)
+local VillagerLooks = require(script.Parent.Parent.VillagerLooks)
+local VillagerPoses = require(script.Parent.Parent.VillagerPoses)
 
 local player = Players.LocalPlayer
 
@@ -22,87 +28,194 @@ local VillageController = {}
 
 type Walker = {
 	villager: Villager.Villager,
-	radius: number, -- walks a circle this far from the middle of the square
-	height: number,
-	angle: number,
-	direction: number, -- 1 or -1
-	pauseUntil: number,
-	nextPause: number,
+	carrying: boolean,
+	from: Layout.Node,
+	to: Layout.Node,
+	along: number, -- studs walked from `from` toward `to`
+	side: number, -- how far right of the middle of the road they keep
+	position: Vector3?, -- nil until their first step
+	facing: Vector3,
 	stride: number,
+	pauseUntil: number,
+	wave: number,
+	greetAgain: number, -- not before this time
+	greetUntil: number,
+}
+
+type Worker = {
+	villager: Villager.Villager,
+	job: string,
+	spot: CFrame,
+	offset: number, -- so two people doing the same job don't move in step
 }
 
 type Keeper = { villager: Villager.Villager, spot: CFrame, wave: number }
 
-local SHIRTS = {
-	Color3.fromRGB(178, 76, 70),
-	Color3.fromRGB(76, 122, 170),
-	Color3.fromRGB(92, 142, 88),
-	Color3.fromRGB(206, 160, 76),
-	Color3.fromRGB(140, 100, 164),
-}
-local TROUSERS = { Color3.fromRGB(84, 66, 52), Color3.fromRGB(70, 74, 92), Color3.fromRGB(104, 96, 84) }
-local SKINS = {
-	Color3.fromRGB(244, 208, 174),
-	Color3.fromRGB(214, 164, 122),
-	Color3.fromRGB(160, 110, 76),
-	Color3.fromRGB(104, 70, 50),
-}
-local HAIR = {
-	Color3.fromRGB(50, 36, 28),
-	Color3.fromRGB(120, 76, 42),
-	Color3.fromRGB(206, 164, 90),
-	Color3.fromRGB(170, 170, 172),
-}
-
--- Two clear rings in the square: outside the market stalls, and between the
--- benches and the monument.
-local RINGS = { { radius = 52.5, height = 0.5 }, { radius = 25, height = 0.62 } }
+local FLAT = Vector3.new(1, 0, 1)
+local FAR = 130 -- beyond this many studs from the camera, villagers move every third frame
+local GREET_TIME = 2.6
+local GREET_REST = 14 -- seconds before the same villager waves again
 
 local walkers: { Walker } = {}
-local keepers: { [BasePart]: Keeper } = {}
+local workers: { [Instance]: Worker } = {}
+local keepers: { [Instance]: Keeper } = {}
+local groundY = 0
+
+-- Walking the roads ------------------------------------------------------------------
+
+local function sameNode(a: Layout.Node, b: Layout.Node): boolean
+	return a.ring == b.ring and a.spoke == b.spoke
+end
+
+-- The next crossing to walk to. Nobody turns straight back unless they have to.
+local function chooseNext(from: Layout.Node, came: Layout.Node?, random: Random): Layout.Node
+	local options = {}
+	for _, node in Layout.neighbors(from) do
+		if came == nil or not sameNode(node, came) then
+			table.insert(options, node)
+		end
+	end
+	if #options == 0 then
+		return came or from
+	end
+	return options[random:NextInteger(1, #options)]
+end
+
+-- Where a walker is and which way the road runs there. Third result: how long
+-- the whole stretch is.
+local function onRoad(from: Layout.Node, to: Layout.Node, along: number): (Vector3, Vector3, number)
+	local r0, r1 = Layout.walkRadius(from.ring), Layout.walkRadius(to.ring)
+	local a0 = math.rad(from.spoke * 30)
+	if from.ring ~= to.ring then
+		local length = math.abs(r1 - r0)
+		local outward = Vector3.new(math.cos(a0), 0, math.sin(a0))
+		local direction = if r1 > r0 then 1 else -1
+		return outward * (r0 + direction * along), outward * direction, length
+	end
+	local turn = ((to.spoke - from.spoke + 6) % 12 - 6) * math.rad(30)
+	local length = math.abs(turn) * r0
+	local angle = a0 + turn * along / length
+	local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle)) * math.sign(turn)
+	return Vector3.new(math.cos(angle), 0, math.sin(angle)) * r0, ahead, length
+end
 
 local function makeWalkers(folder: Instance, random: Random)
 	for i = 1, Config.Village.VillagerCount do
-		local ring = RINGS[if i % 3 == 0 then 2 else 1]
+		-- Every fifth walker is a child.
+		local look = if i % 5 == 0 then VillagerLooks.child(random) else VillagerLooks.anyone(random)
+		local from = { ring = 1 + i % 2, spoke = random:NextInteger(0, 11) }
+		local to = chooseNext(from, nil, random)
+		local _, ahead, length = onRoad(from, to, 0)
 		table.insert(walkers, {
-			villager = Villager.new({
-				Shirt = SHIRTS[random:NextInteger(1, #SHIRTS)],
-				Trousers = TROUSERS[random:NextInteger(1, #TROUSERS)],
-				Skin = SKINS[random:NextInteger(1, #SKINS)],
-				Hair = HAIR[random:NextInteger(1, #HAIR)],
-				Hat = i % 3 == 1,
-				Apron = false,
-			}, folder),
-			radius = ring.radius + random:NextNumber(-1, 1),
-			height = ring.height,
-			angle = random:NextNumber(0, math.pi * 2),
-			direction = if i % 2 == 0 then 1 else -1,
+			villager = Villager.new(look, folder),
+			carrying = look.Carry == "Basket",
+			from = from,
+			to = to,
+			along = random:NextNumber(0, length),
+			side = random:NextNumber(1.2, 3.2),
+			facing = ahead,
+			stride = random:NextNumber(0, 6),
 			pauseUntil = 0,
-			nextPause = os.clock() + random:NextNumber(4, 16),
-			stride = 0,
+			wave = 0,
+			greetAgain = 0,
+			greetUntil = 0,
 		})
 	end
 end
 
-local function stepWalker(walker: Walker, dt: number, now: number, random: Random)
-	local swing = 0
-	if now >= walker.nextPause then
-		-- Stop for a chat with nobody in particular, then sometimes turn back.
-		walker.pauseUntil = now + random:NextNumber(2, 6)
-		walker.nextPause = walker.pauseUntil + random:NextNumber(8, 24)
-		if random:NextNumber() < 0.4 then
-			walker.direction = -walker.direction
+local function stepWalker(walker: Walker, dt: number, now: number, random: Random, visitor: Vector3?)
+	local middle, ahead, length = onRoad(walker.from, walker.to, walker.along)
+	-- Keep to the right-hand side of the road.
+	local right = ahead:Cross(Vector3.yAxis)
+	local top = if middle.Magnitude < Layout.SquareRadius then Layout.SquareTop else Layout.RoadTop
+	local target = middle + right * walker.side + Vector3.new(0, groundY + top, 0)
+	-- Trail a little behind the exact spot, which rounds off the corners.
+	local position = walker.position or target
+	local step = (target - position) * (1 - math.exp(-3 * dt))
+	local longest = Config.Village.VillagerSpeed * 1.6 * dt
+	if step.Magnitude > longest then
+		step = step.Unit * longest
+	end
+	position += step
+	walker.position = position
+
+	local toVisitor = if visitor then (visitor - position) * FLAT else nil
+	if toVisitor and toVisitor.Magnitude < Config.Village.GreetDistance and now > walker.greetAgain then
+		walker.greetUntil = now + GREET_TIME
+		walker.greetAgain = now + GREET_TIME + GREET_REST
+	end
+	local greeting = now < walker.greetUntil
+	walker.wave += math.clamp((if greeting then 1 else 0) - walker.wave, -dt * 4, dt * 4)
+
+	local wanted = ahead
+	if greeting and toVisitor and toVisitor.Magnitude > 0.5 then
+		wanted = toVisitor.Unit
+	end
+	-- Turn a little at a time. The nudge sideways avoids getting stuck when
+	-- they need to turn right round.
+	local facing = walker.facing:Lerp(wanted, math.min(1, dt * 6)) + right * 0.001
+	walker.facing = facing.Unit
+
+	local pose: Villager.Pose
+	if greeting or walker.wave > 0.02 then
+		pose = VillagerPoses.wave(now, walker.wave)
+	elseif now < walker.pauseUntil then
+		pose = VillagerPoses.stand(now + walker.side * 9)
+	else
+		local speed = Config.Village.VillagerSpeed
+		walker.along += speed * dt
+		walker.stride += speed * dt * 1.35 / walker.villager.scale
+		pose = VillagerPoses.walk(walker.stride, walker.carrying)
+		if walker.along >= length then
+			local came = walker.from
+			walker.from = walker.to
+			walker.to = chooseNext(walker.from, came, random)
+			walker.along = 0
+			if random:NextNumber() < 0.25 then
+				walker.pauseUntil = now + random:NextNumber(2, 6) -- stop and look around
+			end
 		end
 	end
-	if now >= walker.pauseUntil then
-		walker.angle += walker.direction * Config.Village.VillagerSpeed / walker.radius * dt
-		walker.stride += Config.Village.VillagerSpeed * dt * 1.5
-		swing = math.sin(walker.stride) * 0.6
+	Villager.pose(walker.villager, CFrame.lookAt(position, position + walker.facing), pose)
+end
+
+-- Workers and shopkeepers ----------------------------------------------------------------
+
+local function addWorker(marker: Instance, folder: Instance, random: Random)
+	local job = marker:GetAttribute("Job")
+	if not marker:IsA("BasePart") or typeof(job) ~= "string" or workers[marker] then
+		return
 	end
-	local at =
-		Vector3.new(math.cos(walker.angle) * walker.radius, walker.height, math.sin(walker.angle) * walker.radius)
-	local ahead = Vector3.new(-math.sin(walker.angle), 0, math.cos(walker.angle)) * walker.direction
-	Villager.pose(walker.villager, CFrame.lookAt(at, at + ahead), swing, 0, now + walker.radius)
+	workers[marker] = {
+		villager = Villager.new(VillagerLooks.forJob(job, random), folder),
+		job = job,
+		spot = marker.CFrame,
+		offset = random:NextNumber(0, 20),
+	}
+end
+
+local function removeWorker(marker: Instance)
+	local worker = workers[marker]
+	if worker then
+		worker.villager.model:Destroy()
+		workers[marker] = nil
+	end
+end
+
+local function stepWorker(worker: Worker, now: number)
+	local time = now + worker.offset
+	if worker.job == "Play" then
+		-- A child running round and round in a wobbly circle.
+		local angle = time * 1.1
+		local radius = 6 + math.sin(time * 0.7) * 1.5
+		local at = worker.spot * CFrame.Angles(0, -angle, 0) * CFrame.new(radius, 0, 0) * CFrame.Angles(0, math.pi, 0)
+		local pose = VillagerPoses.walk(time * 11, false)
+		pose.LeftOut = 0.9
+		pose.RightOut = 0.9
+		Villager.pose(worker.villager, at, pose)
+		return
+	end
+	Villager.pose(worker.villager, worker.spot, VillagerPoses.forJob(worker.job, time))
 end
 
 local function addKeeper(spot: Instance, folder: Instance, random: Random)
@@ -110,68 +223,83 @@ local function addKeeper(spot: Instance, folder: Instance, random: Random)
 		return
 	end
 	local color = spot:GetAttribute("Color")
-	keepers[spot] = {
-		villager = Villager.new({
-			Shirt = if typeof(color) == "Color3" then color else SHIRTS[1],
-			Trousers = TROUSERS[1],
-			Skin = SKINS[random:NextInteger(1, #SKINS)],
-			Hair = HAIR[random:NextInteger(1, #HAIR)],
-			Hat = false,
-			Apron = true,
-		}, folder),
-		spot = spot.CFrame,
-		wave = 0,
-	}
+	local look = VillagerLooks.shopkeeper(if typeof(color) == "Color3" then color else Color3.new(1, 1, 1), random)
+	keepers[spot] = { villager = Villager.new(look, folder), spot = spot.CFrame, wave = 0 }
 end
 
 local function removeKeeper(spot: Instance)
-	local keeper = keepers[spot :: BasePart]
+	local keeper = keepers[spot]
 	if keeper then
 		keeper.villager.model:Destroy()
-		keepers[spot :: BasePart] = nil
+		keepers[spot] = nil
 	end
 end
+
+local function watchTag(tag: string, added: (Instance) -> (), removed: (Instance) -> ())
+	CollectionService:GetInstanceAddedSignal(tag):Connect(added)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(removed)
+	for _, instance in CollectionService:GetTagged(tag) do
+		added(instance)
+	end
+end
+
+-- ------------------------------------------------------------------------------------------
 
 function VillageController.init()
 	local folder = Instance.new("Folder")
 	folder.Name = "Villagers"
 	folder.Parent = Workspace
 	local random = Random.new()
-	makeWalkers(folder, random)
 
-	for _, spot in CollectionService:GetTagged("KeeperSpot") do
-		addKeeper(spot, folder, random)
+	local function readGround(village: Instance)
+		local y = village:GetAttribute("GroundY")
+		if typeof(y) == "number" then
+			groundY = y
+		end
 	end
-	CollectionService:GetInstanceAddedSignal("KeeperSpot"):Connect(function(spot)
+	watchTag("Village", readGround, function() end)
+	makeWalkers(folder, random)
+	watchTag("VillagerSpot", function(marker)
+		addWorker(marker, folder, random)
+	end, removeWorker)
+	watchTag("KeeperSpot", function(spot)
 		addKeeper(spot, folder, random)
-	end)
-	CollectionService:GetInstanceRemovedSignal("KeeperSpot"):Connect(removeKeeper)
+	end, removeKeeper)
 
-	local posed = false
+	local frame = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
 			return
 		end
-		-- The village is in the middle of the world. Pose everyone once even if
-		-- the camera starts far away, so nobody is left in a heap at the origin.
-		if posed and camera.CFrame.Position.Magnitude > Config.Village.VillagerRange then
+		frame += 1
+		-- The village is in the middle of the world. The first frames always run,
+		-- so nobody is left in a heap at the origin.
+		local eye = camera.CFrame.Position
+		if frame > 3 and eye.Magnitude > Config.Village.VillagerRange then
 			return
 		end
-		posed = true
 		local now = os.clock()
-		for _, walker in walkers do
-			stepWalker(walker, dt, now, random)
-		end
+		local slow = frame % 3 == 0 or frame <= 3
 
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local position = if root and root:IsA("BasePart") then root.Position else Vector3.yAxis * 1000
+		local visitor = if root and root:IsA("BasePart") then root.Position else nil
+
+		for _, walker in walkers do
+			stepWalker(walker, dt, now, random, visitor)
+		end
+		for _, worker in workers do
+			if slow or (worker.spot.Position - eye).Magnitude < FAR then
+				stepWorker(worker, now)
+			end
+		end
 		for _, keeper in keepers do
-			local near = (position - keeper.spot.Position).Magnitude < 28
-			local goal = if near then 1 else 0
-			keeper.wave += math.clamp(goal - keeper.wave, -dt * 3, dt * 3)
-			Villager.pose(keeper.villager, keeper.spot, 0, keeper.wave, now)
+			local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
+			if slow or near or keeper.wave > 0 then
+				keeper.wave += math.clamp((if near then 1 else 0) - keeper.wave, -dt * 3, dt * 3)
+				Villager.pose(keeper.villager, keeper.spot, VillagerPoses.wave(now, keeper.wave))
+			end
 		end
 
 		for _, blades in CollectionService:GetTagged("WindmillBlades") do

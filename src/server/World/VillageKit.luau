@@ -282,7 +282,8 @@ function VillageKit.window(
 )
 	local glass =
 		deco(parent, "Window", Vector3.new(width, height, 0.2), cframe, Color3.fromRGB(255, 222, 150), M.Glass)
-	VillageKit.nightLight(glass, 10, 0.7)
+	-- Glows at night, but casts no light of its own: there are too many windows.
+	CollectionService:AddTag(glass, "NightLight")
 	for _, side in { -1, 1 } do
 		deco(
 			parent,
@@ -505,6 +506,163 @@ function VillageKit.tree(parent: Instance, at: CFrame, scale: number, leaves: Co
 			Enum.PartType.Ball
 		)
 	end
+end
+
+-- A round bush made of a few overlapping balls, sometimes with flowers on it.
+function VillageKit.bush(parent: Instance, at: CFrame, size: number, flowers: Color3?)
+	for i, blob in { { 0, 0.3, 0, 1 }, { 0.55, 0.2, 0.2, 0.75 }, { -0.5, 0.22, -0.15, 0.8 } } do
+		deco(
+			parent,
+			"Bush",
+			Vector3.one * size * blob[4],
+			at * CFrame.new(blob[1] * size, blob[2] * size, blob[3] * size),
+			if i == 2 then C.Leaf else C.DarkLeaf,
+			M.Grass,
+			Enum.PartType.Ball
+		)
+	end
+	if flowers then
+		for i = 0, 4 do
+			local a = i * 1.257
+			deco(
+				parent,
+				"Flower",
+				Vector3.one * 0.5,
+				at * CFrame.new(math.cos(a) * size * 0.4, size * 0.62, math.sin(a) * size * 0.36),
+				flowers,
+				M.SmoothPlastic,
+				Enum.PartType.Ball
+			)
+		end
+	end
+end
+
+-- Wild flowers growing in the grass, with a few leaves under them.
+function VillageKit.flowers(parent: Instance, at: CFrame, color: Color3, random: Random)
+	deco(
+		parent,
+		"FlowerLeaves",
+		Vector3.new(2.6, 0.7, 2.2),
+		at * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, random:NextNumber(0, 3), 0),
+		C.DarkLeaf,
+		M.Grass
+	)
+	for i = 1, 4 do
+		local a = i * 1.571 + random:NextNumber(-0.4, 0.4)
+		local reach = random:NextNumber(0.5, 1.5)
+		deco(
+			parent,
+			"Flower",
+			Vector3.new(0.6, random:NextNumber(0.9, 1.5), 0.6),
+			at * CFrame.new(math.cos(a) * reach, 0.6, math.sin(a) * reach) * CFrame.Angles(0.15, a, 0.1),
+			if i == 1 then Color3.fromRGB(255, 248, 235) else color,
+			M.SmoothPlastic
+		)
+	end
+end
+
+function VillageKit.rock(parent: Instance, at: CFrame, size: number, turn: number)
+	block(
+		parent,
+		"Rock",
+		Vector3.new(size, size * 0.7, size * 0.8),
+		at * CFrame.new(0, size * 0.18, 0) * CFrame.Angles(0.2, turn, 0.15),
+		C.Stone,
+		M.Slate
+	)
+	deco(
+		parent,
+		"Rock",
+		Vector3.new(size * 0.6, size * 0.5, size * 0.5),
+		at * CFrame.Angles(0, turn, 0) * CFrame.new(size * 0.6, size * 0.1, size * 0.2) * CFrame.Angles(0.3, 0.6, 0),
+		C.DarkStone,
+		M.Slate
+	)
+end
+
+-- Ivy climbing one side of a wall. `cframe` is the wall's bottom corner on the
+-- outside, with -Z pointing away from the wall. The ivy spreads toward +X.
+function VillageKit.ivy(parent: Instance, cframe: CFrame, width: number, height: number, random: Random)
+	local rows = math.floor(height / 1.4)
+	for row = 0, rows do
+		-- Thinner toward the top.
+		local reach = width * (1 - row / (rows + 1)) * random:NextNumber(0.75, 1.1)
+		for i = 0, math.floor(reach / 1.7) do
+			deco(
+				parent,
+				"Ivy",
+				Vector3.new(random:NextNumber(1.6, 2.2), random:NextNumber(1.4, 1.9), 0.5),
+				cframe
+					* CFrame.new(i * 1.6 + random:NextNumber(-0.2, 0.2), 0.7 + row * 1.4, -0.35)
+					* CFrame.Angles(0, 0, random:NextNumber(-0.5, 0.5)),
+				C.DarkLeaf:Lerp(C.Leaf, random:NextNumber()),
+				M.LeafyGrass
+			)
+		end
+	end
+end
+
+-- Big stones up the four corners of a building. `at` is the ground in the middle.
+function VillageKit.cornerStones(parent: Instance, at: CFrame, width: number, depth: number, height: number)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			for i = 0, math.floor(height / 1.5) - 1 do
+				local long = i % 2 == 0
+				deco(
+					parent,
+					"CornerStone",
+					Vector3.new(if long then 2.6 else 1.7, 1.4, if long then 1.7 else 2.6),
+					at * CFrame.new(x * (width / 2 - 0.5), 0.75 + i * 1.5, z * (depth / 2 - 0.5)),
+					if (i + x) % 3 == 0 then C.DarkStone else C.Stone,
+					M.Slate
+				)
+			end
+		end
+	end
+end
+
+-- A stone trough of flowers.
+function VillageKit.planter(parent: Instance, at: CFrame, width: number, flowers: Color3)
+	block(parent, "Planter", Vector3.new(width, 1.5, 2.4), at * CFrame.new(0, 0.75, 0), C.Stone, M.Cobblestone)
+	deco(parent, "PlanterLeaves", Vector3.new(width - 0.5, 0.8, 1.9), at * CFrame.new(0, 1.7, 0), C.Leaf, M.Grass)
+	local count = math.floor(width / 1.3)
+	for i = 0, count - 1 do
+		deco(
+			parent,
+			"Flower",
+			Vector3.one * 0.75,
+			at * CFrame.new((i - (count - 1) / 2) * 1.2, 2.3, (i % 2) * 0.8 - 0.4),
+			if i % 3 == 0 then Color3.fromRGB(255, 248, 235) else flowers,
+			M.SmoothPlastic,
+			Enum.PartType.Ball
+		)
+	end
+end
+
+-- A weathervane. `at` is the ridge it stands on.
+function VillageKit.weathervane(parent: Instance, at: CFrame, turn: number)
+	deco(parent, "Vane", Vector3.new(0.25, 4, 0.25), at * CFrame.new(0, 2, 0), C.Iron, M.Metal)
+	local arrow = at * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, turn, 0)
+	deco(parent, "Vane", Vector3.new(0.2, 0.25, 3.6), arrow, C.Iron, M.Metal)
+	deco(parent, "Vane", Vector3.new(0.2, 1.2, 0.9), arrow * CFrame.new(0, 0, 1.6), C.Iron, M.Metal)
+	deco(
+		parent,
+		"Vane",
+		Vector3.new(0.2, 0.8, 0.8),
+		arrow * CFrame.new(0, 0, -1.8) * CFrame.Angles(math.rad(45), 0, 0),
+		Color3.fromRGB(240, 190, 70),
+		M.Metal
+	)
+end
+
+-- An invisible spot where the client puts a villager at work (see
+-- VillageController for the jobs). -Z is the way they face.
+function VillageKit.villagerSpot(parent: Instance, at: CFrame, job: string)
+	local p = deco(parent, "VillagerSpot", Vector3.one, at, C.Plank, M.SmoothPlastic)
+	p.Transparency = 1
+	p.CastShadow = false
+	p:SetAttribute("Job", job)
+	CollectionService:AddTag(p, "VillagerSpot")
 end
 
 -- A picket fence between two ground points.
