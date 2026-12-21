@@ -116,8 +116,15 @@ local function facingIn(degrees: number, distance: number): CFrame
 	return CFrame.lookAt(spot, Vector3.new(0, ground, 0))
 end
 
-local function disc(parent: Instance, name: string, radius: number, top: number, color: Color3, material: Enum.Material)
-	pillar(parent, name, 2, radius * 2, CFrame.new(0, top - 1, 0), color, material, true)
+local function disc(
+	parent: Instance,
+	name: string,
+	radius: number,
+	top: number,
+	color: Color3,
+	material: Enum.Material
+): BasePart
+	return pillar(parent, name, 2, radius * 2, CFrame.new(0, top - 1, 0), color, material, true)
 end
 
 -- Roads ---------------------------------------------------------------------------------
@@ -138,6 +145,7 @@ local function slab(parent: Instance, at: CFrame, width: number, length: number,
 		local bed =
 			block(parent, "Road", Vector3.new(width, 2, length), at * CFrame.new(0, top - 1.14, 0), JOINTS, M.Ground)
 		bed.CastShadow = false
+		bed:SetAttribute("FloorSound", "Stone") -- players hear the stones, not the bed
 		-- Shorter pieces on narrow paths, so the stones keep their shape.
 		local pieces = math.max(1, math.round(length / (12 * math.clamp(width / 12, 0.45, 1))))
 		for i = 1, pieces do
@@ -626,7 +634,8 @@ local function buildSquare(parent: Instance)
 	local top = ground + Layout.SquareTop
 	local modeled = Meshes.has("PavingRing")
 	if modeled then
-		disc(parent, "Square", SQUARE + 0.6, top - 0.14, JOINTS, M.Ground)
+		local bed = disc(parent, "Square", SQUARE + 0.6, top - 0.14, JOINTS, M.Ground)
+		bed:SetAttribute("FloorSound", "Stone")
 		for i = 0, 23 do
 			local shade = PAVING:Lerp(if i % 2 == 0 then Color3.new() else Color3.new(1, 1, 1), 0.03 + (i % 3) * 0.015)
 			local slice = CFrame.new(0, top - 0.32, 0) * CFrame.Angles(0, i * math.pi / 12, 0)

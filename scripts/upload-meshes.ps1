@@ -9,6 +9,7 @@
       2. Finds FBX or GLB files in meshes\meteors, meshes\pickaxes and
          meshes\backpacks, and in meshes\refinery, meshes\village and
          meshes\nature (the scripted kits, which come with the repo).
+         The sound file in meshes\sounds is uploaded too.
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads.
@@ -38,6 +39,7 @@ $SettingsRoot = if ($env:APPDATA) { $env:APPDATA } else { $HOME }
 $SettingsFile = Join-Path $SettingsRoot "MeteorRush\open-cloud.json"
 $MaxBytes = 20MB
 $ContentTypes = @{ ".fbx" = "model/fbx"; ".glb" = "model/gltf-binary" }
+$SoundTypes = @{ ".ogg" = "audio/ogg" }
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 
@@ -98,22 +100,24 @@ function Send-Request($client, $request) {
     return $body | ConvertFrom-Json
 }
 
-# Uploads one file as a Model asset and returns its asset id.
+# Uploads one file as a Model or Audio asset and returns its asset id.
 function Publish-Mesh($settings, $path, $displayName, $madeWith) {
     $client = [System.Net.Http.HttpClient]::new()
     $client.Timeout = [TimeSpan]::FromMinutes(5)
+    $extension = [IO.Path]::GetExtension($path).ToLower()
+    $isSound = $SoundTypes.ContainsKey($extension)
     try {
         $request = @{
-            assetType       = "Model"
+            assetType       = if ($isSound) { "Audio" } else { "Model" }
             displayName     = $displayName
-            description     = "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith."
+            description     = if ($isSound) { "Meteor Rush sounds, uploaded by upload-meshes.cmd. Made with $madeWith." } else { "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith." }
             creationContext = @{ creator = @{ userId = $settings.UserId } }
         } | ConvertTo-Json -Depth 5 -Compress
 
         $form = [System.Net.Http.MultipartFormDataContent]::new()
         $form.Add([System.Net.Http.StringContent]::new($request), "request")
         $file = [System.Net.Http.ByteArrayContent]::new([IO.File]::ReadAllBytes($path))
-        $type = $ContentTypes[[IO.Path]::GetExtension($path).ToLower()]
+        $type = if ($isSound) { $SoundTypes[$extension] } else { $ContentTypes[$extension] }
         $file.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($type)
         $form.Add($file, "fileContent", [IO.Path]::GetFileName($path))
 
@@ -192,7 +196,7 @@ function Write-Luau($entries) {
         $lines += "`t} :: { [string]: string },"
     }
     # Backpacks and the scripted kits, one table each.
-    foreach ($kit in @("backpack", "refinery", "village", "nature")) {
+    foreach ($kit in @("backpack", "refinery", "village", "nature", "sound")) {
         $title = if ($kit -eq "backpack") { "Backpacks" } else { $kit.Substring(0, 1).ToUpper() + $kit.Substring(1) }
         $pieces = @($entries | Where-Object { $_.kind -eq $kit } | Sort-Object name)
         if ($pieces.Count -eq 0) {
@@ -258,16 +262,17 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "sounds") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature" }
-foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature"; sound = "sounds" }
+foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature", "sound")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
-    $files = @(Get-ChildItem -Path $folder -File | Where-Object { $ContentTypes.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
+    $types = if ($kind -eq "sound") { $SoundTypes } else { $ContentTypes }
+    $files = @(Get-ChildItem -Path $folder -File | Where-Object { $types.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
     foreach ($f in $files) {
         $name = [IO.Path]::GetFileNameWithoutExtension($f.Name)
         if ($kind -eq "pickaxe") {
@@ -283,7 +288,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nat
                 continue
             }
             $name = "Level$($Matches[1])"
-        } elseif ($kind -in @("refinery", "village", "nature")) {
+        } elseif ($kind -in @("refinery", "village", "nature", "sound")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
                 continue
@@ -300,7 +305,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nat
     }
 }
 $extensions = ($ContentTypes.Keys | Sort-Object) -join " or "
-Write-Host "Found $($found.Count) mesh file(s) ($extensions)."
+Write-Host "Found $($found.Count) file(s) ($extensions, and .ogg for sounds)."
 
 $settings = $null
 $changes = @()
@@ -317,7 +322,7 @@ foreach ($item in $found) {
     }
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
-        $madeWith = if ($item.kind -in @("refinery", "village")) { "Blender" } elseif ($item.kind -eq "nature") { "Python" } else { "Meshy" }
+        $madeWith = if ($item.kind -in @("refinery", "village")) { "Blender" } elseif ($item.kind -in @("nature", "sound")) { "Python" } else { "Meshy" }
         # Roblox limits uploads per minute, so wait and try again when it says so.
         for ($try = 1; $true; $try++) {
             try {

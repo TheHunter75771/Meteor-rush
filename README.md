@@ -160,6 +160,11 @@ If the pieces all face backwards in the game, set `MeshTurn` to 180 under
 `Config.Refinery`. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
+The footstep and thunder sounds are in `meshes/sounds/World.ogg`, made by
+`scripts/make-sounds.py`. The same `upload-meshes.cmd` uploads that file. Roblox
+allows 10 sound uploads a month (100 if your account is ID-verified), which is why
+every sound is in one file. Until it is uploaded, the plain Roblox footstep plays.
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that
