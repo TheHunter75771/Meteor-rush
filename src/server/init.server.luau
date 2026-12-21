@@ -36,12 +36,14 @@ local function startServices(): any
 	require(Services.RebirthService).init()
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
+	require(Services.BookService).init()
 	require(Services.RocketService).init()
 	require(Services.LaunchService).init()
 	require(Services.PassService).init()
 	require(Services.FriendService).init()
 	require(Services.DroneService).init()
 	require(Services.OfflineService).init()
+	require(Services.StreakService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end

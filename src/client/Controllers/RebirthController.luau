@@ -263,7 +263,7 @@ local function build(): Window
 	})
 	Ui.label({
 		Name = "Keeps",
-		Text = "You keep quests, titles, rocket and passes. Coins you bought are lost too.",
+		Text = "You keep quests, titles, rocket, book and passes. Coins you bought are lost too.",
 		Size = UDim2.new(1, -40, 0, 26),
 		Position = UDim2.fromOffset(20, 300),
 		Color = Ui.Colors.Soft,

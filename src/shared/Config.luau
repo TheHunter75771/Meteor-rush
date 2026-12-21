@@ -615,6 +615,16 @@ Config.Offline = {
 	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
 }
 
+-- Daily streak --------------------------------------------------------------------
+-- A reward for each day a player comes back. After the last day it starts over.
+
+Config.Streak = {
+	Minutes = { 2, 3, 4, 5, 6, 8, 12 }, -- minutes of refinery income paid on each day
+	MissedDays = 1, -- days in a row a player can miss without starting over
+	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
+	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
+}
+
 -- Quests -------------------------------------------------------------------------
 -- What each quest asks for and pays. The story, and what each one counts, is in
 -- Shared/Quests. Never rename a quest: saves remember them.
@@ -760,6 +770,22 @@ Config.Rocket = {
 		},
 		{ Id = "Engine", DisplayName = "Engines and fuel", Price = 700000, Quest = "Angler5", Giver = "Finn" },
 	} :: { RocketPiece },
+}
+
+-- Collection book ----------------------------------------------------------------
+-- What can be found is in Shared/Book. Every broken meteor can turn up one ore
+-- that belongs to that part of the map.
+
+Config.Book = {
+	BonusPerPage = 2, -- % more Coins for each finished page, for good
+	FullTitle = "Meteor Hunter", -- shown over the player's name when every page is finished
+	FairShare = 0.1, -- share of a meteor's health you must take off for it to count (0 to 1)
+	-- Chance that a broken meteor turns up an ore this rare. The area's common ores share theirs.
+	Chances = { Common = 0.36, Rare = 0.04, Epic = 0.01 } :: { [string]: number },
+	-- A missing rare ore is certain after this many times the usual number of meteors
+	-- (2 means the 50th for a rare one, and the 200th for a very rare one).
+	CertainAfter = 2,
+	StudioLuck = 5, -- finds come this many times faster when testing in Studio
 }
 
 -- Leaderboards ------------------------------------------------------------------

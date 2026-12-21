@@ -118,7 +118,7 @@ end
 -- With every bonus the player has, the worn skin's included.
 local function coinsPerOre(data: DataService.PlayerData): number
 	local skinBonus = Cosmetics.coinBonus(data.Cosmetics.Worn.Skin)
-	return Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, skinBonus)
+	return Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages, skinBonus)
 end
 
 -- Overdrive only runs, and its time only counts down, while there is ore to refine.
