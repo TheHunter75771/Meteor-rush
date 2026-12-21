@@ -9,7 +9,6 @@
 	Trees are Models tagged "SwayTree" so clients can move them in the wind.
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
