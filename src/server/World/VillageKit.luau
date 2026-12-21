@@ -15,6 +15,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local NatureKit = require(script.Parent.NatureKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -733,72 +734,25 @@ function VillageKit.basket(parent: Instance, at: CFrame)
 	end
 end
 
--- A broad tree with a round canopy.
-function VillageKit.tree(parent: Instance, at: CFrame, scale: number, leaves: Color3?)
-	local color = leaves or C.Leaf
-	pillar(parent, "Trunk", 9 * scale, 1.8 * scale, at * CFrame.new(0, 4.5 * scale, 0), C.Timber, M.Wood, true)
-	-- Two roots and a branch, then the canopy: dark underneath, light on top.
-	for _, root in { { 1, 0.6 }, { -0.8, 2.9 } } do
-		deco(
-			parent,
-			"Root",
-			Vector3.new(0.9, 0.8, 2.6) * scale,
-			at * CFrame.Angles(0, root[2], 0) * CFrame.new(0, 0.25 * scale, -1.2 * scale) * CFrame.Angles(-0.3, 0, 0),
-			C.Timber,
-			M.Wood
-		)
-	end
-	for _, blob in
-		{
-			{ 0, 10.4, 0, 8.6, 0 },
-			{ 3.2, 9, 1.4, 6.2, -0.16 },
-			{ -3, 9.2, -1.5, 6.6, -0.12 },
-			{ -0.8, 8.8, 3.2, 5.8, -0.16 },
-			{ 1.2, 9, -3.1, 5.6, -0.08 },
-			{ -0.9, 13.2, 0.4, 5.6, 0.12 },
-			{ 1.9, 12, -0.6, 5, 0.18 },
-		}
-	do
-		deco(
-			parent,
-			"Leaves",
-			Vector3.one * blob[4] * scale,
-			at * CFrame.new(blob[1] * scale, blob[2] * scale, blob[3] * scale),
-			if blob[5] < 0
-				then color:Lerp(Color3.new(), -blob[5])
-				else color:Lerp(Color3.fromRGB(255, 250, 190), blob[5]),
-			M.LeafyGrass,
-			Enum.PartType.Ball
-		)
-	end
+local TREE_HEIGHT = 15 -- studs, at scale 1
+
+-- Random numbers that depend only on the spot, so every server grows the same plants.
+local function seeded(at: CFrame): Random
+	return Random.new(math.floor(math.abs(at.X * 31 + at.Z * 17)))
 end
 
--- A round bush made of a few overlapping balls, sometimes with flowers on it.
+-- A broad tree with a round canopy.
+function VillageKit.tree(parent: Instance, at: CFrame, scale: number, kind: NatureKit.TreeKind?)
+	NatureKit.tree(parent, kind or "Oak", at.Position, TREE_HEIGHT * scale, seeded(at))
+end
+
+-- A leafy bush, sometimes with flowers on it.
 function VillageKit.bush(parent: Instance, at: CFrame, size: number, flowers: Color3?)
-	for i, blob in { { 0, 0.3, 0, 1 }, { 0.55, 0.2, 0.2, 0.75 }, { -0.5, 0.22, -0.15, 0.8 } } do
-		deco(
-			parent,
-			"Bush",
-			Vector3.one * size * blob[4],
-			at * CFrame.new(blob[1] * size, blob[2] * size, blob[3] * size),
-			if i == 2 then C.Leaf else C.DarkLeaf,
-			M.Grass,
-			Enum.PartType.Ball
-		)
-	end
+	NatureKit.bush(parent, at.Position, size * 1.5, seeded(at))
 	if flowers then
-		for i = 0, 4 do
-			local a = i * 1.257
-			deco(
-				parent,
-				"Flower",
-				Vector3.one * 0.5,
-				at * CFrame.new(math.cos(a) * size * 0.4, size * 0.62, math.sin(a) * size * 0.36),
-				flowers,
-				M.SmoothPlastic,
-				Enum.PartType.Ball
-			)
-		end
+		local top = at * CFrame.new(0, size * 0.72 - 1.35, 0)
+		local wide = Vector3.new(size * 0.38, 1, size * 0.38)
+		Meshes.place(parent, "FlowerHeads", top, faded(flowers, 0.15), M.Fabric, wide)
 	end
 end
 
@@ -835,20 +789,8 @@ function VillageKit.flowers(parent: Instance, at: CFrame, color: Color3, random:
 end
 
 -- A mossy boulder, mostly sunk into the grass.
-function VillageKit.rock(parent: Instance, at: CFrame, size: number, turn: number)
-	local spun = at * CFrame.Angles(0, turn, 0)
-	for i, lump in { { 0, 0.05, 0, 1 }, { 0.5, -0.05, 0.2, 0.72 }, { -0.35, -0.08, 0.35, 0.6 } } do
-		local p = deco(
-			parent,
-			"Rock",
-			Vector3.one * size * lump[4],
-			spun * CFrame.new(lump[1] * size, lump[2] * size, lump[3] * size),
-			if i == 3 then C.DarkStone:Lerp(C.DarkLeaf, 0.45) else C.Stone:Lerp(C.DarkStone, (i - 1) * 0.6),
-			M.Slate,
-			Enum.PartType.Ball
-		)
-		p.CanCollide = i == 1
-	end
+function VillageKit.rock(parent: Instance, at: CFrame, size: number, color: Color3?)
+	NatureKit.rock(parent, at.Position, size * 1.4, color or C.Stone:Lerp(C.DarkStone, 0.4), M.Slate, seeded(at))
 end
 
 -- Ivy climbing one side of a wall. `cframe` is the wall's bottom corner on the

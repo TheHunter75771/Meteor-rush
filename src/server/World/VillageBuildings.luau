@@ -467,13 +467,11 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 		)
 		Kit.villagerSpot(parent, at * CFrame.new(1, 0, -2.4), "Smith")
 		for i, lump in { { 4.6, 0.8, 0.4, 2 }, { 6, 0.7, 1.8, 1.7 }, { 4.8, 0.7, 2.6, 1.8 }, { 5.2, 2, 1.5, 1.5 } } do
-			deco(
+			Kit.rock(
 				parent,
-				"OrePile",
-				Vector3.one * lump[4],
-				at * CFrame.new(lump[1], lump[2], lump[3]) * CFrame.Angles(i, i * 2, 0),
-				if i % 2 == 0 then Color3.fromRGB(110, 170, 230) else C.DarkStone,
-				M.Slate
+				at * CFrame.new(lump[1], if i == 4 then 1 else 0, lump[3]),
+				lump[4],
+				if i % 2 == 0 then Color3.fromRGB(104, 136, 168) else nil
 			)
 		end
 	end,
@@ -859,13 +857,19 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 		for _, x in { -3, 3 } do
 			deco(model, "BreadTableLeg", Vector3.new(0.5, 2.7, 2.4), table_ * CFrame.new(x, 1.3, 0), C.Timber, M.Wood)
 		end
-		for i = -3, 3 do
+		local crust = Color3.fromRGB(186, 126, 68)
+		if Meshes.has("BreadHeap") then
+			for x = -2.2, 2.2, 2.2 do
+				Meshes.place(model, "BreadHeap", table_ * CFrame.new(x, 2.7, 0), crust, M.Sand)
+			end
+		end
+		for i = -3, if Meshes.has("BreadHeap") then -4 else 3 do
 			deco(
 				model,
 				"Bread",
 				Vector3.new(0.75, 0.6, 1.7),
 				table_ * CFrame.new(i * 0.95, 3.3, (i % 2) * 0.5 - 0.2) * CFrame.Angles(0, i * 0.2, 0),
-				Color3.fromRGB(206, 142, 74),
+				crust,
 				M.Sand
 			)
 		end
@@ -885,7 +889,7 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	Kit.fence(model, corner(15, -24), corner(15, -9))
 	for _, x in { -7.8, -1.2 } do
 		block(model, "GatePost", Vector3.new(0.9, 4.6, 0.9), at * CFrame.new(x, 2.3, -24), C.DarkTimber, M.Wood)
-		deco(model, "GateBall", Vector3.one * 1.1, at * CFrame.new(x, 5, -24), look.Trim, M.SmoothPlastic, BALL)
+		deco(model, "GateCap", Vector3.new(1.3, 0.35, 1.3), at * CFrame.new(x, 4.75, -24), C.Timber, M.Wood)
 	end
 	for i = 0, 2 do
 		for _, x in { -8.6, -0.4 } do
@@ -901,7 +905,14 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	Kit.bush(model, at * CFrame.new(-12.6, 0, -21), 2.8)
 	-- A letter box by the gate.
 	deco(model, "LetterPost", Vector3.new(0.4, 3, 0.4), at * CFrame.new(1, 1.5, -25), C.Timber, M.Wood)
-	deco(model, "LetterBox", Vector3.new(1.2, 1.1, 1.8), at * CFrame.new(1, 3.4, -25), look.Trim, M.Metal)
+	deco(
+		model,
+		"LetterBox",
+		Vector3.new(0.9, 0.9, 1.5),
+		at * CFrame.new(1, 3.4, -25),
+		Kit.faded(look.Trim, 0.3),
+		M.Metal
+	)
 
 	local top = base * CFrame.new(0, H, 0)
 	local material = if look.Stone then M.Cobblestone else M.Plaster

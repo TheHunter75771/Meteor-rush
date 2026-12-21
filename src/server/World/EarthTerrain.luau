@@ -4,8 +4,10 @@
 	mountains, the canyon arch).
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local EarthShape = require(script.Parent.EarthShape)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -29,26 +31,40 @@ local MATERIALS: { [number]: Enum.Material } = {
 	[G.Scorched] = Enum.Material.Basalt,
 	[G.Trail] = Enum.Material.Ground,
 	[G.Limestone] = Enum.Material.Limestone,
+	[G.Cobble] = Enum.Material.Cobblestone,
 }
 
 local function setColors()
-	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(96, 150, 70))
-	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(70, 120, 58))
-	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(158, 124, 88))
-	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(98, 78, 58))
+	terrain:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(98, 118, 60))
+	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(78, 99, 50))
+	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(134, 110, 82))
+	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(90, 74, 56))
 	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(120, 118, 115))
-	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(214, 190, 142))
-	terrain:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(196, 112, 72))
-	terrain:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(205, 158, 118))
+	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(184, 162, 124))
+	terrain:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(172, 108, 76))
+	terrain:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(196, 158, 124))
 	terrain:SetMaterialColor(Enum.Material.Snow, Color3.fromRGB(235, 240, 248))
 	terrain:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(62, 56, 58))
 	terrain:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(60, 35, 35))
 	terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(150, 148, 140))
-	terrain.WaterColor = Color3.fromRGB(58, 128, 150)
+	-- Real blades of grass that move in the wind.
+	terrain.Decoration = true
+	terrain.GrassLength = Config.Earth.GrassLength
+	terrain.WaterColor = Color3.fromRGB(44, 92, 98)
 	terrain.WaterTransparency = 0.55
 	terrain.WaterReflectance = 0.35
 	terrain.WaterWaveSize = 0.12
 	terrain.WaterWaveSpeed = 9
+end
+
+-- Canyon cliffs are built up in bands of lighter and darker stone, like real ones.
+-- The bands dip and wander a little, so they never look like ruled lines.
+local function cliffLayer(cx: number, cz: number, y: number): Enum.Material
+	if y < 4 then
+		return Enum.Material.Sandstone
+	end
+	local wander = math.noise(cx / 22, cz / 22, 4.7) * 9
+	return if (y + wander) % 17 < 5 then Enum.Material.Limestone else Enum.Material.Sandstone
 end
 
 -- Writes one square of the map, x0..x1 by z0..z1 in cells.
@@ -84,7 +100,7 @@ local function writeChunk(x0: number, x1: number, z0: number, z1: number)
 				local floor = BOTTOM + (y - 1) * cell
 				local solid = math.clamp((height - floor) / cell, 0, 1)
 				if solid > 0 then
-					matsX[y][z] = material
+					matsX[y][z] = if code == G.Sandstone then cliffLayer(cx, cz, floor) else material
 					solidX[y][z] = solid
 				end
 				if wet and solid < 1 then

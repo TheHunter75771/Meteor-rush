@@ -76,6 +76,7 @@ return {
 	Trough = { Size = Vector3.new(8.355, 1.603, 2.662), Middle = Vector3.new(-0.002, 0.765, 0.003) },
 	TroughBlooms = { Size = Vector3.new(6.679, 0.933, 1.814), Middle = Vector3.new(0.189, 2.691, 0.015) },
 	TroughLeaves = { Size = Vector3.new(7.846, 2.283, 2.921), Middle = Vector3.new(-0.031, 1.623, 0) },
+	Wheat = { Size = Vector3.new(4.361, 3.342, 2.338), Middle = Vector3.new(0.046, 1.471, -0.007) },
 	Wheel = { Size = Vector3.new(0.84, 3.4, 3.4), Middle = Vector3.new(0, 0, 0) },
 	WindowFrame = { Size = Vector3.new(5, 4.769, 0.979), Middle = Vector3.new(0, -0.016, -0.405) },
 	WoodCrate = { Size = Vector3.new(2.12, 2, 2.12), Middle = Vector3.new(0, 1, 0) },

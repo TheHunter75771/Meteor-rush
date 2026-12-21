@@ -398,9 +398,9 @@ Config.Worlds = {
 	Earth = {
 		ClockTime = 14.5,
 		Brightness = 3,
-		OutdoorAmbient = Color3.fromRGB(128, 128, 140),
-		AtmosphereDensity = 0.3,
-		AtmosphereHaze = 1,
+		OutdoorAmbient = Color3.fromRGB(104, 108, 118),
+		AtmosphereDensity = 0.36,
+		AtmosphereHaze = 1.7,
 		AtmosphereGlare = 0.25,
 		AtmosphereColor = Color3.fromRGB(199, 215, 235),
 		AtmosphereDecay = Color3.fromRGB(106, 140, 180),
@@ -466,6 +466,7 @@ Config.Earth = {
 		Cairn = 12,
 		Bones = 2,
 	} :: { [string]: number },
+	GrassLength = 0.45, -- how long the grass blades are, 0.1 to 1
 	GroundCoverRange = 66, -- studs of grass tufts, flowers and pebbles around you (0 = none)
 }
 
@@ -528,6 +529,7 @@ Config.Life = {
 	Range = 130, -- studs: animals appear and disappear at about this distance
 	BirdFlocks = 2,
 	BirdsPerFlock = 5,
+	GroundBirds = 3, -- little groups pecking in the grass, which fly off when you come close
 	Butterflies = 7,
 	Deer = 3,
 	Rabbits = 4,

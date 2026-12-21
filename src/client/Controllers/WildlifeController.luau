@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local NatureController = require(script.Parent.NatureController)
+local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
 local WeatherController = require(script.Parent.WeatherController)
 
 local WildlifeController = {}
@@ -77,10 +78,64 @@ end
 
 -- Birds --------------------------------------------------------------------------------
 
-type Bird = { Body: Part, Left: Part, Right: Part, Offset: Vector3, Phase: number }
+type Bird = {
+	Body: BasePart,
+	Left: BasePart,
+	Right: BasePart,
+	-- From the bird's middle to its body, and from each wing's hinge to that wing.
+	BodyOffset: CFrame,
+	LeftOffset: CFrame,
+	RightOffset: CFrame,
+	Offset: Vector3,
+	Phase: number,
+}
 type Flock = { Birds: { Bird }, Center: Vector3, Radius: number, Angle: number, Speed: number, Height: number }
 
 local flocks: { Flock } = {}
+
+local function makeBird(kind: "Songbird" | "Hawk", color: Color3, scale: number, offset: Vector3): Bird
+	local dark = color:Lerp(Color3.new(0, 0, 0), 0.22)
+	local phase = random:NextNumber(0, 6)
+	local body = NatureMeshes.place(folder, kind .. "Body", CFrame.identity, scale, color, Enum.Material.Fabric)
+	local left = NatureMeshes.place(folder, kind .. "Left", CFrame.identity, scale, dark, Enum.Material.Fabric)
+	local right = NatureMeshes.place(folder, kind .. "Right", CFrame.identity, scale, dark, Enum.Material.Fabric)
+	if body and left and right then
+		return {
+			Body = body,
+			Left = left,
+			Right = right,
+			BodyOffset = NatureMeshes.offset(kind .. "Body", scale),
+			LeftOffset = NatureMeshes.offset(kind .. "Left", scale),
+			RightOffset = NatureMeshes.offset(kind .. "Right", scale),
+			Offset = offset,
+			Phase = phase,
+		}
+	end
+	return {
+		Body = bit(Vector3.new(0.6, 0.5, 1.9) * scale, color),
+		Left = bit(Vector3.new(1.9, 0.12, 0.8) * scale, dark),
+		Right = bit(Vector3.new(1.9, 0.12, 0.8) * scale, dark),
+		BodyOffset = CFrame.identity,
+		LeftOffset = CFrame.new(-0.95 * scale, 0, 0),
+		RightOffset = CFrame.new(0.95 * scale, 0, 0),
+		Offset = offset,
+		Phase = phase,
+	}
+end
+
+-- Puts a bird at `place` with its wings raised by `flap` radians and folded back by `fold`.
+local function pose(bird: Bird, place: CFrame, flap: number, fold: number)
+	local hinge = place * CFrame.new(0, 0.1, -0.1)
+	move(bird.Body, place * bird.BodyOffset)
+	move(bird.Left, hinge * CFrame.Angles(0, fold, -flap) * bird.LeftOffset)
+	move(bird.Right, hinge * CFrame.Angles(0, -fold, flap) * bird.RightOffset)
+end
+
+local function dropBird(bird: Bird)
+	bird.Body:Destroy()
+	bird.Left:Destroy()
+	bird.Right:Destroy()
+end
 
 local function makeFlock(center: Vector3, canyon: boolean): Flock
 	local color = if canyon
@@ -93,13 +148,8 @@ local function makeFlock(center: Vector3, canyon: boolean): Flock
 		-- A loose V shape.
 		local side = if i % 2 == 0 then 1 else -1
 		local row = i // 2
-		table.insert(birds, {
-			Body = bit(Vector3.new(0.6, 0.5, 1.9) * scale, color),
-			Left = bit(Vector3.new(1.9, 0.12, 0.8) * scale, color:Lerp(Color3.new(0, 0, 0), 0.15)),
-			Right = bit(Vector3.new(1.9, 0.12, 0.8) * scale, color:Lerp(Color3.new(0, 0, 0), 0.15)),
-			Offset = Vector3.new(side * row * 4, random:NextNumber(-1.5, 1.5), row * 3.6) * scale,
-			Phase = random:NextNumber(0, 6),
-		})
+		local offset = Vector3.new(side * row * 4, random:NextNumber(-1.5, 1.5), row * 3.6) * scale
+		table.insert(birds, makeBird(if canyon then "Hawk" else "Songbird", color, scale, offset))
 	end
 	return {
 		Birds = birds,
@@ -113,9 +163,7 @@ end
 
 local function dropFlock(flock: Flock)
 	for _, bird in flock.Birds do
-		bird.Body:Destroy()
-		bird.Left:Destroy()
-		bird.Right:Destroy()
+		dropBird(bird)
 	end
 end
 
@@ -131,11 +179,88 @@ local function flyFlock(flock: Flock, now: number, dt: number)
 		-- Flaps for a while, then glides.
 		local gliding = math.sin(now * 0.5 + bird.Phase) > 0.35
 		local flap = if gliding then 0.12 else math.sin(now * 11 + bird.Phase) * 0.7
-		local half = bird.Left.Size.X / 2
-		move(bird.Body, body)
-		move(bird.Left, body * CFrame.Angles(0, 0, -flap) * CFrame.new(-half, 0.1, 0))
-		move(bird.Right, body * CFrame.Angles(0, 0, flap) * CFrame.new(half, 0.1, 0))
+		pose(bird, body, flap, 0)
 	end
+end
+
+-- Birds in the grass ------------------------------------------------------------------------
+
+type GroundBird = { Bird: Bird, Position: Vector3, Heading: number, Away: Vector3 }
+type GroundGroup = { Birds: { GroundBird }, Center: Vector3, LeftAt: number? }
+
+local groups: { GroundGroup } = {}
+local SMALL_BIRDS = {
+	Color3.fromRGB(122, 98, 74),
+	Color3.fromRGB(94, 110, 140),
+	Color3.fromRGB(60, 58, 62),
+	Color3.fromRGB(168, 112, 72),
+}
+
+local function makeGroup(player: Vector3): GroundGroup?
+	local a, away = random:NextNumber(0, 6.28), random:NextNumber(38, 80)
+	local center = groundAt(player.X + math.cos(a) * away, player.Z + math.sin(a) * away, player.Y)
+	if center == nil then
+		return nil
+	end
+	local color = SMALL_BIRDS[random:NextInteger(1, #SMALL_BIRDS)]
+	local group: GroundGroup = { Birds = {}, Center = center, LeftAt = nil }
+	for _ = 1, random:NextInteger(3, 6) do
+		local x, z = center.X + random:NextNumber(-5, 5), center.Z + random:NextNumber(-5, 5)
+		local spot = groundAt(x, z, center.Y)
+		if spot then
+			table.insert(group.Birds, {
+				Bird = makeBird("Songbird", color, 0.5, Vector3.zero),
+				Position = spot,
+				Heading = random:NextNumber(0, 6.28),
+				Away = Vector3.new(random:NextNumber(-1, 1), random:NextNumber(0.55, 0.9), random:NextNumber(-1, 1)),
+			})
+		end
+	end
+	return group
+end
+
+local function dropGroup(group: GroundGroup)
+	for _, item in group.Birds do
+		dropBird(item.Bird)
+	end
+end
+
+-- Pecks and hops until you come close, then the whole group bursts into the air.
+-- Returns false when it has flown away.
+local function stepGroup(group: GroundGroup, player: Vector3, now: number, dt: number): boolean
+	if group.LeftAt == nil and ((player - group.Center) * FLAT).Magnitude < Config.Life.FleeDistance * 0.8 then
+		group.LeftAt = now
+		local flee = ((group.Center - player) * FLAT + Vector3.new(0.01, 0, 0)).Unit
+		for _, item in group.Birds do
+			item.Away = (item.Away * 0.6 + flee * 1.1).Unit
+		end
+	end
+	local leftAt = group.LeftAt
+	for _, item in group.Birds do
+		local phase = item.Bird.Phase
+		if leftAt then
+			local flown = math.max(0, now - leftAt - phase * 0.05) -- they don't all start at once
+			item.Position += item.Away * math.min(flown * 30, 26) * dt
+			local place = CFrame.lookAt(item.Position, item.Position + item.Away)
+			pose(item.Bird, place, math.sin(now * 26 + phase) * 0.95, 0)
+		else
+			local beat = (now * 0.45 + phase) % 3
+			if beat < dt * 0.5 then
+				item.Heading += random:NextNumber(-1.2, 1.2)
+			end
+			local hop = 0
+			if beat > 2.4 then -- a couple of quick hops
+				hop = math.abs(math.sin(beat * 16)) * 0.22
+				item.Position += Vector3.new(-math.sin(item.Heading), 0, -math.cos(item.Heading)) * dt * 1.4
+			end
+			local peck = if beat < 1.3 then math.max(0, math.sin(beat * 13)) * 0.8 else -0.25
+			local place = CFrame.new(item.Position + UP * (0.28 + hop))
+				* CFrame.Angles(0, item.Heading, 0)
+				* CFrame.Angles(-peck, 0, 0)
+			pose(item.Bird, place, -0.2, 1.25) -- wings folded back along the body
+		end
+	end
+	return leftAt == nil or now - leftAt < 5
 end
 
 -- Butterflies -----------------------------------------------------------------------------
@@ -449,6 +574,18 @@ local function populate(player: Vector3)
 			table.remove(flocks, i)
 		end
 	end
+	for i = #groups, 1, -1 do
+		if night or ((groups[i].Center - player) * FLAT).Magnitude > range then
+			dropGroup(groups[i])
+			table.remove(groups, i)
+		end
+	end
+	if not night and not raining and region ~= "Hub" and #groups < wanted(Config.Life.GroundBirds) then
+		local group = makeGroup(player)
+		if group then
+			table.insert(groups, group)
+		end
+	end
 	if not night and not raining and #flocks < wanted(Config.Life.BirdFlocks) then
 		local angle = random:NextNumber(0, 6.28)
 		local center = Vector3.new(player.X, player.Y, player.Z)
@@ -568,6 +705,12 @@ function WildlifeController.init()
 		local step = math.min(dt, 0.1)
 		for _, flock in flocks do
 			flyFlock(flock, now, step)
+		end
+		for i = #groups, 1, -1 do
+			if not stepGroup(groups[i], player, now, step) then
+				dropGroup(groups[i])
+				table.remove(groups, i)
+			end
 		end
 		for _, b in butterflies do
 			flyButterfly(b, now)

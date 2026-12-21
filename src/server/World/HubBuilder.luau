@@ -134,7 +134,8 @@ local function slab(parent: Instance, at: CFrame, width: number, length: number,
 		local bed =
 			block(parent, "Road", Vector3.new(width, 2, length), at * CFrame.new(0, top - 1.14, 0), JOINTS, M.Ground)
 		bed.CastShadow = false
-		local pieces = math.max(1, math.round(length / 12))
+		-- Shorter pieces on narrow paths, so the stones keep their shape.
+		local pieces = math.max(1, math.round(length / (12 * math.clamp(width / 12, 0.45, 1))))
 		for i = 1, pieces do
 			local z = (i - (pieces + 1) / 2) * length / pieces
 			local by = Vector3.new(width / 14, 1, length / pieces / 12)
@@ -626,7 +627,7 @@ local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop,
 			)
 			Kit.bush(parent, at * CFrame.new(side * 12.8, 0, -23.5 - i * 10), 2.6)
 		end
-		Kit.tree(parent, at * CFrame.new(side * 20, 0, 12), 1.05 + side * 0.1, if side > 0 then C.DarkLeaf else nil)
+		Kit.tree(parent, at * CFrame.new(side * 20, 0, 12), 1.05 + side * 0.1, if side > 0 then "Birch" else "Oak")
 	end
 end
 
@@ -772,11 +773,7 @@ local function buildGreenery(parent: Instance, random: Random)
 			parent,
 			at,
 			random:NextNumber(0.85, 1.35),
-			if roll < 0.2
-				then Color3.fromRGB(222, 140, 160)
-				elseif roll < 0.35 then Color3.fromRGB(206, 150, 60)
-				elseif roll < 0.65 then C.DarkLeaf
-				else nil
+			if roll < 0.2 then "Blossom" elseif roll < 0.35 then "Autumn" elseif roll < 0.5 then "Birch" else "Oak"
 		)
 	end)
 	scatter(44, 0.5, 6, function(at)
@@ -791,7 +788,7 @@ local function buildGreenery(parent: Instance, random: Random)
 		Kit.flowers(parent, at, flowerColors[random:NextInteger(1, #flowerColors)], random)
 	end)
 	scatter(18, 0, 6, function(at)
-		Kit.rock(parent, at, random:NextNumber(1.6, 3.2), random:NextNumber(0, 6))
+		Kit.rock(parent, at, random:NextNumber(1.6, 3.2))
 	end)
 end
 
@@ -825,13 +822,19 @@ local function buildOuterLot(parent: Instance, lot: string, index: number, rando
 		-- A wheat field behind the mill.
 		for row = 0, 4 do
 			for i = -4, 4 do
+				local spot = at * CFrame.new(i * 4 + (row % 2) * 1.5, 0, 14 + row * 3.4)
 				local height = random:NextNumber(2.6, 3.5)
+				local color = Color3.fromRGB(206, 172, 96):Lerp(Color3.fromRGB(178, 142, 74), random:NextNumber())
+				local turned = spot * CFrame.Angles(0, (i % 2) * math.pi, 0)
+				if Meshes.place(parent, "Wheat", turned, color, M.Grass, Vector3.new(1, height / 3, 1.3)) then
+					continue
+				end
 				deco(
 					parent,
 					"Wheat",
 					Vector3.new(3.6, height, 1.6),
-					at * CFrame.new(i * 4 + (row % 2) * 1.5, height / 2 - 0.3, 14 + row * 4),
-					Color3.fromRGB(226, 192, 96):Lerp(Color3.fromRGB(196, 156, 70), random:NextNumber()),
+					spot * CFrame.new(0, height / 2 - 0.3, 0),
+					color,
 					M.Grass
 				)
 			end

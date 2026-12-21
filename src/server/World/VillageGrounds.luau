@@ -374,14 +374,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 		if i ~= 19 and i ~= 20 then
 			local a = i / 26 * math.pi * 2
 			local size = random:NextNumber(1.8, 3.2)
-			deco(
-				parent,
-				"PondStone",
-				Vector3.new(size, size * 0.6, size * 0.8),
-				at * CFrame.new(math.cos(a) * 18.8, 0.4, math.sin(a) * 18.8) * CFrame.Angles(0.1, a * 3, 0.1),
-				C.Stone:Lerp(C.DarkStone, random:NextNumber()),
-				M.Slate
-			)
+			Kit.rock(parent, at * CFrame.new(math.cos(a) * 18.8, 0, math.sin(a) * 18.8), size)
 		end
 	end
 	for i = 0, 6 do
@@ -438,7 +431,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 	Kit.villagerSpot(parent, at * CFrame.new(0.6, 1.4, -8.7) * CFrame.Angles(0, math.pi, 0), "Fish")
 	pillar(parent, "FishBucket", 1.4, 1.4, at * CFrame.new(-1.5, 2, -9.4), C.Iron, M.Metal)
 	VillageGrounds.bench(parent, at * CFrame.new(-13, 0, -19) * CFrame.Angles(0, math.pi - 0.5, 0), true)
-	Kit.tree(parent, at * CFrame.new(20, 0, 13), 1.5, Color3.fromRGB(126, 168, 84))
+	Kit.tree(parent, at * CFrame.new(20, 0, 13), 1.5, "Birch")
 	Kit.tree(parent, at * CFrame.new(-19, 0, 15), 1.25)
 end
 
@@ -633,20 +626,7 @@ function VillageGrounds.orchard(parent: Instance, at: CFrame, random: Random)
 	for row = 0, 2 do
 		for i = -1, 1 do
 			local spot = at * CFrame.new(i * 13 + (row % 2) * 3, 0, -9 + row * 13)
-			local scale = random:NextNumber(0.85, 1.05)
-			Kit.tree(parent, spot, scale, Color3.fromRGB(98, 152, 66))
-			for j = 0, 5 do
-				local a = j * 1.05
-				deco(
-					parent,
-					"Apple",
-					Vector3.one * 0.8,
-					spot * CFrame.new(math.cos(a) * 5.6 * scale, (8 + j % 3) * scale, math.sin(a) * 5.6 * scale),
-					fruit,
-					M.SmoothPlastic,
-					BALL
-				)
-			end
+			Kit.tree(parent, spot, random:NextNumber(0.85, 1.05), "Apple")
 		end
 	end
 	local ladder = at * CFrame.new(-10.5, 0, -10) * CFrame.Angles(math.rad(14), 0.4, 0)
@@ -689,14 +669,7 @@ function VillageGrounds.campfire(parent: Instance, at: CFrame)
 	pillar(parent, "CampGround", 1, 28, at * CFrame.new(0, -0.3, 0), Color3.fromRGB(172, 142, 104), M.Ground, true)
 	for i = 0, 9 do
 		local a = i / 10 * math.pi * 2
-		deco(
-			parent,
-			"FireStone",
-			Vector3.new(1.5, 1.2, 1.2),
-			at * CFrame.new(math.cos(a) * 3, 0.6, math.sin(a) * 3) * CFrame.Angles(0, -a, 0),
-			C.DarkStone,
-			M.Slate
-		)
+		Kit.rock(parent, at * CFrame.new(math.cos(a) * 3, 0.1, math.sin(a) * 3), 1.2)
 	end
 	for i = 0, 3 do
 		beam(
@@ -744,9 +717,9 @@ function VillageGrounds.campfire(parent: Instance, at: CFrame)
 	end
 	Kit.villagerSpot(parent, at * CFrame.new(0, 0.2, 9), "Talk")
 	Kit.villagerSpot(parent, at * CFrame.new(16, 0, 14), "Play")
-	Kit.tree(parent, at * CFrame.new(-19, 0, 10), 1.2, C.DarkLeaf)
+	Kit.tree(parent, at * CFrame.new(-19, 0, 10), 1.2, "Birch")
 	Kit.tree(parent, at * CFrame.new(-14, 0, 20), 1.4)
-	Kit.tree(parent, at * CFrame.new(3, 0, 23), 1.1, Color3.fromRGB(206, 150, 60))
+	Kit.tree(parent, at * CFrame.new(3, 0, 23), 1.1, "Autumn")
 end
 
 -- Behind the houses -------------------------------------------------------------------------
@@ -762,7 +735,7 @@ function VillageGrounds.backGarden(parent: Instance, at: CFrame, index: number, 
 		parent,
 		at * CFrame.new(10.5, 0, 6.5),
 		random:NextNumber(0.8, 1),
-		if index % 4 == 1 then Color3.fromRGB(222, 140, 160) else nil
+		if index % 4 == 1 then "Blossom" else "Oak"
 	)
 	if index % 4 == 1 then
 		VillageGrounds.laundry(parent, at * CFrame.new(-5, 0, 3))

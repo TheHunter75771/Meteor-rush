@@ -167,6 +167,7 @@ end
 local KITS: { [string]: { [string]: string } } = {
 	Refinery = MeshUploads.Refinery,
 	Village = MeshUploads.Village,
+	Nature = MeshUploads.Nature,
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
@@ -177,6 +178,11 @@ function MeshAssets.kitPiece(name: string, kit: string?): MeshPart?
 		return nil
 	end
 	return cache["model:" .. modelId] or nil
+end
+
+-- The same for a piece of the nature kit. World.NatureKit places the copies.
+function MeshAssets.naturePiece(name: string): MeshPart?
+	return MeshAssets.kitPiece(name, "Nature")
 end
 
 -- Loads every kit at once and waits for them, but never longer than
@@ -197,7 +203,7 @@ function MeshAssets.loadKit()
 		task.wait()
 	end
 	if left > 0 then
-		warn(`[MeshAssets] {left} kit pieces were too slow to load. Using plain stand-ins for them.`)
+		warn(`[MeshAssets] {left} mesh pieces were too slow to load. Using plain stand-ins for them.`)
 	end
 end
 

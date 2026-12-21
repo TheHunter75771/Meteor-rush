@@ -17,4 +17,5 @@ return {
 	} :: { [string]: string },
 	Refinery = {} :: { [string]: string },
 	Village = {} :: { [string]: string },
+	Nature = {} :: { [string]: string },
 }

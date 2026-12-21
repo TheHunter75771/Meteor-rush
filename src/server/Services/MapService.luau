@@ -31,6 +31,7 @@ local EarthScenes = require(World.EarthScenes)
 local EarthShape = require(World.EarthShape)
 local EarthTerrain = require(World.EarthTerrain)
 local HubBuilder = require(World.HubBuilder)
+local NatureKit = require(World.NatureKit)
 local PlotBuilder = require(World.PlotBuilder)
 local WorldParts = require(World.WorldParts)
 
@@ -443,6 +444,13 @@ local function buildLighting()
 	Lighting.ClockTime = look.ClockTime
 	Lighting.Brightness = look.Brightness
 	Lighting.OutdoorAmbient = look.OutdoorAmbient
+	-- Natural light: soft shadows, and shade that picks up the color of the sky.
+	Lighting.LightingStyle = Enum.LightingStyle.Realistic
+	Lighting.PrioritizeLightingQuality = true
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.25
+	Lighting.EnvironmentDiffuseScale = if world == "Earth" then 0.7 else 0
+	Lighting.EnvironmentSpecularScale = if world == "Earth" then 0.8 else 0
 	for _, child in Lighting:GetChildren() do
 		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("PostEffect") then
 			child:Destroy()
@@ -473,6 +481,12 @@ local function buildLighting()
 		rays.Intensity = 0.05
 		rays.Spread = 0.6
 		rays.Parent = Lighting
+		-- Natural colors: a touch more contrast and warmth.
+		local grade = Instance.new("ColorCorrectionEffect")
+		grade.Saturation = -0.03
+		grade.Contrast = 0.07
+		grade.TintColor = Color3.fromRGB(255, 250, 242)
+		grade.Parent = Lighting
 	end
 
 	local old = terrain:FindFirstChildOfClass("Clouds")
@@ -526,6 +540,7 @@ function MapService.init()
 		local decor = Instance.new("Folder")
 		decor.Name = "Decor"
 		decor.Parent = map
+		NatureKit.share()
 		EarthLandmarks.build(decor)
 		EarthScenes.build(decor)
 		EarthDecor.build(decor)

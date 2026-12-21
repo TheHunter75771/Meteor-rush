@@ -657,6 +657,24 @@ def FlowerHeads(m, r):  # flowers for FlowerStems, same origin
 
 
 @piece
+def Wheat(m, r):  # a patch of ripe wheat, 4 wide (X), 2 deep and 3 tall, on the ground
+    for i in range(44):
+        base = Vector(((i % 11 - 5) * 0.37 + r.uniform(-0.14, 0.14), -0.2, (i // 11 - 1.5) * 0.5 + r.uniform(-0.2, 0.2)))
+        lean = Vector((r.uniform(-0.35, 0.35), 0, r.uniform(-0.35, 0.35)))
+        neck = base + lean * 0.6 + Y * r.uniform(2.0, 2.6)
+        tip = neck + lean * 0.7 + Y * 0.75
+        a = r.uniform(0, TAU)
+        side = Vector((math.cos(a), 0, math.sin(a)))
+        other = side.cross(Y)
+        stalk = [base - side * 0.05, base + side * 0.05, neck + side * 0.03, neck - side * 0.03]
+        m.faces(stalk + [p + other * 0.02 for p in stalk], [(0, 1, 2, 3), (7, 6, 5, 4)])
+        belly = neck.lerp(tip, 0.4)
+        ring = [belly + side * 0.13, belly + other * 0.13, belly - side * 0.13, belly - other * 0.13]
+        m.faces([neck, *ring, tip], [f for k in range(4) for f in ((0, 1 + k, 1 + (k + 1) % 4), (5, 1 + (k + 1) % 4, 1 + k))])
+        leaf(m, r, base.lerp(neck, r.uniform(0.3, 0.7)), (side.x, 0.6, side.z), 0.6)
+
+
+@piece
 def Fence(m, r):  # 6 long along Z from the origin to -Z, one post at the origin, two split rails
     timber(m, r, (0, -0.4, 0), (0, 3.5, 0), 0.55, 0.6, X, 0.06, 5)
     m.revolve([(0, 3.72), (0.34, 3.5), (0, 3.48)], sides=6)

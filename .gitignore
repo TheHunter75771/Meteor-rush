@@ -22,6 +22,8 @@ globalTypes.d.luau
 !/meshes/refinery/*.glb
 # So are the village pieces (made by scripts/make-village-kit.py).
 !/meshes/village/*.glb
+# Trees, rocks, plants and birds (made by scripts/make-nature-kit.py).
+!/meshes/nature/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx
