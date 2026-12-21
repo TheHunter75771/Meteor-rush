@@ -1,202 +1,712 @@
 --!strict
 --[[
-	ShopController: the pickaxe shop screen.
+	ShopController: the Pickaxe Shop and Backpack Shop.
 
-	Opens at the Pickaxe Shop counter in the village. Shows every pickaxe from Config with its
-	damage, swing speed and price. Buying asks the server (ShopService), which
-	checks the price and takes the Coins.
+	Using the counter glides the camera to the real items on show, one at a time
+	(ShopCamera), and the one you look at comes forward (ShopStage). A card next
+	to it shows the stats, how they compare with yours, and the price.
+
+	Move with the arrows, a swipe, the number buttons, or by tapping another item.
+	Buying asks the server (ShopService or UpgradeService), which checks the price
+	and that you are standing at the shop. The client never sets Coins.
 ]]
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Shops = require(ReplicatedStorage.Shared.Shops)
+local PromptLock = require(script.Parent.Parent.PromptLock)
+local ShopCamera = require(script.Parent.Parent.ShopCamera)
+local ShopItems = require(script.Parent.Parent.ShopItems)
+local ShopStage = require(script.Parent.Parent.ShopStage)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
+local SprintController = require(script.Parent.SprintController)
 
 local player = Players.LocalPlayer
 
 local ShopController = {}
 
-local openPanel: () -> () = function() end
-local closePanel: () -> () = function() end
+local ACTION_NAME = "ShopKeys"
+local MAX_STATS = 3
+local CARD_WIDTH = 380
+local STAT_HEIGHT, STAT_GAP = 62, 8
+local CHIP, CHIP_GAP = 46, 14
+local SWIPE = 45 -- pixels a finger must travel to count as a swipe
+local TAP_REACH = 0.16 -- how close to an item a tap must be, as a share of the screen's height
 
-function ShopController.open()
-	openPanel()
+type StatRow = {
+	frame: Frame,
+	label: TextLabel,
+	value: TextLabel,
+	change: TextLabel,
+	fill: Frame,
+	mine: Frame,
+}
+
+type View = {
+	root: Frame,
+	title: TextLabel,
+	titleBox: Frame,
+	coins: TextLabel,
+	coinBox: Frame,
+	close: TextButton,
+	card: Frame,
+	cardScale: UIScale,
+	header: Frame,
+	name: TextLabel,
+	tag: TextLabel,
+	stats: { StatRow },
+	note: TextLabel,
+	price: TextLabel,
+	action: TextButton,
+	left: TextButton,
+	right: TextButton,
+	chips: Frame,
+}
+
+local view: View
+local chipButtons: { TextButton } = {}
+local items: { ShopItems.Item } = {}
+local index = 1
+local shopModel: Instance? = nil
+local isOpen = false
+local buying = false
+local closedCallback: () -> () = function() end
+
+-- Called when the player closes the shop with a button.
+function ShopController.onClosed(callback: () -> ())
+	closedCallback = callback
 end
 
-function ShopController.close()
-	closePanel()
+-- Layout ---------------------------------------------------------------------------
+
+-- Places everything for a wide or a tall screen, and returns the part of the
+-- screen left free for the item, in pixels.
+local function layout(): Rect
+	local scale = Ui.getScale()
+	local size = view.root.AbsoluteSize
+	local origin = view.root.AbsolutePosition + GuiService:GetGuiInset()
+	local width, height = size.X / scale, size.Y / scale
+	local cardHeight = view.card.Size.Y.Offset
+	local chipsWidth = #items * (CHIP + CHIP_GAP) - CHIP_GAP
+	view.chips.Size = UDim2.fromOffset(chipsWidth, CHIP)
+
+	view.close.Position = UDim2.new(1, -16, 0, 8)
+	view.coinBox.Position = UDim2.new(1, -90, 0, 10)
+	local left, top, right, bottom
+	if width > height then
+		-- Wide: card on the right, item in the space on the left.
+		left, top, right, bottom = 0, 76, width - CARD_WIDTH - 24, height - CHIP - 28
+		view.card.AnchorPoint = Vector2.new(1, 0.5)
+		view.card.Position = UDim2.new(1, -20, 0.5, 34)
+		view.chips.Position = UDim2.fromOffset((left + right) / 2, height - 16)
+		-- On a phone the card needs the full height, so the top row moves beside it.
+		if cardHeight + 96 > height then
+			view.card.Position = UDim2.new(1, -20, 0.5, 0)
+			view.close.Position = UDim2.fromOffset(right - 16, 8)
+			view.coinBox.Position = UDim2.fromOffset(right - 90, 10)
+		end
+	else
+		-- Tall: card along the bottom, item above it.
+		left, top, right, bottom = 0, 132, width, height - cardHeight - CHIP - 44
+		view.card.AnchorPoint = Vector2.new(0.5, 1)
+		view.card.Position = UDim2.new(0.5, 0, 1, -16)
+		view.chips.Position = UDim2.fromOffset(width / 2, height - cardHeight - 28)
+	end
+	-- Number buttons shrink a little if they don't fit side by side.
+	local room = right - left - 24
+	local chipScale = view.chips:FindFirstChildOfClass("UIScale")
+	if chipScale then
+		chipScale.Scale = math.min(1, room / chipsWidth)
+	end
+	local middle = (top + bottom) / 2
+	view.left.Position = UDim2.fromOffset(left + 16, middle)
+	view.right.Position = UDim2.fromOffset(right - 16, middle)
+	return Rect.new(
+		origin.X + left * scale,
+		origin.Y + top * scale,
+		origin.X + right * scale,
+		origin.Y + bottom * scale
+	)
 end
 
-local function owned(): { [string]: boolean }
-	local set: { [string]: boolean } = {}
-	local raw = player:GetAttribute("OwnedPickaxes")
-	if typeof(raw) == "string" then
-		for id in raw:gmatch("[^,]+") do
-			set[id] = true
+-- Card -----------------------------------------------------------------------------
+
+local ACTIONS: { [string]: { Text: string, Color: Color3 } } = {
+	Buy = { Text = "BUY", Color = Ui.Colors.Good },
+	Short = { Text = "NOT ENOUGH COINS", Color = Ui.Colors.Bad },
+	Equip = { Text = "EQUIP", Color = Color3.fromRGB(64, 156, 255) },
+	InUse = { Text = "EQUIPPED", Color = Color3.fromRGB(120, 122, 168) },
+	Outgrown = { Text = "YOURS IS BIGGER", Color = Color3.fromRGB(120, 122, 168) },
+	Locked = { Text = "LOCKED", Color = Color3.fromRGB(120, 122, 168) },
+}
+
+local TAGS = {
+	Buy = "You can afford it!",
+	Short = "Keep mining!",
+	Equip = "Owned",
+	InUse = "Using now",
+	Outgrown = "Owned",
+	Locked = "Locked",
+}
+
+local function refresh(animate: boolean)
+	local item = items[index]
+	if item == nil then
+		return
+	end
+	local state = ShopItems.state(item)
+	local coins = ShopItems.coins()
+	view.coins.Text = Ui.formatNumber(coins)
+	view.header.BackgroundColor3 = item.Color
+	view.name.Text = item.Name
+	view.tag.Text = `{index} of {#items}  -  {TAGS[state]}`
+
+	local stats = ShopItems.stats(item)
+	for i, row in view.stats do
+		local stat = stats[i]
+		row.frame.Visible = stat ~= nil
+		if stat == nil then
+			continue
+		end
+		row.label.Text = stat.Label
+		row.value.Text = stat.Text
+		row.change.Text = if stat.Change == 0 then "" else stat.ChangeText
+		row.change.TextColor3 = if stat.Change > 0 then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 130, 130)
+		row.mine.Position = UDim2.fromScale(stat.Mine, 0.5)
+		row.mine.Visible = stat.Change ~= 0
+		local size = UDim2.fromScale(math.max(stat.Share, 0.04), 1)
+		if animate then
+			row.fill.Size = UDim2.fromScale(0, 1)
+			TweenService:Create(
+				row.fill,
+				TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.1 + i * 0.07),
+				{ Size = size }
+			):Play()
+		else
+			row.fill.Size = size
 		end
 	end
-	return set
+
+	local note = ShopItems.note(item)
+	if state == "Locked" then
+		note = `Buy level {(item.Level or 2) - 1} first.`
+	elseif state == "Short" then
+		note = `You need {Ui.formatNumber(item.Price - coins)} more Coins.`
+	end
+	view.note.Text = note
+	view.price.Text = if item.Price > 0 then Ui.formatNumber(item.Price) else "Free"
+
+	local action = ACTIONS[state]
+	view.action.Text = if state == "InUse" and item.Level then "WEARING IT" else action.Text
+	view.action.BackgroundColor3 = action.Color
+
+	for i, chip in chipButtons do
+		local other = items[i]
+		if other == nil then
+			continue
+		end
+		local selected = i == index
+		chip.BackgroundColor3 = if selected
+			then Ui.Colors.Gold
+			elseif ShopItems.isOwned(other) then Ui.Colors.Good
+			else Ui.Colors.Card
+		local size = if selected then CHIP + 8 else CHIP
+		chip.Size = UDim2.fromOffset(size, size)
+	end
+	view.left.Visible = index > 1
+	view.right.Visible = index < #items
+
+	if animate then
+		view.cardScale.Scale = 0.92
+		TweenService
+			:Create(view.cardScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+			:Play()
+	end
 end
 
-function ShopController.init()
-	local screen = Ui.getScreen()
+-- Moving between items -------------------------------------------------------------
 
-	local panel = Instance.new("Frame")
-	panel.Name = "ShopPanel"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(520, 440)
-	panel.BackgroundColor3 = Ui.Colors.Panel
-	panel.Visible = false
-	panel.ZIndex = 10
-	panel.Parent = screen
-	Ui.corner(panel, 18)
-	Ui.stroke(panel, Ui.Colors.Accent, 3)
-
-	Ui.label({
-		Name = "Title",
-		Text = "Pickaxe Shop",
-		Size = UDim2.new(1, -120, 0, 44),
-		Position = UDim2.fromOffset(20, 12),
-		Color = Ui.Colors.Accent,
-		Parent = panel,
-	}).TextXAlignment =
-		Enum.TextXAlignment.Left
-
-	local closeButton = Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(52, 52),
-		Position = UDim2.new(1, -12, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = panel,
+local function aim()
+	local shop, item = shopModel, items[index]
+	if shop == nil or item == nil then
+		return
+	end
+	local spot, model = ShopStage.find(shop, item.Key)
+	if spot == nil then
+		return
+	end
+	local at = if model then model:GetBoundingBox().Position else spot.Position
+	ShopCamera.aim({
+		At = at,
+		Outward = spot.CFrame.LookVector,
+		Size = if item.Pickaxe then Config.ShopView.PickaxeSize else Config.ShopView.BackpackSize,
+		Area = layout(),
 	})
+end
 
-	local listFrame = Instance.new("ScrollingFrame")
-	listFrame.Name = "List"
-	listFrame.Position = UDim2.fromOffset(16, 72)
-	listFrame.Size = UDim2.new(1, -32, 1, -88)
-	listFrame.BackgroundTransparency = 1
-	listFrame.BorderSizePixel = 0
-	listFrame.ScrollBarThickness = 8
-	listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	listFrame.CanvasSize = UDim2.new()
-	listFrame.Parent = panel
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 10)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = listFrame
-
-	local rows: { [string]: TextButton } = {}
-
-	local function refresh()
-		local ownedSet = owned()
-		local equipped = player:GetAttribute("EquippedPickaxe")
-		local coins = player:GetAttribute("Coins")
-		local coinCount = if typeof(coins) == "number" then coins else 0
-		for id, button in rows do
-			local pickaxe = Pickaxes.get(id)
-			if pickaxe == nil then
-				continue
-			end
-			if equipped == id then
-				button.Text = "Equipped"
-				button.BackgroundColor3 = Ui.Colors.PanelLight
-			elseif ownedSet[id] then
-				button.Text = "Equip"
-				button.BackgroundColor3 = Ui.Colors.Info
-			else
-				button.Text = `{Ui.formatNumber(pickaxe.Price)} Coins`
-				button.BackgroundColor3 = if coinCount >= pickaxe.Price then Ui.Colors.Good else Ui.Colors.Bad
-			end
-		end
+local look: (to: number) -> ()
+look = function(to: number)
+	index = math.clamp(to, 1, #items)
+	local shop, item = shopModel, items[index]
+	if shop == nil or item == nil then
+		return
 	end
-
-	for index, pickaxe in Pickaxes.sorted() do
-		local row = Instance.new("Frame")
-		row.Name = pickaxe.Id
-		row.LayoutOrder = index
-		row.Size = UDim2.new(1, -12, 0, 76)
-		row.BackgroundColor3 = Ui.Colors.PanelLight
-		row.Parent = listFrame
-		Ui.corner(row)
-
-		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromOffset(44, 44)
-		swatch.Position = UDim2.new(0, 14, 0.5, 0)
-		swatch.AnchorPoint = Vector2.new(0, 0.5)
-		swatch.BackgroundColor3 = pickaxe.Color
-		swatch.Parent = row
-		Ui.corner(swatch, 22)
-
-		Ui.label({
-			Name = "Name",
-			Text = pickaxe.DisplayName,
-			Size = UDim2.new(0.5, -70, 0, 32),
-			Position = UDim2.fromOffset(70, 8),
-			Parent = row,
-		}).TextXAlignment =
-			Enum.TextXAlignment.Left
-
-		local swingsPerSecond = math.floor(10 / pickaxe.SwingCooldown) / 10
-		Ui.label({
-			Name = "Stats",
-			Text = `{pickaxe.Damage} ore per hit, {swingsPerSecond} hits/sec`,
-			Size = UDim2.new(0.55, -70, 0, 24),
-			Position = UDim2.fromOffset(70, 42),
-			Color = Ui.Colors.Muted,
-			Parent = row,
-		}).TextXAlignment =
-			Enum.TextXAlignment.Left
-
-		local action = Ui.button({
-			Name = "Action",
-			Text = "",
-			Size = UDim2.new(0.4, 0, 0, 56),
-			Position = UDim2.new(1, -10, 0.5, 0),
-			AnchorPoint = Vector2.new(1, 0.5),
-			Parent = row,
-		})
-		rows[pickaxe.Id] = action
-
-		local busy = false
-		action.Activated:Connect(function()
-			if busy then
-				return
-			end
-			local ownedSet = owned()
-			if player:GetAttribute("EquippedPickaxe") == pickaxe.Id then
-				return
-			elseif ownedSet[pickaxe.Id] then
-				Remotes.get().EquipPickaxe:FireServer(pickaxe.Id)
-			else
-				busy = true
-				local ok, message = Remotes.get().BuyPickaxe:InvokeServer(pickaxe.Id)
-				busy = false
-				if typeof(message) == "string" then
-					HudController.notify(message, if ok == true then "good" else "bad")
-				end
+	local spot, model = ShopStage.find(shop, item.Key)
+	if spot and model then
+		ShopStage.show(model, spot.CFrame.LookVector, item.Color)
+	else
+		ShopStage.clear()
+		-- Its mesh is still loading. Look again soon.
+		task.delay(0.5, function()
+			if isOpen and items[index] == item and select(2, ShopStage.find(shop, item.Key)) then
+				look(index)
 			end
 		end)
 	end
+	refresh(true)
+	aim()
+end
 
-	openPanel = function()
-		panel.Visible = true
-		refresh()
+local function moveBy(steps: number)
+	if isOpen and items[index + steps] then
+		look(index + steps)
 	end
-	closePanel = function()
-		panel.Visible = false
-	end
-	closeButton.Activated:Connect(closePanel)
+end
 
-	for _, name in { "Coins", "OwnedPickaxes", "EquippedPickaxe" } do
-		player:GetAttributeChangedSignal(name):Connect(refresh)
+-- The item closest to a tap, if it is close enough.
+local function itemAt(point: Vector2): number?
+	local camera = Workspace.CurrentCamera
+	local shop = shopModel
+	if camera == nil or shop == nil then
+		return nil
 	end
-	refresh()
+	local best: number? = nil
+	local bestDistance = camera.ViewportSize.Y * TAP_REACH
+	for i, item in items do
+		local spot = ShopStage.find(shop, item.Key)
+		if spot then
+			local onScreen, visible = camera:WorldToViewportPoint(spot.Position)
+			local distance = (Vector2.new(onScreen.X, onScreen.Y) - point).Magnitude
+			if visible and distance < bestDistance then
+				best, bestDistance = i, distance
+			end
+		end
+	end
+	return best
+end
+
+local function act()
+	local item = items[index]
+	if not isOpen or buying or item == nil then
+		return
+	end
+	local state = ShopItems.state(item)
+	if state == "Equip" and item.Pickaxe then
+		Remotes.get().EquipPickaxe:FireServer(item.Pickaxe.Id)
+		ShopStage.celebrate(false)
+	elseif state == "Buy" then
+		buying = true
+		local called, ok, message = pcall(function(): (unknown, unknown)
+			if item.Pickaxe then
+				return Remotes.get().BuyPickaxe:InvokeServer(item.Pickaxe.Id)
+			end
+			return Remotes.get().BuyUpgrade:InvokeServer("Backpack")
+		end)
+		buying = false
+		if not called then
+			HudController.notify("That didn't go through. Try again.", "bad")
+			return
+		end
+		if ok == true and isOpen and items[index] == item then
+			ShopStage.celebrate(true)
+		end
+		if typeof(message) == "string" then
+			HudController.notify(message, if ok == true then "good" else "bad")
+		end
+	end
+end
+
+-- Opening and closing --------------------------------------------------------------
+
+local function onKey(_name: string, inputState: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	if inputState == Enum.UserInputState.Begin then
+		local key = input.KeyCode
+		if key == Enum.KeyCode.Left or key == Enum.KeyCode.Q or key == Enum.KeyCode.ButtonL1 then
+			moveBy(-1)
+		elseif key == Enum.KeyCode.Right or key == Enum.KeyCode.E or key == Enum.KeyCode.ButtonR1 then
+			moveBy(1)
+		elseif key == Enum.KeyCode.Return or key == Enum.KeyCode.ButtonA then
+			task.spawn(act)
+		else
+			closedCallback()
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+function ShopController.open(shop: Shops.Shop, counter: BasePart)
+	if isOpen then
+		return
+	end
+	isOpen = true
+	shopModel = counter.Parent
+	items = ShopItems.list(shop.Id)
+
+	Ui.setFocused(true)
+	PromptLock.set("Shop", true)
+	GuiService.TouchControlsEnabled = false -- so a swipe can't walk you out of the shop
+	view.title.Text = shop.DisplayName
+	view.titleBox.BackgroundColor3 = shop.Color
+	for i, chip in chipButtons do
+		chip.Visible = i <= #items
+	end
+	-- The card is only as tall as this shop's stats need.
+	local count = #ShopItems.stats(items[1])
+	view.card.Size = UDim2.fromOffset(CARD_WIDTH, 306 + count * (STAT_HEIGHT + STAT_GAP))
+	view.root.Visible = true
+	ContextActionService:BindActionAtPriority(
+		ACTION_NAME,
+		onKey,
+		false,
+		Enum.ContextActionPriority.High.Value,
+		Enum.KeyCode.Left,
+		Enum.KeyCode.Right,
+		Enum.KeyCode.Q,
+		Enum.KeyCode.E,
+		Enum.KeyCode.X,
+		Enum.KeyCode.Return,
+		Enum.KeyCode.ButtonL1,
+		Enum.KeyCode.ButtonR1,
+		Enum.KeyCode.ButtonA,
+		Enum.KeyCode.ButtonB
+	)
+	look(ShopItems.firstIndex(items))
+end
+
+function ShopController.close()
+	if not isOpen then
+		return
+	end
+	isOpen = false
+	ContextActionService:UnbindAction(ACTION_NAME)
+	view.root.Visible = false
+	ShopStage.clear()
+	ShopCamera.leave(function()
+		SprintController.refresh()
+	end)
+	Ui.setFocused(false)
+	PromptLock.set("Shop", false)
+	GuiService.TouchControlsEnabled = true
+	shopModel = nil
+end
+
+-- Building the screen --------------------------------------------------------------
+
+local function box(props: {
+	Name: string,
+	Size: UDim2,
+	Position: UDim2?,
+	AnchorPoint: Vector2?,
+	Color: Color3,
+	Corner: number?,
+	Parent: Instance,
+}): Frame
+	local f = Instance.new("Frame")
+	f.Name = props.Name
+	f.Size = props.Size
+	f.Position = props.Position or UDim2.new()
+	f.AnchorPoint = props.AnchorPoint or Vector2.zero
+	f.BackgroundColor3 = props.Color
+	f.BorderSizePixel = 0
+	f.Parent = props.Parent
+	Ui.corner(f, props.Corner)
+	return f
+end
+
+local function text(
+	parent: Instance,
+	name: string,
+	size: UDim2,
+	position: UDim2,
+	align: Enum.TextXAlignment,
+	color: Color3?
+): TextLabel
+	local l = Ui.label({ Name = name, Text = "", Size = size, Position = position, Color = color, Parent = parent })
+	l.TextXAlignment = align
+	Ui.outline(l)
+	return l
+end
+
+local function buildStat(card: Frame, i: number): StatRow
+	local row = box({
+		Name = "Stat" .. i,
+		Size = UDim2.new(1, -28, 0, STAT_HEIGHT),
+		Position = UDim2.fromOffset(14, 104 + (i - 1) * (STAT_HEIGHT + STAT_GAP)),
+		Color = Ui.Colors.Well,
+		Parent = card,
+	})
+	local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+	local label = text(row, "Label", UDim2.new(0.56, 0, 0, 24), UDim2.fromOffset(14, 7), LEFT, Ui.Colors.Soft)
+	local value = text(row, "Value", UDim2.new(0, 70, 0, 30), UDim2.new(1, -84, 0, 4), RIGHT)
+	local change = text(row, "Change", UDim2.new(0, 64, 0, 24), UDim2.new(1, -154, 0, 7), RIGHT)
+	local bar = box({
+		Name = "Bar",
+		Size = UDim2.new(1, -28, 0, 14),
+		Position = UDim2.fromOffset(14, 39),
+		Color = Ui.Colors.Outline,
+		Corner = 7,
+		Parent = row,
+	})
+	local fill =
+		box({ Name = "Fill", Size = UDim2.fromScale(0.5, 1), Color = Ui.Colors.Gold, Corner = 7, Parent = bar })
+	Ui.shade(fill, 0.8)
+	-- A white mark shows where the one you use now is.
+	local mine = box({
+		Name = "Mine",
+		Size = UDim2.new(0, 5, 1, 8),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Color = Color3.new(1, 1, 1),
+		Corner = 3,
+		Parent = bar,
+	})
+	Ui.stroke(mine, Ui.Colors.Outline, 2)
+	return { frame = row, label = label, value = value, change = change, fill = fill, mine = mine }
+end
+
+local function buildCard(root: Frame)
+	local card = box({
+		Name = "Card",
+		Size = UDim2.fromOffset(CARD_WIDTH, 516),
+		Color = Ui.Colors.Card,
+		Corner = 24,
+		Parent = root,
+	})
+	card.Active = true -- a tap on the card must not count as a tap on the item behind it
+	Ui.stroke(card, Ui.Colors.Outline, 5)
+	Ui.shade(card, 0.72)
+	local cardScale = Instance.new("UIScale")
+	cardScale.Parent = card
+
+	local header = box({
+		Name = "Header",
+		Size = UDim2.new(1, -20, 0, 82),
+		Position = UDim2.fromOffset(10, 10),
+		Color = Ui.Colors.Gold,
+		Corner = 18,
+		Parent = card,
+	})
+	Ui.stroke(header, Ui.Colors.Outline, 3)
+	Ui.shade(header, 0.7)
+	local CENTER = Enum.TextXAlignment.Center
+	local name = text(header, "Name", UDim2.new(1, -24, 0, 42), UDim2.fromOffset(12, 6), CENTER)
+	local tag = text(header, "Tag", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 51), CENTER)
+
+	local stats: { StatRow } = {}
+	for i = 1, MAX_STATS do
+		table.insert(stats, buildStat(card, i))
+	end
+
+	-- These sit at the bottom, so they follow the card's height.
+	local note = text(card, "Note", UDim2.new(1, -36, 0, 24), UDim2.new(0, 18, 1, -190), CENTER, Ui.Colors.Gold)
+	local priceRow = box({
+		Name = "Price",
+		Size = UDim2.new(1, -28, 0, 56),
+		Position = UDim2.new(0, 14, 1, -156),
+		Color = Ui.Colors.Well,
+		Parent = card,
+	})
+	Ui.coin({
+		Size = 38,
+		Position = UDim2.new(0, 14, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Parent = priceRow,
+	})
+	local price = text(
+		priceRow,
+		"Value",
+		UDim2.new(1, -78, 0, 38),
+		UDim2.fromOffset(64, 9),
+		Enum.TextXAlignment.Left,
+		Ui.Colors.Gold
+	)
+	local action = Ui.button({
+		Name = "Action",
+		Text = "",
+		Size = UDim2.new(1, -28, 0, 76),
+		Position = UDim2.new(0, 14, 1, -90),
+		Parent = card,
+	})
+	action.Activated:Connect(act)
+	return card, cardScale, header, name, tag, stats, note, price, action
+end
+
+local function arrow(root: Frame, name: string, symbol: string, anchorX: number, steps: number): TextButton
+	local b = Ui.button({
+		Name = name,
+		Text = symbol,
+		Size = UDim2.fromOffset(72, 84),
+		AnchorPoint = Vector2.new(anchorX, 0.5),
+		Color = Ui.Colors.Accent,
+		Parent = root,
+	})
+	b.Activated:Connect(function()
+		moveBy(steps)
+	end)
+	return b
+end
+
+function ShopController.init()
+	local root = Instance.new("Frame")
+	root.Name = "Shop"
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundTransparency = 1
+	root.Visible = false
+	root.Parent = Ui.getStageScreen()
+
+	-- Top row: shop name, your Coins, close.
+	local titleBox = box({
+		Name = "Title",
+		Size = UDim2.fromOffset(250, 54),
+		Position = UDim2.fromOffset(16, 10),
+		Color = Ui.Colors.Card,
+		Corner = 18,
+		Parent = root,
+	})
+	Ui.stroke(titleBox, Ui.Colors.Outline, 4)
+	Ui.shade(titleBox)
+	local title = text(titleBox, "Text", UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 10), Enum.TextXAlignment.Center)
+	local coinBox = box({
+		Name = "Coins",
+		Size = UDim2.fromOffset(190, 54),
+		Position = UDim2.new(1, -90, 0, 10),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Well,
+		Corner = 27,
+		Parent = root,
+	})
+	Ui.stroke(coinBox, Ui.Colors.Outline, 4)
+	Ui.coin({ Size = 40, Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = coinBox })
+	local coins = text(
+		coinBox,
+		"Value",
+		UDim2.new(1, -72, 0, 34),
+		UDim2.fromOffset(56, 10),
+		Enum.TextXAlignment.Left,
+		Ui.Colors.Gold
+	)
+	local close = Ui.button({
+		Name = "Close",
+		Text = "X",
+		Size = UDim2.fromOffset(58, 58),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Bad,
+		Parent = root,
+	})
+	close.Activated:Connect(function()
+		closedCallback()
+	end)
+
+	local card, cardScale, header, name, tag, stats, note, price, action = buildCard(root)
+	local left = arrow(root, "Previous", "<", 0, -1)
+	local right = arrow(root, "Next", ">", 1, 1)
+
+	-- One small button per item.
+	local chips = Instance.new("Frame")
+	chips.Name = "Items"
+	chips.AnchorPoint = Vector2.new(0.5, 1)
+	chips.BackgroundTransparency = 1
+	chips.Parent = root
+	Instance.new("UIScale").Parent = chips
+	local most = math.max(#ShopItems.list("PickaxeShop"), #ShopItems.list("BackpackShop"))
+	for i = 1, most do
+		local chip = Ui.button({
+			Name = "Item" .. i,
+			Text = tostring(i),
+			Size = UDim2.fromOffset(CHIP, CHIP),
+			Position = UDim2.fromOffset((i - 0.5) * (CHIP + CHIP_GAP) - CHIP_GAP / 2, CHIP / 2),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Parent = chips,
+		})
+		chip.Activated:Connect(function()
+			if isOpen and i ~= index and items[i] then
+				look(i)
+			end
+		end)
+		table.insert(chipButtons, chip)
+	end
+
+	view = {
+		root = root,
+		title = title,
+		titleBox = titleBox,
+		coins = coins,
+		coinBox = coinBox,
+		close = close,
+		card = card,
+		cardScale = cardScale,
+		header = header,
+		name = name,
+		tag = tag,
+		stats = stats,
+		note = note,
+		price = price,
+		action = action,
+		left = left,
+		right = right,
+		chips = chips,
+	}
+
+	-- Swipe to the next item, or tap one to go to it.
+	local touches: { [InputObject]: Vector2 } = {}
+	UserInputService.InputBegan:Connect(function(input, processed)
+		local kind = input.UserInputType
+		if
+			isOpen
+			and not processed
+			and (kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1)
+		then
+			touches[input] = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local from = touches[input]
+		touches[input] = nil
+		if from == nil or not isOpen then
+			return
+		end
+		local to = Vector2.new(input.Position.X, input.Position.Y)
+		local moved = to - from
+		if math.abs(moved.X) > SWIPE and math.abs(moved.X) > math.abs(moved.Y) then
+			moveBy(if moved.X < 0 then 1 else -1)
+		elseif moved.Magnitude < SWIPE then
+			local tapped = itemAt(to + GuiService:GetGuiInset())
+			if tapped and tapped ~= index then
+				look(tapped)
+			end
+		end
+	end)
+
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if isOpen then
+			aim() -- the phone was turned or the window resized
+		end
+	end)
+	for _, attribute in { "Coins", "OwnedPickaxes", "EquippedPickaxe", "UpgradeBackpack" } do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			if isOpen then
+				refresh(false)
+			end
+		end)
+	end
 end
 
 return ShopController

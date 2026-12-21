@@ -106,6 +106,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change pickaxe size on the character | `Config.PickaxeScale` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
+| Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 

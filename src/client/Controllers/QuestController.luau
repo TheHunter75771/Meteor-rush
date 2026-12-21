@@ -135,7 +135,7 @@ local hiddenMarker: Instance? = nil
 local function refreshMarkers()
 	for model, marker in markers do
 		local status = QuestController.status(marker.giver)
-		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker
+		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker and not Ui.isFocused() -- a shop is on screen
 		marker.label.Text = if status == "Ready" then "!" else "?"
 		marker.label.TextColor3 = if status == "Ready" then READY_COLOR else NEW_COLOR
 	end
@@ -390,6 +390,7 @@ function QuestController.init()
 		end
 	end
 	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
+	Ui.onFocus(refreshMarkers)
 	refresh()
 
 	CollectionService:GetInstanceAddedSignal("Villager"):Connect(addMarker)
