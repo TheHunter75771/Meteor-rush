@@ -78,9 +78,9 @@ local function describe(item: Cosmetics.Item): string
 	local skin = Cosmetics.skin(item.Id)
 	if skin then
 		local bonus = Cosmetics.coinBonus(skin.Id)
-		return if bonus > 0 then `{skin.Rarity}: +{bonus}% Coins while worn` else `{skin.Rarity}: just for looks`
+		return if bonus > 0 then `{skin.Rarity}: +{bonus}% Coins` else `{skin.Rarity}: no bonus`
 	end
-	return if item.Kind == "Trail" then "Follows every swing" else "Colors your whole warehouse"
+	return if item.Kind == "Trail" then "Follows your swings" else "For your warehouse"
 end
 
 -- Small pictures ------------------------------------------------------------------

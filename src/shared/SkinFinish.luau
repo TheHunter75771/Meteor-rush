@@ -125,7 +125,7 @@ function SkinFinish.apply(model: Model, skin: Cosmetics.Skin)
 	end
 	if plain then
 		local collar = CFrame.new(0, 0.86, 0) * onSide
-		add(Vector3.new(0.2, 0.66, 0.66), collar, skin.Glow, skin.GlowMaterial, Enum.PartType.Cylinder)
+		add(Vector3.new(0.16, 0.52, 0.52), collar, skin.Glow, skin.GlowMaterial, Enum.PartType.Cylinder)
 		add(Vector3.one * 0.5, CFrame.new(0, -1.66, 0), skin.Glow, skin.GlowMaterial, Enum.PartType.Ball)
 	end
 

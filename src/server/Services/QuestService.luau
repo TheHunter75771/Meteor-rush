@@ -90,7 +90,7 @@ local function publish(player: Player, data: DataService.PlayerData)
 			Done = data.Quests.Done,
 			Active = active,
 			Daily = data.Quests.Daily,
-			DailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done),
+			DailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths),
 		})
 	)
 end
@@ -153,12 +153,12 @@ local function handIn(
 		return false, "That quest isn't finished yet."
 	end
 	local numbers = Quests.numbers(quest)
-	local dailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done)
+	local dailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local coins = numbers.Coins or 0
 	data.Quests.Active[quest.Id] = nil
 	if Quests.isDaily(quest) then
 		coins = dailyCoins
-		CosmeticService.addShards(data, Config.Cosmetics.DailyQuestShards)
+		CosmeticService.dailyDone(data, giver.Id, Quests.today())
 		data.Quests.Daily[giver.Id] = Quests.today()
 		local known = told[player]
 		if known then

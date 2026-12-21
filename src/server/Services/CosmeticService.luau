@@ -3,7 +3,8 @@
 	CosmeticService: Star Shards, and buying and wearing looks.
 
 	- Shards come from meteor shower meteors (with a limit per shower) and daily
-	  quests. They are never sold.
+	  quests. They are never sold, so showers called with Robux give none: otherwise
+	  crates that cost shards would count as random items bought with Robux.
 	- Buying and changing looks happens at the Skin Stall in the village. The client
 	  only asks; the server checks where the player is, the price and what they own.
 	- PickaxeService puts the worn skin on the pickaxe and clients draw the worn
@@ -36,8 +37,20 @@ function CosmeticService.addShards(data: DataService.PlayerData, amount: number)
 	return added
 end
 
+-- Shards for a daily quest. The day is kept with the looks, not with the quests, so one
+-- villager pays shards only once a day even for a player with more than one save.
+function CosmeticService.dailyDone(data: DataService.PlayerData, giverId: string, today: number)
+	if data.Cosmetics.Daily[giverId] ~= today then
+		data.Cosmetics.Daily[giverId] = today
+		CosmeticService.addShards(data, Config.Cosmetics.DailyQuestShards)
+	end
+end
+
 -- Called for the player who breaks a meteor. The caller syncs the data afterwards.
 function CosmeticService.meteorBroken(player: Player, data: DataService.PlayerData, kind: string)
+	if Workspace:GetAttribute("ShowerCalled") then
+		return
+	end
 	local worth = if kind == "Golden"
 		then Config.Cosmetics.GoldenMeteorShards
 		elseif kind == "Shower" then Config.Cosmetics.ShowerMeteorShards

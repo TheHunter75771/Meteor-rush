@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
 local Config = require(script.Parent.Config)
+local Rebirths = require(script.Parent.Rebirths)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Quests = {}
@@ -886,13 +887,20 @@ end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
 -- `extraPercent` is any other bonus, such as the worn skin's.
-function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done, extraPercent: number?): number
-	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done) + (extraPercent or 0))
+function Quests.coinsPerOre(
+	levels: Upgrades.Levels,
+	owned: Building.Owned,
+	done: Done,
+	rebirths: number,
+	extraPercent: number?
+): number
+	local bonus = Building.bonus(owned) + Quests.boost(done) + (extraPercent or 0)
+	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths)
 end
 
 -- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
-function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
-	local perSecond = Upgrades.value(levels, "RefinerySpeed") * Quests.coinsPerOre(levels, owned, done)
+function Quests.dailyCoins(levels: Upgrades.Levels, owned: Building.Owned, done: Done, rebirths: number): number
+	local perSecond = Rebirths.refineryRate(levels, rebirths) * Quests.coinsPerOre(levels, owned, done, rebirths)
 	return math.floor(perSecond * Config.Quests.DailyMinutes * 60 / 10 + 0.5) * 10
 end
 

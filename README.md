@@ -79,6 +79,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
+| Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
@@ -106,8 +108,11 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change pickaxe size on the character | `Config.PickaxeScale` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
+| Make every screen and button bigger or smaller | `Config.Ui` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change Star Shard prices, rewards or skin bonuses | `Config.Cosmetics` |
+| Add or recolor a skin, trail or paint | `src/shared/Cosmetics.luau` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -117,11 +122,12 @@ src/
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
     RefineryLayout.luau   where each machine and button stands inside a refinery
+    Rebirths.luau  what rebirths cost and give
     Building.luau  which warehouse pieces a player can buy next, and their bonus
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```
@@ -214,6 +220,23 @@ Launching isn't in the game yet: it waits for the first planet.
 | Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
+
+## The Skin Stall
+
+The purple stall in the village market sells looks for Star Shards: 12 pickaxe
+skins, 6 swing trails and 6 warehouse paints. Rare, Epic and Legendary skins add a
+few percent to refinery Coins while worn; only the worn one counts.
+
+Star Shards come from breaking shower and Golden meteors (with a limit per shower)
+and from daily quests. They are never sold. A shower called with Robux gives none,
+because then shards would count as bought. Studio gives 20 times more, for testing.
+
+A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). They
+are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
+`upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
+color, with bands on the handle.
+
+Never rename the id of a look: players' saves remember what they own by it.
 
 ## Adding 3D meshes (meteors and pickaxes)
 

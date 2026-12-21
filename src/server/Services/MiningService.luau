@@ -18,6 +18,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Passes = require(ReplicatedStorage.Shared.Passes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CosmeticService = require(script.Parent.CosmeticService)
@@ -81,7 +83,8 @@ local function onMine(player: Player, meteorId: unknown)
 	-- 2. Swing cooldown from the equipped pickaxe.
 	local pickaxe = Config.Pickaxes[data.EquippedPickaxe] or Config.Pickaxes[Config.StarterPickaxe]
 	local now = os.clock()
-	if now - (lastSwing[player] or 0) < pickaxe.SwingCooldown - Config.Mining.CooldownTolerance then
+	local cooldown = Rebirths.cooldown(pickaxe.SwingCooldown, data.Rebirths)
+	if now - (lastSwing[player] or 0) < cooldown - Config.Mining.CooldownTolerance then
 		return
 	end
 
@@ -115,12 +118,13 @@ local function onMine(player: Player, meteorId: unknown)
 
 	-- 5. Apply: ore gained is capped by backpack space.
 	-- Better pickaxes, and Shower and Golden meteors, give extra ore per point of damage.
-	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier
+	local passMultiplier = Passes.oreMultiplier(player)
+	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier
 	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
 	local dealt, broken = MeteorService.damage(meteor, maxDamage)
 	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
 	data.Ore += ore
-	data.Stats.OreMined += ore
+	data.Stats.OreMined += math.ceil(ore / passMultiplier) -- the leaderboard counts mining, not passes
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)

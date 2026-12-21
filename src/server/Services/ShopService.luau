@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
@@ -50,11 +51,12 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	if data.OwnedPickaxes[id] then
 		return false, "You already own this."
 	end
-	if data.Coins < pickaxe.Price then
-		return false, `You need {pickaxe.Price - data.Coins} more Coins.`
+	local price = Rebirths.price(pickaxe.Price, data.Rebirths)
+	if data.Coins < price then
+		return false, `You need {price - data.Coins} more Coins.`
 	end
 
-	data.Coins -= pickaxe.Price
+	data.Coins -= price
 	data.OwnedPickaxes[id] = true
 	data.EquippedPickaxe = id -- equip the new one right away
 	DataService.sync(player)

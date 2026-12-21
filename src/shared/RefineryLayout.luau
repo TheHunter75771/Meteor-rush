@@ -89,6 +89,9 @@ RefineryLayout.PieceButtons = {
 	Rooftop = Vector2.new(24, -65),
 } :: { [string]: Vector2 }
 
+-- The rebirth gate: in the corner of the front yard, beside the right-hand door.
+RefineryLayout.RebirthGate = Vector2.new(49, -113.4)
+
 -- The point everything above is measured from.
 function RefineryLayout.base(floor: BasePart): CFrame
 	return floor.CFrame * CFrame.new(0, floor.Size.Y / 2, -RefineryLayout.CenterZ)

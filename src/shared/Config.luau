@@ -101,7 +101,7 @@ export type BuildingPiece = {
 }
 
 Config.Building = {
-	BonusPerPiece = 3, -- % more Coins for each piece, for good
+	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
 	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
 	-- and the highest parts start DropSpread seconds after the lowest.
@@ -133,6 +133,13 @@ Config.Building = {
 
 Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
+}
+
+-- How big the screens and buttons are. Raise FullSizeAt to make everything smaller.
+Config.Ui = {
+	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
+	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
+	MaxScale = 1.1,
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -535,6 +542,31 @@ Config.Village = {
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
 }
 
+-- Mining drones --------------------------------------------------------------------
+-- Rebirths give drones that mine meteors on their own. They pay Coins, don't use
+-- up the meteor, and are never sold.
+
+Config.Drones = {
+	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
+	MaxCount = 4, -- drones a player can have
+	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
+	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
+	Speed = 70, -- studs per second
+	MinFlightTime = 3, -- seconds, even for a meteor right by the base
+	CruiseHeight = 55, -- studs they climb above the lower end of a flight (the refinery roof is about 45 high)
+	DrillTime = 9, -- seconds spent on a meteor
+	DockTime = 3, -- seconds of rest between two trips
+	WaitTime = 5, -- seconds before looking again when there is no meteor
+	MaxTripTime = 90, -- seconds away after which a drone whose meteor broke goes home
+	PickFrom = 3, -- it picks one of this many closest meteors
+	HoverSide = 3, -- studs beside the meteor while drilling
+	HoverHeight = 3, -- studs above its top
+	-- Where they wait: studs up, out from the back wall, and between two drones.
+	Dock = { Height = 27, Out = 9, Spacing = 10 },
+	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
+	DetailDistance = 220, -- rotors and sparks stop past this
+}
+
 -- Quests -------------------------------------------------------------------------
 -- What each quest asks for and pays. The story, and what each one counts, is in
 -- Shared/Quests. Never rename a quest: saves remember them.
@@ -601,6 +633,24 @@ Config.Quests = {
 	} :: { [string]: QuestNumbers },
 }
 
+-- Rebirths ----------------------------------------------------------------------
+-- Starting over in exchange for buffs that stay for good. Coins, ore, pickaxes,
+-- the backpack, beacons, machines and the warehouse reset. Quests, titles, the
+-- rocket, leaderboard totals and anything else bought with Robux stay.
+
+Config.Rebirth = {
+	FirstCost = 50000, -- Coins for the first rebirth
+	CostGrowth = 3, -- each one costs this many times the one before
+	Max = 10, -- most rebirths a player can have (the gate on the plot has a light for each)
+	-- Buffs per rebirth, all in percent. They add up: 3 rebirths = 3 times these.
+	CoinBonus = 50, -- more Coins from refined ore
+	SpeedBonus = 10, -- faster mining and a faster refinery
+	Discount = 5, -- cheaper pickaxes, backpacks, beacons, machines and building pieces (not the rocket)
+	-- In Studio a rebirth is free, and the save goes back to how it was the next
+	-- time the player joins. false = same rules as the live game.
+	StudioTest = true,
+}
+
 -- Rocket ------------------------------------------------------------------------
 -- The launch site in the meadow. Finishing a villager's quest line unlocks one
 -- piece, and the player then pays its price on a step-on button at the site.
@@ -618,7 +668,7 @@ Config.Rocket = {
 	-- In Studio every piece is unlocked and free, starts unbuilt and is never
 	-- saved, so the whole site can be looked at. false = same rules as the live game.
 	StudioTest = true,
-	RebirthsNeeded = 0, -- rebirths a player needs before they can build any piece (0 = none)
+	RebirthsNeeded = 3, -- rebirths a player needs before they can build any piece (0 = none)
 	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
 	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
 	-- When several move at once, each starts LowerGap seconds after the one below it.
@@ -699,19 +749,146 @@ Config.Cosmetics = {
 }
 
 -- Game passes ---------------------------------------------------------------------
--- Shown in the village's game pass shop. Nothing is for sale yet: the shop says
--- "Opening soon" until prices are decided and the passes exist on Roblox.
+-- Shown in the village's game pass shop. An Id of 0 means it isn't on Roblox yet, so
+-- the shop says "Opening soon". In Studio you can then tap its button to try it for
+-- free. The price players see and pay is the one set on Roblox. Robux is only a note
+-- of the price to set there. Never rename a Key: the code looks passes up by it.
 
-export type GamePassConfig = { DisplayName: string, Description: string, Color: Color3 }
+export type GamePassConfig = {
+	Key: string,
+	Id: number, -- from the Creator Dashboard, 0 = not made yet
+	Robux: number,
+	DisplayName: string,
+	Description: string,
+	Color: Color3,
+}
 
 Config.GamePasses = {
 	{
+		Key = "FasterSprint",
+		Id = 0,
+		Robux = 99,
 		DisplayName = "Faster Sprint",
 		Description = "Sprint faster, all the time",
 		Color = Color3.fromRGB(110, 200, 255),
 	},
-	{ DisplayName = "Double Ore", Description = "Get 2x ore from every meteor", Color = Color3.fromRGB(255, 200, 70) },
+	{
+		Key = "AutoMine",
+		Id = 0,
+		Robux = 149,
+		DisplayName = "Auto Mine",
+		Description = "Swings by itself next to a meteor",
+		Color = Color3.fromRGB(230, 120, 40),
+	},
+	{
+		Key = "VIP",
+		Id = 0,
+		Robux = 199,
+		DisplayName = "VIP",
+		Description = "Gold name tag, trail and plot sign",
+		Color = Color3.fromRGB(255, 208, 110),
+	},
+	{
+		Key = "PocketBeacon",
+		Id = 0,
+		Robux = 249,
+		DisplayName = "Pocket Beacon",
+		Description = "Send your ore home from anywhere",
+		Color = Color3.fromRGB(120, 235, 200),
+	},
+	{
+		Key = "DoubleOre",
+		Id = 0,
+		Robux = 399,
+		DisplayName = "Double Ore",
+		Description = "2x ore, and your refinery runs 2x as fast",
+		Color = Color3.fromRGB(255, 200, 70),
+	},
 } :: { GamePassConfig }
+
+-- What the passes do.
+Config.PassPerks = {
+	SprintSpeed = 44, -- studs per second with Faster Sprint (Player.SprintSpeed without)
+	OreMultiplier = 2, -- Double Ore: ore from meteors
+	RefineryMultiplier = 2, -- Double Ore: refinery speed. Without this, the refinery would hold the extra ore back
+	BeamCooldown = 30, -- seconds between uses of the Pocket Beacon
+	VipColor = Color3.fromRGB(255, 208, 110),
+}
+
+-- Things players can buy again and again. Ids and prices work like the passes above.
+-- Coin packs are sized by what the buyer's own refinery earns, so they stay useful
+-- all game. The shop shows the exact amount before anyone pays.
+export type ProductConfig = {
+	Key: string,
+	Id: number, -- from the Creator Dashboard, 0 = not made yet
+	Robux: number,
+	Kind: "Coins" | "Boost" | "Shower",
+	DisplayName: string,
+	Description: string,
+	Color: Color3,
+	Minutes: number?, -- Coins: minutes of refinery income it gives. Boost: minutes it lasts
+	MinCoins: number?, -- Coins: never fewer than this
+}
+
+Config.Products = {
+	{
+		Key = "CoinsSmall",
+		Id = 0,
+		Robux = 29,
+		Kind = "Coins",
+		DisplayName = "Pouch of Coins",
+		Description = "15 minutes of refinery income",
+		Color = Color3.fromRGB(255, 205, 60),
+		Minutes = 15,
+		MinCoins = 1000,
+	},
+	{
+		Key = "CoinsMedium",
+		Id = 0,
+		Robux = 79,
+		Kind = "Coins",
+		DisplayName = "Chest of Coins",
+		Description = "45 minutes of refinery income",
+		Color = Color3.fromRGB(255, 180, 50),
+		Minutes = 45,
+		MinCoins = 3000,
+	},
+	{
+		Key = "CoinsLarge",
+		Id = 0,
+		Robux = 179,
+		Kind = "Coins",
+		DisplayName = "Vault of Coins",
+		Description = "2 hours of refinery income",
+		Color = Color3.fromRGB(255, 150, 40),
+		Minutes = 120,
+		MinCoins = 8000,
+	},
+	{
+		Key = "CoinBoost",
+		Id = 0,
+		Robux = 39,
+		Kind = "Boost",
+		DisplayName = "2x Coins",
+		Description = "Double refinery Coins for 15 minutes",
+		Color = Color3.fromRGB(80, 210, 120),
+		Minutes = 15,
+	},
+	{
+		Key = "MeteorShower",
+		Id = 0,
+		Robux = 49,
+		Kind = "Shower",
+		DisplayName = "Call a Meteor Shower",
+		Description = "A shower for the whole server (no Star Shards)",
+		Color = Color3.fromRGB(90, 170, 255),
+	},
+} :: { ProductConfig }
+
+Config.ProductRules = {
+	BoostMultiplier = 2, -- what the Coin boost does to refinery Coins
+	MaxShowersWaiting = 2, -- called showers that can wait in line before nobody can buy another
+}
 
 -- How each world looks. The meteor shower fades the sky back to these values.
 export type WorldLook = {
