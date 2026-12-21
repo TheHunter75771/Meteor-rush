@@ -277,6 +277,9 @@ local function applyWorking(container: Instance, working: boolean, boosted: bool
 				child.Playing = working
 			end
 		end
+		if child:GetAttribute("WhileBoosted") == true and child:IsA("Fire") then
+			child.Enabled = boosted
+		end
 		local workColor = child:GetAttribute("WorkColor")
 		if child:IsA("BasePart") and typeof(workColor) == "Color3" then
 			child.Color = if not working
@@ -393,6 +396,9 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame, level: number) -> (
 		MachineBuilder.crystals(parent, base, level)
 	end,
 	Press = MachineBuilder.press,
+	BeltMotor = MachineBuilder.beltMotor,
+	Sorter = MachineBuilder.sorter,
+	OverdriveEngine = MachineBuilder.engine,
 }
 
 -- Public ---------------------------------------------------------------------------
@@ -449,9 +455,10 @@ local function refreshButtons(plot: Model, state: State?)
 				for _, side in { -1, 1 } do
 					-- Faces away from the belt, toward whoever is on the walkway.
 					local at = base
-						* CFrame.new(side * Layout.BoardX, 0.1, z + Layout.BoardOffset)
+						* CFrame.new(side * Layout.BoardX, 0.1, z + (Layout.BoardOffsets[id] or Layout.BoardOffset))
 						* CFrame.Angles(0, math.rad(side * -90), 0)
 					ButtonBuilder.machine(parent, at, Layout.ButtonX - Layout.BoardX, {
+						Scale = Layout.BoardScales[id],
 						Title = upgrade.DisplayName,
 						Color = upgrade.Color,
 						Level = level,

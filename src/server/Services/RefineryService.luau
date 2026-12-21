@@ -91,7 +91,7 @@ local function updateScreen(
 		then "Waiting for an owner"
 		elseif
 			overdrive
-		then `OVERDRIVE {Overdrive.clock(overdrive)}  |  Coins x{Overdrive.coins()}  |  {queue} ore left`
+		then `OVERDRIVE {Overdrive.clock(overdrive)}  |  Coins x{Overdrive.coins(levels)}  |  {queue} ore left`
 		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(
 			queue / rate + BELT_LENGTH / Config.Refinery.BeltSpeed
 		)}s left)`
@@ -124,7 +124,7 @@ end
 local function speedNow(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
 		* Overdrive.warmth(runningFor[player] or 0)
-		* (if isOverdriven(data) then Overdrive.speed() else 1)
+		* (if isOverdriven(data) then Overdrive.speed(data.Upgrades) else 1)
 end
 
 local function updateRefineryLabel(player: Player)
@@ -142,7 +142,7 @@ local function updateRefineryLabel(player: Player)
 		data.OnBelt,
 		data.Upgrades,
 		math.round(speedNow(player, data) * 10) / 10,
-		each * (if boosted then Overdrive.coins() else 1),
+		each * (if boosted then Overdrive.coins(data.Upgrades) else 1),
 		if boosted then data.Overdrive else nil
 	)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0, boosted)
@@ -313,7 +313,7 @@ local function refineStep(dt: number)
 				table.insert(list, {
 					amount = whole,
 					arrives = (beltMoved[player] or 0) + BELT_LENGTH,
-					worth = if boosted then Overdrive.coins() else 1,
+					worth = if boosted then Overdrive.coins(data.Upgrades) else 1,
 				})
 				data.RefineryQueue -= whole
 				data.OnBelt += whole

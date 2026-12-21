@@ -42,7 +42,7 @@ end
 -- This can be a fraction; RefineryService carries the leftovers over.
 function Upgrades.coinsPerOre(levels: Levels, buildingBonus: number): number
 	local bonus = 0
-	for _, id in { "Washer", "Polisher", "Press" } do
+	for _, id in { "Washer", "Sorter", "Polisher", "Press" } do
 		bonus += Upgrades.value(levels, id)
 	end
 	return Config.Refinery.CoinsPerOre
