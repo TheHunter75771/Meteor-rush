@@ -736,9 +736,30 @@ Config.Effects = {
 	DebrisPerImpact = 8, -- rock chunks thrown out when a meteor lands
 	ChunksPerHit = 3, -- ore chunks that fly to you on each hit
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
-	MaxCracksPerMeteor = 8, -- glowing crack marks left on a meteor
+	MaxCracksPerMeteor = 8, -- glowing impact marks left on a meteor (cracks: Config.Cracks)
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
+
+Config.Cracks = {
+	MaxSegments = 90, -- crack pieces on a meteor that is about to break (lower if phones lag)
+	EarlySegments = 8, -- the first hits always show up to this many pieces, even on tough meteors
+	SegmentsPerHit = 2, -- pieces per hit for those first hits
+	MaxSegmentsPerHit = 4, -- most crack pieces added by one hit (cracks grow over several hits)
+	MaxTips = 10, -- how many crack ends can grow at once
+	NewCrackEvery = 6, -- a new crack starts at the hit spot every this many hits
+	StepLength = 0.06, -- one crack piece, as a share of the meteor's size
+	Width = 0.12, -- crack width on a 10-stud meteor (scales with size)
+	Wobble = 18, -- degrees a crack can turn per piece (higher = more zig-zag)
+	BranchChance = 0.08, -- chance a crack splits at each piece
+	MarkSize = 0.55, -- impact mark width on a 10-stud meteor (scales with size)
+	CrumbleBelow = 0.3, -- below this share of health, chunks break off and the glow rises
+	ChunkChance = 0.35, -- chance a hit knocks off a chunk while crumbling
+	ChunkSize = 0.12, -- chunk size, as a share of the meteor's size
+	ChunkLifetime = 3, -- seconds before a broken-off chunk disappears
+	GlowBoost = 1.5, -- extra glow just before breaking (1.5 = 2.5x as bright)
 }
 
 -- Pickaxe swing (what it looks like; the server's cooldown is in Config.Pickaxes)
