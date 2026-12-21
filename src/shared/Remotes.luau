@@ -11,6 +11,7 @@
 		BuyPickaxe (RemoteFunction) (pickaxeId: string) -> (ok: boolean, message: string)
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
+		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
@@ -22,6 +23,7 @@
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
+		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
 
@@ -44,6 +46,7 @@ export type Remotes = {
 	MeteorFalling: RemoteEvent,
 	MeteorLanded: RemoteEvent,
 	LightningStrike: RemoteEvent,
+	Launch: RemoteEvent,
 }
 
 local EVENTS = {
@@ -56,6 +59,7 @@ local EVENTS = {
 	"MeteorFalling",
 	"MeteorLanded",
 	"LightningStrike",
+	"Launch",
 }
 local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
 
@@ -76,6 +80,7 @@ local function build(folder: Instance): Remotes
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
+		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
 	}
 end
 

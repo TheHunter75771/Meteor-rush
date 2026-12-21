@@ -24,6 +24,7 @@ local function startServices(): any
 	require(Services.RefineryService).init()
 	require(Services.MeteorService).init()
 	require(Services.ShowerService).init()
+	require(Services.GiantService).init()
 	require(Services.StormService).init()
 	require(Services.MiningService).init()
 	require(Services.ShopService).init()
@@ -34,7 +35,9 @@ local function startServices(): any
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
 	require(Services.RocketService).init()
+	require(Services.LaunchService).init()
 	require(Services.PassService).init()
+	require(Services.FriendService).init()
 	require(Services.DroneService).init()
 	require(Services.LeaderboardService).init()
 	return nil

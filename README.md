@@ -80,6 +80,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
@@ -111,6 +112,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make every screen and button bigger or smaller | `Config.Ui` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change the Coin bonus for playing with friends | `Config.FriendBoost` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -211,12 +213,18 @@ then, plain shapes stand in.
 
 In Studio every piece is unlocked and free, and nothing built there is saved. Set
 `StudioTest = false` under `Config.Rocket` to test the real prices and quests.
-Launching isn't in the game yet: it waits for the first planet.
+
+A finished rocket can be launched from the hatch on the tower's bridge, but only in
+Studio: `Config.Rocket.Launch.Open` stays `false` until there is a planet to land on.
+In Studio, press **L** anywhere to watch the launch without building anything. To
+send players on to the planet, add it to `land` in
+`src/server/Services/LaunchService.luau`.
 
 | To change | Edit |
 | --- | --- |
 | Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
-| Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
+| How long each part of the launch takes, shake, loudness | `Config.Rocket.Launch` |
+| Cameras and how the rocket flies | `src/shared/Launch.luau` |
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 

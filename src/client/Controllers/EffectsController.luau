@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local SwingController = require(script.Parent.SwingController)
 local MeteorDamage = require(script.Parent.Parent.MeteorDamage)
 
@@ -169,6 +170,11 @@ local function shakeCamera(strength: number, duration: number?)
 	end)
 end
 
+-- For other controllers, such as the rocket launch.
+function EffectsController.shake(strength: number, duration: number)
+	shakeCamera(strength, duration)
+end
+
 -- Meteor landing ---------------------------------------------------------------
 
 -- Glow color of the impact for each kind of meteor.
@@ -176,6 +182,7 @@ local IMPACT_COLORS: { [string]: Color3 } = {
 	Normal = Color3.fromRGB(255, 150, 60),
 	Shower = Color3.fromRGB(80, 170, 255),
 	Golden = Color3.fromRGB(255, 210, 60),
+	Giant = Color3.fromRGB(255, 90, 50),
 }
 
 -- `position` is the point on the ground where the meteor hit.
@@ -220,13 +227,19 @@ local function onMeteorLanded(position: Vector3, size: number, kind: string)
 
 	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
 	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, glow, if kind == "Golden" then 45 else 25, 40, 1.2)
-	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Golden" then 0.85 else 1.2)
+	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Giant" then 0.45 elseif kind == "Golden" then 0.85 else 1.2)
+
+	if kind == "Giant" then
+		GiantEffects.landed(ground, effectsFolder)
+	end
 
 	local root = getRoot(player.Character)
 	if root then
 		local distance = (root.Position - ground).Magnitude
-		if distance < Config.Effects.CameraShakeRange then
-			shakeCamera(Config.Effects.CameraShakeStrength * (1 - distance / Config.Effects.CameraShakeRange))
+		local bigger = if kind == "Giant" then Config.Giant.ShakeScale else 1
+		local range = Config.Effects.CameraShakeRange * bigger
+		if distance < range then
+			shakeCamera(Config.Effects.CameraShakeStrength * math.min(bigger, 2) * (1 - distance / range))
 		end
 	end
 end
@@ -342,6 +355,15 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	local radius = if meteor then meteor.Size.X / 2 else 3
 	local isMe = minerUserId == player.UserId
 
+	if broken and meteor and meteor:GetAttribute("Kind") == "Giant" then
+		-- Seen and heard from far away, and felt close by.
+		GiantEffects.layerBroke(position, radius, meteor:GetAttribute("Health") == 0, effectsFolder)
+		local root = getRoot(player.Character)
+		if root and (root.Position - position).Magnitude < Config.Effects.CameraShakeRange + radius then
+			shakeCamera(Config.Effects.CameraShakeStrength)
+		end
+	end
+
 	-- The server tells everyone about every hit. Someone mining across the map only
 	-- needs the cracks, which have to be there when you arrive.
 	if not isMe and not isInView(position) then
@@ -349,6 +371,8 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 			local from = if minerRoot then minerRoot.Position else position + Vector3.yAxis
 			local point, normal = MeteorDamage.surfacePoint(meteor, from)
 			MeteorDamage.onHit(meteor, point, normal, effectsFolder)
+		elseif meteor and meteor:GetAttribute("Kind") == "Giant" then
+			MeteorDamage.clear(meteor)
 		end
 		return
 	end
@@ -385,7 +409,11 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 
 	if meteor and not broken then
 		MeteorDamage.onHit(meteor, hitPoint, normal, effectsFolder)
-		-- Quick white flash and a little squash.
+	end
+	local isGiant = meteor ~= nil and meteor:GetAttribute("Kind") == "Giant"
+	if meteor and not broken and not isGiant then
+		-- Quick white flash and a little squash. Not on a giant: with several
+		-- players hitting it, something that big would flicker all the time.
 		local highlight = Instance.new("Highlight")
 		highlight.FillColor = Color3.new(1, 1, 1)
 		highlight.FillTransparency = 0.5
@@ -396,7 +424,10 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	end
 
 	if broken then
-		for _ = 1, 3 do
+		if meteor and isGiant then
+			MeteorDamage.clear(meteor) -- the cracks went with the layer that broke off
+		end
+		for _ = 1, if isGiant then 8 else 3 do
 			local dir = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5).Unit
 			sprayShards(position + dir * radius * 0.5, dir, rockColor)
 		end

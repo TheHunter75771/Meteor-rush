@@ -7,6 +7,9 @@
 	calls MeteorService.spawn() to rain Shower and Golden meteors. Each meteor has
 	Health; mining removes Health and gives ore. Several players can mine the
 	same meteor at once. When Health reaches 0 the meteor breaks.
+
+	Every meteor remembers who hit it (Contributors). GiantService uses that to
+	pay everyone who helped with a giant one.
 ]]
 
 local Players = game:GetService("Players")
@@ -21,7 +24,10 @@ local Stars = require(ReplicatedStorage.Shared.Stars)
 local MapService = require(script.Parent.MapService)
 local MeshAssets = require(script.Parent.MeshAssets)
 
-export type MeteorKind = "Normal" | "Shower" | "Golden"
+export type MeteorKind = "Normal" | "Shower" | "Golden" | "Giant"
+
+-- What one player has done to a meteor so far.
+export type Contribution = { Damage: number, Hits: number }
 
 export type Meteor = {
 	Id: string,
@@ -36,6 +42,9 @@ export type Meteor = {
 	Obsidian: boolean, -- hardened by rain or lightning (see harden)
 	Landing: Vector3, -- where it comes to rest (its Part waits in the sky until then)
 	Crater: Crater?,
+	Footprint: number, -- studs around its middle that other meteors stay out of
+	Reach: number, -- studs its crater's saved terrain can reach
+	Contributors: { [Player]: Contribution }, -- players who leave are dropped
 }
 
 -- The terrain under a crater, saved so it can be put back when the meteor goes.
@@ -54,13 +63,18 @@ local meteors: { [string]: Meteor } = {}
 local healing: { [Meteor]: boolean } = {} -- gone, but their hole is still open or filling in
 local nextId = 0
 local random = Random.new()
+-- Where a giant is about to land, so no other meteor takes the spot.
+local reserved: Vector3? = nil
 
--- Obsidian ones don't count: they must never take the place of a meteor that
--- everyone can mine.
+local giantRim = Config.Giant.CraterWidth / 2
+local giantFootprint = giantRim + 6
+
+-- Obsidian and giant ones don't count: they must never take the place of a
+-- meteor that everyone can fill a backpack from.
 local function countActive(): number
 	local n = 0
 	for _, meteor in meteors do
-		if not meteor.Obsidian then
+		if not meteor.Obsidian and meteor.Kind ~= "Giant" then
 			n += 1
 		end
 	end
@@ -73,12 +87,40 @@ local function craterReach(size: number): number
 	return size * Config.Meteor.CraterRadiusScale + math.max(4, size * 0.3) + 4 + 4
 end
 
+local giantReach = giantRim + 10 + 4 -- the same for a giant's crater
+
 -- Would a crater here touch another one's ground? Each crater puts back the ground
 -- it saved, so two that share ground would leave a hole behind for good.
-local function isTooClose(spot: Vector3, radius: number, other: Meteor): boolean
-	local away = (other.Landing - spot) * Vector3.new(1, 0, 1)
-	return away.Magnitude < (other.Radius + radius) * 3.4 + 8
-		or math.max(math.abs(away.X), math.abs(away.Z)) < craterReach(radius * 2) + craterReach(other.Radius * 2)
+-- `footprint` is the room it needs around it, `reach` its block of saved terrain.
+local function isTooClose(
+	spot: Vector3,
+	footprint: number,
+	reach: number,
+	other: Vector3,
+	otherFootprint: number,
+	otherReach: number
+): boolean
+	local away = (other - spot) * Vector3.new(1, 0, 1)
+	return away.Magnitude < otherFootprint + footprint + 8
+		or math.max(math.abs(away.X), math.abs(away.Z)) < reach + otherReach
+end
+
+-- Is this spot clear of every other meteor and of holes that are still filling in?
+local function isApart(spot: Vector3, footprint: number, reach: number): boolean
+	if reserved and isTooClose(spot, footprint, reach, reserved, giantFootprint, giantReach) then
+		return false
+	end
+	for _, other in meteors do
+		if isTooClose(spot, footprint, reach, other.Landing, other.Footprint, other.Reach) then
+			return false
+		end
+	end
+	for other in healing do
+		if isTooClose(spot, footprint, reach, other.Landing, other.Footprint, other.Reach) then
+			return false
+		end
+	end
+	return true
 end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
@@ -106,28 +148,42 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
 		local clear = spot.Magnitude > inner
 			and not MapService.isNearBeacon(spot, 34)
 			and not MapService.isBlocked(spot, room)
-		if clear then
-			for _, other in meteors do
-				if isTooClose(spot, radius, other) then
-					clear = false
-					break
-				end
-			end
-		end
-		if clear then
-			for other in healing do
-				if isTooClose(spot, radius, other) then
-					clear = false
-					break
-				end
-			end
-		end
+			and isApart(spot, radius * 3.4, craterReach(radius * 2))
 		if clear then
 			local ground = MapService.groundAt(spot.X, spot.Z)
 			return ground
 		end
 	end
 	return nil
+end
+
+-- Finds a clearing big enough for a giant and keeps it free until the giant is
+-- there. Returns the ground point, or nil if the map has no room right now.
+function MeteorService.reserveGiantSpot(): Vector3?
+	local inner = Config.Map.HubRadius + giantFootprint
+	local outer = math.min(Config.Giant.MaxDistance, Config.Map.ArenaRadius - giantFootprint)
+	for attempt = 1, 1500 do
+		-- Big clearings are rare, so it looks many times and then settles for a
+		-- little less room around the crater.
+		local room = giantRim + (if attempt <= 1000 then 10 else 2)
+		local r = math.sqrt(random:NextNumber(inner * inner, outer * outer))
+		local theta = random:NextNumber() * math.pi * 2
+		local spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
+		if
+			isApart(spot, giantFootprint, giantReach)
+			and not MapService.isNearBeacon(spot, giantFootprint + 20)
+			and not MapService.isBlocked(spot, room)
+		then
+			reserved = spot
+			local ground = MapService.groundAt(spot.X, spot.Z)
+			return ground
+		end
+	end
+	return nil
+end
+
+function MeteorService.releaseGiantSpot()
+	reserved = nil
 end
 
 local function updateHealthBar(meteor: Meteor)
@@ -269,28 +325,48 @@ local KIND_LOOKS: { [MeteorKind]: { rock: Color3, material: Enum.Material, fire:
 			fire2 = Color3.fromRGB(255, 150, 40),
 			glow = Color3.fromRGB(255, 210, 80),
 		},
+		Giant = {
+			rock = Color3.fromRGB(66, 48, 58),
+			material = Enum.Material.Basalt,
+			fire = Color3.fromRGB(255, 110, 60),
+			fire2 = Color3.fromRGB(150, 40, 90),
+			glow = Color3.fromRGB(255, 90, 60),
+		},
 	}
 
 -- Digs a gaping crater into the terrain: a deep bowl lined with scorched
 -- rock, a raised rim and rubble thrown around it. Because it is terrain, it
 -- follows slopes and blends with the ground. The terrain before and after
 -- is saved so the hole can fill back in smoothly later.
-local function digCrater(ground: Vector3, size: number): Crater
+-- A giant gets a wide, shallow dish instead, so nobody gets stuck in it.
+local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crater
 	local terrain = Workspace.Terrain
 	-- The bowl is a sphere whose center sits a little above the ground, so
 	-- the hole is wide at the top and deep in the middle.
 	local bowlRadius = size * Config.Meteor.CraterRadiusScale
 	local bowlCenter = ground + Vector3.new(0, bowlRadius * 0.3, 0)
 	local lining = math.max(4, size * 0.3)
-	local reach = bowlRadius + lining + 4 -- keep craterReach in step with this
-	local region = Region3.new(ground - Vector3.one * reach, ground + Vector3.one * reach):ExpandToGrid(4)
+	local reach = Vector3.one * (bowlRadius + lining + 4) -- keep craterReach in step with this
+	local floorY = ground.Y - bowlRadius * 0.45
+	local rimRadius = bowlRadius * 0.95
+	if kind == "Giant" then
+		-- The bottom slice of a much bigger sphere: as wide as the rim, only
+		-- CraterDepth deep.
+		local depth = Config.Giant.CraterDepth
+		bowlRadius = (giantRim * giantRim + depth * depth) / (2 * depth)
+		bowlCenter = ground + Vector3.new(0, bowlRadius - depth, 0)
+		lining = 5
+		reach = Vector3.new(giantRim + 10, depth + 12, giantRim + 10)
+		floorY = ground.Y - depth * 0.8
+		rimRadius = giantRim
+	end
+	local region = Region3.new(ground - reach, ground + reach):ExpandToGrid(4)
 	local materials, occupancies = terrain:ReadVoxels(region, 4)
 
 	-- Work voxel by voxel. This only ever REMOVES ground or recolours ground
 	-- that is already there, so it can never build a mound above the surface.
 	local sx, sy, sz = occupancies.Size.X, occupancies.Size.Y, occupancies.Size.Z
 	local corner = region.CFrame.Position - region.Size / 2
-	local floorY = ground.Y - bowlRadius * 0.45
 	local dugMaterials = table.create(sx)
 	local dugOccupancies = table.create(sx)
 	for x = 1, sx do
@@ -327,7 +403,6 @@ local function digCrater(ground: Vector3, size: number): Crater
 	-- Rubble: chunks of rock scattered around the rim.
 	local rubble: { BasePart } = {}
 	local count = math.floor(size * 1.2)
-	local rimRadius = bowlRadius * 0.95
 	for i = 1, count do
 		local angle = (i / count) * math.pi * 2 + random:NextNumber(-0.2, 0.2)
 		local distance = rimRadius * random:NextNumber(1.0, 1.35)
@@ -468,6 +543,10 @@ local function addMeteorMesh(
 	look: { rock: Color3, material: Enum.Material }
 ): boolean
 	local entries = MeshAssets.meteors()
+	local own = if kind == "Giant" then MeshAssets.giant() else nil
+	if own then
+		entries = { own }
+	end
 	if #entries == 0 then
 		return false
 	end
@@ -495,6 +574,30 @@ local function addMeteorMesh(
 	mesh.Parent = part
 	part.Transparency = 1
 	return true
+end
+
+-- Where the middle of a giant of this size sits: resting on its crater's floor.
+local function giantCenter(ground: Vector3, size: number): Vector3
+	return ground + Vector3.new(0, size / 2 - Config.Giant.CraterDepth - 1, 0)
+end
+
+-- Nobody ends up inside a giant: whoever stands where it lands is put down at the
+-- edge of the crater.
+local function clearLandingSpot(ground: Vector3)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if character and root and root:IsA("BasePart") then
+			local away = (root.Position - ground) * Vector3.new(1, 0, 1)
+			if away.Magnitude < giantRim and math.abs(root.Position.Y - ground.Y) < Config.Giant.Size then
+				local direction = if away.Magnitude > 0.5 then away.Unit else Vector3.xAxis
+				local edge = ground + direction * (giantRim + 4)
+				local floor = MapService.groundAt(edge.X, edge.Z)
+				local stand = floor + Vector3.new(0, 4, 0)
+				character:PivotTo(CFrame.lookAt(stand, Vector3.new(ground.X, stand.Y, ground.Z)))
+			end
+		end
+	end
 end
 
 local function decorateMeteor(
@@ -598,8 +701,9 @@ end
 
 -- Drops one meteor of the given kind somewhere in the wilds.
 -- `near` = the middle of a plot: land just outside it, a short walk away.
--- Returns false when there is no free ground for it right now.
-function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
+-- `giant` is only for a Giant: the ground point from reserveGiantSpot, and its health.
+-- Returns the meteor, or nil when there is no free ground for it right now.
+function MeteorService.spawn(kind: MeteorKind, near: Vector3?, giant: { Ground: Vector3, Health: number }?): Meteor?
 	local look = KIND_LOOKS[kind]
 	local health = random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
 	if kind == "Golden" then
@@ -612,24 +716,27 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
 		Config.Meteor.MinSize + (Config.Meteor.MaxSize - Config.Meteor.MinSize) * t,
 		Config.Meteor.MaxSize * Config.Meteor.GoldenMaxSizeScale
 	)
+	if giant then
+		health, size = giant.Health, Config.Giant.Size
+	end
 	local radius = size / 2
 	local oreMultiplier = if kind == "Golden"
 		then Config.Shower.GoldenOreMultiplier
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
 		else 1
 
-	local free = pickLandingSpot(radius, near)
+	local free = if giant then giant.Ground else pickLandingSpot(radius, near)
 	if free == nil and near then
 		free = pickLandingSpot(radius, nil) -- it's full around that plot
 	end
 	if free == nil then
-		return false
+		return nil
 	end
 	local ground: Vector3 = free
 	nextId += 1
 	local id = "M" .. nextId
 	-- Sits down in its hole (see digCrater).
-	local landing = ground - Vector3.new(0, radius * 0.3, 0)
+	local landing = if giant then giantCenter(ground, size) else ground - Vector3.new(0, radius * 0.3, 0)
 	-- Every meteor starts as one of the bright stars in the sky. Each player's
 	-- device draws the fall itself (MeteorFallController), so it is smooth and
 	-- really leaves the star they see. Here it only waits up there until it lands.
@@ -702,6 +809,9 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
 		LandedAt = 0,
 		Obsidian = false,
 		Landing = landing,
+		Footprint = if giant then giantFootprint else radius * 3.4,
+		Reach = if giant then giantReach else craterReach(size),
+		Contributors = {},
 	}
 	meteors[id] = meteor
 
@@ -710,6 +820,9 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
 	task.delay(Config.Meteor.FlareTime + Config.Meteor.FallTime, function()
 		if meteors[id] == nil then
 			return
+		end
+		if giant then
+			clearLandingSpot(ground)
 		end
 		part.CFrame = CFrame.new(landing)
 		meteor.Landed = true
@@ -720,20 +833,65 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
 		fire.Size = size * 0.4
 		local bar = part:FindFirstChild("HealthBar")
 		if bar and bar:IsA("BillboardGui") then
-			bar.Enabled = true
+			bar.Enabled = giant == nil -- a giant's bar is on the screen instead (GiantController)
 		end
 
 		-- Wisps of smoke keep rising after it lands.
 		smoke.Rate = 5
-		meteor.Crater = digCrater(ground, size)
+		meteor.Crater = digCrater(ground, size, kind)
 
 		Remotes.get().MeteorLanded:FireAllClients(ground, size, kind)
 	end)
 
-	task.delay(Config.Meteor.Lifetime, function()
+	local lifetime = if giant
+		then Config.Meteor.FlareTime + Config.Meteor.FallTime + Config.Giant.StayTime
+		else Config.Meteor.Lifetime
+	task.delay(lifetime, function()
 		removeMeteor(meteor, false)
 	end)
-	return true
+	return meteor
+end
+
+-- Is this meteor still on the map (or on its way down)?
+function MeteorService.isAlive(meteor: Meteor): boolean
+	return meteors[meteor.Id] ~= nil
+end
+
+-- A giant lost a layer: the rock underneath is smaller, on the same crater floor.
+-- `heat` goes from 0 (the outside) to 1 (the core).
+function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number, heat: number)
+	local part = meteor.Part
+	local scale = size / part.Size.X
+	meteor.Radius = size / 2
+	meteor.Landing = giantCenter(ground, size)
+	part.Size = Vector3.one * size
+	part.CFrame = CFrame.new(meteor.Landing)
+	local rock = part:FindFirstChild("Rock")
+	if rock and rock:IsA("BasePart") then
+		rock.Size *= scale
+	else
+		-- Built from parts: give the smaller ball new lumps and cracks.
+		for _, child in part:GetChildren() do
+			if child.Name == "Chunk" or child.Name == "Vein" or child.Name == "Embers" then
+				child:Destroy()
+			end
+		end
+		decorateMeteor(part, meteor.Radius, KIND_LOOKS.Giant, false)
+	end
+	-- Hotter and brighter the closer to the core.
+	local color = KIND_LOOKS.Giant.glow:Lerp(Color3.fromRGB(255, 208, 84), heat)
+	local light = part:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Color = color
+	end
+	local embers = part:FindFirstChild("Embers")
+	if embers and embers:IsA("ParticleEmitter") then
+		embers.Color = ColorSequence.new(color, Color3.fromRGB(255, 80, 30))
+		embers.Rate = 14 + 30 * heat
+		embers.Speed = NumberRange.new(4, 9)
+		embers.Size = NumberSequence.new(0.7, 0)
+	end
+	updateHealthBar(meteor)
 end
 
 function MeteorService.countActive(): number
@@ -754,6 +912,7 @@ local function countNear(plot: Vector3): number
 		local flat = meteor.Landing * Vector3.new(1, 0, 1)
 		if
 			not meteor.Obsidian
+			and meteor.Kind ~= "Giant"
 			and (flat - plot).Magnitude < Config.Map.PlotSize / 2 + 25 + Config.Meteor.NearZoneWidth
 		then
 			n += 1
@@ -973,10 +1132,15 @@ function MeteorService.findNearest(position: Vector3, range: number, pickaxeId: 
 	return best
 end
 
--- Removes up to `amount` Health. Returns how much was removed and whether the meteor broke.
-function MeteorService.damage(meteor: Meteor, amount: number): (number, boolean)
+-- Removes up to `amount` Health and remembers who did it. Returns how much was
+-- removed and whether the meteor broke.
+function MeteorService.damage(meteor: Meteor, amount: number, player: Player): (number, boolean)
 	local dealt = math.min(amount, meteor.Health)
 	meteor.Health -= dealt
+	local contribution = meteor.Contributors[player] or { Damage = 0, Hits = 0 }
+	meteor.Contributors[player] = contribution
+	contribution.Damage += dealt
+	contribution.Hits += 1
 	updateHealthBar(meteor)
 	if meteor.Health <= 0 then
 		removeMeteor(meteor, true)
@@ -986,6 +1150,12 @@ function MeteorService.damage(meteor: Meteor, amount: number): (number, boolean)
 end
 
 function MeteorService.init()
+	Players.PlayerRemoving:Connect(function(player)
+		for _, meteor in meteors do
+			meteor.Contributors[player] = nil
+		end
+	end)
+
 	-- A player who joins with no meteor nearby gets one dropped close to their
 	-- plot a few seconds after they arrive.
 	Players.PlayerAdded:Connect(function(player)
