@@ -16,6 +16,7 @@
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
+		SaveSettings (RemoteEvent)  (settings: table) -- see Shared/Settings; the server cleans it
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -41,6 +42,7 @@ export type Remotes = {
 	EquipPickaxe: RemoteEvent,
 	BuyPass: RemoteEvent,
 	BeamHome: RemoteEvent,
+	SaveSettings: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
 	MeteorFalling: RemoteEvent,
@@ -54,6 +56,7 @@ local EVENTS = {
 	"EquipPickaxe",
 	"BuyPass",
 	"BeamHome",
+	"SaveSettings",
 	"Notify",
 	"MeteorHit",
 	"MeteorFalling",
@@ -75,6 +78,7 @@ local function build(folder: Instance): Remotes
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
 		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,
+		SaveSettings = folder:WaitForChild("SaveSettings") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
