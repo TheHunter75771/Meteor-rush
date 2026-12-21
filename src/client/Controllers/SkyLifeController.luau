@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local NatureController = require(script.Parent.NatureController)
+local WeatherController = require(script.Parent.WeatherController)
 
 local SkyLifeController = {}
 
@@ -230,8 +231,8 @@ function SkyLifeController.init()
 		local now = os.clock()
 		if now >= nextStar then
 			nextStar = now + Config.Stars.ShootingEvery * random:NextNumber(0.4, 1.6)
-			local weather = Workspace:GetAttribute("Weather")
-			if DayCycle.darkness(hour) > 0.8 and weather ~= "Rain" and weather ~= "Fog" then
+			local open = WeatherController.clouds() < 0.55 and WeatherController.fog() < 0.5
+			if DayCycle.darkness(hour) > 0.8 and open then
 				shootingStar()
 			end
 		end

@@ -665,14 +665,46 @@ Config.Stars = {
 -- Wildlife only exists on each player's own device, close to them. If a
 -- device runs slowly, the game cuts these numbers down on that device by itself.
 
+export type WeatherKind = {
+	Clouds: number, -- 0 = the usual sky, 1 = no blue left
+	Rain: number, -- 0 to 1
+	Fog: number, -- 0 to 1
+	Wind: number, -- studs per second
+	Lightning: boolean?,
+	Next: { [string]: number }, -- what can follow, and how often (bigger = more often)
+}
+
 Config.Weather = {
-	MinTime = 90, -- seconds a kind of weather lasts
-	MaxTime = 210,
-	StudioTime = 40, -- when testing in Studio
-	-- How often each one is picked (bigger = more often).
-	Chances = { Clear = 5, Breezy = 3, Fog = 1, Rain = 2 } :: { [string]: number },
-	RainRate = 260, -- raindrops per second around you
-	Wind = { Clear = 3, Breezy = 14, Fog = 1.5, Rain = 8 } :: { [string]: number }, -- studs per second
+	MinTime = 70, -- seconds a kind of weather lasts
+	MaxTime = 170,
+	StudioSpeed = 2, -- weather goes this many times faster when testing in Studio
+	CloudTime = 45, -- seconds for a clear sky to cloud over completely
+	RainTime = 22, -- seconds for rain to grow from nothing to a downpour
+	FogTime = 45, -- seconds for thick fog to form
+	DryTime = 90, -- seconds for soaked ground to dry
+	Kinds = {
+		Clear = { Clouds = 0, Rain = 0, Fog = 0, Wind = 3, Next = { Clear = 3, Breezy = 3, Cloudy = 3, Fog = 3 } },
+		Breezy = { Clouds = 0.25, Rain = 0, Fog = 0, Wind = 14, Next = { Clear = 3, Cloudy = 3 } },
+		Cloudy = { Clouds = 0.85, Rain = 0, Fog = 0, Wind = 6, Next = { Clear = 4, Breezy = 1, Drizzle = 2, Rain = 2 } },
+		Drizzle = { Clouds = 0.9, Rain = 0.3, Fog = 0.15, Wind = 4, Next = { Cloudy = 2, Rain = 1, Clear = 2 } },
+		Rain = { Clouds = 1, Rain = 0.7, Fog = 0, Wind = 8, Next = { Drizzle = 2, Storm = 2, Clear = 3 } },
+		Storm = {
+			Clouds = 1,
+			Rain = 1,
+			Fog = 0,
+			Wind = 17,
+			Lightning = true,
+			Next = { Rain = 1, Drizzle = 1, Clear = 3 },
+		},
+		Fog = { Clouds = 0.3, Rain = 0, Fog = 1, Wind = 1, Next = { Clear = 3, Cloudy = 1 } },
+	} :: { [string]: WeatherKind },
+	RainRate = 300, -- raindrops per second around you in a downpour
+	Splashes = 70, -- splashes per second on the ground near you
+	WetGround = 0.3, -- how much darker soaked ground gets (0 = not at all)
+	LightningEvery = 14, -- seconds between lightning strikes in a storm, on average
+	LightningFlash = 0.12, -- how bright the screen flashes (0 = never)
+	ThunderVolume = 0.8,
+	Rainbow = true, -- after rain, when the sun is low
 }
 
 -- How lakes, the river and the waterfall look.

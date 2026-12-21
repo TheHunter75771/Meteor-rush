@@ -6,7 +6,7 @@
 	  (looks are in Config.Worlds.Earth and Config.DayCycle).
 	- Fills the night with stars. The big ones are real parts far away, because
 	  every meteor falls from one of them (see MeteorFallController).
-	- Adds fog and rain clouds for the weather, and the red sky of a meteor
+	- Adds clouds, fog and grey light for the weather, and the red sky of a meteor
 	  shower on top.
 	- Switches lanterns and windows on at night (parts tagged NightLamp,
 	  NightWindow, or NightLight in the village).
@@ -65,6 +65,12 @@ end
 local function getText(name: string, fallback: string): string
 	local value = Workspace:GetAttribute(name)
 	return if typeof(value) == "string" then value else fallback
+end
+
+-- One of the weather numbers from the server (see SkyService), 0 to 1.
+local function getAmount(name: string): number
+	local value = Workspace:GetAttribute(name)
+	return if typeof(value) == "number" then value else 0
 end
 
 -- Bright stars ----------------------------------------------------------------------
@@ -191,7 +197,13 @@ function SkyController.init()
 
 	local shower = 0 -- how red the sky is, 0..1
 	local showerAir = SHOWER_AIR.Warning
-	local fog, rain = 0, 0
+	local fog, rain, cloudy = 0, 0, 0
+	local softness = Lighting.ShadowSoftness
+	local firstClouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+	local thickness = if firstClouds then firstClouds.Density else 0.6
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "WeatherTint" -- colors go a little dull under a grey sky
+	tint.Parent = Lighting
 
 	local function updateAir(dt: number)
 		local hour = DayCycle.hour()
@@ -199,17 +211,22 @@ function SkyController.init()
 		local look = mix(day, sunset, DayCycle.glow(hour))
 		look = mix(look, night, darkness)
 
-		local weather = getText("Weather", "Clear")
-		fog = approach(fog, if weather == "Fog" then 1 else 0, dt, 10)
-		rain = approach(rain, if weather == "Rain" then 1 else 0, dt, 8)
+		fog = approach(fog, getAmount("FogAmount"), dt, 4)
+		rain = approach(rain, getAmount("RainAmount"), dt, 4)
+		cloudy = approach(cloudy, getAmount("CloudAmount"), dt, 4)
 		-- A soft haze hangs over the land around sunrise.
 		local dawn = if DayCycle.enabled() then math.clamp(1 - math.abs(hour - 6.6) / 1.4, 0, 1) else 0
-		look.AtmosphereDensity += fog * 0.24 + rain * 0.08 + dawn * 0.07
-		look.AtmosphereHaze += fog * 2.2 + rain * 1.2 + dawn * 0.8
-		look.Clouds += (0.95 - look.Clouds) * rain + 0.2 * fog
-		look.Brightness *= 1 - rain * 0.35 - fog * 0.15
+		-- Fog and heavy rain hide the distance.
+		look.AtmosphereDensity += fog * 0.24 + rain * 0.13 + dawn * 0.07
+		look.AtmosphereHaze += fog * 2.2 + rain * 1.6 + cloudy * 0.4 + dawn * 0.8
+		look.AtmosphereGlare *= 1 - math.max(cloudy, fog)
+		look.Clouds += (0.97 - look.Clouds) * cloudy + 0.1 * fog
+		-- Clouds take the sun away but spread its light, so shadows go soft and faint.
+		look.Brightness *= (1 - cloudy * 0.5) * (1 - rain * 0.3) * (1 - fog * 0.2)
 		local grey = Color3.fromRGB(165, 172, 182):Lerp(Color3.fromRGB(62, 70, 96), darkness)
-		look.AtmosphereColor = look.AtmosphereColor:Lerp(grey, math.max(fog, rain) * 0.7)
+		local soft = grey:Lerp(Color3.new(), 0.12 + rain * 0.2)
+		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(soft, cloudy * 0.55 * (1 - darkness * 0.6))
+		look.AtmosphereColor = look.AtmosphereColor:Lerp(grey, math.max(fog, cloudy * 0.6, rain * 0.8) * 0.8)
 
 		local phase = getText("ShowerPhase", "Idle")
 		showerAir = SHOWER_AIR[phase] or showerAir
@@ -221,6 +238,8 @@ function SkyController.init()
 		Lighting.ClockTime = hour
 		Lighting.Brightness = look.Brightness
 		Lighting.OutdoorAmbient = look.OutdoorAmbient
+		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog)
+		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
 		if atmosphere and atmosphere:IsA("Atmosphere") then
 			atmosphere.Density = math.min(look.AtmosphereDensity, 0.6)
 			atmosphere.Haze = look.AtmosphereHaze
@@ -231,9 +250,12 @@ function SkyController.init()
 		local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 		if clouds then
 			clouds.Cover = math.clamp(look.Clouds, 0, 1)
-			clouds.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(95, 104, 130), math.max(darkness, rain * 0.6))
+			-- Rain clouds are thick and dark underneath.
+			clouds.Density = thickness + (0.95 - thickness) * math.max(cloudy * 0.6, rain)
+			local heavy = math.max(darkness, cloudy * 0.3, rain * 0.8)
+			clouds.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(95, 104, 130), heavy)
 		end
-		updateStars(darkness, os.clock())
+		updateStars(darkness * (1 - 0.75 * math.max(cloudy, fog * 0.6)), os.clock())
 		setLamps(darkness > 0.35)
 	end
 

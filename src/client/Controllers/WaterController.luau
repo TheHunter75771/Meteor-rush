@@ -32,8 +32,7 @@ local rain = 0 -- how rainy the water looks, 0..1
 
 local function updateLook(step: number)
 	local terrain = Workspace.Terrain
-	local wet = if Workspace:GetAttribute("Weather") == "Rain" then 1 else 0
-	rain += (wet - rain) * math.min(1, step * 0.4)
+	rain = WeatherController.rain()
 	local dark = DayCycle.darkness(DayCycle.hour())
 	terrain.WaterColor = settings.DayColor:Lerp(settings.RainColor, rain):Lerp(settings.NightColor, dark)
 	terrain.WaterTransparency = settings.Clearness + (settings.RainClearness - settings.Clearness) * rain
