@@ -121,7 +121,7 @@ local function buildHall(parent: Instance, base: CFrame, trim: Color3)
 		"FactoryFloor",
 		Vector3.new(Layout.Width, 0.2, length),
 		base * CFrame.new(0, 0.05, middle),
-		Color3.fromRGB(58, 61, 74),
+		Color3.fromRGB(82, 86, 102),
 		Enum.Material.DiamondPlate,
 		SOLID
 	)

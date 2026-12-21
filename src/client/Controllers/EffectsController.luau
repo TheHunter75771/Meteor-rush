@@ -8,7 +8,7 @@
 	  also show "+N ore" and ore chunks flying into you.
 	- Meteor breaks: big burst.
 	- Pickaxe swing: see SwingController (hit effects wait for it to land).
-	- Refinery: "+Coins" pop-ups over your refinery, deposit sound.
+	- Refinery: "+Coins" pop-ups over your coin vault, deposit sound.
 
 	All effects are created on this device only and cleaned up quickly, so
 	they cost nothing on the server. Amounts are tuned in Config.Effects.
@@ -434,7 +434,8 @@ local function coinPop(amount: number)
 	end
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 44)
-	gui.StudsOffset = Vector3.new(math.random(-2, 2), 7, 0)
+	-- 6 studs toward the camera, so the status screen above the vault can't hide it.
+	gui.StudsOffset = Vector3.new(math.random(-2, 2), 6, 6)
 	gui.MaxDistance = 120
 	gui.Adornee = vault
 	gui.Parent = player:WaitForChild("PlayerGui")
