@@ -724,6 +724,7 @@ function CosmeticsController.init()
 		end
 		local handle: BasePart = main
 		SkinFinish.apply(copy, skin)
+		SkinFinish.decorate(copy, skin)
 		-- Welds don't move parts in here, so set each part where its weld says.
 		handle.CFrame = CFrame.new()
 		for _, item in copy:GetDescendants() do
