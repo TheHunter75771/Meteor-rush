@@ -275,14 +275,18 @@ is `true`. In Studio it is always there: press **P** to jump there and back.
 The 3D pieces are in `meshes/planet`; upload them with `upload-meshes.cmd`, then
 **Push origin**. Until then plain shapes stand in for them.
 
+If phones struggle there, lower `Config.Planet.Density` first, then `GroundCover`.
+
 Planet ore fills the backpack like any other. What it is worth on top of Earth's ore is
 saved separately (`Rich` in the save) and paid when that ore comes off the belt.
 
 | What | Where |
 | --- | --- |
 | Gravity, ores, prices, how many meteors, crystals and craters | `Config.Planet` |
-| Hills, craters, the mountains around it | `src/server/World/PlanetShape.luau` |
+| Where the Heart, the glow forest, the ruins, the pools, the bones, the river and the trails are | `Config.Planet` (`Places`, `Mesas`, `River`, `Trails`) |
+| Hills, craters, the river bed, colors of the ground | `src/server/World/PlanetShape.luau` |
 | Landing site, cargo pads, what stands where | `src/server/World/PlanetBuilder.luau` |
+| Pebbles, moss and small crystals around your feet | `growPlanet` in `src/client/Controllers/GroundCoverController.luau` |
 | Arriving, going home, when meteors fall | `src/server/Services/PlanetService.luau` |
 | Sky, jumps, floating rocks | `src/client/Controllers/PlanetController.luau` |
 | The shape of a piece | `scripts/make-planet-kit.py`, then run it and upload again |
@@ -304,6 +308,8 @@ color, with bands on the handle.
 
 The stall itself is built in `SkinStall`. The ornaments on each skin (flames, icicles,
 planets and so on) are in `Shared/SkinDecor` and fit every pickaxe.
+Each device adds them only to its own player's pickaxe and the nearest others. If phones
+lag near skins, lower `Config.Cosmetics.Ornaments`.
 
 A Star Crate costs 12 shards and has one random skin. Its odds are in
 `Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows

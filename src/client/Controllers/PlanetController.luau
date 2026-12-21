@@ -4,7 +4,7 @@
 
 	- Low gravity and high, floating jumps.
 	- Its own sky, with a ringed giant, and a low wind.
-	- Rocks that drift up and down in the air.
+	- Rocks and creatures that drift up and down, and glowing specks in the air.
 	- A short fade and the planet's name when you arrive.
 	- Earth's showers and giant meteors no longer show on screen.
 
@@ -103,6 +103,35 @@ local function moveGiant(eye: Vector3)
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
 	end
+end
+
+-- Glowing specks that drift through the air around the camera.
+local spores: Part
+
+local function buildSpores()
+	spores = Instance.new("Part")
+	spores.Name = "PlanetSpores"
+	spores.Size = Vector3.new(110, 34, 110)
+	spores.Transparency = 1
+	spores.Anchored = true
+	spores.CanCollide = false
+	spores.CanTouch = false
+	spores.CanQuery = false
+	spores.CastShadow = false
+	local specks = Instance.new("ParticleEmitter")
+	specks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	specks.Color = ColorSequence.new(Color3.fromRGB(130, 255, 230), Color3.fromRGB(255, 160, 230))
+	specks.LightEmission = 1
+	specks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.45),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	specks.Lifetime = NumberRange.new(5, 9)
+	specks.Rate = settings.Spores
+	specks.Speed = NumberRange.new(0.5, 2)
+	specks.SpreadAngle = Vector2.new(180, 180)
+	specks.Parent = spores
 end
 
 -- Floating rocks ------------------------------------------------------------------------
@@ -211,6 +240,7 @@ local function setThere(on: boolean)
 	if giantFolder then
 		giantFolder.Parent = if on then Workspace else nil
 	end
+	spores.Parent = if on then Workspace else nil
 	if on then
 		wind:Play()
 	else
@@ -227,6 +257,7 @@ function PlanetController.init()
 	wind.Looped = true
 	wind.SoundGroup = SoundMix.nature()
 	wind.Parent = SoundService
+	buildSpores()
 
 	-- Not during the launch film: that has its own sky.
 	local arrivedAt = ""
@@ -277,6 +308,7 @@ function PlanetController.init()
 		local camera = Workspace.CurrentCamera
 		if there and camera then
 			moveGiant(camera.CFrame.Position)
+			spores.CFrame = CFrame.new(camera.Focus.Position + Vector3.yAxis * 10)
 			moveFloaters(camera.CFrame.Position, os.clock())
 		end
 	end)

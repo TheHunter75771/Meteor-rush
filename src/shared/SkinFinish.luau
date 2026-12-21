@@ -4,10 +4,11 @@
 
 	It works on every pickaxe, 3D mesh or built from parts, because they all have the
 	same invisible "Handle" (3.2 studs before scaling, along Y) with the head at the
-	top along Z. The skin recolors the parts and welds a few extras to the handle.
+	top along Z. `apply` recolors the parts and `decorate` welds ornaments to the handle.
 
-	The server uses it on the pickaxes players hold. The Skin Stall screen uses it on
-	a copy, so putting a second skin over the first one has to work too.
+	The server only calls `apply`, on the pickaxes players hold and the ones on show.
+	Each client adds the ornaments itself. The Skin Stall screen uses both on a copy, so
+	putting a second skin over the first one has to work too.
 ]]
 
 local Cosmetics = require(script.Parent.Cosmetics)
@@ -70,6 +71,48 @@ function SkinFinish.apply(model: Model, skin: Cosmetics.Skin)
 				else skin.BodyMaterial
 		end
 	end
+
+	if skin.Light then
+		local light = Instance.new("PointLight")
+		light.Color = skin.Glow
+		light.Range = skin.Light * scale
+		light.Brightness = 1.6
+		light.Parent = head
+	end
+	if skin.Sparks then
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Name = "Sparks"
+		sparks.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+		sparks.Color = ColorSequence.new(skin.Glow, skin.Body)
+		sparks.LightEmission = 1
+		sparks.Size = NumberSequence.new(0.24, 0)
+		sparks.Lifetime = NumberRange.new(0.3, 0.7)
+		sparks.Rate = skin.Sparks
+		sparks.Speed = NumberRange.new(1 * scale, 3 * scale)
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Parent = head
+	end
+end
+
+-- Takes the ornaments off again.
+function SkinFinish.strip(model: Model)
+	for _, item in model:GetChildren() do
+		if item.Name == EXTRA then
+			item:Destroy()
+		end
+	end
+end
+
+-- Adds the ornaments, about 60 to 160 small parts. Only clients call this, for the
+-- pickaxes they see up close (see SkinController), so the server never has to send or
+-- move them. Returns false if the pickaxe isn't all there yet.
+function SkinFinish.decorate(model: Model, skin: Cosmetics.Skin): boolean
+	local handle = model.PrimaryPart
+	if handle == nil or model:FindFirstChild("PickHead") == nil then
+		return false
+	end
+	SkinFinish.strip(model)
+	local scale = handle.Size.Y / HANDLE_LENGTH
 
 	-- `offset` and `size` are in the pickaxe's own size, before scaling.
 	local function add(
@@ -182,27 +225,7 @@ function SkinFinish.apply(model: Model, skin: Cosmetics.Skin)
 			)
 		end
 	end
-
-	if skin.Light then
-		local light = Instance.new("PointLight")
-		light.Color = skin.Glow
-		light.Range = skin.Light * scale
-		light.Brightness = 1.6
-		light.Parent = head
-	end
-	if skin.Sparks then
-		local sparks = Instance.new("ParticleEmitter")
-		sparks.Name = "Sparks"
-		sparks.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
-		sparks.Color = ColorSequence.new(skin.Glow, skin.Body)
-		sparks.LightEmission = 1
-		sparks.Size = NumberSequence.new(0.24, 0)
-		sparks.Lifetime = NumberRange.new(0.3, 0.7)
-		sparks.Rate = skin.Sparks
-		sparks.Speed = NumberRange.new(1 * scale, 3 * scale)
-		sparks.SpreadAngle = Vector2.new(180, 180)
-		sparks.Parent = head
-	end
+	return true
 end
 
 return SkinFinish
