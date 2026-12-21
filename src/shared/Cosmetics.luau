@@ -356,6 +356,24 @@ function Cosmetics.price(item: Item): number
 	return if item.Kind == "Trail" then Config.Cosmetics.TrailShards else Config.Cosmetics.PaintShards
 end
 
+-- The product that sells this skin for Robux. An Id of 0 means it isn't for sale yet.
+function Cosmetics.product(skinId: string): Config.ProductConfig?
+	local skin = Cosmetics.skin(skinId)
+	if skin == nil then
+		return nil
+	end
+	local rarity = Config.Cosmetics.Rarities[skin.Rarity]
+	return {
+		Key = skin.Id,
+		Id = Config.Cosmetics.SkinProducts[skin.Id] or 0,
+		Robux = rarity.Robux,
+		Kind = "Skin",
+		DisplayName = skin.DisplayName,
+		Description = `The {skin.DisplayName} pickaxe skin`,
+		Color = rarity.Color,
+	}
+end
+
 -- Star Crates -----------------------------------------------------------------------
 
 -- Rarity names, most common first.

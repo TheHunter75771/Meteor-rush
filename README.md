@@ -279,6 +279,13 @@ A Star Crate costs 12 shards and has one random skin. Its odds are in
 them. A skin you already own gives some shards back. Keep crates away from Robux: if
 shards were ever sold, Roblox's rules for paid random items would apply.
 
+Exact skins can also be sold for Robux, but every id in
+`Config.Cosmetics.SkinProducts` is 0, so nobody in the live game sees a Robux button.
+To sell one, create a developer product on Roblox and put its id there. Suggested
+prices are in `Config.Cosmetics.Rarities` (`Robux`). In Studio the button says ROBUX
+TEST and gives the skin free. A skin bought twice gives another skin at least as rare,
+never shards.
+
 Never rename the id of a look: players' saves remember what they own by it.
 
 ## Adding 3D meshes (meteors and pickaxes)

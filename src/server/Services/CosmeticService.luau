@@ -124,6 +124,49 @@ local function paintPlot(plot: Model)
 	end
 end
 
+-- Skins for Robux -------------------------------------------------------------------
+-- PassService handles the purchase itself.
+
+local BUY_WINDOW = 120 -- seconds a purchase can hold up crates and shard buys at most
+local buying: { [Player]: number } = {} -- until when a Robux purchase of a skin is open
+
+-- While a purchase is open, the player can't get skins in another way. Otherwise a
+-- crate could give the very skin they are paying for.
+function CosmeticService.setBuying(player: Player, on: boolean)
+	buying[player] = if on then os.clock() + BUY_WINDOW else nil
+end
+
+function CosmeticService.isBuying(player: Player): boolean
+	return os.clock() < (buying[player] or 0)
+end
+
+-- Gives a skin that was paid for and puts it on. The caller syncs the data
+-- afterwards. If they came to own it meanwhile, they get another one at least as
+-- rare: never shards, which must not be sold. Returns what they got.
+function CosmeticService.giveSkin(player: Player, data: DataService.PlayerData, skinId: string): Cosmetics.Skin?
+	buying[player] = nil
+	local paid = Cosmetics.skin(skinId)
+	if paid == nil then
+		return nil
+	end
+	local mine = data.Cosmetics
+	local given: Cosmetics.Skin? = if mine.Owned[paid.Id] then nil else paid
+	if given == nil then
+		local least = Config.Cosmetics.Rarities[paid.Rarity].Order
+		for _, skin in Cosmetics.Skins do -- listed from common to rare
+			if not mine.Owned[skin.Id] and Config.Cosmetics.Rarities[skin.Rarity].Order >= least then
+				given = skin
+				break
+			end
+		end
+	end
+	if given then
+		mine.Owned[given.Id] = true
+		mine.Worn.Skin = given.Id
+	end
+	return given
+end
+
 -- Buying and wearing ------------------------------------------------------------------
 
 local function wear(player: Player, data: DataService.PlayerData, kind: Cosmetics.Kind, id: string)
@@ -143,6 +186,9 @@ local function openCrate(player: Player, data: DataService.PlayerData): (boolean
 	local now = os.clock()
 	if now < (opening[player] or 0) then
 		return false, "Your crate is still opening."
+	end
+	if CosmeticService.isBuying(player) then
+		return false, "Finish your purchase first."
 	end
 	local mine = data.Cosmetics
 	local price = Config.Cosmetics.CrateShards
@@ -198,6 +244,9 @@ local function onCosmetic(player: Player, action: unknown, rawId: unknown): (boo
 		if mine.Owned[item.Id] then
 			return false, "You already own this."
 		end
+		if CosmeticService.isBuying(player) then
+			return false, "Finish your purchase first."
+		end
 		local price = Cosmetics.price(item)
 		if mine.Shards < price then
 			return false, `You need {price - mine.Shards} more Star Shards.`
@@ -251,6 +300,7 @@ function CosmeticService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		fromShower[player] = nil
 		opening[player] = nil
+		buying[player] = nil
 	end)
 end
 
