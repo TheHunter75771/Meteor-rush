@@ -707,6 +707,20 @@ Config.Weather = {
 	Rainbow = true, -- after rain, when the sun is low
 }
 
+-- Small things that tie the weather to the place you are in.
+Config.Atmosphere = {
+	PuddleChance = 0.45, -- how many of the possible spots get a puddle (0 = none)
+	PuddleRange = 80, -- studs around you
+	Dust = 9, -- clouds of dust per second in a strong wind in the canyon
+	-- How sounds echo in each place. Other choices are in Enum.ReverbType.
+	Echo = {
+		Hall = Enum.ReverbType.Hangar, -- under a high roof, such as your refinery
+		Room = Enum.ReverbType.Room,
+		Canyon = Enum.ReverbType.Mountains,
+		Forest = Enum.ReverbType.Forest,
+	} :: { [string]: Enum.ReverbType },
+}
+
 -- How lakes, the river and the waterfall look.
 Config.Water = {
 	DayColor = Color3.fromRGB(38, 74, 72), -- the tint of deep water

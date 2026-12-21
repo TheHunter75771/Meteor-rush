@@ -294,7 +294,7 @@ function VillageKit.roof(
 	local ridge = cframe * CFrame.new(0, rise, 0)
 	for _, side in { -1, 1 } do
 		local down = ridge * CFrame.Angles(0, 0, -side * slope)
-		block(
+		local boards = block(
 			parent,
 			"Roof",
 			Vector3.new(length, 0.5, depth + over * 2),
@@ -302,6 +302,7 @@ function VillageKit.roof(
 			color:Lerp(Color3.new(), 0.25),
 			M.WoodPlanks
 		)
+		CollectionService:AddTag(boards, "DripRoof") -- rain runs off its lower edge (AtmosphereController)
 		-- Patches of modeled tiles, each a slightly different shade.
 		local span = depth + over * 2 + 0.3
 		local down8, across8 = math.max(1, math.round(length / 8)), math.max(1, math.round(span / 8))

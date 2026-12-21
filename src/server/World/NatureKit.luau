@@ -128,7 +128,9 @@ function NatureKit.share()
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "NatureKit"
-	for _, prefix in { "Grass", "Daisy", "Poppy", "Stone", "Paving", "Fern", "Songbird", "Hawk", "FoamStream" } do
+	for _, prefix in
+		{ "Grass", "Daisy", "Poppy", "Stone", "Paving", "Fern", "Songbird", "Hawk", "FoamStream", "Puddle" }
+	do
 		for piece in NaturePieces do
 			if piece:sub(1, #prefix) == prefix then
 				mesh(folder, piece, CFrame.identity, Vector3.one, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
