@@ -155,7 +155,7 @@ local ICONS: { [string]: (parent: Instance, at: CFrame) -> () } = {
 local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 	PickaxeShop = function(parent, back)
 		for i, pickaxe in Pickaxes.sorted() do
-			local x = -8.4 + (i - 1) * 5.6
+			local x = 8.4 - (i - 1) * 5.6 -- +X is the customer's left
 			local panel = back * CFrame.new(x, 6.2, -0.5)
 			deco(parent, "RackPanel", Vector3.new(4.6, 6.4, 0.3), panel, C.Plank, M.WoodPlanks)
 			deco(parent, "RackTrim", Vector3.new(5, 0.4, 0.5), panel * CFrame.new(0, 3.3, 0), pickaxe.Color, M.Metal)
@@ -195,7 +195,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		deco(parent, "Shelf", Vector3.new(23, 0.5, 3.4), back * CFrame.new(0, 4.4, -2), C.Plank, M.WoodPlanks)
 		deco(parent, "ShelfFront", Vector3.new(23, 3.4, 0.4), back * CFrame.new(0, 2.6, -3.4), C.Timber, M.WoodPlanks)
 		for i, level in { 1, math.ceil(maxLevel * 0.4), math.ceil(maxLevel * 0.7), maxLevel } do
-			local x = -8.4 + (i - 1) * 5.6
+			local x = 8.4 - (i - 1) * 5.6 -- +X is the customer's left
 			local stand = back * CFrame.new(x, 4.65, -2)
 			pillar(parent, "StandBase", 0.4, 2.4, stand * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
 			local spot = marker(parent, "BackpackDisplay", "DisplaySpot", stand * CFrame.new(0, 2.4, 0))
@@ -221,7 +221,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		deco(parent, "Bench", Vector3.new(23, 0.5, 3.6), back * CFrame.new(0, 3.9, -2.2), C.Plank, M.WoodPlanks)
 		deco(parent, "BenchFront", Vector3.new(23, 3, 0.4), back * CFrame.new(0, 2.3, -3.7), C.Timber, M.WoodPlanks)
 		for i = 1, 4 do
-			local stand = back * CFrame.new(-8.4 + (i - 1) * 5.6, 4.15, -2.2)
+			local stand = back * CFrame.new(8.4 - (i - 1) * 5.6, 4.15, -2.2)
 			pillar(parent, "MiniPad", 0.4, 3, stand * CFrame.new(0, 0.2, 0), C.DarkStone, M.Slate)
 			pillar(parent, "MiniPadRing", 0.2, 2.4, stand * CFrame.new(0, 0.42, 0), glow, M.Neon)
 			local height = 2 + i * 0.5
@@ -294,7 +294,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop)
 	local model = Instance.new("Model")
 	model.Name = shop.Id
 	local W, D = 26, 18
-	local FLOOR, OPEN = 0.8, 10 -- floor height, and height of the open front
+	local FLOOR, OPEN = 0.8, 12 -- floor height, and height of the open front
 	local base = at * CFrame.new(0, FLOOR, 0)
 	local front = -D / 2
 
@@ -432,7 +432,9 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = counter
 
-	local keeper = marker(model, "Keeper", "KeeperSpot", base * CFrame.new(0, 0.15, front + 4))
+	-- The shopkeeper stands on a low step, to be seen over the counter.
+	block(model, "KeeperStep", Vector3.new(5, 1.2, 3), base * CFrame.new(0, 0.6, front + 4), C.Plank, M.WoodPlanks)
+	local keeper = marker(model, "Keeper", "KeeperSpot", base * CFrame.new(0, 1.2, front + 4))
 	keeper:SetAttribute("Color", shop.Color)
 	FITTINGS[shop.Id](model, base * CFrame.new(0, 0, D / 2 - 0.8))
 

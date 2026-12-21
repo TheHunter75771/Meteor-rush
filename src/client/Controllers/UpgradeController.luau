@@ -2,14 +2,14 @@
 --[[
 	UpgradeController: the upgrade panels.
 
-	One panel that shows different upgrades depending on where you are: the
-	Backpack Shop, the Upgrade Shop, or the terminal on your plot. Each row shows the level, what the next level gives, and its price.
-	Buying asks the server (UpgradeService), which checks the price and takes
+	One panel that shows what the shop you are at sells: the Backpack Shop or the
+	Upgrade Shop. (Refinery upgrades are sold at the machines instead.)
+	Each row shows the level, what the next level gives, and its price. Buying
+	asks the server (UpgradeService), which checks the price and takes
 	the Coins.
 ]]
 
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -228,7 +228,7 @@ function UpgradeController.init()
 		local count = 0
 		for id, row in rows do
 			local upgrade = Upgrades.get(id)
-			local visible = upgrade ~= nil and shows(upgrade)
+			local visible = if upgrade then shows(upgrade) else false
 			row.frame.Visible = visible
 			if visible then
 				count += 1
@@ -245,22 +245,6 @@ function UpgradeController.init()
 		panel.Visible = false
 	end
 	closeButton.Activated:Connect(closePanel)
-
-	-- The terminal on your own plot sells everything that isn't sold in a shop.
-	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
-		if who ~= player or prompt.Name ~= "UpgradePrompt" then
-			return
-		end
-		local plot = prompt:FindFirstAncestorOfClass("Model")
-		local index = player:GetAttribute("PlotIndex")
-		if plot and typeof(index) == "number" and plot.Name == "Plot" .. index then
-			openPanel("Refinery Upgrades", Config.Upgrades.RefinerySpeed.Color, function(upgrade)
-				return upgrade.Station == nil
-			end)
-		else
-			HudController.notify("That's someone else's terminal. Use the one on your plot!", "bad")
-		end
-	end)
 
 	player:GetAttributeChangedSignal("Coins"):Connect(refresh)
 	for id in Config.Upgrades do

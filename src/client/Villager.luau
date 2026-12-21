@@ -100,7 +100,7 @@ function Villager.pose(villager: Villager, ground: CFrame, swing: number, wave: 
 		LeftLeg = CFrame.Angles(-swing, 0, 0),
 		RightLeg = CFrame.Angles(swing, 0, 0),
 	}
-	local cframes = table.create(#villager.parts)
+	local cframes: { CFrame } = {}
 	for i, limb in villager.limbs do
 		cframes[i] = ground * JOINTS[limb] * angles[limb] * villager.offsets[i]
 	end

@@ -172,7 +172,7 @@ function VillageKit.roof(
 	local ridge = cframe * CFrame.new(0, rise, 0)
 	for _, side in { -1, 1 } do
 		local down = ridge * CFrame.Angles(0, 0, -side * slope)
-		local base = block(
+		block(
 			parent,
 			"Roof",
 			Vector3.new(length, 0.5, depth + over * 2),
@@ -180,7 +180,6 @@ function VillageKit.roof(
 			color:Lerp(Color3.new(), 0.25),
 			M.WoodPlanks
 		)
-		base.CanQuery = false
 		for i = 1, rows do
 			-- Each row is tipped up a little so its lower edge sits over the next.
 			local shade = if i % 2 == 0 then color else color:Lerp(Color3.new(1, 1, 1), 0.07)
@@ -444,17 +443,21 @@ end
 function VillageKit.awning(parent: Instance, cframe: CFrame, width: number, color: Color3)
 	local count = math.floor(width / 2.6)
 	local stripe = width / count
-	local tilt = cframe * CFrame.Angles(math.rad(-22), 0, 0)
+	-- Short and high, so it doesn't hide the goods from a camera above the player.
+	local reach = 3.6
+	local tilt = cframe * CFrame.Angles(math.rad(-15), 0, 0)
 	for i = 1, count do
 		local x = -width / 2 + (i - 0.5) * stripe
 		local shade = if i % 2 == 0 then Color3.fromRGB(250, 243, 228) else color
-		deco(parent, "Awning", Vector3.new(stripe, 0.25, 6), tilt * CFrame.new(x, 0, -3), shade, M.Fabric)
+		deco(parent, "Awning", Vector3.new(stripe, 0.25, reach), tilt * CFrame.new(x, 0, -reach / 2), shade, M.Fabric)
 		-- A little flap hangs off the front of each stripe.
 		deco(
 			parent,
 			"AwningFlap",
-			Vector3.new(stripe * 0.94, 1.1, 0.2),
-			CFrame.new((tilt * CFrame.new(x, -0.05, -5.95)).Position) * cframe.Rotation * CFrame.new(0, -0.5, 0),
+			Vector3.new(stripe * 0.94, 0.8, 0.2),
+			CFrame.new((tilt * CFrame.new(x, -0.05, -reach + 0.05)).Position)
+				* cframe.Rotation
+				* CFrame.new(0, -0.35, 0),
 			shade,
 			M.Fabric
 		)

@@ -18,7 +18,7 @@ local UpgradeService = require(script.Parent.UpgradeService)
 
 local VillageService = {}
 
-local PICKAXE_SCALE = 2.6 -- times the size players hold
+local PICKAXE_SCALE = 2.2 -- times the size players hold
 local BACKPACK_SCALE = 1.5
 
 local function showPickaxe(spot: BasePart)
