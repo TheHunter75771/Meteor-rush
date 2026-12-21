@@ -35,6 +35,12 @@ export type Look = {
 	Scarf: boolean?,
 	Shawl: Color3?,
 	Carry: ("Satchel" | "Basket")?,
+	Pattern: ("Stripe" | "Check")?, -- printed on the shirt
+	Patch: ("Left" | "Right")?, -- a mended knee
+	Freckles: boolean?,
+	Earrings: boolean?,
+	Necklace: boolean?,
+	Feather: Color3?, -- in the band of a straw hat
 	Tool: ("Hoe" | "Broom" | "Rod" | "Hammer" | "Mug")?,
 	Scale: number, -- 1 = grown-up, about 0.65 = child
 	Build: number, -- 1 = average, more is wider

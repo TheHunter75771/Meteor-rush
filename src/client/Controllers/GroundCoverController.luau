@@ -4,7 +4,8 @@
 	tufts, wildflowers, pebbles, twigs, toadstools, dry scrub), on this device
 	only. The ground is split into squares; each square always grows the same
 	thing, and squares come and go as you walk. That way the whole map looks
-	detailed, but only a small circle of it exists at any time.
+	detailed, but only a small circle of it exists at any time. The first planet
+	has its own things (growPlanet).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -332,13 +333,129 @@ local function grow(at: CFrame, ground: Enum.Material, random: Random): Model?
 	return model
 end
 
+-- The planet --------------------------------------------------------------------------
+
+local planetPieces: Instance? = nil
+
+-- One small piece, copied from the ones the server shares (PlanetBuilder).
+local function planetPiece(
+	parent: Instance,
+	piece: string,
+	at: CFrame,
+	scale: number,
+	color: Color3,
+	material: Enum.Material
+)
+	local shared = planetPieces or ReplicatedStorage:FindFirstChild("PlanetCover")
+	planetPieces = shared
+	local original = shared and shared:FindFirstChild(piece)
+	if original and original:IsA("BasePart") then
+		local copy = original:Clone()
+		local from = original.CFrame
+		copy.Size = original.Size * scale
+		copy.CFrame = at * (from.Rotation + from.Position * scale)
+		copy.Color = color
+		copy.Material = material
+		copy.Parent = parent
+	end
+end
+
+local TEAL, VIOLET, ROSE = Color3.fromRGB(62, 168, 160), Color3.fromRGB(112, 84, 184), Color3.fromRGB(232, 120, 176)
+local GLOWS = { Color3.fromRGB(84, 236, 240), Color3.fromRGB(150, 130, 255), Color3.fromRGB(255, 130, 220) }
+
+-- What grows on each kind of ground there. The materials are set in PlanetTerrain.
+local function growPlanet(at: CFrame, ground: Enum.Material, random: Random): Model?
+	local roll = random:NextNumber()
+	local size = random:NextNumber(0.75, 1.3)
+	local model = Instance.new("Model")
+	model.Name = "Cover"
+	local function near(): CFrame
+		return at
+			* CFrame.new(random:NextNumber(-1.6, 1.6), 0, random:NextNumber(-1.6, 1.6))
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+	end
+	local function pebble(color: Color3)
+		local shade = color:Lerp(BLACK, random:NextNumber(0, 0.35))
+		planetPiece(model, `Pebbles{random:NextInteger(1, 2)}`, at, size, shade, M.Slate)
+	end
+	local function tendrils(color: Color3)
+		planetPiece(model, `Tufts{random:NextInteger(1, 2)}`, near(), size * 1.2, color, M.Grass)
+	end
+	local function sliver()
+		local glow = GLOWS[random:NextInteger(1, #GLOWS)]
+		planetPiece(model, `Slivers{random:NextInteger(1, 2)}`, near(), size, glow, M.Neon)
+	end
+	if ground == M.Concrete then -- moss
+		if roll < 0.5 then
+			local green = TEAL:Lerp(Color3.fromRGB(40, 104, 130), random:NextNumber())
+			planetPiece(model, `Moss{random:NextInteger(1, 2)}`, at, size, green, M.Grass)
+		end
+		if roll < 0.2 or roll > 0.78 then
+			tendrils(TEAL:Lerp(Color3.fromRGB(150, 236, 200), random:NextNumber(0, 0.6)))
+		elseif roll > 0.6 then
+			local spot = near()
+			planetPiece(model, "CapsStems", spot, size, Color3.fromRGB(190, 176, 214), M.SmoothPlastic)
+			planetPiece(model, "CapsTops", spot, size, GLOWS[random:NextInteger(1, #GLOWS)], M.Neon)
+		end
+	elseif ground == M.Ice then -- coral sand
+		if roll < 0.4 then
+			local coral = ROSE:Lerp(Color3.fromRGB(255, 196, 150), random:NextNumber())
+			planetPiece(model, "Buttons", at, size, coral, M.SmoothPlastic)
+		elseif roll < 0.6 then
+			tendrils(ROSE)
+		elseif roll < 0.85 then
+			pebble(Color3.fromRGB(240, 200, 214))
+		end
+	elseif ground == M.Slate then -- dust
+		if roll < 0.42 then
+			pebble(Color3.fromRGB(128, 98, 164))
+		elseif roll < 0.72 then
+			tendrils(VIOLET:Lerp(TEAL, random:NextNumber()))
+		elseif roll > 0.92 then
+			sliver()
+		end
+	elseif ground == M.Asphalt then -- dark rock
+		if roll < 0.5 then
+			pebble(Color3.fromRGB(92, 70, 124))
+		elseif roll > 0.78 then
+			sliver()
+		end
+	elseif ground == M.Salt then -- pale ground and trails
+		if roll < 0.55 then
+			pebble(Color3.fromRGB(176, 150, 204))
+		elseif roll > 0.94 then
+			sliver()
+		end
+	elseif ground == M.Glacier then -- crystal floors
+		if roll < 0.4 then
+			sliver()
+		end
+	elseif ground == M.Brick then -- the floor of the ruins
+		if roll < 0.25 then
+			pebble(Color3.fromRGB(150, 134, 172))
+		elseif roll < 0.4 then
+			tendrils(TEAL)
+		end
+	end
+	if #model:GetChildren() == 0 then
+		return nil
+	end
+	return model
+end
+
 local function makePatch(cx: number, cz: number, nearY: number): Patch?
 	-- The seed depends only on the square, so it regrows the same every time.
 	local random = Random.new((cx * 7919 + cz * 104729) % 2147483647)
 	local x = (cx + random:NextNumber(0.15, 0.85)) * SQUARE
 	local z = (cz + random:NextNumber(0.15, 0.85)) * SQUARE
 	local patch: Patch = { X = x, Z = z, Y = -math.huge, Model = nil }
-	if x * x + z * z < (Config.Map.HubRadius + 4) ^ 2 or PlotSpots.distance(x, z) < 6 then
+	local onPlanet = Planet.isAt(Vector3.new(x, 0, z))
+	if onPlanet then
+		local middle = Config.Planet.Center
+		if random:NextNumber() > Config.Planet.GroundCover or Planet.flatDistance(x - middle.X, z - middle.Z) < 1 then
+			return patch
+		end
+	elseif x * x + z * z < (Config.Map.HubRadius + 4) ^ 2 or PlotSpots.distance(x, z) < 6 then
 		return patch
 	end
 	local hit = castDown(x, z, nearY)
@@ -350,7 +467,7 @@ local function makePatch(cx: number, cz: number, nearY: number): Patch?
 		local at = CFrame.lookAt(hit.Position, hit.Position + hit.Normal)
 			* CFrame.Angles(math.rad(-90), 0, 0)
 			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
-		local model = grow(at, hit.Material, random)
+		local model = if onPlanet then growPlanet(at, hit.Material, random) else grow(at, hit.Material, random)
 		if model then
 			model.Parent = folder
 			patch.Model = model
@@ -404,9 +521,6 @@ function GroundCoverController.init()
 			return
 		end
 		local focus = camera.Focus.Position
-		if Planet.isAt(focus) then
-			return
-		end
 		local cx, cz = math.floor(focus.X / SQUARE), math.floor(focus.Z / SQUARE)
 		local range = Config.Earth.GroundCoverRange * math.sqrt(NatureController.quality())
 

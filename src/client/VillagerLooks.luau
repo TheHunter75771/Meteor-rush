@@ -67,6 +67,26 @@ local function wearHat(look: Look, hat: any)
 	end
 end
 
+-- Small things that make people different up close. They come from a copy of the
+-- random numbers, so everything else about a person stays the same.
+local function finish(look: Look, skin: number, old: boolean, original: Random)
+	local random = original:Clone()
+	random:NextNumber()
+	local woman = look.Torso == "Woman"
+	if chance(random, 0.55) then
+		look.Pattern = if chance(random, 0.5) then "Check" else "Stripe"
+	end
+	if chance(random, 0.35) then
+		look.Patch = if chance(random, 0.5) then "Left" else "Right"
+	end
+	look.Freckles = skin <= 3 and not old and chance(random, 0.4)
+	look.Earrings = woman and chance(random, 0.6)
+	look.Necklace = woman and chance(random, 0.5)
+	if chance(random, 0.5) then
+		look.Feather = pick(ACCENTS, random)
+	end
+end
+
 -- Someone with plain clothes and nothing in their hands.
 local function person(woman: boolean, old: boolean, random: Random): Look
 	local skin = random:NextInteger(1, #SKINS)
@@ -100,6 +120,7 @@ local function person(woman: boolean, old: boolean, random: Random): Look
 		HeadScale = 1,
 		Stoop = if old then random:NextNumber(0.1, 0.18) else 0,
 	}
+	finish(look, skin, old, random)
 	return look
 end
 
@@ -139,6 +160,7 @@ function VillagerLooks.child(random: Random): Look
 	look.Scale = random:NextNumber(0.62, 0.7)
 	look.Build = 1
 	look.HeadScale = 1.24
+	look.Earrings, look.Necklace = false, false
 	return look
 end
 
@@ -177,7 +199,7 @@ end
 
 -- Clothes for the jobs named on VillagerSpot markers.
 function VillagerLooks.forJob(job: string, random: Random): Look
-	if job == "Play" then
+	if job == "Play" or job == "GazeChild" then
 		return VillagerLooks.child(random)
 	elseif job == "Smith" then
 		local look = person(false, false, random)
@@ -244,7 +266,7 @@ function VillagerLooks.forJob(job: string, random: Random): Look
 	end
 	local look = VillagerLooks.anyone(random)
 	look.Carry = nil
-	if job == "Sit" then
+	if job == "Sit" or job == "GazeSit" then
 		look.Dress = false
 	end
 	return look
@@ -252,8 +274,8 @@ end
 
 -- The villagers who give quests always look like this.
 local GIVERS: { [string]: { [string]: any } } = {
-	Elder = {},
-	Smith = { Skin = SKINS[3], Hair = HAIR[1] },
+	Elder = { Earrings = true },
+	Smith = { Skin = SKINS[3], Hair = HAIR[1], Pattern = "Check", Patch = "Left" },
 	Seller = {
 		Head = "Woman",
 		Torso = "Woman",
@@ -262,10 +284,14 @@ local GIVERS: { [string]: { [string]: any } } = {
 		Hair = HAIR[5],
 		Shirt = SHIRTS[6],
 		Trousers = BOTTOMS[4],
-		Accent = ACCENTS[1],
+		Accent = ACCENTS[2],
 		Apron = SHIRTS[1],
 		Dress = true,
 		Hat = "Kerchief",
+		Pattern = "Stripe",
+		Freckles = true,
+		Earrings = true,
+		Necklace = true,
 	},
 	Farmer = {
 		Head = "Broad",
@@ -280,6 +306,8 @@ local GIVERS: { [string]: { [string]: any } } = {
 		Suspenders = true,
 		Hat = "Straw",
 		Build = 1.14,
+		Pattern = "Check",
+		Patch = "Left",
 	},
 	Angler = {
 		Head = "Old",
@@ -293,6 +321,9 @@ local GIVERS: { [string]: { [string]: any } } = {
 		Accent = ACCENTS[2],
 		Vest = BOTTOMS[3],
 		Hat = "Straw",
+		Pattern = "Stripe",
+		Patch = "Right",
+		Feather = ACCENTS[1],
 	},
 	Innkeeper = {
 		Head = "Woman",
@@ -305,10 +336,27 @@ local GIVERS: { [string]: { [string]: any } } = {
 		Accent = ACCENTS[3],
 		Apron = rgb(84, 104, 88),
 		Dress = true,
+		Earrings = true,
+		Necklace = true,
 	},
 }
 -- Left out of the list above means they don't have it.
-local OPTIONAL = { "Beard", "Hat", "Dress", "Vest", "Suspenders", "Apron", "Scarf", "Shawl" }
+local OPTIONAL = {
+	"Beard",
+	"Hat",
+	"Dress",
+	"Vest",
+	"Suspenders",
+	"Apron",
+	"Scarf",
+	"Shawl",
+	"Pattern",
+	"Patch",
+	"Freckles",
+	"Earrings",
+	"Necklace",
+	"Feather",
+}
 
 function VillagerLooks.forGiver(giver: string, job: string): Look
 	local look = VillagerLooks.forJob(job, Random.new(7))

@@ -1,61 +1,154 @@
 --!strict
 --[[
 	PlanetShape: the plan of the first planet: how high the ground is at every
-	spot, what it is made of, and where the landing site and cargo pads are.
+	spot, what it is made of, and where the river, the trails and the craters are.
 	PlanetTerrain turns it into ground and PlanetBuilder puts things on it.
-	Everything here is measured from the middle of the planet.
+	Everything here is measured from the middle of the planet. The places
+	themselves are in Config.Planet.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Planet = require(ReplicatedStorage.Shared.Planet)
 
 local PlanetShape = {}
 
 local settings = Config.Planet
+local places = settings.Places
 
 export type Crater = { X: number, Z: number, Radius: number, Depth: number }
 
 local EDGE = 132 -- studs of mountains outside the playing field
 PlanetShape.REACH = settings.Radius + EDGE
+PlanetShape.RIVER_LEVEL = -7 -- height of the river's surface
+local RIVER_BED = -11
+local STEP = 11 -- height of one step of a mesa, low enough to jump up in low gravity
 
--- Flat round places.
-type Flat = { X: number, Z: number, Radius: number }
-local flats: { Flat } = { { X = settings.LandingSite.X, Z = settings.LandingSite.Z, Radius = 34 } }
-for _, pad in settings.CargoPads do
-	table.insert(flats, { X = pad.X, Z = pad.Z, Radius = 15 })
-end
-
--- Studs to the edge of the nearest flat place. Negative = on one.
-function PlanetShape.flatDistance(x: number, z: number): number
-	local best = math.huge
-	for _, flat in flats do
-		best = math.min(best, math.sqrt((x - flat.X) ^ 2 + (z - flat.Z) ^ 2) - flat.Radius)
-	end
-	return best
-end
+PlanetShape.flatDistance = Planet.flatDistance
 
 local function smooth(t: number): number
 	local s = math.clamp(t, 0, 1)
 	return s * s * (3 - 2 * s)
 end
 
--- Old craters, big ones first so the small ones find room between them.
-local craters: { Crater } = {}
+-- Straight pieces: from A to B, and half the width at both ends.
+export type Piece = { AX: number, AZ: number, BX: number, BZ: number, From: number, To: number }
+
+-- Studs from a spot to the edge of a piece. Negative = inside.
+local function pieceDistance(piece: Piece, x: number, z: number): number
+	local dx, dz = piece.BX - piece.AX, piece.BZ - piece.AZ
+	local t = math.clamp(((x - piece.AX) * dx + (z - piece.AZ) * dz) / (dx * dx + dz * dz), 0, 1)
+	return math.sqrt((x - piece.AX - dx * t) ^ 2 + (z - piece.AZ - dz * t) ^ 2)
+		- piece.From
+		- (piece.To - piece.From) * t
+end
+
+-- The river: a smooth curve through the points in Config, cut into short pieces.
+local river: { Piece } = {}
+do
+	local points = settings.River
+	local half = settings.RiverWidth / 2
+	local curve: { Vector3 } = {}
+	for i = 1, #points - 1 do
+		local a, b, c, d = points[math.max(1, i - 1)], points[i], points[i + 1], points[math.min(#points, i + 2)]
+		for k = 0, 6 do
+			local t = k / 7
+			table.insert(
+				curve,
+				(b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t))
+					/ 2
+			)
+		end
+	end
+	table.insert(curve, points[#points])
+	for i = 1, #curve - 1 do
+		-- It widens into the lake at the very end.
+		local lake = math.clamp((i - #curve + 6) / 5, 0, 1)
+		local before = math.clamp((i - #curve + 5) / 5, 0, 1)
+		local wide = settings.LakeRadius - half
+		table.insert(river, {
+			AX = curve[i].X,
+			AZ = curve[i].Z,
+			BX = curve[i + 1].X,
+			BZ = curve[i + 1].Z,
+			From = half + wide * before ^ 2,
+			To = half + wide * lake ^ 2,
+		})
+	end
+end
+PlanetShape.River = river
+
+local RIVER_CARE = 60 -- studs: farther from the river it changes nothing
+
+-- Studs to the river's edge, or math.huge when it is far away.
+function PlanetShape.riverDistance(x: number, z: number): number
+	local best = math.huge
+	local care = RIVER_CARE + settings.LakeRadius
+	for _, piece in river do
+		if
+			x > math.min(piece.AX, piece.BX) - care
+			and x < math.max(piece.AX, piece.BX) + care
+			and z > math.min(piece.AZ, piece.BZ) - care
+			and z < math.max(piece.AZ, piece.BZ) + care
+		then
+			best = math.min(best, pieceDistance(piece, x, z))
+		end
+	end
+	return best
+end
+
+local trails: { Piece } = {}
+for _, trail in settings.Trails do
+	for i = 1, #trail - 1 do
+		local a, b = trail[i], trail[i + 1]
+		table.insert(trails, { AX = a.X, AZ = a.Z, BX = b.X, BZ = b.Z, From = 3.4, To = 3.4 })
+	end
+end
+
+-- Studs to the edge of the nearest trail.
+function PlanetShape.trailDistance(x: number, z: number): number
+	local best = math.huge
+	for _, piece in trails do
+		best = math.min(best, pieceDistance(piece, x, z))
+	end
+	return best
+end
+
+-- Studs to the edge of the nearest special place or mesa.
+function PlanetShape.placeDistance(x: number, z: number): number
+	local best = math.huge
+	for _, place in places do
+		best = math.min(best, math.sqrt((x - place.X) ^ 2 + (z - place.Z) ^ 2) - place.Radius)
+	end
+	for _, mesa in settings.Mesas do
+		best = math.min(best, math.sqrt((x - mesa.X) ^ 2 + (z - mesa.Z) ^ 2) - mesa.Radius)
+	end
+	return best
+end
+
+-- Old craters, big ones first so the small ones find room between them. The first
+-- is where the Heart came down.
+local craters: { Crater } = { { X = places.Heart.X, Z = places.Heart.Z, Radius = places.Heart.Radius, Depth = 9 } }
 do
 	local random = Random.new(settings.Seed)
 	for i = 1, settings.Craters do
 		local share = (i - 1) / math.max(1, settings.Craters - 1)
-		local radius = 62 - 44 * share ^ 0.6
-		for _ = 1, 40 do
+		local radius = 54 - 36 * share ^ 0.6
+		for _ = 1, 60 do
 			local angle = random:NextNumber(0, math.pi * 2)
 			local away = math.sqrt(random:NextNumber()) * (settings.Radius - radius * 0.8)
 			local x, z = math.cos(angle) * away, math.sin(angle) * away
 			local free = PlanetShape.flatDistance(x, z) > radius * 1.35
-			for _, other in craters do
-				if (other.X - x) ^ 2 + (other.Z - z) ^ 2 < ((other.Radius + radius) * 1.12) ^ 2 then
-					free = false
-					break
+				and PlanetShape.placeDistance(x, z) > radius * 1.2
+				and PlanetShape.riverDistance(x, z) > radius * 1.2 + 14
+				and PlanetShape.trailDistance(x, z) > radius * 1.1
+			if free then
+				for _, other in craters do
+					if (other.X - x) ^ 2 + (other.Z - z) ^ 2 < ((other.Radius + radius) * 1.12) ^ 2 then
+						free = false
+						break
+					end
 				end
 			end
 			if free then
@@ -67,7 +160,28 @@ do
 end
 PlanetShape.Craters = craters
 
-export type Ground = "Dust" | "Dark" | "Pale" | "Ice"
+export type Ground = "Dust" | "Dark" | "Pale" | "Ice" | "Moss" | "Coral" | "Paving"
+
+-- Layers of different rock, as you see them in a cliff.
+local function layer(x: number, z: number, height: number): Ground
+	local band = (height + math.noise(x / 34, z / 34, settings.Seed + 13) * 9) / 8.5 % 3
+	return if band < 1.15 then "Dark" elseif band < 2.1 then "Dust" else "Pale"
+end
+
+-- Steps up to a flat top, each one `ledge` studs farther in. Returns the height, and how much of a cliff this is (0 to 1).
+local function steps(inside: number, ledge: number, count: number, rise: number): (number, number)
+	local height, cliff = 0, 0
+	for k = 0, count - 1 do
+		local t = (inside - k * ledge) / 4
+		if t > 0 then
+			height += rise * smooth(t)
+			if t < 1 then
+				cliff = 1
+			end
+		end
+	end
+	return height, cliff
+end
 
 -- The height of the ground above Config.Planet.Ground, and what it is made of.
 function PlanetShape.at(x: number, z: number): (number, Ground)
@@ -76,8 +190,16 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 	-- Long dunes with finer ripples on them.
 	local dunes = math.noise(x / 120, z / 120, seed) * 13 + math.noise(x / 46, z / 46, seed + 5) * 5
 	local height = dunes
-	local patch = math.noise(x / 70, z / 70, seed + 9)
+	local fine = math.noise(x / 13, z / 13, seed + 2) -- frays the borders between colors
+	local patch = math.noise(x / 70, z / 70, seed + 9) + fine * 0.14
 	local ground: Ground = if patch > 0.24 then "Pale" elseif patch < -0.26 then "Dark" else "Dust"
+	-- Moss and coral sand also turn up in the open.
+	local life = math.noise(x / 88, z / 88, seed + 31) + fine * 0.16
+	if life > 0.34 then
+		ground = "Moss"
+	elseif life < -0.4 then
+		ground = "Coral"
+	end
 
 	for _, crater in craters do
 		local d = math.sqrt((x - crater.X) ^ 2 + (z - crater.Z) ^ 2) / crater.Radius
@@ -97,6 +219,58 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		end
 	end
 
+	for _, mesa in settings.Mesas do
+		local d = math.sqrt((x - mesa.X) ^ 2 + (z - mesa.Z) ^ 2)
+		local inside = mesa.Radius * (1 + math.noise(x / 19, z / 19, seed + 7) * 0.28) - d
+		if inside > -20 then
+			local count = math.round(mesa.Height / STEP)
+			local up, cliff = steps(inside, mesa.Radius * 0.75 / count, count, STEP)
+			height = height * (1 - 0.8 * smooth((inside + 20) / 24)) + up
+			if cliff > 0 then
+				ground = layer(x, z, height)
+			elseif inside > 0 then
+				ground = if fine > 0.1 then "Moss" else "Dust"
+			end
+			break
+		end
+	end
+
+	-- The special places.
+	local wobble = fine * 9
+	for name, place in places do
+		local inside = place.Radius - math.sqrt((x - place.X) ^ 2 + (z - place.Z) ^ 2)
+		if inside < -30 then
+			continue
+		end
+		local calm = smooth((inside + 30) / 40)
+		if name == "Forest" then
+			height *= 1 - 0.45 * calm
+			if inside + wobble > 0 then
+				ground = if fine > 0.24 then "Dark" else "Moss"
+			end
+		elseif name == "Pools" then
+			height *= 1 - 0.75 * calm
+			if inside + wobble > 0 then
+				ground = if fine > 0.3 then "Pale" else "Coral"
+			end
+		elseif name == "Bones" then
+			height = height * (1 - 0.7 * calm) - 5 * calm
+			if inside + wobble > 0 then
+				ground = if fine < -0.24 then "Dust" else "Pale"
+			end
+		elseif name == "Ruins" then
+			height *= 1 - calm
+			if inside > 0 then
+				local up, cliff = steps(inside, 11, 2, settings.PlateauHeight / 2)
+				height += up
+				ground = if cliff > 0
+					then layer(x, z, height * 2)
+					elseif inside > 20 and fine < 0.26 then "Paving"
+					else "Dust"
+			end
+		end
+	end
+
 	-- Flat places blend into the land around them.
 	local flat = PlanetShape.flatDistance(x, z)
 	if flat < 26 then
@@ -106,7 +280,13 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		end
 	end
 
-	-- Jagged mountains all around.
+	-- Trails: level enough to walk, and pale from all the feet.
+	local trail = PlanetShape.trailDistance(x, z) + fine * 2.4
+	if trail < 0 and ground ~= "Paving" and flat > 0 then
+		ground = "Pale"
+	end
+
+	-- Jagged mountains all around, in layers of rock.
 	local out = (away - settings.Radius) / EDGE
 	if out > -0.12 then
 		local ridge = 1 - math.abs(math.noise(x / 62, z / 62, seed + 21)) * 2
@@ -114,7 +294,29 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		local up = smooth((out + 0.12) / 0.5)
 		height += peaks * up
 		if up > 0.1 then
-			ground = if math.noise(x / 26, z / 26, height / 24) > 0.18 then "Pale" else "Dark"
+			ground = layer(x, z, height)
+		end
+	end
+
+	-- The river cuts through all of it.
+	local bank = PlanetShape.riverDistance(x, z)
+	if bank < 48 then
+		-- Level ground where the bridge stands.
+		if math.abs(x) < 30 then
+			height *= 1 - smooth((30 - math.abs(x)) / 16) * smooth((40 - bank) / 20)
+		end
+		local lowest = PlanetShape.RIVER_LEVEL + 2 - 20 * smooth((bank - 24) / 24)
+		local land = math.max(height, lowest)
+		if away > settings.Radius then
+			land += 34 * smooth((bank - 8) / 8) * smooth((40 - bank) / 20) -- the cliff of the fall
+		end
+		height = RIVER_BED + (land - RIVER_BED) * smooth(bank / (if away > settings.Radius - 16 then 8 else 13))
+		if bank < 1 then
+			ground = "Ice"
+		elseif bank < 9 then
+			ground = "Dark"
+		elseif bank < 19 + fine * 16 and trail > 0 and away < settings.Radius - 12 and ground ~= "Paving" then
+			ground = "Moss"
 		end
 	end
 	return height, ground

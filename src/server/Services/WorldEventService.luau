@@ -25,6 +25,7 @@ local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local BloomService = require(script.Parent.BloomService)
 local GiantService = require(script.Parent.GiantService)
 local MerchantService = require(script.Parent.MerchantService)
+local AuroraNight = require(script.Parent.Parent.World.AuroraNight)
 
 local WorldEventService = {}
 
@@ -57,6 +58,8 @@ local function nightLeft(): number
 	return if untilSunrise > 12 then 0 else untilSunrise / 12 * Config.DayCycle.NightLength
 end
 
+local auroraNight: Model? = nil -- what the village puts out for the northern lights. Built once
+
 local RULES: { [WorldEvents.Event]: EventRules } = {
 	Aurora = {
 		Length = settings.Aurora.Length,
@@ -70,12 +73,19 @@ local RULES: { [WorldEvents.Event]: EventRules } = {
 				and (STUDIO or nightLeft() > settings.Aurora.Length)
 		end,
 		start = function()
+			local night = auroraNight or AuroraNight.build()
+			auroraNight = night
+			night.Parent = Workspace
 			return nil
 		end,
 		step = function()
 			return darkness() > 0.35
 		end,
-		stop = function() end,
+		stop = function()
+			if auroraNight then
+				auroraNight.Parent = nil
+			end
+		end,
 	},
 	Bloom = {
 		Length = settings.Bloom.Length,

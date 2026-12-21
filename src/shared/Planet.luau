@@ -26,6 +26,25 @@ function Planet.sameWorld(a: Vector3, b: Vector3): boolean
 	return Planet.isAt(a) == Planet.isAt(b)
 end
 
+-- Flat round places, where nothing grows.
+local flats: { Config.PlanetPlace } = {
+	{ X = settings.LandingSite.X, Z = settings.LandingSite.Z, Radius = 34 },
+	settings.Places.Outpost,
+}
+for _, pad in settings.CargoPads do
+	table.insert(flats, { X = pad.X, Z = pad.Z, Radius = 15 })
+end
+
+-- Studs to the edge of the nearest flat place, for a spot measured from the middle
+-- of the planet. Negative = on one.
+function Planet.flatDistance(x: number, z: number): number
+	local best = math.huge
+	for _, flat in flats do
+		best = math.min(best, math.sqrt((x - flat.X) ^ 2 + (z - flat.Z) ^ 2) - flat.Radius)
+	end
+	return best
+end
+
 -- The planet ore with this id, or nil for anything found on Earth.
 function Planet.ore(id: unknown): Config.PlanetOre?
 	for _, ore in settings.Ores do
