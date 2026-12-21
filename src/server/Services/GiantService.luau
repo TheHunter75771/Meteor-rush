@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BookService = require(script.Parent.BookService)
 local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
 local QuestService = require(script.Parent.QuestService)
@@ -90,9 +91,17 @@ local function payLayer(giant: Giant)
 				)
 			continue
 		end
-		local coins = Quests.refineryCoins(layer.Minutes, data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+		local coins = Quests.refineryCoins(
+			layer.Minutes,
+			data.Upgrades,
+			data.Building,
+			data.Quests.Done,
+			data.Rebirths,
+			data.Book.Pages
+		)
 		data.Coins += coins
 		data.Stats.CoinsEarned += coins
+		BookService.add(player, data, "Giant")
 		if isCore then
 			data.Stats.MeteorsBroken += 1
 			QuestService.count(data, "Break", 1)

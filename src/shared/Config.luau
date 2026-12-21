@@ -788,6 +788,22 @@ Config.Rocket = {
 	} :: { RocketPiece },
 }
 
+-- Collection book ----------------------------------------------------------------
+-- What can be found is in Shared/Book. Every broken meteor can turn up one ore
+-- that belongs to that part of the map.
+
+Config.Book = {
+	BonusPerPage = 2, -- % more Coins for each finished page, for good
+	FullTitle = "Meteor Hunter", -- shown over the player's name when every page is finished
+	FairShare = 0.1, -- share of a meteor's health you must take off for it to count (0 to 1)
+	-- Chance that a broken meteor turns up an ore this rare. The area's common ores share theirs.
+	Chances = { Common = 0.36, Rare = 0.04, Epic = 0.01 } :: { [string]: number },
+	-- A missing rare ore is certain after this many times the usual number of meteors
+	-- (2 means the 50th for a rare one, and the 200th for a very rare one).
+	CertainAfter = 2,
+	StudioLuck = 5, -- finds come this many times faster when testing in Studio
+}
+
 -- Leaderboards ------------------------------------------------------------------
 -- The boards in the village square. They rank every player of the game, on all
 -- servers, by the all-time stats in their save.

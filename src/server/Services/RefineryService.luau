@@ -133,7 +133,7 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages)
 	local boosted = isOverdriven(data)
 	updateScreen(
 		plot,
@@ -279,7 +279,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData): boolea
 	if arrived <= 0 then
 		return false
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages)
 	local boost = Friends.multiplier(player) * if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
 	local owed = worth * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
@@ -337,7 +337,7 @@ end
 -- and the friend boost.
 function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
-		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages)
 end
 
 -- Coins for this many minutes of a player's refinery income, to the nearest 10.
