@@ -26,6 +26,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
 local SwingController = require(script.Parent.SwingController)
+local MeteorDamage = require(script.Parent.Parent.MeteorDamage)
 
 local player = Players.LocalPlayer
 
@@ -283,41 +284,6 @@ local function flyChunksToPlayer(from: Vector3)
 	end
 end
 
-local cracksPerMeteor: { [BasePart]: number } = {}
-
--- Glowing crack mark on the meteor's surface where it was hit.
-local function addCrack(meteor: BasePart, point: Vector3, normal: Vector3)
-	local count = cracksPerMeteor[meteor] or 0
-	if count >= Config.Effects.MaxCracksPerMeteor then
-		return
-	end
-	cracksPerMeteor[meteor] = count + 1
-	if count == 0 then
-		meteor.Destroying:Once(function()
-			cracksPerMeteor[meteor] = nil
-		end)
-	end
-
-	local crack = Instance.new("Part")
-	crack.Name = "Crack"
-	crack.Shape = Enum.PartType.Cylinder
-	crack.Anchored = true
-	crack.CanCollide = false
-	crack.CanQuery = false
-	crack.CanTouch = false
-	crack.Material = Enum.Material.Neon
-	crack.Color = Color3.fromRGB(255, 120, 40)
-	local width = 0.8 + math.random() * 0.8
-	crack.Size = Vector3.new(0.15, width, width * (1.5 + math.random()))
-	-- Lay the flat disc on the surface (cylinder axis = surface normal).
-	crack.CFrame = CFrame.lookAt(point - normal * 0.05, point + normal)
-		* CFrame.Angles(0, math.rad(90), 0)
-		* CFrame.Angles(math.random() * math.pi, 0, 0)
-	crack.Parent = meteor
-	local glow = TweenService:Create(crack, TweenInfo.new(1.5), { Color = Color3.fromRGB(150, 50, 20) })
-	glow:Play()
-end
-
 -- Rock shards that spray out of the hit spot and bounce off the ground.
 local function sprayShards(point: Vector3, normal: Vector3, color: Color3)
 	for _ = 1, Config.Effects.ShardsPerHit do
@@ -355,9 +321,9 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	-- Wait for the pickaxe to come down so the hit lines up with the swing.
 	task.wait(SwingController.impactDelay(minerUserId))
 
-	-- Where the pickaxe actually strikes: aim from the meteor's center toward
-	-- the pickaxe head (or the miner), and take the point on the surface.
-	local aimFrom: Vector3? = nil
+	-- Where the pickaxe actually strikes: from the pickaxe head (or the
+	-- miner) straight at the meteor, onto the visible rock.
+	local aimFrom: Vector3 = position + Vector3.yAxis
 	local pickaxe = minerCharacter and minerCharacter:FindFirstChild("PickaxeModel")
 	local head = pickaxe and pickaxe:FindFirstChild("PickHead")
 	if head and head:IsA("BasePart") then
@@ -365,12 +331,15 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	elseif minerRoot then
 		aimFrom = minerRoot.Position
 	end
-	local normal = if aimFrom and (aimFrom - position).Magnitude > 0.01
-		then (aimFrom - position).Unit
-		else Vector3.yAxis
 	-- Small jitter so repeated hits don't land on the exact same spot.
-	normal = (normal + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.35).Unit
-	local hitPoint = position + normal * radius
+	aimFrom += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * radius * 0.25
+	local hitPoint: Vector3, normal: Vector3
+	if meteor then
+		hitPoint, normal = MeteorDamage.surfacePoint(meteor, aimFrom)
+	else
+		normal = if (aimFrom - position).Magnitude > 0.01 then (aimFrom - position).Unit else Vector3.yAxis
+		hitPoint = position + normal * radius
+	end
 	local rockColor = if meteor then meteor.Color else Color3.fromRGB(80, 60, 55)
 
 	sprayShards(hitPoint, normal, rockColor)
@@ -380,7 +349,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	playAt(Config.Sounds.MineHit, hitPoint, 0.9, 0.85 + math.random() * 0.35)
 
 	if meteor and not broken then
-		addCrack(meteor, hitPoint, normal)
+		MeteorDamage.onHit(meteor, hitPoint, normal, effectsFolder)
 		-- Quick white flash and a little squash.
 		local highlight = Instance.new("Highlight")
 		highlight.FillColor = Color3.new(1, 1, 1)
