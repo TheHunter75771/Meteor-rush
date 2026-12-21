@@ -5,6 +5,8 @@
 	- Shards come from meteor shower meteors (with a limit per shower) and daily
 	  quests. They are never sold, so showers called with Robux give none: otherwise
 	  crates that cost shards would count as random items bought with Robux.
+	- A Star Crate has one random skin, by the odds in Config.Cosmetics that its
+	  screen shows. A skin the player already owns turns back into some shards.
 	- Buying and changing looks happens at the Skin Stall in the village. The client
 	  only asks; the server checks where the player is, the price and what they own.
 	- PickaxeService puts the worn skin on the pickaxe and clients draw the worn
@@ -134,17 +136,60 @@ local function wear(player: Player, data: DataService.PlayerData, kind: Cosmetic
 	end
 end
 
-local function onCosmetic(player: Player, action: unknown, rawId: unknown): (boolean, string)
-	local item = if typeof(rawId) == "string" then Cosmetics.get(rawId) else nil
-	if item == nil then
-		return false, "That look does not exist."
+local random = Random.new()
+local opening: { [Player]: number } = {} -- when a player's last crate finishes opening
+
+local function openCrate(player: Player, data: DataService.PlayerData): (boolean, string, ...any)
+	local now = os.clock()
+	if now < (opening[player] or 0) then
+		return false, "Your crate is still opening."
 	end
+	local mine = data.Cosmetics
+	local price = Config.Cosmetics.CrateShards
+	if mine.Shards < price then
+		return false, `You need {price - mine.Shards} more Star Shards.`
+	end
+	opening[player] = now + Config.Cosmetics.CrateOpenTime * 0.8 -- a little early, for slow connections
+	local skin = Cosmetics.crateSkin(random:NextNumber(), random:NextNumber())
+	local rarity = Config.Cosmetics.Rarities[skin.Rarity]
+	local again = mine.Owned[skin.Id] == true
+	mine.Shards -= price
+	if again then
+		mine.Shards += rarity.Duplicate
+	else
+		mine.Owned[skin.Id] = true
+	end
+	DataService.sync(player)
+	if skin.Rarity == "Legendary" and not again then
+		-- Once their own crate is open, so it isn't given away.
+		task.delay(Config.Cosmetics.CrateOpenTime + 0.5, function()
+			Remotes.get().Notify
+				:FireAllClients(`{player.DisplayName} found the {skin.DisplayName} skin in a crate!`, "good")
+		end)
+	end
+	if again then
+		return true,
+			`You already own {skin.DisplayName}: {rarity.Duplicate} Star Shards back.`,
+			skin.Id,
+			rarity.Duplicate
+	end
+	return true, `You found {skin.DisplayName}!`, skin.Id, 0
+end
+
+local function onCosmetic(player: Player, action: unknown, rawId: unknown): (boolean, string, ...any)
 	local data = DataService.getData(player)
 	if data == nil then
 		return false, "Your data is still loading."
 	end
 	if not StationService.isNear(player, "SkinStall") then
 		return false, "Walk up to the Skin Stall in the village market first."
+	end
+	if action == "OpenCrate" then
+		return openCrate(player, data)
+	end
+	local item = if typeof(rawId) == "string" then Cosmetics.get(rawId) else nil
+	if item == nil then
+		return false, "That look does not exist."
 	end
 
 	local mine = data.Cosmetics
@@ -205,6 +250,7 @@ function CosmeticService.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		fromShower[player] = nil
+		opening[player] = nil
 	end)
 end
 

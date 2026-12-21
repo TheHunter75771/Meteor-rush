@@ -274,6 +274,11 @@ are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
 `upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
 color, with bands on the handle.
 
+A Star Crate costs 12 shards and has one random skin. Its odds are in
+`Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows
+them. A skin you already own gives some shards back. Keep crates away from Robux: if
+shards were ever sold, Roblox's rules for paid random items would apply.
+
 Never rename the id of a look: players' saves remember what they own by it.
 
 ## Adding 3D meshes (meteors and pickaxes)

@@ -799,6 +799,36 @@ end
 
 -- The Skin Stall -------------------------------------------------------------------------
 
+-- A Star Crate with its lid ajar. `at` is the middle of its underside.
+local function starCrate(parent: Instance, at: CFrame)
+	local glow = Color3.fromRGB(120, 232, 255)
+	local body, dark = Color3.fromRGB(92, 52, 150), Color3.fromRGB(56, 32, 98)
+	deco(parent, "StarCrate", Vector3.new(2.1, 1.2, 1.5), at * CFrame.new(0, 0.6, 0), body, M.WoodPlanks)
+	local light = deco(parent, "StarCrateGlow", Vector3.new(1.9, 0.12, 1.3), at * CFrame.new(0, 1.24, 0), glow, M.Neon)
+	light.CastShadow = false
+	local lamp = Instance.new("PointLight")
+	lamp.Color = glow
+	lamp.Range = 7
+	lamp.Brightness = 1.2
+	lamp.Parent = light
+	-- The lid is hinged at the back edge.
+	local lid = at * CFrame.new(0, 1.24, 0.75) * CFrame.Angles(math.rad(16), 0, 0)
+	deco(parent, "StarCrateLid", Vector3.new(2.2, 0.42, 1.6), lid * CFrame.new(0, 0.21, -0.78), dark, M.WoodPlanks)
+	for _, x in { -0.78, 0.78 } do
+		deco(parent, "StarCrateBand", Vector3.new(0.2, 1.24, 1.6), at * CFrame.new(x, 0.62, 0), GOLD, M.Metal)
+		deco(parent, "StarCrateBand", Vector3.new(0.2, 0.5, 1.7), lid * CFrame.new(x, 0.23, -0.78), GOLD, M.Metal)
+	end
+	for _, x in { -1.02, 1.02 } do
+		for _, z in { -0.72, 0.72 } do
+			deco(parent, "StarCrateCorner", Vector3.new(0.2, 1.22, 0.2), at * CFrame.new(x, 0.61, z), GOLD, M.Metal)
+		end
+	end
+	-- A star shard on the front.
+	local front = at * CFrame.new(0, 0.62, -0.78)
+	deco(parent, "StarCratePlate", Vector3.new(0.7, 0.7, 0.1), front * CFrame.Angles(0, 0, math.rad(45)), GOLD, M.Metal)
+	deco(parent, "StarCrateGem", Vector3.new(0.44, 0.44, 0.18), front * CFrame.Angles(0, 0, math.rad(45)), glow, M.Neon)
+end
+
 -- What a market stall needs to become the Skin Stall: a counter to use, a sign and
 -- pickaxes to look at. `at` is the stall's own spot (see VillageGrounds.stall).
 function VillageBuildings.skinStall(parent: Instance, at: CFrame, color: Color3)
@@ -828,6 +858,9 @@ function VillageBuildings.skinStall(parent: Instance, at: CFrame, color: Color3)
 		spot:SetAttribute("Id", show[1])
 		spot:SetAttribute("Pickaxe", show[2])
 	end
+
+	-- On top of the stall's spare crate.
+	starCrate(parent, at * CFrame.new(6.4, 2.2, 0.6) * CFrame.Angles(0, 0.15, 0))
 
 	for _, x in { -3, 3 } do
 		deco(parent, "SkinSignPost", Vector3.new(0.4, 3, 0.4), at * CFrame.new(x, 10.2, -0.9), C.DarkTimber, M.Wood)
