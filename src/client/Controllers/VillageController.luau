@@ -3,10 +3,12 @@
 	VillageController: makes the village move.
 
 	- Walkers stroll along the roads and stop to wave when you come close.
+	- Anyone you walk up to stops, turns and looks at you. TalkController shows
+	  their name and lets you talk to them.
 	- Workers do the job named on their VillagerSpot: farming, fishing, sweeping,
 	  hammering, selling, chatting, sitting, and children running about.
 	- Shopkeepers stand behind their counters and wave.
-	- Everyone blinks, and people who can look up from their work watch you go by.
+	- Everyone blinks.
 	- The windmill turns.
 	All of it is drawn on this device only and pauses when the camera is far away.
 ]]
@@ -19,9 +21,11 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
+local Quests = require(ReplicatedStorage.Shared.Quests)
 local Villager = require(script.Parent.Parent.Villager)
 local VillagerBody = require(script.Parent.Parent.VillagerBody)
 local VillagerLooks = require(script.Parent.Parent.VillagerLooks)
+local VillagerPeople = require(script.Parent.Parent.VillagerPeople)
 local VillagerPoses = require(script.Parent.Parent.VillagerPoses)
 local VillagerTypes = require(script.Parent.Parent.VillagerTypes)
 
@@ -40,6 +44,8 @@ type Walker = {
 	facing: Vector3,
 	stride: number,
 	pauseUntil: number,
+	near: boolean, -- you are close, so they have stopped
+	look: number, -- 0 = minding their walk, 1 = looking at you
 	wave: number,
 	greetAgain: number, -- not before this time
 	greetUntil: number,
@@ -49,8 +55,10 @@ type Worker = {
 	villager: Villager.Villager,
 	job: string,
 	spot: CFrame,
-	offset: number, -- so two people doing the same job don't move in step
-	glance: number, -- 0 = minding their work, 1 = looking at you
+	clock: number, -- time spent working. It stops while you are close
+	near: boolean,
+	look: number, -- 0 = minding their work, 1 = looking at you
+	turn: number, -- how far they have turned from their work, in radians
 }
 
 type Keeper = { villager: Villager.Villager, spot: CFrame, wave: number }
@@ -58,9 +66,9 @@ type Keeper = { villager: Villager.Villager, spot: CFrame, wave: number }
 local FLAT = Vector3.new(1, 0, 1)
 local FAR = 130 -- beyond this many studs from the camera, villagers move every third frame
 local DETAIL = 90 -- beyond this, eyes and buttons are hidden
-local GLANCE = 13 -- studs from which people look up at you
+local LEAVE = 3 -- studs past GreetDistance at which they go back to what they were doing
 local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
-local LOOKS_UP = { Talk = true, Listen = true, Sit = true, Seller = true, Serve = true, Sweep = true, Fish = true }
+local SEATED = { Sit = true, Fish = true } -- these only turn their head
 local GREET_TIME = 2.6
 local EYES = Vector3.new(0, 1.5, 0) -- from the middle of a player to their face
 local GREET_REST = 14 -- seconds before the same villager waves again
@@ -108,6 +116,35 @@ local function onRoad(from: Layout.Node, to: Layout.Node, along: number): (Vecto
 	return Vector3.new(math.cos(angle), 0, math.sin(angle)) * r0, ahead, length
 end
 
+-- Names a villager and lets TalkController find them.
+local function introduce(villager: Villager.Villager, giverId: any, work: string?, random: Random)
+	local model = villager.model
+	local giver = if typeof(giverId) == "string" then Quests.giver(giverId) else nil
+	if giver then
+		model:SetAttribute("Giver", giver.Id)
+		model:SetAttribute("DisplayName", giver.Name)
+		model:SetAttribute("JobTitle", giver.Role)
+	else
+		local person = VillagerPeople.new(villager.look, work, random)
+		model:SetAttribute("DisplayName", person.Name)
+		model:SetAttribute("JobTitle", person.Job)
+		model:SetAttribute("Lines", table.concat(person.Lines, "\n"))
+	end
+	CollectionService:AddTag(model, "Villager")
+end
+
+-- Whether you are close enough to stop someone. Leaving takes a few studs more,
+-- so nobody flickers between the two at the edge.
+local function isNear(position: Vector3, visitor: Vector3?, was: boolean): boolean
+	return visitor ~= nil
+		and ((visitor - position) * FLAT).Magnitude < Config.Village.GreetDistance + (if was then LEAVE else 0)
+end
+
+-- Moves a number toward 1 or 0 at a steady speed.
+local function fade(value: number, on: boolean, step: number): number
+	return value + math.clamp((if on then 1 else 0) - value, -step, step)
+end
+
 local function makeWalkers(folder: Instance, random: Random)
 	for i = 1, Config.Village.VillagerCount do
 		-- Every fifth walker is a child.
@@ -115,8 +152,10 @@ local function makeWalkers(folder: Instance, random: Random)
 		local from = { ring = 1 + i % 2, spoke = random:NextInteger(0, 11) }
 		local to = chooseNext(from, nil, random)
 		local _, ahead, length = onRoad(from, to, 0)
+		local villager = Villager.new(look, folder)
+		introduce(villager, nil, nil, random)
 		table.insert(walkers, {
-			villager = Villager.new(look, folder),
+			villager = villager,
 			carrying = look.Carry == "Basket",
 			from = from,
 			to = to,
@@ -125,6 +164,8 @@ local function makeWalkers(folder: Instance, random: Random)
 			facing = ahead,
 			stride = random:NextNumber(0, 6),
 			pauseUntil = 0,
+			near = false,
+			look = 0,
 			wave = 0,
 			greetAgain = 0,
 			greetUntil = 0,
@@ -149,15 +190,21 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 	walker.position = position
 
 	local toVisitor = if visitor then (visitor - position) * FLAT else nil
-	if toVisitor and toVisitor.Magnitude < Config.Village.GreetDistance and now > walker.greetAgain then
-		walker.greetUntil = now + GREET_TIME
-		walker.greetAgain = now + GREET_TIME + GREET_REST
+	local near = isNear(position, visitor, walker.near)
+	if near ~= walker.near then
+		walker.near = near
+		Villager.ease(walker.villager)
+		if near and now > walker.greetAgain then
+			walker.greetUntil = now + GREET_TIME
+			walker.greetAgain = now + GREET_TIME + GREET_REST
+		end
 	end
-	local greeting = now < walker.greetUntil
-	walker.wave += math.clamp((if greeting then 1 else 0) - walker.wave, -dt * 4, dt * 4)
+	local talking = walker.villager.model:GetAttribute("Talking") == true
+	walker.wave = fade(walker.wave, near and not talking and now < walker.greetUntil, dt * 4)
+	walker.look = fade(walker.look, near, dt * 3)
 
 	local wanted = ahead
-	if greeting and toVisitor and toVisitor.Magnitude > 0.5 then
+	if near and toVisitor and toVisitor.Magnitude > 0.5 then
 		wanted = toVisitor.Unit
 	end
 	-- Turn a little at a time. The nudge sideways avoids getting stuck when
@@ -166,17 +213,10 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 	walker.facing = facing.Unit
 
 	local pose: VillagerTypes.Pose
-	if greeting or walker.wave > 0.02 then
-		pose = VillagerPoses.wave(now, walker.wave)
-		if visitor then
-			Villager.lookAt(
-				walker.villager,
-				CFrame.lookAt(position, position + walker.facing),
-				pose,
-				visitor + EYES,
-				walker.wave
-			)
-		end
+	if near then
+		pose = if walker.wave > 0.02
+			then VillagerPoses.wave(now, walker.wave)
+			else VillagerPoses.attend(now, nil, talking)
 	elseif now < walker.pauseUntil then
 		pose = VillagerPoses.stand(now + walker.side * 9)
 	else
@@ -196,7 +236,11 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 			end
 		end
 	end
-	Villager.pose(walker.villager, CFrame.lookAt(position, position + walker.facing), pose)
+	local ground = CFrame.lookAt(position, position + walker.facing)
+	if visitor and walker.look > 0 then
+		Villager.lookAt(walker.villager, ground, pose, visitor + EYES, walker.look)
+	end
+	Villager.pose(walker.villager, ground, pose)
 end
 
 -- Workers and shopkeepers ----------------------------------------------------------------
@@ -206,14 +250,20 @@ local function addWorker(marker: Instance, folder: Instance, random: Random)
 	if not marker:IsA("BasePart") or typeof(job) ~= "string" or workers[marker] then
 		return
 	end
-	local villager = Villager.new(VillagerLooks.forJob(job, random), folder)
+	local giver = marker:GetAttribute("Giver")
+	-- Quest givers look the same for everyone, every time.
+	local look = VillagerLooks.forJob(job, if giver then Random.new(7) else random)
+	local villager = Villager.new(look, folder)
 	villager.model:SetAttribute("Job", job)
+	introduce(villager, giver, job, random)
 	workers[marker] = {
 		villager = villager,
 		job = job,
 		spot = marker.CFrame,
-		offset = random:NextNumber(0, 20),
-		glance = 0,
+		clock = random:NextNumber(0, 20), -- so two people doing the same job don't move in step
+		near = false,
+		look = 0,
+		turn = 0,
 	}
 end
 
@@ -235,33 +285,56 @@ local function findWater(spot: CFrame): number?
 	return if hit and hit.Material == Enum.Material.Water then hit.Position.Y else nil
 end
 
+-- Where someone is while working. Children run round and round in a wobbly circle.
+local function placeOf(worker: Worker): CFrame
+	if worker.job ~= "Play" then
+		return worker.spot
+	end
+	local angle = worker.clock * 1.1
+	local radius = 6 + math.sin(worker.clock * 0.7) * 1.5
+	return worker.spot * CFrame.Angles(0, -angle, 0) * CFrame.new(radius, 0, 0) * CFrame.Angles(0, math.pi, 0)
+end
+
 local function stepWorker(worker: Worker, dt: number, now: number, visitor: Vector3?)
-	local time = now + worker.offset
-	if worker.job == "Play" then
-		-- A child running round and round in a wobbly circle.
-		local angle = time * 1.1
-		local radius = 6 + math.sin(time * 0.7) * 1.5
-		local at = worker.spot * CFrame.Angles(0, -angle, 0) * CFrame.new(radius, 0, 0) * CFrame.Angles(0, math.pi, 0)
-		local pose = VillagerPoses.walk(time * 11, false)
+	local villager, seated = worker.villager, SEATED[worker.job]
+	local place = placeOf(worker)
+	local near = isNear(place.Position, visitor, worker.near)
+	if near ~= worker.near then
+		worker.near = near
+		Villager.ease(villager)
+	end
+	if not near then
+		worker.clock += dt
+	end
+	worker.look = fade(worker.look, near, dt * 3)
+
+	-- Turn round to you, and back to work afterwards.
+	local wanted = 0
+	if near and visitor and not seated then
+		local there = place:PointToObjectSpace(visitor)
+		wanted = math.atan2(-there.X, -there.Z)
+	end
+	local toGo = (wanted - worker.turn + math.pi) % (2 * math.pi) - math.pi -- the short way round
+	worker.turn += toGo * (1 - math.exp(-7 * dt))
+	local ground = place * CFrame.Angles(0, worker.turn, 0)
+
+	if worker.job == "Fish" and villager.waterY == nil then
+		villager.waterY = findWater(worker.spot)
+	end
+	local pose: VillagerTypes.Pose
+	if near and not seated then
+		pose = VillagerPoses.attend(now, villager.look.Tool, villager.model:GetAttribute("Talking") == true)
+	elseif worker.job == "Play" then
+		pose = VillagerPoses.walk(worker.clock * 11, false)
 		pose.LeftOut = 0.9
 		pose.RightOut = 0.9
-		Villager.pose(worker.villager, at, pose)
-		return
+	else
+		pose = VillagerPoses.forJob(worker.job, worker.clock)
 	end
-	if worker.job == "Fish" and worker.villager.waterY == nil then
-		worker.villager.waterY = findWater(worker.spot)
+	if visitor and worker.look > 0 then
+		Villager.lookAt(villager, ground, pose, visitor + EYES, worker.look)
 	end
-	local pose = VillagerPoses.forJob(worker.job, time)
-	if LOOKS_UP[worker.job] then
-		local there = if visitor then worker.spot:PointToObjectSpace(visitor) else nil
-		-- Only when you are close and not behind them.
-		local near = there ~= nil and there.Magnitude < GLANCE and there.Z < 2
-		worker.glance += math.clamp((if near then 1 else 0) - worker.glance, -dt * 1.5, dt * 1.5)
-		if visitor and worker.glance > 0 then
-			Villager.lookAt(worker.villager, worker.spot, pose, visitor + EYES, worker.glance)
-		end
-	end
-	Villager.pose(worker.villager, worker.spot, pose)
+	Villager.pose(villager, ground, pose)
 end
 
 local function addKeeper(spot: Instance, folder: Instance, random: Random)
@@ -357,8 +430,9 @@ function VillageController.init()
 			tend(walker.villager, walker.position or eye, eye, now)
 		end
 		for _, worker in workers do
-			if slow or (worker.spot.Position - eye).Magnitude < FAR then
-				stepWorker(worker, dt, now, visitor)
+			local close = (worker.spot.Position - eye).Magnitude < FAR
+			if slow or close then
+				stepWorker(worker, if close then dt else dt * 3, now, visitor)
 				tend(worker.villager, worker.spot.Position, eye, now)
 			end
 		end

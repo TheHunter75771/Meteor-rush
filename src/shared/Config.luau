@@ -492,8 +492,39 @@ Config.Village = {
 	VillagerCount = 14, -- villagers walking the streets, besides the ones at work (drawn on each player's device; 0 = none)
 	VillagerSpeed = 5, -- studs per second
 	VillagerRange = 320, -- villagers and the windmill stop moving when the camera is farther than this
-	GreetDistance = 11, -- villagers stop and wave when you come this close
+	GreetDistance = 11, -- villagers stop and look at you when you come this close
 	WindmillSpeed = 20, -- degrees per second
+}
+
+-- Quests -------------------------------------------------------------------------
+-- What each quest asks for and pays. The story, and what each one counts, is in
+-- Shared/Quests. Never rename a quest: saves remember them.
+
+export type QuestNumbers = {
+	Amount: number?, -- how much to do (left out when the goal is to own something)
+	Coins: number,
+	Boost: number?, -- % more Coins from the refinery, for good
+	Title: string?, -- shown over the player's name
+}
+
+Config.Quests = {
+	MaxActive = 3, -- quests a player can be on at once
+	TalkDistance = 9, -- studs from a villager at which their name and Talk button appear (keep below GreetDistance)
+	LeaveDistance = 15, -- walking this far away ends the talk (keep below Stations.Range)
+	MarkerDistance = 260, -- studs from which the ? and ! over villagers can be seen
+	TitleDistance = 70, -- studs from which titles over players can be read
+	List = {
+		Elder1 = { Amount = 15, Coins = 30 },
+		Elder2 = { Amount = 25, Coins = 50 },
+		Elder3 = { Amount = 100, Coins = 75 },
+		Elder4 = { Coins = 100 },
+		Elder5 = { Amount = 4, Coins = 150, Title = "Stargazer" },
+		Smith1 = { Amount = 8, Coins = 250 },
+		Smith2 = { Coins = 200 },
+		Smith3 = { Amount = 250, Coins = 400 },
+		Smith4 = { Coins = 450 },
+		Smith5 = { Amount = 600, Coins = 1000, Boost = 5 },
+	} :: { [string]: QuestNumbers },
 }
 
 -- Leaderboards ------------------------------------------------------------------

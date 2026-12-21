@@ -171,6 +171,16 @@ function VillagerLooks.forJob(job: string, random: Random): Look
 		look.Tool = "Hammer"
 		look.Scale, look.Build = 1.03, 1.18
 		return look
+	elseif job == "Elder" then
+		local look = person(true, true, random)
+		look.Skin = SKINS[3]
+		look.Hair = GRAY_HAIR[2]
+		look.Shirt = rgb(84, 92, 128)
+		look.Trousers = rgb(62, 60, 86)
+		look.Shawl = rgb(188, 148, 76)
+		look.Accent = rgb(188, 148, 76)
+		look.Scale, look.Build, look.Stoop = 0.95, 1, 0.12
+		return look
 	elseif job == "Fish" then
 		local look = person(false, chance(random, 0.6), random)
 		look.Vest = pick(BOTTOMS, random)

@@ -75,6 +75,19 @@ local function surfaceDistance(meteor: BasePart, position: Vector3): number
 	return math.max(0, (meteor.Position - position).Magnitude - meteor.Size.X / 2)
 end
 
+-- Where the nearest meteor you can mine is, for the quest tracker's arrow.
+function MiningController.nearestMeteor(position: Vector3): Vector3?
+	local nearest: Vector3? = nil
+	local best = math.huge
+	for _, meteor in landedMeteors() do
+		local distance = surfaceDistance(meteor, position)
+		if distance < best then
+			nearest, best = meteor.Position, distance
+		end
+	end
+	return nearest
+end
+
 local function hint(text: string)
 	-- Avoid spamming the same hint while the button is held.
 	local now = os.clock()
