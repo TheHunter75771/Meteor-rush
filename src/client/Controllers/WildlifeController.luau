@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local NatureController = require(script.Parent.NatureController)
 local WeatherController = require(script.Parent.WeatherController)
 
@@ -57,8 +58,11 @@ end
 local groundRay = RaycastParams.new()
 groundRay.FilterType = Enum.RaycastFilterType.Include
 
--- Dry, gentle ground at (x, z), or nil (water, cliffs, not loaded yet).
+-- Dry, gentle ground at (x, z), or nil (water, cliffs, plots, not loaded yet).
 local function groundAt(x: number, z: number, nearY: number): Vector3?
+	if PlotSpots.distance(x, z) < 4 then
+		return nil
+	end
 	groundRay.FilterDescendantsInstances = { Workspace.Terrain }
 	local hit = Workspace:Raycast(Vector3.new(x, nearY + 60, z), Vector3.yAxis * -140, groundRay)
 	if hit == nil or hit.Material == Enum.Material.Water or hit.Normal.Y < 0.72 then

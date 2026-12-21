@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local EarthDecor = require(script.Parent.EarthDecor)
 local EarthShape = require(script.Parent.EarthShape)
 local WorldParts = require(script.Parent.WorldParts)
@@ -1095,6 +1096,9 @@ local function clearForProp(x: number, z: number): boolean
 		if (spot.x - x) ^ 2 + (spot.z - z) ^ 2 < 24 ^ 2 then
 			return false
 		end
+	end
+	if PlotSpots.distance(x, z) < 8 then
+		return false
 	end
 	return EarthShape.trailDistanceAt(x, z) > 5.2 -- never on another trail
 end

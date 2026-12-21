@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Stars = require(ReplicatedStorage.Shared.Stars)
 local MapService = require(script.Parent.MapService)
@@ -60,10 +61,11 @@ local function countActive(): number
 end
 
 -- A random spot in the wilds (outside the hub, away from beacons and other
--- meteors, and off rock outcrops). Returns the ground point.
-local function pickLandingSpot(radius: number, near: boolean): Vector3
+-- meteors, and off rock outcrops). With `near` (the middle of a plot) it lands
+-- just outside that plot instead. Returns the ground point.
+local function pickLandingSpot(radius: number, near: Vector3?): Vector3
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
-	local outer = if near then inner + Config.Meteor.NearZoneWidth else Config.Map.ArenaRadius - radius - 12
+	local outer = Config.Map.ArenaRadius - radius - 12
 	local spot = Vector3.zero
 	for attempt = 1, 60 do
 		-- Wants a clearing as wide as the crater and its rubble. If that is hard
@@ -75,7 +77,14 @@ local function pickLandingSpot(radius: number, near: boolean): Vector3
 		local r = inner + (outer - inner) * ((even - inner) / (outer - inner)) ^ Config.Meteor.FarBias
 		local theta = random:NextNumber() * math.pi * 2
 		spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
-		local clear = not MapService.isNearBeacon(spot, 34) and not MapService.isBlocked(spot, room)
+		if near then
+			local from = Config.Map.PlotSize / 2 + radius * 1.5
+			local away = random:NextNumber(from, from + Config.Meteor.NearZoneWidth)
+			spot = near + Vector3.new(math.cos(theta) * away, 0, math.sin(theta) * away)
+		end
+		local clear = spot.Magnitude > inner
+			and not MapService.isNearBeacon(spot, 34)
+			and not MapService.isBlocked(spot, room)
 		if clear then
 			for _, other in meteors do
 				local flat = other.Landing * Vector3.new(1, 0, 1)
@@ -558,8 +567,8 @@ local function makeSmokeTrail(part: Part, size: number): ParticleEmitter
 end
 
 -- Drops one meteor of the given kind somewhere in the wilds.
--- `near` = land just outside the hub, a short walk from the plots.
-function MeteorService.spawn(kind: MeteorKind, near: boolean?)
+-- `near` = the middle of a plot: land just outside it, a short walk away.
+function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
 	nextId += 1
 	local id = "M" .. nextId
 	local look = KIND_LOOKS[kind]
@@ -580,7 +589,7 @@ function MeteorService.spawn(kind: MeteorKind, near: boolean?)
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
 		else 1
 
-	local ground = pickLandingSpot(radius, near == true)
+	local ground = pickLandingSpot(radius, near)
 	-- Sits down in its hole (see digCrater).
 	local landing = ground - Vector3.new(0, radius * 0.3, 0)
 	-- Every meteor starts as one of the bright stars in the sky. Each player's
@@ -696,15 +705,34 @@ function MeteorService.setShowerActive(active: boolean)
 	showerActive = active
 end
 
-local function countNear(): number
+-- How many meteors are close to a plot (given by its middle).
+local function countNear(plot: Vector3): number
 	local n = 0
 	for _, meteor in meteors do
 		local flat = meteor.Landing * Vector3.new(1, 0, 1)
-		if flat.Magnitude < Config.Map.HubRadius + 40 + Config.Meteor.NearZoneWidth then
+		if (flat - plot).Magnitude < Config.Map.PlotSize / 2 + 25 + Config.Meteor.NearZoneWidth then
 			n += 1
 		end
 	end
 	return n
+end
+
+-- The middle of the player's plot that has the fewest meteors around it, if
+-- that is fewer than Config.Meteor.NearMinimum.
+local function neediestPlot(): Vector3?
+	local best: Vector3? = nil
+	local fewest = Config.Meteor.NearMinimum
+	for _, player in Players:GetPlayers() do
+		local index = player:GetAttribute("PlotIndex")
+		if typeof(index) == "number" then
+			local center = PlotSpots.center(index)
+			local count = countNear(center)
+			if count < fewest then
+				best, fewest = center, count
+			end
+		end
+	end
+	return best
 end
 
 local function spawnWave()
@@ -713,19 +741,14 @@ local function spawnWave()
 		return
 	end
 	local count = Config.Meteor.PerWave + math.floor(playerCount / Config.Meteor.ExtraPerPlayers)
-	-- Keep a few meteors close to the hub at all times, so nobody (especially a
+	-- Keep a few meteors close to every player's plot, so nobody (especially a
 	-- new player) has to cross the whole map to find their first one.
-	local nearbyNow = countNear()
 	local spawned = 0
 	for _ = 1, count do
 		if countActive() >= Config.Meteor.MaxActive then
 			break
 		end
-		local near = nearbyNow < Config.Meteor.NearMinimum
-		if near then
-			nearbyNow += 1
-		end
-		MeteorService.spawn("Normal", near)
+		MeteorService.spawn("Normal", neediestPlot())
 		spawned += 1
 	end
 	if spawned > 0 then
@@ -777,13 +800,18 @@ function MeteorService.damage(meteor: Meteor, amount: number): (number, boolean)
 end
 
 function MeteorService.init()
-	-- A player who joins with no meteor nearby gets one dropped close to the
-	-- hub a few seconds after they arrive.
-	Players.PlayerAdded:Connect(function()
+	-- A player who joins with no meteor nearby gets one dropped close to their
+	-- plot a few seconds after they arrive.
+	Players.PlayerAdded:Connect(function(player)
 		task.wait(Config.Meteor.JoinMeteorDelay)
-		if countNear() == 0 and countActive() < Config.Meteor.MaxActive then
-			MeteorService.spawn("Normal", true)
-			Remotes.get().Notify:FireAllClients("A meteor is falling near the hub!", "info")
+		local index = player:GetAttribute("PlotIndex")
+		if typeof(index) ~= "number" or player.Parent == nil then
+			return
+		end
+		local plot = PlotSpots.center(index)
+		if countNear(plot) == 0 and countActive() < Config.Meteor.MaxActive then
+			MeteorService.spawn("Normal", plot)
+			Remotes.get().Notify:FireClient(player, "A meteor is falling near your base!", "info")
 		end
 	end)
 
