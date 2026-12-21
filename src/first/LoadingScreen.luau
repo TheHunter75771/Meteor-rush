@@ -1,6 +1,6 @@
 --!strict
 --[[
-	LoadingScreen: the full-screen picture with a bar and a tip.
+	LoadingScreen: the full-screen picture with the logo, a bar and a tip.
 
 	Shows from the first moment until the main menu opens, and again while a save
 	is being opened. It is in ReplicatedFirst, which arrives before everything
@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Backdrop = require(script.Parent.Backdrop)
 local Logo = require(script.Parent.Logo)
 
 local LoadingScreen = {}
@@ -22,6 +23,7 @@ local LoadingScreen = {}
 local FADE_TIME = 0.35
 local TIP_TIME = 6 -- seconds each tip stays
 local CREEP = 0.9 -- how eagerly the bar moves toward its goal
+local PANEL_WIDTH = 940
 
 local TIPS = {
 	"Backpack full? Follow the beam to your base.",
@@ -30,9 +32,23 @@ local TIPS = {
 	"The core of a giant meteor takes two or more players to break.",
 	"Meteor showers fill the sky with extra meteors.",
 	"Step on the buttons at your base to build your warehouse.",
+	"Your refinery keeps earning for a while after you leave.",
+	"A rebirth starts you over with more Coins for good.",
+	"Come back every day. The reward grows with your streak.",
+	"Rain cools hot meteors into Obsidian, which needs an Obsidian Pick.",
 }
 
-type Screen = { gui: ScreenGui, group: CanvasGroup, fill: Frame, stage: TextLabel, tip: TextLabel }
+type Screen = {
+	gui: ScreenGui,
+	group: CanvasGroup,
+	fill: Frame,
+	head: Frame,
+	stage: TextLabel,
+	percent: TextLabel,
+	tip: TextLabel,
+	backdrop: Backdrop.Backdrop,
+	resized: RBXScriptConnection?,
+}
 
 local screen: Screen? = nil
 local goal, shown = 0, 0
@@ -40,93 +56,44 @@ local stageText = ""
 local step: RBXScriptConnection? = nil
 local tipNumber = math.random(#TIPS)
 
+local function viewport(): Vector2
+	local camera = Workspace.CurrentCamera
+	return if camera then camera.ViewportSize else Vector2.new(1280, 720)
+end
+
 -- The same rule as Config.Ui, which hasn't arrived yet.
 local function getScale(): number
-	local camera = Workspace.CurrentCamera
-	local size = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local size = viewport()
 	return math.clamp(math.min(size.X, size.Y) / 1200, 0.6, 1.1)
 end
 
-local function round(parent: Instance)
+local function round(parent: Instance, radius: UDim?)
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.CornerRadius = radius or UDim.new(0.5, 0)
 	corner.Parent = parent
 end
 
-local function addText(
-	parent: Instance,
-	name: string,
-	height: number,
-	y: number,
-	color: Color3,
-	scale: number
-): TextLabel
+local function border(parent: Instance, thickness: number, color: Color3?)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color or Logo.Outline
+	stroke.Thickness = math.max(1, thickness)
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Parent = parent
+end
+
+local function addText(parent: Instance, name: string, size: UDim2, position: UDim2, color: Color3): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
-	label.Position = UDim2.fromOffset(0, y)
-	label.Size = UDim2.new(1, 0, 0, height)
+	label.Position = position
+	label.Size = size
 	label.BackgroundTransparency = 1
 	label.Font = Logo.Font
 	label.TextColor3 = color
 	label.TextScaled = true
+	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Text = ""
 	label.Parent = parent
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Logo.Outline
-	stroke.Thickness = math.max(1, 2 * scale)
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Parent = label
 	return label
-end
-
-local function paintSky(parent: Instance, scale: number)
-	local shades = Instance.new("UIGradient")
-	shades.Rotation = 90
-	shades.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 18, 62)),
-		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(74, 44, 140)),
-		ColorSequenceKeypoint.new(0.85, Color3.fromRGB(206, 84, 132)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 158, 92)),
-	})
-	shades.Parent = parent
-
-	local random = Random.new(11) -- the same stars every time
-	for i = 1, 46 do
-		local star = Instance.new("Frame")
-		star.Name = "Star"
-		local size = random:NextNumber(2, 6)
-		star.Size = UDim2.fromOffset(size, size)
-		star.Position = UDim2.fromScale(random:NextNumber(), random:NextNumber() * 0.62)
-		star.BackgroundColor3 = if i % 4 == 0 then Color3.fromRGB(255, 224, 150) else Color3.new(1, 1, 1)
-		star.BackgroundTransparency = random:NextNumber(0, 0.5)
-		star.BorderSizePixel = 0
-		star.Parent = parent
-		round(star)
-	end
-
-	-- Mountains: squares standing on a corner, mostly below the edge.
-	for _, layer in
-		{
-			{ Color = Color3.fromRGB(112, 50, 122), Size = 420, Sink = 130, Shift = 0 },
-			{ Color = Color3.fromRGB(58, 32, 96), Size = 340, Sink = 150, Shift = 0.09 },
-		}
-	do
-		for i = 0, 6 do
-			local peak = Instance.new("Frame")
-			peak.Name = "Mountain"
-			peak.AnchorPoint = Vector2.new(0.5, 0.5)
-			peak.Size = UDim2.fromOffset(layer.Size * scale, layer.Size * scale)
-			local sink = (layer.Sink + random:NextNumber(-60, 60)) * scale
-			peak.Position = UDim2.new(i / 6 + layer.Shift, 0, 1, sink)
-			peak.Rotation = 45
-			peak.BackgroundColor3 = layer.Color
-			peak.BorderSizePixel = 0
-			peak.Parent = parent
-		end
-	end
-
-	Logo.meteor(parent, 90 * scale, UDim2.fromScale(0.86, 0.2), 1)
-	Logo.meteor(parent, 42 * scale, UDim2.fromScale(0.13, 0.3), 1)
 end
 
 local function build(): Screen
@@ -138,58 +105,127 @@ local function build(): Screen
 	gui.DisplayOrder = 300 -- above the settings window too
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local group = Instance.new("CanvasGroup") -- so everything fades as one
+	local group = Instance.new("CanvasGroup")
+	group.Name = "Group"
 	group.Size = UDim2.fromScale(1, 1)
+	group.BackgroundColor3 = Color3.fromRGB(22, 18, 62)
 	group.BorderSizePixel = 0
-	group.Active = true -- taps don't reach what is behind it
+	group.Active = true -- nothing behind it can be pressed
 	group.Parent = gui
-	local sky = Instance.new("Frame") -- its own box, because shading the group would tint everything
-	sky.Name = "Sky"
-	sky.Size = UDim2.fromScale(1, 1)
-	sky.BackgroundColor3 = Color3.new(1, 1, 1)
-	sky.BorderSizePixel = 0
-	sky.Parent = group
-	paintSky(sky, scale)
+	local backdrop = Backdrop.create(group, scale)
 
-	local middle = Instance.new("Frame")
-	middle.Name = "Middle"
-	middle.AnchorPoint = Vector2.new(0.5, 0.5)
-	middle.Position = UDim2.fromScale(0.5, 0.5)
-	middle.Size = UDim2.fromOffset(600, 420)
-	middle.BackgroundTransparency = 1
-	middle.Parent = group
-	local uiScale = Instance.new("UIScale")
-	uiScale.Scale = scale
-	uiScale.Parent = middle
-	Logo.create(middle, UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0), scale)
+	local top = Instance.new("Frame")
+	top.Name = "Top"
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.BackgroundTransparency = 1
+	top.Size = UDim2.fromOffset(460, 220)
+	top.Parent = group
+	local topScale = Instance.new("UIScale")
+	topScale.Parent = top
+	Logo.create(top, UDim2.new(), Vector2.zero, scale)
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(0.5, 1)
+	panel.BackgroundTransparency = 1
+	panel.Parent = group
+	local panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel
+
+	local white = Color3.new(1, 1, 1)
+	local stage = addText(panel, "Stage", UDim2.new(1, -130, 0, 34), UDim2.fromOffset(6, 0), white)
+	border(stage, 2 * scale)
+	local percent =
+		addText(panel, "Percent", UDim2.fromOffset(120, 34), UDim2.new(1, -126, 0, 0), Color3.fromRGB(255, 214, 90))
+	percent.TextXAlignment = Enum.TextXAlignment.Right
+	border(percent, 2 * scale)
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 272)
-	bar.Size = UDim2.fromOffset(420, 30)
-	bar.BackgroundColor3 = Logo.Outline
-	bar.Parent = middle
+	bar.Position = UDim2.fromOffset(0, 46)
+	bar.Size = UDim2.new(1, 0, 0, 36)
+	bar.BackgroundColor3 = Color3.fromRGB(44, 34, 96)
+	bar.Parent = panel
 	round(bar)
-	local border = Instance.new("UIStroke")
-	border.Color = Logo.Outline
-	border.Thickness = 4 * scale
-	border.Parent = bar
+	border(bar, 5 * scale)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
-	fill.BackgroundColor3 = Color3.fromRGB(255, 184, 52)
+	fill.BackgroundColor3 = white
 	fill.BorderSizePixel = 0
 	fill.Parent = bar
 	round(fill)
 	local shade = Instance.new("UIGradient")
-	shade.Rotation = 90
-	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.78, 0.78, 0.78))
+	shade.Color = ColorSequence.new(Color3.fromRGB(255, 92, 48), Color3.fromRGB(255, 214, 74))
 	shade.Parent = fill
+	local shine = Instance.new("Frame") -- a light stripe, so the bar looks round
+	shine.Name = "Shine"
+	shine.Position = UDim2.new(0, 14, 0.16, 0)
+	shine.Size = UDim2.new(1, -28, 0.2, 0)
+	shine.BackgroundColor3 = white
+	shine.BackgroundTransparency = 0.55
+	shine.BorderSizePixel = 0
+	shine.Parent = fill
+	round(shine)
+	-- A meteor flies ahead of the fill.
+	local head = Logo.meteor(bar, 58, UDim2.fromScale(0, 0.5), scale, 180)
 
-	local stage = addText(middle, "Stage", 30, 316, Color3.new(1, 1, 1), scale)
-	local tip = addText(middle, "Tip", 23, 380, Color3.fromRGB(255, 226, 170), scale)
+	local card = Instance.new("Frame")
+	card.Name = "TipCard"
+	card.Position = UDim2.fromOffset(0, 104)
+	card.Size = UDim2.new(1, 0, 0, 54)
+	card.BackgroundColor3 = Color3.fromRGB(24, 16, 62)
+	card.BackgroundTransparency = 0.2
+	card.BorderSizePixel = 0
+	card.Parent = panel
+	round(card, UDim.new(0, 16))
+	border(card, 2 * scale, Color3.fromRGB(120, 100, 220))
+	local tag = Instance.new("Frame")
+	tag.Name = "Tag"
+	tag.Position = UDim2.fromOffset(10, 10)
+	tag.Size = UDim2.fromOffset(74, 34)
+	tag.BackgroundColor3 = Color3.fromRGB(255, 184, 52)
+	tag.BorderSizePixel = 0
+	tag.Parent = card
+	round(tag, UDim.new(0, 10))
+	local word = addText(tag, "Word", UDim2.new(1, 0, 1, -8), UDim2.fromOffset(0, 4), Logo.Outline)
+	word.Text = "TIP"
+	word.TextXAlignment = Enum.TextXAlignment.Center
+	local tip = addText(card, "Tip", UDim2.new(1, -116, 0, 28), UDim2.fromOffset(98, 13), white)
+
+	local function place()
+		local size = viewport()
+		local now = getScale()
+		local upright = size.Y > size.X
+		topScale.Scale = math.min(now * 1.5, (size.X - 24) / 460)
+		top.Position = UDim2.fromScale(0.5, if upright then 0.1 else 0.05)
+		panelScale.Scale = now
+		panel.Size = UDim2.fromOffset(math.min(PANEL_WIDTH, (size.X - 40) / now), 158)
+		panel.Position = UDim2.new(0.5, 0, 1, (if upright then -70 else -34) * now)
+	end
+	place()
+	local camera = Workspace.CurrentCamera
+	local resized = if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(place) else nil
+
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return { gui = gui, group = group, fill = fill, stage = stage, tip = tip }
+	return {
+		gui = gui,
+		group = group,
+		fill = fill,
+		head = head,
+		stage = stage,
+		percent = percent,
+		tip = tip,
+		backdrop = backdrop,
+		resized = resized,
+	}
+end
+
+local function fillTo(view: Screen, share: number)
+	-- Never thinner than it is tall, or the round ends look broken.
+	local full = math.clamp(share, 0.06, 1)
+	view.fill.Size = UDim2.fromScale(full, 1)
+	view.head.Position = UDim2.new(full, -78, 0.5, 0) -- its rock sits at the very end
+	view.percent.Text = `{math.floor(math.clamp(share, 0, 1) * 100)}%`
 end
 
 local function animate(view: Screen)
@@ -198,8 +234,8 @@ local function animate(view: Screen)
 	local function draw(dt: number)
 		local now = os.clock()
 		shown += (goal - shown) * math.min(1, dt * CREEP)
-		-- Never thinner than it is tall, or the round ends look broken.
-		view.fill.Size = UDim2.fromScale(math.clamp(shown, 0.075, 1), 1)
+		fillTo(view, shown)
+		view.backdrop.step(dt)
 		view.stage.Text = stageText .. string.rep(".", math.floor((now - started) * 2) % 4)
 		if now - tipAt > TIP_TIME then
 			tipAt = now
@@ -237,7 +273,10 @@ function LoadingScreen.hide()
 		step:Disconnect()
 		step = nil
 	end
-	view.fill.Size = UDim2.fromScale(1, 1)
+	if view.resized then
+		view.resized:Disconnect()
+	end
+	fillTo(view, 1)
 	view.group.Active = false
 	local fade = TweenService:Create(view.group, TweenInfo.new(FADE_TIME), { GroupTransparency = 1 })
 	fade.Completed:Once(function()

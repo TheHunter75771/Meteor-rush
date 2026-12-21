@@ -1,6 +1,9 @@
 --!strict
--- The METEOR RUSH logo, drawn from plain shapes and text. The loading screen uses
--- it, so it can't use anything outside ReplicatedFirst.
+-- The METEOR RUSH logo: the uploaded picture (meshes/pictures/Logo.png), or plain
+-- shapes and text until there is one. The loading screen uses it, so it can't use
+-- anything outside ReplicatedFirst.
+
+local Pictures = require(script.Parent.Pictures)
 
 local Logo = {}
 
@@ -24,15 +27,40 @@ local function outline(parent: Instance, thickness: number, mode: Enum.ApplyStro
 	stroke.Parent = parent
 end
 
+-- An uploaded picture that shows once it has arrived. Nil if it isn't uploaded.
+function Logo.picture(name: string, parent: Instance): ImageLabel?
+	local id = Pictures[name]
+	if id == nil then
+		return nil
+	end
+	local image = Instance.new("ImageLabel")
+	image.Name = name
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image = "rbxassetid://" .. id
+	image.Parent = parent
+	return image
+end
+
+-- Runs `done` when the picture has arrived, now or later.
+local function whenLoaded(image: ImageLabel, done: () -> ())
+	if image.IsLoaded then
+		done()
+		return
+	end
+	image:GetPropertyChangedSignal("IsLoaded"):Once(done)
+end
+
 -- A meteor `size` units across, flying toward the lower left with fire behind it.
--- `scale` is how many pixels one unit is, so its outline fits.
-function Logo.meteor(parent: Instance, size: number, position: UDim2, scale: number)
+-- `scale` is how many pixels one unit is, so its outline fits. `turn` is where the
+-- fire points, in degrees (0 = right).
+function Logo.meteor(parent: Instance, size: number, position: UDim2, scale: number, turn: number?): Frame
 	local box = Instance.new("Frame")
 	box.Name = "Meteor"
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
 	box.Position = position
 	box.Size = UDim2.fromOffset(size * 3.4, size)
-	box.Rotation = -34
+	box.Rotation = turn or -34
 	box.BackgroundTransparency = 1
 	box.Parent = parent
 
@@ -80,6 +108,22 @@ function Logo.meteor(parent: Instance, size: number, position: UDim2, scale: num
 		crater.Parent = box
 		round(crater)
 	end
+	-- The real rock, once its picture is there. It stays upright in a turned box.
+	local real = Logo.picture("Meteor", box)
+	if real then
+		real.AnchorPoint = Vector2.new(0.5, 0.5)
+		real.Position = UDim2.fromOffset(size / 2, size / 2)
+		real.Size = UDim2.fromOffset(size * 1.3, size * 1.3)
+		real.Rotation = -box.Rotation
+		whenLoaded(real, function()
+			for _, part in box:GetChildren() do
+				if part:IsA("Frame") and (part.Name == "Rock" or part.Name:match("^Crater")) then
+					part.Visible = false
+				end
+			end
+		end)
+	end
+	return box
 end
 
 local function word(parent: Instance, text: string, y: number, top: Color3, bottom: Color3, scale: number)
@@ -100,7 +144,7 @@ local function word(parent: Instance, text: string, y: number, top: Color3, bott
 	shine.Parent = label
 end
 
-function Logo.create(parent: Instance, position: UDim2, anchor: Vector2, scale: number)
+function Logo.create(parent: Instance, position: UDim2, anchor: Vector2, scale: number): Frame
 	local box = Instance.new("Frame")
 	box.Name = "Logo"
 	box.AnchorPoint = anchor
@@ -108,9 +152,22 @@ function Logo.create(parent: Instance, position: UDim2, anchor: Vector2, scale: 
 	box.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 	box.BackgroundTransparency = 1
 	box.Parent = parent
-	Logo.meteor(box, 70, UDim2.fromOffset(WIDTH - 50, 150), scale)
-	word(box, "METEOR", 4, Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 36), scale)
-	word(box, "RUSH", 100, Color3.fromRGB(255, 196, 92), Color3.fromRGB(255, 84, 62), scale)
+	local drawn = Instance.new("Frame")
+	drawn.Name = "Drawn"
+	drawn.Size = UDim2.fromScale(1, 1)
+	drawn.BackgroundTransparency = 1
+	drawn.Parent = box
+	local image = Logo.picture("Logo", box)
+	if image then
+		image.ScaleType = Enum.ScaleType.Fit
+		whenLoaded(image, function()
+			drawn.Visible = false
+		end)
+	end
+	Logo.meteor(drawn, 70, UDim2.fromOffset(WIDTH - 50, 150), scale)
+	word(drawn, "METEOR", 4, Color3.fromRGB(255, 244, 170), Color3.fromRGB(255, 160, 36), scale)
+	word(drawn, "RUSH", 100, Color3.fromRGB(255, 196, 92), Color3.fromRGB(255, 84, 62), scale)
+	return box
 end
 
 return Logo

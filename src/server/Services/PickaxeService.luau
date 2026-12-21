@@ -628,6 +628,7 @@ function PickaxeService.display(
 	local model = buildSkinned(pickaxe, skin)
 	model.Name = "Display" .. pickaxe.Id
 	scaleModel(model, scale)
+	model:SetAttribute("DisplayScale", scale) -- so a copy can go back to the size players hold
 	local handle = model.PrimaryPart :: BasePart
 	handle.Anchored = true -- everything else is welded to the handle
 	handle.CFrame = cframe

@@ -10,11 +10,13 @@
          meshes\backpacks, and in meshes\refinery, meshes\village and
          meshes\nature (the scripted kits, which come with the repo).
          The giant meteor (meshes\giant\Giant.glb) and the sound file in
-         meshes\sounds are uploaded too.
+         meshes\sounds are uploaded too, and so are the pictures of the
+         loading page in meshes\pictures (.png or .jpg).
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
-         src\shared\MeshUploads.luau, which the game reads.
-      5. Commits those two files. Push them in GitHub Desktop.
+         src\shared\MeshUploads.luau, which the game reads. Picture ids go
+         to src\first\Pictures.luau.
+      5. Commits those three files. Push them in GitHub Desktop.
 
     Pickaxe files are named after the pickaxe id in Config.Pickaxes, for
     example meshes\pickaxes\Iron.fbx. Backpack files are named after the
@@ -35,6 +37,7 @@ $Repo = Split-Path -Parent $PSScriptRoot
 $MeshDir = Join-Path $Repo "meshes"
 $ManifestFile = Join-Path $MeshDir "uploads.json"
 $LuauFile = Join-Path $Repo "src/shared/MeshUploads.luau"
+$PicturesFile = Join-Path $Repo "src/first/Pictures.luau"
 $ConfigFile = Join-Path $Repo "src/shared/Config.luau"
 $ApiBase = if ($env:METEOR_RUSH_API_BASE) { $env:METEOR_RUSH_API_BASE } else { "https://apis.roblox.com/assets/v1" }
 $SettingsRoot = if ($env:APPDATA) { $env:APPDATA } else { $HOME }
@@ -42,6 +45,7 @@ $SettingsFile = Join-Path $SettingsRoot "MeteorRush\open-cloud.json"
 $MaxBytes = 20MB
 $ContentTypes = @{ ".fbx" = "model/fbx"; ".glb" = "model/gltf-binary" }
 $SoundTypes = @{ ".ogg" = "audio/ogg" }
+$PictureTypes = @{ ".png" = "image/png"; ".jpg" = "image/jpeg" }
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 
@@ -102,24 +106,35 @@ function Send-Request($client, $request) {
     return $body | ConvertFrom-Json
 }
 
-# Uploads one file as a Model or Audio asset and returns its asset id.
+# Uploads one file as a Model, Audio or Image asset and returns its asset id.
 function Publish-Mesh($settings, $path, $displayName, $madeWith) {
     $client = [System.Net.Http.HttpClient]::new()
     $client.Timeout = [TimeSpan]::FromMinutes(5)
     $extension = [IO.Path]::GetExtension($path).ToLower()
-    $isSound = $SoundTypes.ContainsKey($extension)
+    if ($SoundTypes.ContainsKey($extension)) {
+        $assetType = "Audio"
+        $type = $SoundTypes[$extension]
+        $about = "Meteor Rush sounds, uploaded by upload-meshes.cmd. Made with $madeWith."
+    } elseif ($PictureTypes.ContainsKey($extension)) {
+        $assetType = "Image"
+        $type = $PictureTypes[$extension]
+        $about = "Meteor Rush picture, uploaded by upload-meshes.cmd."
+    } else {
+        $assetType = "Model"
+        $type = $ContentTypes[$extension]
+        $about = "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith."
+    }
     try {
         $request = @{
-            assetType       = if ($isSound) { "Audio" } else { "Model" }
+            assetType       = $assetType
             displayName     = $displayName
-            description     = if ($isSound) { "Meteor Rush sounds, uploaded by upload-meshes.cmd. Made with $madeWith." } else { "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith." }
+            description     = $about
             creationContext = @{ creator = @{ userId = $settings.UserId } }
         } | ConvertTo-Json -Depth 5 -Compress
 
         $form = [System.Net.Http.MultipartFormDataContent]::new()
         $form.Add([System.Net.Http.StringContent]::new($request), "request")
         $file = [System.Net.Http.ByteArrayContent]::new([IO.File]::ReadAllBytes($path))
-        $type = if ($isSound) { $SoundTypes[$extension] } else { $ContentTypes[$extension] }
         $file.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($type)
         $form.Add($file, "fileContent", [IO.Path]::GetFileName($path))
 
@@ -217,6 +232,30 @@ function Write-Luau($entries) {
     return $true
 }
 
+# Builds src/first/Pictures.luau the same way. The loading page needs its own file,
+# because it shows before the rest of the game has arrived.
+function Write-Pictures($entries) {
+    $pictures = @($entries | Where-Object { $_.kind -eq "picture" } | Sort-Object name)
+    $lines = @(
+        "--!strict"
+        "-- Written by upload-meshes.cmd from meshes/uploads.json. Don't edit by hand."
+        "-- Image ids for the loading page. They are here because nothing else has arrived yet."
+        ""
+    )
+    if ($pictures.Count -eq 0) {
+        $lines += "return {} :: { [string]: string }"
+    } else {
+        $lines += "return {"
+        foreach ($p in $pictures) { $lines += "`t$($p.name) = `"$($p.modelId)`", -- $($p.file)" }
+        $lines += "} :: { [string]: string }"
+    }
+    $text = ($lines -join "`n") + "`n"
+    $old = if (Test-Path $PicturesFile) { [IO.File]::ReadAllText($PicturesFile).Replace("`r`n", "`n") } else { "" }
+    if ($old -ceq $text) { return $false }
+    Write-Utf8 $PicturesFile $text
+    return $true
+}
+
 # The pickaxe ids in Config.Pickaxes, so a misspelled file name is caught.
 function Get-PickaxeIds {
     $text = Get-Content -Raw $ConfigFile
@@ -243,10 +282,10 @@ function Find-Git {
 function Save-ToGit($summary) {
     $git = Find-Git
     if (-not $git) {
-        Write-Host "Git not found. Commit meshes/uploads.json and src/shared/MeshUploads.luau in GitHub Desktop." -ForegroundColor Yellow
+        Write-Host "Git not found. Commit meshes/uploads.json, src/shared/MeshUploads.luau and src/first/Pictures.luau in GitHub Desktop." -ForegroundColor Yellow
         return
     }
-    $files = @("meshes/uploads.json", "src/shared/MeshUploads.luau")
+    $files = @("meshes/uploads.json", "src/shared/MeshUploads.luau", "src/first/Pictures.luau")
     Push-Location $Repo
     try {
         & $git add -- @files
@@ -254,7 +293,7 @@ function Save-ToGit($summary) {
         if ($LASTEXITCODE -eq 0) {
             Write-Host "Committed. In GitHub Desktop, click Push origin to share it." -ForegroundColor Green
         } else {
-            Write-Host "Commit failed. Commit the two files in GitHub Desktop instead." -ForegroundColor Yellow
+            Write-Host "Commit failed. Commit the three files in GitHub Desktop instead." -ForegroundColor Yellow
         }
     } finally {
         Pop-Location
@@ -264,16 +303,16 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "skins"), (Join-Path $MeshDir "items"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "planet"), (Join-Path $MeshDir "giant"), (Join-Path $MeshDir "drones"), (Join-Path $MeshDir "sounds") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "skins"), (Join-Path $MeshDir "items"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature"), (Join-Path $MeshDir "villagers"), (Join-Path $MeshDir "rocket"), (Join-Path $MeshDir "planet"), (Join-Path $MeshDir "giant"), (Join-Path $MeshDir "drones"), (Join-Path $MeshDir "sounds"), (Join-Path $MeshDir "pictures") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; skin = "skins"; item = "items"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; planet = "planet"; giant = "giant"; drones = "drones"; sound = "sounds" }
-foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; skin = "skins"; item = "items"; refinery = "refinery"; village = "village"; nature = "nature"; villagers = "villagers"; rocket = "rocket"; planet = "planet"; giant = "giant"; drones = "drones"; sound = "sounds"; picture = "pictures" }
+foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound", "picture")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
-    $types = if ($kind -eq "sound") { $SoundTypes } else { $ContentTypes }
+    $types = if ($kind -eq "sound") { $SoundTypes } elseif ($kind -eq "picture") { $PictureTypes } else { $ContentTypes }
     $files = @(Get-ChildItem -Path $folder -File | Where-Object { $types.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
     foreach ($f in $files) {
         $name = [IO.Path]::GetFileNameWithoutExtension($f.Name)
@@ -290,7 +329,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery",
                 continue
             }
             $name = "Level$($Matches[1])"
-        } elseif ($kind -in @("skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound")) {
+        } elseif ($kind -in @("skin", "item", "refinery", "village", "nature", "villagers", "rocket", "planet", "giant", "drones", "sound", "picture")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow
                 continue
@@ -307,7 +346,7 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery",
     }
 }
 $extensions = ($ContentTypes.Keys | Sort-Object) -join " or "
-Write-Host "Found $($found.Count) file(s) ($extensions, and .ogg for sounds)."
+Write-Host "Found $($found.Count) file(s) ($extensions, .ogg for sounds, .png or .jpg for pictures)."
 
 $settings = $null
 $changes = @()
@@ -366,9 +405,11 @@ foreach ($entry in @($entries)) {
 if ($changes.Count -eq 0) {
     Write-Host "`nNothing new to upload." -ForegroundColor Green
     # The game file is always rebuilt from uploads.json, so it can't stay broken or behind.
-    if (Write-Luau $entries) {
-        Write-Host "Rebuilt src/shared/MeshUploads.luau from meshes/uploads.json."
-        Save-ToGit "rebuild MeshUploads.luau"
+    $meshesChanged = Write-Luau $entries
+    $picturesChanged = Write-Pictures $entries
+    if ($meshesChanged -or $picturesChanged) {
+        Write-Host "Rebuilt the files with the ids from meshes/uploads.json."
+        Save-ToGit "rebuild the id files"
     }
     exit 0
 }
@@ -376,6 +417,7 @@ if ($changes.Count -eq 0) {
 Step "Saving the ids"
 Write-Manifest $entries
 [void](Write-Luau $entries)
-Write-Host "Updated meshes/uploads.json and src/shared/MeshUploads.luau."
+[void](Write-Pictures $entries)
+Write-Host "Updated meshes/uploads.json, src/shared/MeshUploads.luau and src/first/Pictures.luau."
 Save-ToGit ($changes -join ", ")
 Write-Host "`nIf Rojo is running, the game picks up the new meshes the next time you press Play."
