@@ -2,9 +2,14 @@
 --[[
 	WeatherController: wind, rain and background sounds on this device.
 
-	The server picks the weather (Workspace attribute "Weather"); the fog and
-	clouds are drawn by SkyController. Rain only falls in a box around the
-	camera and stops when there is a roof over your head.
+	The server runs the weather (see SkyService) and publishes how much rain,
+	cloud, fog and wind there is. This follows those numbers smoothly and hands
+	them to the other controllers: rain(), clouds(), fog(), wet(), gust().
+
+	Rain falls in a grid of squares around the camera. Each square looks for a
+	roof, so it stays dry inside while you still see the rain through the door.
+	Drops end where they land and splash there. SkyController draws the clouds and
+	the fog, StormController the lightning and what the rain leaves behind.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,22 +23,258 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local WeatherController = {}
 
-local wind = 3 -- studs per second right now
+local rng = Random.new()
+
+-- The weather right now --------------------------------------------------------------
+
+local rainNow, cloudsNow, fogNow, wetNow = 0, 0, 0, 0
+local wind = 3 -- studs per second, before gusts
+local gustNow = 0.2
+local inside = 0
 local windDirection = Vector3.new(0.8, 0, 0.6)
 
--- How hard the wind blows right now, 0 (still) to 1 (strong), with gusts.
+local function published(name: string, fallback: number): number
+	local value = Workspace:GetAttribute(name)
+	return if typeof(value) == "number" then value else fallback
+end
+
+-- How hard it rains, 0 to 1.
+function WeatherController.rain(): number
+	return rainNow
+end
+
+-- How far the clouds have closed, 0 (fair) to 1 (no blue left).
+function WeatherController.clouds(): number
+	return cloudsNow
+end
+
+function WeatherController.fog(): number
+	return fogNow
+end
+
+-- How wet the ground is, 0 to 1. It dries slowly after the rain.
+function WeatherController.wet(): number
+	return wetNow
+end
+
+-- 1 when the camera is under a roof, 0 outdoors, in between for a moment while you walk in.
+function WeatherController.inside(): number
+	return inside
+end
+
+-- How hard the wind blows right now, 0 (still) to 1.2 (storm), with gusts.
 function WeatherController.gust(): number
-	return math.clamp(wind / 14 * (0.75 + 0.35 * math.sin(os.clock() * 0.45) * math.sin(os.clock() * 0.17)), 0, 1.2)
+	return gustNow
 end
 
 function WeatherController.windDirection(): Vector3
 	return windDirection
 end
 
-local function getWeather(): string
-	local value = Workspace:GetAttribute("Weather")
-	return if typeof(value) == "string" then value else "Clear"
+local function follow(step: number)
+	local ease = math.min(1, step * 0.8)
+	rainNow += (published("RainAmount", 0) - rainNow) * ease
+	cloudsNow += (published("CloudAmount", 0) - cloudsNow) * ease
+	fogNow += (published("FogAmount", 0) - fogNow) * ease
+	wetNow += (published("GroundWet", 0) - wetNow) * ease
+	wind += (published("WindSpeed", 3) - wind) * ease
+
+	-- Gusts and lulls from the shared clock, so everyone feels the same ones.
+	-- Slow swells carry quick flurries, and strong wind is more uneven.
+	local now = Workspace:GetServerTimeNow() % 36000
+	local swell = math.noise(now / 13, 1.7) * 0.9 + math.noise(now / 4.1, 8.3) * 0.5
+	local uneven = 0.35 + math.min(wind, 20) / 40
+	gustNow = math.clamp(wind / 14 * (1 + swell * uneven), 0, 1.2)
+	-- The wind keeps to one side for minutes and swings a little all the time.
+	local turn = 0.64 + math.noise(now / 170, 3.1) * 2.2 + math.noise(now / 9, 5.5) * 0.35
+	windDirection = Vector3.new(math.cos(turn), 0, math.sin(turn))
+	-- Moves the clouds, grass, smoke and particles.
+	Workspace.GlobalWind = windDirection * gustNow * 14
 end
+
+-- Rain ----------------------------------------------------------------------------------
+
+local CELL = 26 -- studs across one square of rain
+local REACH = 2 -- squares on each side of the middle one
+local HEIGHT = 34 -- how far above the camera the drops start
+
+type Cell = { X: number, Z: number, Part: Part, Drops: ParticleEmitter, Fall: number }
+
+local cells: { Cell } = {}
+local rainFolder: Folder
+local roofRay = RaycastParams.new()
+roofRay.RespectCanCollide = true -- drips through leaves; only something solid stops it
+
+local function hidden(name: string, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Parent = rainFolder
+	return part
+end
+
+local function makeRain()
+	rainFolder = Instance.new("Folder")
+	rainFolder.Name = "Rain"
+	rainFolder.Parent = Workspace
+	for x = -REACH, REACH do
+		for z = -REACH, REACH do
+			local part = hidden("RainCloud", Vector3.new(CELL, 1, CELL))
+			local drops = Instance.new("ParticleEmitter")
+			drops.Texture = "rbxasset://textures/particles/SquareParticle.png"
+			drops.Color = ColorSequence.new(Color3.fromRGB(196, 212, 228))
+			drops.LightInfluence = 0.8
+			drops.Squash = NumberSequence.new(3) -- tall and thin
+			drops.Orientation = Enum.ParticleOrientation.VelocityParallel
+			drops.EmissionDirection = Enum.NormalId.Bottom
+			drops.SpreadAngle = Vector2.new(1.5, 1.5)
+			drops.Rate = 0
+			drops.Enabled = false
+			drops.Parent = part
+			table.insert(cells, { X = x, Z = z, Part = part, Drops = drops, Fall = 0 })
+		end
+	end
+	-- The squares nearest to you come first, so they are looked at first.
+	table.sort(cells, function(a: Cell, b: Cell): boolean
+		return a.X * a.X + a.Z * a.Z < b.X * b.X + b.Z * b.Z
+	end)
+end
+
+local SAMPLES = { { 0, 0 }, { 0.36, 0.36 }, { -0.36, 0.36 }, { 0.36, -0.36 }, { -0.36, -0.36 } }
+
+-- How far the drops of a square can fall: 0 when a roof is above the camera's rain.
+local function fallHeight(x: number, z: number, top: number): number
+	local heights: { number } = {}
+	for _, spot in SAMPLES do
+		local from = Vector3.new(x + spot[1] * CELL, top + 90, z + spot[2] * CELL)
+		local hit = Workspace:Raycast(from, Vector3.new(0, -240, 0), roofRay)
+		local height = if hit then hit.Position.Y else top - 60
+		-- A hill higher than the cloud square is not a roof.
+		if hit and hit.Instance == Workspace.Terrain then
+			height = math.min(height, top - 8)
+		end
+		table.insert(heights, height)
+	end
+	table.sort(heights)
+	-- The second highest, so one lamp post doesn't stop the rain of a whole square.
+	return math.max(0, top - heights[4])
+end
+
+local turnOf = 1 -- which square is measured next
+local lastX, lastZ = math.huge, math.huge -- the middle square last time
+
+local function updateRain(eye: Vector3, look: Vector3)
+	local raining = rainNow > 0.02
+	local power = rainNow ^ 0.8
+	-- Drizzle is fine and slow; in a downpour the drops are big and fast.
+	local speed = 52 + 40 * rainNow
+	local blown = windDirection * gustNow * 14 * 0.8
+	local velocity = Vector3.new(blown.X, -speed, blown.Z)
+	local down = -velocity.Unit
+	local side = down:Cross(Vector3.zAxis).Unit
+	local slant = CFrame.fromMatrix(Vector3.zero, side, down)
+	-- Squares stay put in the world and move on as you do, a little ahead of you.
+	local ahead = eye + look * Vector3.new(16, 0, 16)
+	local middleX, middleZ = math.round(ahead.X / CELL), math.round(ahead.Z / CELL)
+	local moved = middleX ~= lastX or middleZ ~= lastZ
+	lastX, lastZ = middleX, middleZ
+	local top = eye.Y + HEIGHT
+
+	for i, cell in cells do
+		local drops = cell.Drops
+		if not raining then
+			drops.Enabled = false
+			lastX = math.huge
+			continue
+		end
+		local x, z = (middleX + cell.X) * CELL, (middleZ + cell.Z) * CELL
+		if moved or i == 1 or (i - turnOf) % #cells < 8 then
+			cell.Fall = fallHeight(x, z, top)
+		end
+		drops.Enabled = cell.Fall > 2
+		if not drops.Enabled then
+			continue
+		end
+		-- Start upwind, so the drops land on this square.
+		local lead = blown * (math.min(cell.Fall, HEIGHT) / speed)
+		cell.Part.CFrame = slant + Vector3.new(x - lead.X, top, z - lead.Z)
+		local life = math.min(cell.Fall / speed, 1.3)
+		drops.Speed = NumberRange.new(speed * 0.93, speed * 1.07)
+		drops.Lifetime = NumberRange.new(life * 0.94, life)
+		drops.Size = NumberSequence.new(0.28 + 0.3 * rainNow)
+		drops.Transparency = NumberSequence.new(0.72 - 0.2 * rainNow)
+		local far = math.max(math.abs(cell.X), math.abs(cell.Z)) == REACH
+		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1)
+	end
+	turnOf = turnOf % #cells + 8
+end
+
+-- Something solid above the camera. A hillside or a leafy tree doesn't count.
+local function underRoof(eye: Vector3): boolean
+	local character = Players.LocalPlayer.Character
+	roofRay.FilterDescendantsInstances = if character then { character, rainFolder } else { rainFolder }
+	local hit = Workspace:Raycast(eye, Vector3.yAxis * 90, roofRay)
+	return hit ~= nil and hit.Instance ~= Workspace.Terrain
+end
+
+-- Splashes ------------------------------------------------------------------------------
+
+type Splash = { Spot: Attachment, Spray: ParticleEmitter }
+local splashes: { Splash } = {}
+local splashAt = 0
+local splashDebt = 0
+
+local function makeSplashes()
+	local holder = hidden("RainSplashes", Vector3.one)
+	for _ = 1, 10 do
+		local spot = Instance.new("Attachment")
+		spot.Parent = holder
+		local spray = Instance.new("ParticleEmitter")
+		spray.Texture = "rbxasset://textures/particles/SquareParticle.png"
+		spray.Color = ColorSequence.new(Color3.fromRGB(214, 226, 238))
+		spray.LightInfluence = 0.8
+		spray.Size = NumberSequence.new(0.13, 0.05)
+		spray.Transparency = NumberSequence.new(0.35, 0.9)
+		spray.Lifetime = NumberRange.new(0.14, 0.26)
+		spray.Speed = NumberRange.new(4, 8)
+		spray.SpreadAngle = Vector2.new(55, 55)
+		spray.Acceleration = Vector3.new(0, -45, 0)
+		spray.EmissionDirection = Enum.NormalId.Top
+		spray.Rate = 0
+		spray.Parent = spot
+		table.insert(splashes, { Spot = spot, Spray = spray })
+	end
+end
+
+local function updateSplashes(eye: Vector3, look: Vector3, dt: number)
+	if rainNow < 0.05 then
+		splashDebt = 0
+		return
+	end
+	splashDebt = math.min(splashDebt + Config.Weather.Splashes * rainNow * dt, 5)
+	while splashDebt >= 1 do
+		splashDebt -= 1
+		-- Mostly in front of you and near, where you can see them.
+		local angle = math.atan2(look.Z, look.X) + (rng:NextNumber() - 0.5) * 2.4
+		local away = 4 + 44 * rng:NextNumber() ^ 1.4
+		local from = eye + Vector3.new(math.cos(angle) * away, 60, math.sin(angle) * away)
+		local hit = Workspace:Raycast(from, Vector3.new(0, -160, 0), roofRay)
+		if hit then
+			splashAt = splashAt % #splashes + 1
+			local splash = splashes[splashAt]
+			splash.Spot.WorldPosition = hit.Position + Vector3.yAxis * 0.05
+			splash.Spray:Emit(if rainNow > 0.6 then 4 else 3)
+		end
+	end
+end
+
+-- Sounds --------------------------------------------------------------------------------
 
 local function loop(id: string, speed: number): Sound?
 	if id == "" then
@@ -48,6 +289,16 @@ local function loop(id: string, speed: number): Sound?
 	return sound
 end
 
+-- Walls and a roof take the bright part out of a sound.
+local function muffle(sound: Sound?): EqualizerSoundEffect
+	local effect = Instance.new("EqualizerSoundEffect")
+	effect.LowGain = 0
+	effect.MidGain = 0
+	effect.HighGain = 0
+	effect.Parent = sound
+	return effect
+end
+
 -- Fades a looping sound, and stops it when it is silent to save power.
 local function fade(sound: Sound?, volume: number, dt: number)
 	if sound == nil then
@@ -57,36 +308,9 @@ local function fade(sound: Sound?, volume: number, dt: number)
 	sound.Volume += (volume - sound.Volume) * math.min(1, dt * 1.2)
 	if sound.Volume > 0.001 and not sound.IsPlaying then
 		sound:Play()
-	elseif sound.Volume <= 0.001 and volume == 0 and sound.IsPlaying then
+	elseif sound.Volume <= 0.001 and volume < 0.001 and sound.IsPlaying then
 		sound:Stop()
 	end
-end
-
-local function makeRain(): (Part, ParticleEmitter)
-	local cloud = Instance.new("Part")
-	cloud.Name = "Rain"
-	cloud.Size = Vector3.new(90, 1, 90)
-	cloud.Anchored = true
-	cloud.CanCollide = false
-	cloud.CanQuery = false
-	cloud.CanTouch = false
-	cloud.Transparency = 1
-	local drops = Instance.new("ParticleEmitter")
-	drops.Texture = "rbxasset://textures/particles/SquareParticle.png"
-	drops.Color = ColorSequence.new(Color3.fromRGB(190, 212, 235))
-	drops.LightInfluence = 0.6
-	drops.Size = NumberSequence.new(0.5)
-	drops.Squash = NumberSequence.new(3) -- tall and thin
-	drops.Transparency = NumberSequence.new(0.55)
-	drops.Orientation = Enum.ParticleOrientation.VelocityParallel
-	drops.EmissionDirection = Enum.NormalId.Bottom
-	drops.Speed = NumberRange.new(75, 90)
-	drops.Lifetime = NumberRange.new(0.6, 0.75)
-	drops.Rate = 0
-	drops.Enabled = false
-	drops.Parent = cloud
-	cloud.Parent = Workspace
-	return cloud, drops
 end
 
 local function nearestStream(from: Vector3): number
@@ -103,58 +327,47 @@ function WeatherController.init()
 	if Config.Map.World ~= "Earth" then
 		return
 	end
-	local rainPart, rain = makeRain()
+	makeRain()
+	makeSplashes()
 	local windSound = loop(Config.Sounds.Wind, 1)
 	local rainSound = loop(Config.Sounds.Rain, 1)
 	local birds = loop(Config.Sounds.Birds, 1)
 	local crickets = loop(Config.Sounds.Crickets, 1)
 	local stream = loop(Config.Sounds.Stream, 1)
+	local muffles = { muffle(windSound), muffle(rainSound) }
 	local volumes = Config.AmbientVolume
 
-	local roofRay = RaycastParams.new()
-	roofRay.FilterType = Enum.RaycastFilterType.Exclude
-
+	follow(10) -- the right weather from the first moment
 	local elapsed = 0
-	local wetness = 0 -- how hard it rains, 0..1
 	RunService.Heartbeat:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
 			return
 		end
-		local eye = camera.CFrame.Position
-		if rain.Enabled then
-			-- A little ahead of the camera, so running never outpaces the rain.
-			rainPart.CFrame = CFrame.new(eye + camera.CFrame.LookVector * Vector3.new(20, 0, 20) + Vector3.yAxis * 32)
-		end
+		local eye, look = camera.CFrame.Position, camera.CFrame.LookVector
+		updateSplashes(eye, look, dt)
 		elapsed += dt
-		if elapsed < 0.25 then
+		if elapsed < 0.12 then
 			return
 		end
 		local step = elapsed
 		elapsed = 0
 
-		local weather = getWeather()
-		wind += ((Config.Weather.Wind[weather] or 3) - wind) * math.min(1, step * 0.4)
-		local turn = os.clock() * 0.01
-		windDirection = Vector3.new(math.cos(turn), 0, math.sin(turn))
-		-- Moves the clouds, grass, smoke and particles.
-		Workspace.GlobalWind = windDirection * wind
-
-		wetness += ((if weather == "Rain" then 1 else 0) - wetness) * math.min(1, step * 0.5)
-		local character = Players.LocalPlayer.Character
-		roofRay.FilterDescendantsInstances = if character then { character } else {}
-		local above = Workspace:Raycast(eye, Vector3.yAxis * 60, roofRay)
-		-- Rain drips through trees; only a real roof keeps it out.
-		local covered = above ~= nil and not (above.Instance.Parent :: Instance):HasTag("SwayTree")
-		rain.Enabled = wetness > 0.05 and not covered
-		rain.Rate = Config.Weather.RainRate * wetness
-		rain.Acceleration = windDirection * wind * 2
+		follow(step)
+		local covered = underRoof(eye)
+		updateRain(eye, look)
+		inside += ((if covered then 1 else 0) - inside) * math.min(1, step * 3)
+		for _, effect in muffles do
+			effect.MidGain = -5 * inside
+			effect.HighGain = -16 * inside
+		end
 
 		local night = Workspace:GetAttribute("IsNight") == true
-		local calm = 1 - wetness
-		fade(windSound, volumes.Wind * WeatherController.gust(), step)
-		fade(rainSound, volumes.Rain * wetness * (if covered then 0.5 else 1), step)
-		fade(birds, if night then 0 else volumes.Birds * calm, step)
+		local calm = math.clamp(1 - rainNow * 2.5, 0, 1) -- animals go quiet early
+		local open = 1 - inside * 0.4
+		fade(windSound, volumes.Wind * gustNow * open, step)
+		fade(rainSound, volumes.Rain * rainNow ^ 0.7 * open, step)
+		fade(birds, if night then 0 else volumes.Birds * calm * (1 - cloudsNow * 0.4), step)
 		fade(crickets, if night then volumes.Crickets * calm else 0, step)
 		if stream then
 			fade(stream, volumes.Stream * math.clamp(1 - nearestStream(eye) / 110, 0, 1), step)

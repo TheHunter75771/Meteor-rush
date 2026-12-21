@@ -119,9 +119,9 @@ local function buildMoonTerrain(random: Random)
 	-- The same under every plot.
 	for i = 1, Config.Map.PlotCount do
 		local at = CFrame.lookAt(PlotSpots.center(i), Vector3.zero)
-		local size = Config.Map.PlotSize + 24
-		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP + 30, 0), Vector3.new(size, 60, size), Enum.Material.Air)
-		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP - 2, 0), Vector3.new(size, 4, size), Enum.Material.Ground)
+		local size, length = Config.Map.PlotSize + 24, Config.Map.PlotLength + 24
+		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP + 30, 0), Vector3.new(size, 60, length), Enum.Material.Air)
+		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP - 2, 0), Vector3.new(size, 4, length), Enum.Material.Ground)
 	end
 end
 

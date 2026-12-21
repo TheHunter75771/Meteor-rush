@@ -68,23 +68,63 @@ Config.Mining = {
 Config.Refinery = {
 	CoinsPerOre = 2, -- Coins paid out per refined ore, before the Smelter and Polisher
 	-- Speed (ore per second) and storage come from Config.Upgrades.
-	BeltSpeed = 8, -- studs per second the belt moves (ore and players standing on it)
-	BuyCooldown = 0.3, -- seconds between purchases at a machine, so a double tap buys once
+	BeltSpeed = 10, -- studs per second the belt moves (ore and players standing on it).
+	-- Coins are paid when ore reaches the vault, so a slower belt also pays later.
+	BuyCooldown = 0.4, -- shortest time between two purchases on step-on buttons
 	-- The ore on the belt is only for show. Lower these if phones lag.
 	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
-	InteriorViewDistance = 280, -- studs: racks, office and other indoor detail aren't drawn past this
-	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
+	InteriorViewDistance = 300, -- studs: racks, office and other indoor detail aren't drawn past this
+	BeltViewDistance = 210, -- studs: refineries farther away than this don't animate
 	-- Roblox turns uploaded pieces half way around, so the builders turn them back.
 	-- The village and nature pieces use this too.
 	MeshTurn = 180, -- degrees
 	-- The overhead crane: how far it rolls each way (studs), and seconds for a round trip.
-	Crane = { Along = 25, AlongTime = 74, Across = 8, AcrossTime = 41 },
+	Crane = { Along = 55, AlongTime = 160, Across = 8, AcrossTime = 41 },
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
 	HumVolume = 0.22, -- loudness of the machines while they work
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
 	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
+}
+
+-- Building --------------------------------------------------------------------
+-- The warehouse itself, bought piece by piece with step-on buttons. The next
+-- few pieces in this order get a button (see ButtonsShown). `Needs` lists
+-- pieces that must stand first. Never rename an Id: saves remember them.
+export type BuildingPiece = {
+	Id: string,
+	DisplayName: string,
+	Price: number,
+	Needs: { string }?,
+}
+
+Config.Building = {
+	BonusPerPiece = 2, -- % more Coins for each piece, for good
+	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
+	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
+	-- and the highest parts start DropSpread seconds after the lowest.
+	DropHeight = 14,
+	DropTime = 0.7,
+	DropSpread = 0.6,
+	Pieces = {
+		{ Id = "Fence", DisplayName = "Fence and gate", Price = 100 },
+		{ Id = "Frame", DisplayName = "Steel frame", Price = 250 },
+		{ Id = "Walls", DisplayName = "Walls", Price = 500, Needs = { "Frame" } },
+		{ Id = "Doors", DisplayName = "Big doors", Price = 800, Needs = { "Walls" } },
+		{ Id = "Roof", DisplayName = "Roof and skylights", Price = 1200, Needs = { "Walls" } },
+		{ Id = "Lights", DisplayName = "Lights", Price = 1500, Needs = { "Roof" } },
+		{ Id = "Racks", DisplayName = "Storage racks", Price = 2000 },
+		{ Id = "Stock", DisplayName = "Forklift and stock", Price = 3000 },
+		{ Id = "Pipes", DisplayName = "Pipes and power", Price = 5000, Needs = { "Walls" } },
+		{ Id = "Workshop", DisplayName = "Workshop", Price = 7500 },
+		{ Id = "Crane", DisplayName = "Overhead crane", Price = 12000, Needs = { "Frame" } },
+		{ Id = "Office", DisplayName = "Control office", Price = 18000 },
+		{ Id = "BreakRoom", DisplayName = "Break room", Price = 28000, Needs = { "Office" } },
+		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 40000, Needs = { "Office" } },
+		{ Id = "Loading", DisplayName = "Loading hall", Price = 48000 },
+		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 55000, Needs = { "Roof" } },
+	} :: { BuildingPiece },
 }
 
 -- Stations ---------------------------------------------------------------------
@@ -106,8 +146,10 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
-	InRefinery: boolean?, -- sold at a machine on your own belt, so the Upgrades panel skips it
-	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
+	InRefinery: boolean?, -- sold by a button at a machine on your own belt, so the Upgrades panel skips it
+	After: string?, -- the machine that must be built before this one's button appears
+	Format: string?, -- how the machine's display writes a value, e.g. "+%g%% Coins"
+	Station: string?, -- the shop you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
 
@@ -134,13 +176,13 @@ Config.Upgrades = {
 	},
 	RefinerySpeed = {
 		Id = "RefinerySpeed",
-		DisplayName = "Refinery Speed",
+		DisplayName = "Crusher",
 		Description = "Turn ore into Coins faster",
 		Unit = "ore/s",
 		Order = 2,
 		Color = Color3.fromRGB(255, 160, 60),
 		InRefinery = true,
-		Station = "Crusher", -- the machine on the belt that sells it
+		Format = "%g ore/s",
 		Levels = {
 			{ Value = 1, Price = 0 },
 			{ Value = 1.5, Price = 150 },
@@ -155,13 +197,13 @@ Config.Upgrades = {
 	},
 	RefineryStorage = {
 		Id = "RefineryStorage",
-		DisplayName = "Refinery Storage",
+		DisplayName = "Ore Silos",
 		Description = "Store more ore so your base earns longer",
 		Unit = "ore",
 		Order = 3,
 		Color = Color3.fromRGB(90, 200, 255),
 		InRefinery = true,
-		Station = "Hopper", -- the machine on the belt that sells it
+		Format = "holds %g ore",
 		Levels = {
 			{ Value = 500, Price = 0 },
 			{ Value = 800, Price = 300 },
@@ -171,8 +213,46 @@ Config.Upgrades = {
 			{ Value = 4500, Price = 22000 },
 		},
 	},
-	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the Polisher's bonus.
-	-- With both maxed, ore is worth 3 times as much as with neither.
+	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
+	-- Washer, Polisher and Press, plus the building bonus (Config.Building).
+	Washer = {
+		Id = "Washer",
+		DisplayName = "Washer",
+		Description = "Wash the dirt off crushed ore for bonus Coins",
+		Unit = "% bonus",
+		Order = 7,
+		Color = Color3.fromRGB(80, 170, 235),
+		InRefinery = true,
+		After = "RefinerySpeed",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 5, Price = 200 },
+			{ Value = 10, Price = 700 },
+			{ Value = 15, Price = 2200 },
+			{ Value = 20, Price = 6500 },
+			{ Value = 25, Price = 16000 },
+		},
+	},
+	Press = {
+		Id = "Press",
+		DisplayName = "Press",
+		Description = "Stamp gems into heavy bars for bonus Coins",
+		Unit = "% bonus",
+		Order = 8,
+		Color = Color3.fromRGB(245, 200, 80),
+		InRefinery = true,
+		After = "Polisher",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 10, Price = 4000 },
+			{ Value = 20, Price = 12000 },
+			{ Value = 30, Price = 28000 },
+			{ Value = 40, Price = 60000 },
+			{ Value = 50, Price = 110000 },
+		},
+	},
 	Smelter = {
 		Id = "Smelter",
 		DisplayName = "Smelter",
@@ -181,7 +261,8 @@ Config.Upgrades = {
 		Order = 5,
 		Color = Color3.fromRGB(255, 95, 70),
 		InRefinery = true,
-		Station = "Smelter", -- the machine on the belt that sells it
+		After = "Washer",
+		Format = "x%g value",
 		Levels = {
 			{ Value = 1, Price = 0 },
 			{ Value = 1.15, Price = 250 },
@@ -200,7 +281,8 @@ Config.Upgrades = {
 		Order = 6,
 		Color = Color3.fromRGB(110, 235, 220),
 		InRefinery = true,
-		Station = "Polisher", -- the machine on the belt that sells it
+		After = "Smelter",
+		Format = "+%g%% Coins",
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 1500 },
@@ -253,10 +335,23 @@ Config.Meshes = {
 		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Steel = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Obsidian = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Magma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Frost = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Void = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Starforged = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 	} :: { [string]: MeshEntry },
 	-- How long a pickaxe mesh is from end of handle to top of head, in studs,
 	-- before Config.PickaxeScale.
 	PickaxeLength = 4,
+	-- Backpacks (meshes/backpacks/Level1.glb and so on). Longest side in studs at
+	-- the first and the last level; the levels between grow evenly.
+	BackpackSize = { First = 2, Last = 2.9 },
+	BackpackTurn = 180, -- degrees; use 0 if the straps show instead of the front
+	-- How far the straps stick out at each level, as a share of the longest side.
+	-- That much sinks into the player, so the bag itself rests on their back.
+	BackpackStraps = { 0.05, 0.03, 0.1, 0.16, 0.23, 0.12, 0.02, 0.28, 0.22 },
 }
 
 -- How big pickaxes look on the character (1 = the original design size).
@@ -366,12 +461,12 @@ Config.StarterPickaxe = "Starter"
 -- center. Every plot faces the village. The land flattens itself and a trail is
 -- laid from the village to each one. Keep them clear of water and the beacons.
 local plotSpots: { { Angle: number, Distance: number } } = {
-	{ Angle = 0, Distance = 385 },
-	{ Angle = 60, Distance = 385 },
-	{ Angle = 120, Distance = 340 }, -- closer in, because of the river behind it
-	{ Angle = 180, Distance = 385 },
-	{ Angle = 240, Distance = 385 },
-	{ Angle = 303, Distance = 385 }, -- turned a little, because of the pond beside it
+	{ Angle = 0, Distance = 355 },
+	{ Angle = 60, Distance = 355 },
+	{ Angle = 120, Distance = 310 }, -- closer in, because of the river behind it
+	{ Angle = 180, Distance = 355 },
+	{ Angle = 240, Distance = 355 },
+	{ Angle = 303, Distance = 355 }, -- turned a little, because of the pond beside it
 }
 
 Config.Map = {
@@ -382,7 +477,8 @@ Config.Map = {
 	ArenaRadius = 800, -- studs from the center to the edge of the world
 	PlotSpots = plotSpots,
 	PlotCount = #plotSpots, -- also set Max Players to this in Game Settings
-	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
+	PlotSize = 120, -- studs a plot is wide; the refinery in Shared.RefineryLayout is sized to fit this
+	PlotLength = 180, -- studs from a plot's front (the village side) to its back gate
 	HubRadius = 210, -- no meteors, hills or rocks inside this circle
 	VillageRadius = 200, -- the village is built up to here, and the trails start here
 	BeaconCount = 4, -- deposit beacons spread around the wilds
@@ -569,14 +665,60 @@ Config.Stars = {
 -- Wildlife only exists on each player's own device, close to them. If a
 -- device runs slowly, the game cuts these numbers down on that device by itself.
 
+export type WeatherKind = {
+	Clouds: number, -- 0 = the usual sky, 1 = no blue left
+	Rain: number, -- 0 to 1
+	Fog: number, -- 0 to 1
+	Wind: number, -- studs per second
+	Lightning: boolean?,
+	Next: { [string]: number }, -- what can follow, and how often (bigger = more often)
+}
+
 Config.Weather = {
-	MinTime = 90, -- seconds a kind of weather lasts
-	MaxTime = 210,
-	StudioTime = 40, -- when testing in Studio
-	-- How often each one is picked (bigger = more often).
-	Chances = { Clear = 5, Breezy = 3, Fog = 1, Rain = 2 } :: { [string]: number },
-	RainRate = 260, -- raindrops per second around you
-	Wind = { Clear = 3, Breezy = 14, Fog = 1.5, Rain = 8 } :: { [string]: number }, -- studs per second
+	MinTime = 70, -- seconds a kind of weather lasts
+	MaxTime = 170,
+	StudioSpeed = 2, -- weather goes this many times faster when testing in Studio
+	CloudTime = 45, -- seconds for a clear sky to cloud over completely
+	RainTime = 22, -- seconds for rain to grow from nothing to a downpour
+	FogTime = 45, -- seconds for thick fog to form
+	DryTime = 90, -- seconds for soaked ground to dry
+	Kinds = {
+		Clear = { Clouds = 0, Rain = 0, Fog = 0, Wind = 3, Next = { Clear = 3, Breezy = 3, Cloudy = 3, Fog = 3 } },
+		Breezy = { Clouds = 0.25, Rain = 0, Fog = 0, Wind = 14, Next = { Clear = 3, Cloudy = 3 } },
+		Cloudy = { Clouds = 0.85, Rain = 0, Fog = 0, Wind = 6, Next = { Clear = 4, Breezy = 1, Drizzle = 2, Rain = 2 } },
+		Drizzle = { Clouds = 0.9, Rain = 0.3, Fog = 0.15, Wind = 4, Next = { Cloudy = 2, Rain = 1, Clear = 2 } },
+		Rain = { Clouds = 1, Rain = 0.7, Fog = 0, Wind = 8, Next = { Drizzle = 2, Storm = 2, Clear = 3 } },
+		Storm = {
+			Clouds = 1,
+			Rain = 1,
+			Fog = 0,
+			Wind = 17,
+			Lightning = true,
+			Next = { Rain = 1, Drizzle = 1, Clear = 3 },
+		},
+		Fog = { Clouds = 0.3, Rain = 0, Fog = 1, Wind = 1, Next = { Clear = 3, Cloudy = 1 } },
+	} :: { [string]: WeatherKind },
+	RainRate = 300, -- raindrops per second around you in a downpour
+	Splashes = 70, -- splashes per second on the ground near you
+	WetGround = 0.3, -- how much darker soaked ground gets (0 = not at all)
+	LightningEvery = 14, -- seconds between lightning strikes in a storm, on average
+	LightningFlash = 0.12, -- how bright the screen flashes (0 = never)
+	ThunderVolume = 0.8,
+	Rainbow = true, -- after rain, when the sun is low
+}
+
+-- Small things that tie the weather to the place you are in.
+Config.Atmosphere = {
+	PuddleChance = 0.45, -- how many of the possible spots get a puddle (0 = none)
+	PuddleRange = 80, -- studs around you
+	Dust = 9, -- clouds of dust per second in a strong wind in the canyon
+	-- How sounds echo in each place. Other choices are in Enum.ReverbType.
+	Echo = {
+		Hall = Enum.ReverbType.Hangar, -- under a high roof, such as your refinery
+		Room = Enum.ReverbType.Room,
+		Canyon = Enum.ReverbType.Mountains,
+		Forest = Enum.ReverbType.Forest,
+	} :: { [string]: Enum.ReverbType },
 }
 
 -- How lakes, the river and the waterfall look.
@@ -640,9 +782,30 @@ Config.Effects = {
 	DebrisPerImpact = 8, -- rock chunks thrown out when a meteor lands
 	ChunksPerHit = 3, -- ore chunks that fly to you on each hit
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
-	MaxCracksPerMeteor = 8, -- glowing crack marks left on a meteor
+	MaxCracksPerMeteor = 8, -- glowing impact marks left on a meteor (cracks: Config.Cracks)
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
+
+Config.Cracks = {
+	MaxSegments = 90, -- crack pieces on a meteor that is about to break (lower if phones lag)
+	EarlySegments = 8, -- the first hits always show up to this many pieces, even on tough meteors
+	SegmentsPerHit = 2, -- pieces per hit for those first hits
+	MaxSegmentsPerHit = 4, -- most crack pieces added by one hit (cracks grow over several hits)
+	MaxTips = 10, -- how many crack ends can grow at once
+	NewCrackEvery = 6, -- a new crack starts at the hit spot every this many hits
+	StepLength = 0.06, -- one crack piece, as a share of the meteor's size
+	Width = 0.12, -- crack width on a 10-stud meteor (scales with size)
+	Wobble = 18, -- degrees a crack can turn per piece (higher = more zig-zag)
+	BranchChance = 0.08, -- chance a crack splits at each piece
+	MarkSize = 0.55, -- impact mark width on a 10-stud meteor (scales with size)
+	CrumbleBelow = 0.3, -- below this share of health, chunks break off and the glow rises
+	ChunkChance = 0.35, -- chance a hit knocks off a chunk while crumbling
+	ChunkSize = 0.12, -- chunk size, as a share of the meteor's size
+	ChunkLifetime = 3, -- seconds before a broken-off chunk disappears
+	GlowBoost = 1.5, -- extra glow just before breaking (1.5 = 2.5x as bright)
 }
 
 -- Pickaxe swing (what it looks like; the server's cooldown is in Config.Pickaxes)
@@ -683,6 +846,8 @@ Config.Sounds = {
 	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
+	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
+	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",
@@ -707,6 +872,27 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
+-- upload-meshes.cmd once to get them. Until then Roblox's plain step is tuned.
+Config.Footsteps = {
+	Volume = 0.45, -- your own steps
+	OtherPlayers = 0.7, -- other players' steps, compared to your own
+	Range = 70, -- studs from which steps can be heard
+	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
+	MinTime = 0.13, -- shortest time between two steps, in seconds
+	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
+	Loudness = {
+		Grass = 0.75,
+		Dirt = 0.8,
+		Sand = 0.7,
+		Snow = 0.8,
+		Stone = 0.9,
+		Wood = 1,
+		Metal = 1,
+		Water = 1,
+	} :: { [string]: number },
 }
 
 -- Data -----------------------------------------------------------------------

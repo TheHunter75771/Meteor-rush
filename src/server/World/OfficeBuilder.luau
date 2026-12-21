@@ -492,10 +492,11 @@ local function buildBreakRoom(parent: Instance, base: CFrame, trim: Color3)
 	)
 end
 
-function OfficeBuilder.build(parent: Instance, base: CFrame, trim: Color3)
+function OfficeBuilder.office(parent: Instance, base: CFrame, trim: Color3)
 	buildShell(parent, base, trim)
 	buildOffice(parent, base, trim)
-	buildBreakRoom(parent, base, trim)
 end
+
+OfficeBuilder.breakRoom = buildBreakRoom
 
 return OfficeBuilder

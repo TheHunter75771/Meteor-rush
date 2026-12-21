@@ -442,7 +442,8 @@ local function addMeteorMesh(
 	if #entries == 0 then
 		return false
 	end
-	local mesh = MeshAssets.make(entries[random:NextInteger(1, #entries)], size * 1.1)
+	-- Precise collision: clients raycast the rock to put hit marks and cracks on it.
+	local mesh = MeshAssets.make(entries[random:NextInteger(1, #entries)], size * 1.1, true)
 	if mesh == nil then
 		return false
 	end
@@ -725,7 +726,7 @@ local function neediestPlot(): Vector3?
 	for _, player in Players:GetPlayers() do
 		local index = player:GetAttribute("PlotIndex")
 		if typeof(index) == "number" then
-			local center = PlotSpots.center(index)
+			local center = PlotSpots.workEnd(index)
 			local count = countNear(center)
 			if count < fewest then
 				best, fewest = center, count
@@ -808,7 +809,7 @@ function MeteorService.init()
 		if typeof(index) ~= "number" or player.Parent == nil then
 			return
 		end
-		local plot = PlotSpots.center(index)
+		local plot = PlotSpots.workEnd(index)
 		if countNear(plot) == 0 and countActive() < Config.Meteor.MaxActive then
 			MeteorService.spawn("Normal", plot)
 			Remotes.get().Notify:FireClient(player, "A meteor is falling near your base!", "info")

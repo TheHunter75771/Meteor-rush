@@ -4,6 +4,7 @@
 	racks, floor stock, a forklift, the overhead crane, upper walkways, pipes,
 	cables, workbenches and signs, plus dust and light in the air.
 
+	RefineryBuilder calls one function per piece the owner has bought.
 	Nothing here affects play. The way from the back door along the belt to
 	the front doors stays clear.
 ]]
@@ -14,7 +15,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local MeshKit = require(script.Parent.MeshKit)
-local OfficeBuilder = require(script.Parent.OfficeBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 
 local InteriorBuilder = {}
@@ -49,10 +49,47 @@ local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
 local WALK_Y = 14 -- top of the upper walkways
 local WALK_X = 44
-local BRIDGE_Z = -8.7 -- the walkway over the belt, between smelter and polisher
+local BRIDGE_Z = -15.6 -- the walkway over the belt, between washer and smelter
 
 local function turned(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
+end
+
+-- Signs ------------------------------------------------------------------------------
+
+local function sign(
+	parent: Instance,
+	at: CFrame,
+	width: number,
+	height: number,
+	text: string,
+	back: Color3,
+	ink: Color3
+)
+	local board = add(parent, "SafetySign", Vector3.new(width, height, 0.12), at, back, PAINT)
+	add(parent, "SafetySignEdge", Vector3.new(width + 0.2, height + 0.2, 0.08), at * CFrame.new(0, 0, 0.04), ink, METAL)
+	local gui = WorldParts.surfaceScreen(board, "Print", Enum.NormalId.Front)
+	gui.LightInfluence = 0.6
+	WorldParts.screenText(
+		gui,
+		"Label",
+		text,
+		UDim2.fromScale(0.05, 0.08),
+		UDim2.fromScale(0.9, 0.84),
+		ink,
+		Enum.Font.Oswald
+	)
+end
+
+-- A sign over an aisle, on rods from the roof beams and readable from both sides.
+local function hangingSign(parent: Instance, base: CFrame, x: number, z: number, text: string)
+	for _, turn in { 0, 180 } do
+		local spot = base * CFrame.new(x, 20.4, z) * turned(turn) * CFrame.new(0, 0, -0.1)
+		sign(parent, spot, 9, 1.9, text, DARK, YELLOW)
+	end
+	for _, side in { -4, 4 } do
+		add(parent, "SignRod", Vector3.new(0.1, 10.4, 0.1), base * CFrame.new(x + side, 26.5, z), DARK, METAL)
+	end
 end
 
 -- Storage --------------------------------------------------------------------------
@@ -113,7 +150,8 @@ local function rack(parent: Instance, at: CFrame, seed: number)
 	end
 end
 
-local function buildRacks(parent: Instance, base: CFrame)
+function InteriorBuilder.racks(parent: Instance, base: CFrame)
+	hangingSign(parent, base, -37.5, 22, "STORAGE A")
 	for i = 0, 4 do
 		rack(parent, base * CFrame.new(-44.4, 0.15, i * 10) * turned(-90), i + 1)
 	end
@@ -144,7 +182,29 @@ local function floorBox(parent: Instance, base: CFrame, x: number, z: number, wi
 	end
 end
 
-local function buildFloorStock(parent: Instance, base: CFrame)
+local function forklift(parent: Instance, lift: CFrame, load: number)
+	place(parent, "ForkliftBody", lift, YELLOW, METAL, SOLID)
+	place(parent, "ForkliftCage", lift, DARK, METAL, SHADOW)
+	place(parent, "ForkliftWheels", lift, Color3.fromRGB(28, 28, 30), Enum.Material.Rubber, SHADOW)
+	putLoad(parent, lift * CFrame.new(0, 0.42, -4.95), load, true)
+	for _, side in { -1, 1 } do
+		local lamp = lift * CFrame.new(side * 1.2, 6.3, -1.35)
+		add(parent, "ForkliftLamp", Vector3.new(0.5, 0.4, 0.3), lamp, LAMP, NEON)
+		add(parent, "TailLamp", Vector3.new(0.5, 0.2, 0.1), lift * CFrame.new(side * 1.2, 2.9, 3.52), RED, NEON)
+	end
+	add(
+		parent,
+		"ForkliftBeacon",
+		Vector3.new(0.5, 0.5, 0.5),
+		lift * CFrame.new(0, 6.95, 1.4) * UPRIGHT,
+		Color3.fromRGB(255, 150, 30),
+		NEON,
+		CYLINDER
+	)
+end
+
+function InteriorBuilder.stock(parent: Instance, base: CFrame)
+	hangingSign(parent, base, 34.6, 28, "FINISHED BARS")
 	floorBox(parent, base, 34.6, 11, 11, 30)
 	local ground = base * CFrame.new(0, 0.15, 0)
 	-- Finished bars, stacked two high, then bins of raw ore.
@@ -188,30 +248,12 @@ local function buildFloorStock(parent: Instance, base: CFrame)
 		place(parent, "CableWound", at, if i == 1 then DARK else ORANGE, Enum.Material.Rubber)
 	end
 
-	-- The forklift, carrying a load of bars to the front doors.
-	local lift = ground * CFrame.new(24.4, 0, 14) * turned(-14)
-	place(parent, "ForkliftBody", lift, YELLOW, METAL, SOLID)
-	place(parent, "ForkliftCage", lift, DARK, METAL, SHADOW)
-	place(parent, "ForkliftWheels", lift, Color3.fromRGB(28, 28, 30), Enum.Material.Rubber, SHADOW)
-	putLoad(parent, lift * CFrame.new(0, 0.42, -4.95), 1, true)
-	for _, side in { -1, 1 } do
-		local lamp = lift * CFrame.new(side * 1.2, 6.3, -1.35)
-		add(parent, "ForkliftLamp", Vector3.new(0.5, 0.4, 0.3), lamp, LAMP, NEON)
-		add(parent, "TailLamp", Vector3.new(0.5, 0.2, 0.1), lift * CFrame.new(side * 1.2, 2.9, 3.52), RED, NEON)
-	end
-	add(
-		parent,
-		"ForkliftBeacon",
-		Vector3.new(0.5, 0.5, 0.5),
-		lift * CFrame.new(0, 6.95, 1.4) * UPRIGHT,
-		Color3.fromRGB(255, 150, 30),
-		NEON,
-		CYLINDER
-	)
+	-- One forklift, carrying bars to the front doors.
+	forklift(parent, ground * CFrame.new(24.4, 0, 14) * turned(-14), 1)
 
 	-- Traffic cones by the vault and the back door.
 	for _, spot in
-		{ Vector3.new(-14, 0, -40), Vector3.new(14, 0, -40), Vector3.new(19.5, 0, 49), Vector3.new(-19.5, 0, 49) }
+		{ Vector3.new(-14, 0, -100), Vector3.new(14, 0, -100), Vector3.new(19.5, 0, 49), Vector3.new(-19.5, 0, 49) }
 	do
 		local at = ground * CFrame.new(spot)
 		add(parent, "ConeBase", Vector3.new(1.5, 0.14, 1.5), at * CFrame.new(0, 0.07, 0), ORANGE, PAINT)
@@ -230,14 +272,51 @@ local function buildFloorStock(parent: Instance, base: CFrame)
 	end
 end
 
+-- The front half of the hall: more racks, and goods packed for the village.
+function InteriorBuilder.loading(parent: Instance, base: CFrame)
+	local ground = base * CFrame.new(0, 0.15, 0)
+	hangingSign(parent, base, -37.5, -44, "STORAGE B")
+	hangingSign(parent, base, 34.6, -48, "LOADING")
+	for i = 0, 4 do
+		rack(parent, base * CFrame.new(-44.4, 0.15, -50 - i * 10) * turned(-90), i + 11)
+	end
+	for i = 0, 1 do
+		rack(parent, base * CFrame.new(-31.4, 0.15, -64 - i * 10) * turned(90), i + 17)
+	end
+	-- Three painted lanes of finished goods, waiting for a truck.
+	for lane, z in { -56.5, -68, -79.5 } do
+		floorBox(parent, base, 34.6, z, 11, 10.4)
+		for row = 0, 1 do
+			for column, x in { 32, 37.2 } do
+				local number = ({ 1, 2, 5, 10, 6, 8 })[(lane * 2 + row + column) % 6 + 1]
+				local at = ground * CFrame.new(x, 0, z - 2.6 + row * 5.2) * turned((lane * 5 + column * 3) % 5 - 2)
+				putLoad(parent, at, number, true)
+				if (lane + row + column) % 3 == 0 and number ~= 6 then
+					putLoad(
+						parent,
+						at * CFrame.new(0, if number == 2 or number == 8 then 4.49 else 2.63, 0),
+						number,
+						true
+					)
+				end
+			end
+		end
+	end
+	for _, spot in { { X = 33.4, Z = -92, Turn = 24, Load = 6 }, { X = -31, Z = -86, Turn = -10, Load = 4 } } do
+		putLoad(parent, ground * CFrame.new(spot.X, 0, spot.Z) * turned(spot.Turn), spot.Load, true)
+	end
+	forklift(parent, ground * CFrame.new(-25, 0, -88) * turned(166), 5)
+end
+
 -- Crane ------------------------------------------------------------------------------
 
-local function buildCrane(parent: Instance, base: CFrame)
+function InteriorBuilder.crane(parent: Instance, base: CFrame)
 	local railTop = 23.9
-	local from, to = -42, 34
-	local piece = (to - from) / 4
+	local from, to = -102, 34
+	local count = 7
+	local piece = (to - from) / count
 	for _, x in { 16, 46 } do
-		for i = 1, 4 do
+		for i = 1, count do
 			place(
 				parent,
 				"CraneRail",
@@ -247,7 +326,7 @@ local function buildCrane(parent: Instance, base: CFrame)
 				{ Scale = Vector3.new(1, 1, piece / 20), Shadow = true }
 			)
 		end
-		for _, z in { -26, -6, 14, 33.4 } do
+		for _, z in { -101.4, -86, -66, -46, -26, -6, 14, 33.4 } do
 			if x == 16 then
 				add(parent, "RailHanger", Vector3.new(0.4, 8.6, 0.6), base * CFrame.new(x, 26.9, z), STEEL, METAL)
 			else
@@ -258,7 +337,7 @@ local function buildCrane(parent: Instance, base: CFrame)
 
 	-- The bridge rolls along the hall while the hoist rides across it.
 	local move = Config.Refinery.Crane
-	local bridge = base * CFrame.new(31, railTop + 1.25, -9)
+	local bridge = base * CFrame.new(31, railTop + 1.25, -34)
 	local function rides(part: BasePart?, withHoist: boolean)
 		if part then
 			MeshKit.glide(
@@ -336,8 +415,8 @@ local function walkway(parent: Instance, at: CFrame, width: number, length: numb
 	end
 end
 
-local function buildWalkways(parent: Instance, base: CFrame)
-	local from, to = -38, 32
+function InteriorBuilder.walkways(parent: Instance, base: CFrame)
+	local from, to = -98, 32
 	local inner = WALK_X - 2.4
 	walkway(parent, base * CFrame.new(WALK_X, WALK_Y, (from + to) / 2), 5, to - from)
 	for z = from + 2, to, 10 do
@@ -387,6 +466,7 @@ local function buildWalkways(parent: Instance, base: CFrame)
 		end
 	end
 	-- Rails around the office roof.
+	railing(parent, base, Vector3.new(-35, WALK_Y, BRIDGE_Z + 1.9), Vector3.new(-35, WALK_Y, -6.5))
 	railing(parent, base, Vector3.new(-35, WALK_Y, -36), Vector3.new(-35, WALK_Y, BRIDGE_Z - 1.9))
 	railing(parent, base, Vector3.new(-47, WALK_Y, -36), Vector3.new(-35, WALK_Y, -36))
 	railing(parent, base, Vector3.new(-47, WALK_Y, -6.5), Vector3.new(-35, WALK_Y, -6.5))
@@ -407,7 +487,7 @@ end
 
 -- Pipes, ducts and cables ------------------------------------------------------------------
 
-local function buildServices(parent: Instance, base: CFrame)
+function InteriorBuilder.pipes(parent: Instance, base: CFrame)
 	-- Three pipes along the right wall: water, gas and hot oil.
 	for i, pipe in
 		{
@@ -478,15 +558,15 @@ local function buildServices(parent: Instance, base: CFrame)
 	-- The big ventilation duct under the roof.
 	local length = Layout.BackZ - Layout.FrontZ - 2
 	local start = Layout.FrontZ + 1
-	for i = 1, 10 do
-		local z = start + (i - 0.5) * length / 10
+	for i = 1, 16 do
+		local z = start + (i - 0.5) * length / 16
 		place(
 			parent,
 			"DuctStraight",
 			base * CFrame.new(26, 28.9, z),
 			PALE,
 			METAL,
-			{ Scale = Vector3.new(1, 1, length / 100), Shadow = true }
+			{ Scale = Vector3.new(1, 1, length / 160), Shadow = true }
 		)
 		if i % 2 == 0 then
 			place(parent, "DuctGrille", base * CFrame.new(26, 27.25, z), STEEL, METAL)
@@ -494,7 +574,7 @@ local function buildServices(parent: Instance, base: CFrame)
 			add(parent, "DuctStrap", Vector3.new(0.3, 4.4, 0.1), base * CFrame.new(27.4, 30.6, z + 3), DARK, METAL)
 		end
 	end
-	for i = 0, 4 do
+	for i = 0, 7 do
 		local z = Layout.FrontZ + 10 + i * 20
 		for _, side in { -1, 1 } do
 			local tray = base
@@ -532,7 +612,8 @@ end
 
 -- Workshop -------------------------------------------------------------------------------------
 
-local function buildWorkshop(parent: Instance, base: CFrame)
+function InteriorBuilder.workshop(parent: Instance, base: CFrame)
+	hangingSign(parent, base, 37, -40, "WORKSHOP")
 	local wall = base * CFrame.new(46.4, 0.15, 0) * turned(90)
 	-- X of `wall` points to the front of the plot, so positions use -z.
 	for i, z in { -20.7, -36.6 } do
@@ -588,31 +669,8 @@ end
 
 -- Signs ------------------------------------------------------------------------------------------
 
-local function sign(
-	parent: Instance,
-	at: CFrame,
-	width: number,
-	height: number,
-	text: string,
-	back: Color3,
-	ink: Color3
-)
-	local board = add(parent, "SafetySign", Vector3.new(width, height, 0.12), at, back, PAINT)
-	add(parent, "SafetySignEdge", Vector3.new(width + 0.2, height + 0.2, 0.08), at * CFrame.new(0, 0, 0.04), ink, METAL)
-	local gui = WorldParts.surfaceScreen(board, "Print", Enum.NormalId.Front)
-	gui.LightInfluence = 0.6
-	WorldParts.screenText(
-		gui,
-		"Label",
-		text,
-		UDim2.fromScale(0.05, 0.08),
-		UDim2.fromScale(0.9, 0.84),
-		ink,
-		Enum.Font.Oswald
-	)
-end
-
-local function buildSigns(parent: Instance, base: CFrame)
+-- Signs that come with the walls.
+function InteriorBuilder.wallSigns(parent: Instance, base: CFrame)
 	local white = Color3.fromRGB(238, 236, 228)
 	local green = Color3.fromRGB(24, 120, 72)
 	local blue = Color3.fromRGB(30, 80, 150)
@@ -626,64 +684,35 @@ local function buildSigns(parent: Instance, base: CFrame)
 		sign(parent, front * CFrame.new(-x, 24.2, -1.6), 7, 1.7, "EXIT", green, white)
 	end
 	-- On the columns.
-	for _, z in { -26, -6, 14, 34 } do
-		sign(parent, base * CFrame.new(46.9, 19, z) * toLeft, 1.6, 1.6, `B{(z + 46) // 20}`, blue, white)
-		sign(parent, base * CFrame.new(-46.9, 23, z) * toRight, 1.6, 1.6, `A{(z + 46) // 20}`, blue, white)
+	for _, z in { -86, -66, -46, -26, -6, 14, 34 } do
+		sign(parent, base * CFrame.new(46.9, 19, z) * toLeft, 1.6, 1.6, `B{(z + 106) // 20}`, blue, white)
+		sign(parent, base * CFrame.new(-46.9, 23, z) * toRight, 1.6, 1.6, `A{(z + 106) // 20}`, blue, white)
 	end
-	for _, z in { -6, 34 } do
+	for _, z in { -66, -6, 34 } do
 		local hook = base * CFrame.new(46.2, 3.4, z) * toLeft
 		sign(parent, hook * CFrame.new(0, 3.2, -0.3), 1.3, 1.3, "FIRE", RED, white)
 		place(parent, "Extinguisher", hook * CFrame.new(0, -1, 0), RED, PAINT)
 	end
-	-- Hanging over the aisles, readable from both sides.
-	for _, spot in
-		{
-			{ X = -37.5, Z = 22, Text = "STORAGE A" },
-			{ X = 34.6, Z = 28, Text = "FINISHED BARS" },
-			{ X = 37, Z = -40, Text = "WORKSHOP" },
-		}
-	do
-		for _, turn in { 0, 180 } do
-			sign(
-				parent,
-				base * CFrame.new(spot.X, 20.4, spot.Z) * turned(turn) * CFrame.new(0, 0, -0.1),
-				9,
-				1.9,
-				spot.Text,
-				DARK,
-				YELLOW
-			)
-		end
-		for _, x in { -4, 4 } do
-			add(
-				parent,
-				"SignRod",
-				Vector3.new(0.1, 10.4, 0.1),
-				base * CFrame.new(spot.X + x, 26.5, spot.Z),
-				DARK,
-				METAL
-			)
-		end
-	end
-	-- Warnings on the machines.
+end
+
+-- Warnings that come with the crusher and the smelter.
+function InteriorBuilder.machineSigns(parent: Instance, base: CFrame, upgradeId: string)
 	for _, side in { -1, 1 } do
 		local out = turned(side * -90)
-		sign(
-			parent,
-			base * CFrame.new(side * 8.7, 4, Layout.CrusherZ - 2.6) * out,
-			1.6,
-			1.6,
-			"KEEP\nHANDS\nCLEAR",
-			YELLOW,
-			DARK
-		)
-		sign(parent, base * CFrame.new(side * 8.95, 9.2, Layout.SmelterZ - 3.4) * out, 1.7, 1.1, "HOT", RED, white)
+		if upgradeId == "RefinerySpeed" then
+			local spot = base * CFrame.new(side * 8.7, 4, Layout.CrusherZ + 3.4) * out
+			sign(parent, spot, 1.6, 1.6, "KEEP\nHANDS\nCLEAR", YELLOW, DARK)
+		elseif upgradeId == "Smelter" then
+			local spot = base * CFrame.new(side * 8.95, 9.2, Layout.SmelterZ + 3.4) * out
+			sign(parent, spot, 1.7, 1.1, "HOT", RED, Color3.fromRGB(238, 236, 228))
+		end
 	end
 end
 
 -- Wear, dust and light ----------------------------------------------------------------------------
 
-local function buildAtmosphere(parent: Instance, base: CFrame)
+-- Puddles, oil and tire marks on the floor.
+function InteriorBuilder.floorWear(parent: Instance, base: CFrame)
 	-- Puddles under the roof leaks, and more oil where machines are fixed.
 	for i, spot in
 		{ CFrame.new(-24, 0.16, 22), CFrame.new(22, 0.16, -26) * turned(80), CFrame.new(-25, 0.16, -40) * turned(200) }
@@ -724,7 +753,10 @@ local function buildAtmosphere(parent: Instance, base: CFrame)
 			{ Transparency = 0.7 }
 		)
 	end
+end
 
+-- Dust and sunlight under the roof.
+function InteriorBuilder.skylight(parent: Instance, base: CFrame)
 	-- Dust hanging in the light.
 	local air = add(
 		parent,
@@ -755,7 +787,7 @@ local function buildAtmosphere(parent: Instance, base: CFrame)
 	dust.Parent = air
 
 	-- Sunlight falling through the skylights. The client fades it at night.
-	for bay = 1, 5 do
+	for bay = 1, (Layout.BackZ - Layout.FrontZ) / Layout.Bay do
 		for _, side in { -1, 1 } do
 			local x = if bay % 2 == 0 then side * 38 else side * 13
 			local z = Layout.FrontZ + (bay - 0.5) * Layout.Bay
@@ -783,8 +815,10 @@ local function buildAtmosphere(parent: Instance, base: CFrame)
 			end
 		end
 	end
+end
 
-	-- A low rumble while the machines run.
+-- A low rumble while the machines run.
+function InteriorBuilder.hum(parent: Instance, base: CFrame)
 	local heart = add(
 		parent,
 		"MachineHum",
@@ -805,22 +839,6 @@ local function buildAtmosphere(parent: Instance, base: CFrame)
 	hum.RollOffMaxDistance = 90
 	hum:SetAttribute("WhileWorking", true)
 	hum.Parent = heart
-end
-
-function InteriorBuilder.build(factory: Instance, base: CFrame, trim: Color3)
-	-- Kept in a folder of its own, so clients can hide it when it is far away.
-	local parent = Instance.new("Folder")
-	parent.Name = "Interior"
-	parent.Parent = factory
-	OfficeBuilder.build(parent, base, trim)
-	buildRacks(parent, base)
-	buildFloorStock(parent, base)
-	buildCrane(parent, base)
-	buildWalkways(parent, base)
-	buildServices(parent, base)
-	buildWorkshop(parent, base)
-	buildSigns(parent, base)
-	buildAtmosphere(parent, base)
 end
 
 return InteriorBuilder

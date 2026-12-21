@@ -180,7 +180,14 @@ function MachineBuilder.hopper(parent: Instance, base: CFrame)
 		NEON,
 		{ Transparency = 0.1 }
 	)
-	-- Beacon ore drops out of a chute from the roof.
+	for _, side in { -1, 1 } do
+		gauge(parent, at * CFrame.new(side * 6.55, 5.4, -5.2) * turned(if side > 0 then 0 else 180))
+	end
+	nameplates(parent, at, 12.4, 6.75, "INTAKE", Config.Upgrades.RefineryStorage.Color)
+end
+
+-- The pipe that beacon ore drops out of. It hangs from the steel frame.
+function MachineBuilder.chute(parent: Instance, base: CFrame)
 	local chute = base * CFrame.new(0, Layout.PortalY, Layout.HopperZ)
 	place(parent, "OreChute", chute, STAINLESS, METAL, BIG)
 	add(
@@ -192,10 +199,6 @@ function MachineBuilder.hopper(parent: Instance, base: CFrame)
 		NEON,
 		{ Shape = Enum.PartType.Cylinder, Transparency = 0.2 }
 	)
-	for _, side in { -1, 1 } do
-		gauge(parent, at * CFrame.new(side * 6.55, 5.4, -5.2) * turned(if side > 0 then 0 else 180))
-	end
-	nameplates(parent, at, 12.4, 6.75, "INTAKE", Config.Upgrades.RefineryStorage.Color)
 end
 
 function MachineBuilder.crusher(parent: Instance, base: CFrame)
@@ -221,6 +224,106 @@ function MachineBuilder.crusher(parent: Instance, base: CFrame)
 	sparkle(dust, "Sparks", ORE, 16, -22)
 	smoke(dust, "Dust", Color3.fromRGB(150, 142, 150), 3, 0.08, 1)
 	nameplates(parent, at, 11.4, 5.7, "CRUSHER", Config.Upgrades.RefinerySpeed.Color)
+end
+
+-- Washer: sprays the crushed ore clean. One more water tank per level.
+function MachineBuilder.washer(parent: Instance, base: CFrame, level: number)
+	local at = base * CFrame.new(0, 0.1, Layout.WasherZ)
+	local color = Config.Upgrades.Washer.Color
+	place(parent, "WasherBody", at, Color3.fromRGB(58, 98, 128), METAL, BIG)
+	place(parent, "WasherPipes", at, STAINLESS, METAL, BIG)
+	for _, side in { -1, 1 } do
+		stopper(parent, "WasherBody", STEEL, Vector3.new(4.2, 8, 9.8), at * CFrame.new(side * 6.3, 4, 0))
+		gauge(parent, at * CFrame.new(side * 8, 6.9, -4.1) * turned(if side > 0 then 0 else 180))
+		add(
+			parent,
+			"WasherBand",
+			Vector3.new(0.1, 0.5, 9),
+			at * CFrame.new(side * 7.96, 0.95, 0),
+			color:Lerp(DARK, 0.2),
+			PAINT
+		)
+	end
+	-- Tanks stand in a row on top of the drum's deck, full of water.
+	for i = 1, level - 1 do
+		local side = if i % 2 == 0 then -1 else 1
+		local x = side * (1.6 + math.floor((i - 1) / 2) * 2.7)
+		local tank = at * CFrame.new(if level == 2 then 0 else x, 15.2, 0)
+		add(
+			parent,
+			"WasherTank",
+			Vector3.new(2.6, 2.1, 2.1),
+			tank * UPRIGHT,
+			color:Lerp(Color3.fromRGB(180, 220, 235), 0.4),
+			Enum.Material.Glass,
+			{ Shape = Enum.PartType.Cylinder, Transparency = 0.25 }
+		)
+		for _, y in { -1.4, 1.4 } do
+			add(
+				parent,
+				"WasherTankCap",
+				Vector3.new(0.3, 2.4, 2.4),
+				tank * CFrame.new(0, y, 0) * UPRIGHT,
+				STAINLESS,
+				METAL,
+				CYLINDER
+			)
+		end
+	end
+	local spray = add(parent, "WasherSpray", Vector3.new(6, 0.4, 6), at * CFrame.new(0, 6.6, 0), DARK, PAINT, HIDDEN)
+	sparkle(spray, "Drops", Color3.fromRGB(170, 215, 240), 40, -45)
+	smoke(spray, "Mist", Color3.fromRGB(215, 232, 240), 3, 0.1, 1)
+	-- Wet floor on both sides.
+	for _, side in { -1, 1 } do
+		place(
+			parent,
+			"Stain",
+			at * CFrame.new(side * 10.4, 0.08, 1) * turned(side * 70),
+			Color3.fromRGB(70, 88, 100),
+			Enum.Material.Glass,
+			{ Scale = Vector3.new(0.45, 1, 0.5), Transparency = 0.45 }
+		)
+	end
+	nameplates(parent, at, 11.4, 5.2, "WASHER", color)
+end
+
+-- Press: stamps what the belt brings into heavy bars. It gets more gold with each level.
+function MachineBuilder.press(parent: Instance, base: CFrame, level: number)
+	local at = base * CFrame.new(0, 0.1, Layout.PressZ)
+	local color = Config.Upgrades.Press.Color
+	local t = (level - 1) / math.max(1, Upgrades.maxLevel("Press") - 1)
+	place(parent, "PressBody", at, Color3.fromRGB(150, 98, 44):Lerp(GOLD, t * 0.6), METAL, BIG)
+	for _, x in { -5.8, 5.8 } do
+		stopper(parent, "PressBody", STEEL, Vector3.new(2.6, 14, 9.2), at * CFrame.new(x, 7, 0))
+	end
+	-- The head stamps while the refinery works.
+	local head = place(parent, "PressHead", at * CFrame.new(0, 6.6, 0), STAINLESS, METAL, BIG)
+	if head then
+		MeshKit.glide(head, base, Vector3.new(0, 1.7, 0), Vector3.new(0, 1.6, 0))
+		MeshKit.glideWhileWorking(head)
+	end
+	for _, turn in { 0, 180 } do
+		hazard(parent, at * turned(turn) * CFrame.new(0, 14.1, -4.86), 13, 0.5)
+	end
+	for _, side in { -1, 1 } do
+		gauge(parent, at * CFrame.new(side * 7.35, 15.4, 2.6) * turned(if side > 0 then 0 else 180))
+		-- A pressure lamp per level on each side of the crown.
+		for i = 1, level - 1 do
+			local lamp = add(
+				parent,
+				"PressLamp",
+				Vector3.new(0.3, 0.7, 0.7),
+				at * CFrame.new(side * 7.35, 15.4, 1 - i * 1),
+				WORK_OFF,
+				NEON,
+				CYLINDER
+			)
+			lamp:SetAttribute("WorkColor", color)
+		end
+	end
+	local sparks = add(parent, "PressSparks", Vector3.new(4, 0.3, 4), at * CFrame.new(0, 4.3, 0), DARK, PAINT, HIDDEN)
+	sparkle(sparks, "Sparks", color, 18, -20)
+	nameplates(parent, at, 15.6, 4.9, "PRESS", color)
 end
 
 function MachineBuilder.smelter(parent: Instance, base: CFrame)
@@ -321,7 +424,7 @@ function MachineBuilder.polisher(parent: Instance, base: CFrame)
 			Enum.Material.Glass,
 			{ Shape = Enum.PartType.Cylinder, Transparency = 0.25 }
 		)
-		local pump = at * CFrame.new(side * 10.7, 0, 3.4) * turned(if side > 0 then 180 else 0)
+		local pump = at * CFrame.new(side * 10.7, 0, 4.7) * turned(if side > 0 then 180 else 0)
 		place(parent, "PumpSkid", pump, Color3.fromRGB(56, 96, 126), METAL, BIG)
 		stopper(parent, "PumpSkid", Color3.fromRGB(56, 96, 126), Vector3.new(3, 4, 6), pump * CFrame.new(0, 2, 0))
 	end

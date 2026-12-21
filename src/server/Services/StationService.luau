@@ -3,11 +3,11 @@
 	StationService: "you have to be standing at the shop to buy".
 
 	A station is a place in the world where something is sold, such as a shop
-	counter in the village or a machine in a refinery. Each one is registered
+	counter in the village. Each one is registered
 	with a part. Before the server sells anything, it checks the player really
 	is near a part of that station, so an exploiter can't buy from across the map.
 
-	The same station id can have many parts (every plot has its own machines).
+	The same station id can have many parts (two counters, say).
 	`canUse` limits a part to certain players, such as the plot's owner.
 ]]
 

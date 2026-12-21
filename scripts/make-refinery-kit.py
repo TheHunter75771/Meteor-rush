@@ -2117,11 +2117,521 @@ def SnackBag(m):  # puffed bag with crimped ends, 0.7 tall, foot at the origin
 
 
 @piece
+def WasherBody(m):  # ore washer, 16 wide, 10 long, 13 tall: spray tunnel with a turning drum housing on top
+    for s in (-1, 1):
+        x = s * 6.2
+        m.box((x, 4.3, 0), (3.4, 7.4, 9), 0.25)
+        m.box((x, 0.35, 0), (4.2, 0.7, 9.8), 0.08)
+        for z in (-3.6, 0, 3.6):  # ribs and bolted panels
+            m.box((x + s * 1.75, 4.3, z), (0.3, 7, 0.35), 0.05)
+        for z in (-1.8, 1.8):
+            m.box((x + s * 1.72, 5.2, z), (0.14, 3.2, 2.6), 0.05)
+            plate_bolts(m, x + s * 1.78, 3.9, 6.5, z - 1.05, z + 1.05, 0.7, s)
+            for i in range(4):
+                m.box((x + s * 1.78, 1.6 + i * 0.3, z), (0.16, 0.12, 2.2))
+    # The drum housing lies across the belt.
+    m.box((0, 8.3, 0), (15.6, 0.7, 9.2), 0.12)
+    m.revolve([(0, -6.6), (2.9, -6.6), (3.3, -6.2), (3.3, 6.2), (2.9, 6.6), (0, 6.6)], (0, 10.3, 0), 28, X)
+    for x in (-6.0, -3.0, 0, 3.0, 6.0):
+        m.revolve([(3.3, -0.16), (3.55, -0.16), (3.55, 0.16), (3.3, 0.16)], (x, 10.3, 0), 28, X)
+    for s in (-1, 1):  # round end caps with bolts
+        m.revolve([(0, 0), (1.5, 0), (1.5, 0.25), (0.5, 0.35), (0.5, 0.8), (0, 0.8)], (s * 6.6, 10.3, 0), 20, X * s)
+        for k in range(12):
+            a = k / 12 * math.tau
+            m.bolt((s * 6.62, 10.3 + math.cos(a) * 2.35, math.sin(a) * 2.35), X * s, 0.14, 0.16)
+        for z in (-2.6, 2.6):  # saddles
+            m.beam((s * 5, 8.5, z * 1.3), (s * 5, 10.2, z * 1.08), 0.6, 0.5)
+    for z in (-4.6, 4.6):  # splash strips over the belt
+        m.box((0, 7.7, z), (8.8, 0.4, 0.4), 0.05)
+        for i in range(11):
+            m.box((-4 + i * 0.8, 6.3, z), (0.7, 2.4, 0.06))
+
+
+@piece
+def WasherPipes(m):  # spray pipes of a WasherBody: a header on each side, with risers and nozzles
+    for s in (-1, 1):
+        m.cyl((s * 8.5, 7.6, -4.2), (s * 8.5, 7.6, 4.2), 0.3, 14)
+        for z in (-4.2, 4.2):
+            m.revolve([(0, -0.1), (0.5, -0.1), (0.5, 0.1), (0, 0.1)], (s * 8.5, 7.6, z), 14, Z)
+        for z in (-3, 0, 3):
+            m.pipe([(s * 8.5, 7.6, z), (s * 8.5, 9.4, z), (s * 6.4, 13.2, z), (s * 1.5, 14.2, z)], 0.17, 10, 1.2, 5)
+            m.cyl((s * 8.5, 8.1, z), (s * 8.5, 8.6, z), 0.3, 10)
+        m.pipe([(s * 8.5, 7.6, 3.4), (s * 9.4, 7.6, 3.4), (s * 9.4, 0.3, 3.4)], 0.24, 10, 0.6, 5)
+        m.revolve([(0.12, -0.05), (0.62, -0.05), (0.62, 0.05), (0.12, 0.05), (0.12, -0.05)], (s * 9.75, 4.2, 3.4), 16, X)
+        m.cyl((s * 9.4, 4.2, 3.4), (s * 9.85, 4.2, 3.4), 0.13, 8)
+    for z in (-3, 0, 3):
+        m.cyl((-1.5, 14.2, z), (1.5, 14.2, z), 0.17, 10)
+
+
+@piece
+def PressBody(m):  # four-post hydraulic press over the belt, 15 wide, 10 long, 18 tall
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 5.8, sz * 3.3
+            m.box((x, 0.5, z), (2.6, 1.0, 2.6), 0.12)
+            m.cyl((x, 1, z), (x, 14.4, z), 0.75, 20)
+            for y in (1.1, 13.0):
+                m.revolve([(0, 0), (1.15, 0), (1.15, 0.7), (0.75, 0.9), (0, 0.9)], (x, y, z), 6)
+            m.revolve([(0, 0), (1.0, 0), (1.0, 0.7), (0, 0.7)], (x, 17.1, z), 6)
+            for dx in (-0.95, 0.95):
+                for dz in (-0.95, 0.95):
+                    m.bolt((x + dx, 1, z + dz), Y, 0.14, 0.16)
+        m.box((sx * 5.8, 1.7, 0), (1.6, 2.2, 4.4), 0.1)
+        for k in range(4):
+            m.box((sx * 6.62, 1.1 + k * 0.4, 0), (0.12, 0.14, 3.4))
+    # The heavy crown that holds the cylinder.
+    m.box((0, 15.5, 0), (14.6, 3.2, 9.2), 0.3)
+    m.box((0, 17.2, 0), (9, 0.5, 6), 0.1)
+    for z in (-4.65, 4.65):
+        for x in (-6, -3, 3, 6):
+            m.box((x, 15.5, z), (0.4, 2.8, 0.3), 0.05)
+    m.revolve([(0, 0), (2.1, 0), (2.1, 2.0), (1.8, 2.3), (0.7, 2.3), (0.7, 2.9), (0, 2.9)], (0, 17.4, 0), 24)
+    for k in range(10):
+        a = k / 10 * math.tau
+        m.bolt((math.cos(a) * 1.75, 19.6, math.sin(a) * 1.75), Y, 0.14, 0.2)
+    for s in (-1, 1):  # hoses from the cylinder down the back posts
+        m.pipe([(s * 0.5, 20.1, 0), (s * 0.5, 21, 0), (s * 4.4, 20.4, 2), (s * 7.2, 18.2, 3.3), (s * 7.2, 3, 3.3)],
+               0.18, 8, 1.2, 5)
+    m.box((0, 1.0, 0), (6.6, 0.5, 6.4), 0.08)  # anvil under the belt
+
+
+@piece
+def PressHead(m):  # moving block of a PressBody. The origin is the middle of its stamping face
+    m.box((0, 1.5, 0), (13.4, 1.6, 8.6), 0.2)
+    m.box((0, 0.35, 0), (5.6, 0.7, 5.6), 0.1)
+    m.cyl((0, 2.2, 0), (0, 6.4, 0), 1.2, 22)
+    m.revolve([(0, 0), (1.7, 0), (1.7, 0.5), (1.2, 0.7), (0, 0.7)], (0, 2.3, 0), 22)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.revolve([(0.78, -1.1), (1.2, -1.1), (1.2, 1.1), (0.78, 1.1), (0.78, -1.1)], (sx * 5.8, 1.5, sz * 3.3), 20)
+        for z in (-3.5, 0, 3.5):
+            m.beam((sx * 1.6, 2.6, z * 0.4), (sx * 4.6, 2.3, z * 0.6), 0.4, 0.6)
+
+
+@piece
+def LevelBoard(m):  # frame for a display 8 x 5, on two posts. Its face looks toward -Z, foot at the origin
+    for s in (-1, 1):
+        m.box((s * 3.6, 0.1, 0.35), (1.1, 0.2, 1.5), 0.05)
+        for z in (-0.15, 0.85):
+            m.bolt((s * 3.6, 0.2, z), Y, 0.1, 0.12)
+        m.box((s * 3.6, 4.4, 0.4), (0.4, 8.6, 0.36), 0.06)
+        m.beam((s * 3.6, 0.2, 0.95), (s * 3.6, 2.4, 0.5), 0.14, 0.24)
+        m.box((s * 4.12, 6.2, 0), (0.3, 5.4, 0.7), 0.08)
+        for y in (3.65, 8.75):
+            m.box((s * 3.9, y, -0.05), (0.9, 0.42, 0.75), 0.08)
+            m.bolt((s * 4.0, y, -0.42), Z * -1, 0.11, 0.1)
+    for y in (3.62, 8.78):
+        m.box((0, y, 0), (8.3, 0.3, 0.7), 0.08)
+    m.box((0, 6.2, 0.18), (8.2, 5.0, 0.16), 0.03)
+    for y in (4.6, 7.8):
+        m.box((0, y, 0.36), (7.6, 0.3, 0.22), 0.04)
+    # The back: ribs, a fuse box and the cable that feeds the display.
+    for x in (-2.6, 0, 2.6):
+        m.box((x, 6.2, 0.32), (0.22, 4.7, 0.16), 0.03)
+    m.beam((-3.5, 4.0, 0.3), (-0.1, 8.3, 0.3), 0.14, 0.1, Z)
+    m.beam((3.5, 4.0, 0.3), (0.1, 8.3, 0.3), 0.14, 0.1, Z)
+    m.box((1.3, 6.1, 0.55), (1.7, 2.2, 0.55), 0.06)
+    m.box((1.3, 6.1, 0.86), (1.5, 2.0, 0.08), 0.03)
+    for i in range(4):
+        m.box((1.3, 5.45 + i * 0.16, 0.91), (1.0, 0.06, 0.05))
+    m.cyl((1.85, 6.5, 0.9), (1.85, 6.5, 1.0), 0.1, 8)
+    m.pipe([(1.3, 5.0, 0.6), (1.3, 4.1, 0.6), (3.3, 4.0, 0.72), (3.3, 0.2, 0.72)], 0.1, 7, 0.4, 4)
+    for i in range(5):
+        m.box((-1.3, 5.0 + i * 0.5, 0.31), (1.8, 0.1, 0.12))
+    for x in (-2.4, 2.4):  # small lamps that light the face
+        m.pipe([(x, 8.9, 0.1), (x, 9.5, 0), (x, 9.6, -1.0)], 0.07, 6, 0.3, 4)
+        m.revolve([(0.08, 0.1), (0.2, 0.05), (0.42, -0.28), (0.36, -0.28), (0.08, 0)], (x, 9.55, -1.0), 14)
+
+
+@piece
+def ButtonPad(m):  # step-on button housing, 5.4 square, 0.35 tall, with a hole for the plate
+    for s in (-1, 1):
+        m.box((s * 2.45, 0.17, 0), (0.5, 0.34, 5.4), 0.1)
+        m.box((0, 0.17, s * 2.45), (4.6, 0.34, 0.5), 0.1)
+        for z in (-2.45, -0.8, 0.8, 2.45):
+            m.bolt((s * 2.45, 0.32, z), Y, 0.13, 0.08)
+        for x in (-0.8, 0.8):
+            m.bolt((x, 0.32, s * 2.45), Y, 0.13, 0.08)
+    m.box((0, 0.05, 0), (4.6, 0.1, 4.6))
+
+
+@piece
 def Crystal(m):  # cut gem, 2.6 tall, points up, middle at the origin
     m.revolve([(0, -1.3), (0.62, -0.35), (0.72, 0.25), (0.4, 0.95), (0, 1.3)], (0, 0, 0), 6)
 
 
 # --- Export ----------------------------------------------------------------------------
+
+
+# --- More detail ----------------------------------------------------------------
+
+
+@piece
+def BeltCord(m):  # emergency-stop cords along both sides of a BeltFrame, 11 long, on short posts
+    for s in (-1, 1):
+        x = s * 3.86
+        for z in (-5.2, 0, 5.2):
+            m.beam((x, 2.6, z), (x, 4.75, z), 0.12, 0.16)
+            m.box((x, 2.7, z), (0.2, 0.4, 0.4), 0.03)
+            m.pipe([(x, 4.75, z - 0.12), (x, 4.95, z), (x, 4.75, z + 0.12)], 0.035, 5, 0.06, 2)
+        m.cyl((x, 4.78, -5.5), (x, 4.78, 5.5), 0.05, 6)
+        m.box((x, 4.3, 2.6), (0.34, 0.8, 0.6), 0.05)  # switch box the cord runs through
+        m.cyl((x + s * 0.17, 4.35, 2.6), (x + s * 0.26, 4.35, 2.6), 0.1, 8)
+        m.cyl((x + s * 0.26, 4.35, 2.6), (x + s * 0.36, 4.35, 2.6), 0.19, 12)
+
+
+@piece
+def BeltConduit(m):  # cables, boxes and sensors on both sides of a BeltFrame, 11 long
+    for s in (-1, 1):
+        x = s * 3.98
+        m.cyl((x, 1.75, -5.5), (x, 1.75, 5.5), 0.09, 8)
+        m.cyl((x, 1.5, -5.5), (x, 1.5, 5.5), 0.06, 7)
+        for z in (-4.4, -1.4, 1.5, 4.4):
+            m.box((x - s * 0.06, 1.63, z), (0.3, 0.5, 0.14), 0.02)
+        m.box((x, 1.65, -2.9), (0.4, 0.8, 0.9), 0.05)  # junction box
+        for y in (1.35, 1.95):
+            for z in (-3.22, -2.58):
+                m.bolt((x + s * 0.2, y, z), X * s, 0.05, 0.05)
+        m.pipe([(x, 2.0, -2.9), (x, 2.5, -2.9), (s * 3.66, 2.7, -2.9)], 0.06, 6, 0.2, 3)
+        # A light sensor that looks across the belt.
+        m.beam((s * 3.8, 2.9, -2), (s * 3.8, 4.1, -2), 0.14, 0.1)
+        m.box((s * 3.76, 4.15, -2), (0.4, 0.34, 0.26), 0.04)
+        m.cyl((s * 3.56, 4.15, -2), (s * 3.48, 4.15, -2), 0.1, 10)
+        m.pipe([(x, 1.75, -1.2), (x + s * 0.1, 2.6, -1.4), (s * 3.9, 3.9, -2)], 0.035, 5, 0.3, 3)
+        for z in (0.6, 3.0):  # grease points
+            m.cyl((s * 3.78, 2.3, z), (s * 3.98, 2.3, z), 0.07, 6)
+
+
+@piece
+def ControlCabinet(m):  # electrical cabinet, 3.4 wide, 6.6 tall, 1.7 deep. Front toward -Z, foot at the origin
+    m.box((0, 0.2, 0), (3.3, 0.4, 1.6), 0.04)
+    m.box((0, 3.5, 0), (3.4, 6.2, 1.7), 0.08)
+    m.box((0, 6.68, -0.05), (3.6, 0.16, 1.9), 0.04)
+    for s in (-1, 1):
+        x = s * 0.83
+        m.box((x, 3.5, -0.88), (1.56, 5.8, 0.08), 0.03)
+        for y in (1.2, 3.5, 5.8):
+            m.cyl((s * 1.62, y - 0.2, -0.9), (s * 1.62, y + 0.2, -0.9), 0.07, 8)
+        for i in range(5):
+            m.box((x, 0.95 + i * 0.17, -0.94), (1.0, 0.06, 0.08), 0, Matrix.Rotation(0.5, 3, "X"))
+        for i in range(6):  # side vents
+            m.box((s * 1.72, 4.6 + i * 0.2, 0), (0.08, 0.07, 1.1))
+    m.box((0.2, 3.4, -0.98), (0.12, 0.7, 0.14), 0.03)
+    # Meter, switches and a big main switch on the doors.
+    m.box((-0.83, 5.2, -0.94), (1.1, 0.8, 0.08), 0.03)
+    for i in range(3):
+        for y in (4.1, 4.45):
+            m.cyl((-1.2 + i * 0.37, y, -0.92), (-1.2 + i * 0.37, y, -1.03), 0.1, 10)
+    m.cyl((0.95, 4.9, -0.92), (0.95, 4.9, -1.0), 0.36, 18)
+    m.box((0.95, 4.9, -1.08), (0.14, 0.62, 0.16), 0.03)
+    # Pipes out of the top that bend down to the floor behind.
+    for x in (-1.1, -0.6, -0.1):
+        m.cyl((x, 6.7, 0.3), (x, 6.95, 0.3), 0.18, 8)
+        m.pipe([(x, 6.8, 0.3), (x, 7.7, 0.3), (x, 7.7, 1.15), (x, 0, 1.15)], 0.11, 8, 0.4, 4)
+    for y in (2, 5):
+        m.box((-0.6, y, 1.12), (1.5, 0.12, 0.3), 0.02)
+
+
+@piece
+def BeaconLamp(m):  # foot and cage of a warning light, 1.5 tall. Its lens stands inside, from y 0.42 to 1.2
+    m.revolve([(0, 0), (0.55, 0), (0.55, 0.12), (0.34, 0.2), (0.34, 0.42), (0, 0.42)], sides=16)
+    for k in range(4):
+        a = (k + 0.5) / 4 * math.tau
+        x, z = math.cos(a) * 0.42, math.sin(a) * 0.42
+        m.pipe([(x, 0.3, z), (x, 1.25, z), (0, 1.45, 0)], 0.035, 5, 0.2, 3)
+        m.bolt((math.cos(a) * 0.45, 0.1, math.sin(a) * 0.45), Y, 0.05, 0.06)
+    m.revolve([(0.4, 0.85), (0.47, 0.85), (0.47, 0.91), (0.4, 0.91), (0.4, 0.85)], sides=16)
+
+
+@piece
+def AnchorPlate(m):  # footing that waits for a steel column: 4 square plate with threaded rods
+    m.box((0, 0.1, 0), (4.4, 0.2, 4.2), 0.06)
+    m.box((0, 0.26, 0), (3.2, 0.14, 3.0), 0.03)
+    for x in (-1.25, 1.25):
+        for z in (-1.1, 1.1):
+            m.cyl((x, 0.2, z), (x, 1.35, z), 0.1, 8)
+            for k in range(6):
+                m.cyl((x, 0.62 + k * 0.12, z), (x, 0.67 + k * 0.12, z), 0.125, 8)
+            m.cyl((x, 0.33, z), (x, 0.39, z), 0.26, 10)
+            m.bolt((x, 0.39, z), Y, 0.2, 0.2)
+
+
+@piece
+def FloorHatch(m):  # steel lid over a cable trench, 6 by 4, almost flat
+    m.box((0, 0.03, 0), (6.3, 0.06, 4.3))
+    for s in (-1, 1):
+        m.box((s * 1.5, 0.09, 0), (2.92, 0.08, 3.9), 0.02)
+        for z in (-1.4, 1.4):
+            m.cyl((s * 2.98, 0.13, z - 0.3), (s * 2.98, 0.13, z + 0.3), 0.08, 8)
+        for z in (-0.5, 0.5):  # lift handles
+            m.pipe([(s * 0.35, 0.12, z - 0.25), (s * 0.35, 0.2, z - 0.2), (s * 0.35, 0.2, z + 0.2), (s * 0.35, 0.12, z + 0.25)],
+                   0.03, 5)
+        for i in range(8):  # raised tread
+            for k in range(6):
+                turn = 0.75 if (i + k) % 2 else -0.75
+                m.box((s * 1.5 - 1.2 + i * 0.35, 0.14, -1.6 + k * 0.62), (0.26, 0.03, 0.07), 0,
+                      Matrix.Rotation(turn, 3, "Y"))
+
+
+@piece
+def BeamStack(m):  # I-beams stacked on timbers, 18 long along Z, 6 wide, 3.6 tall
+    rng = random.Random(4)
+    for z in (-6, 0, 6):
+        m.box((0, 0.25, z), (6.4, 0.5, 0.6), 0.04)
+        m.box((0, 1.95, z), (5.6, 0.24, 0.5), 0.03)
+    for row, (count, y) in enumerate(((4, 0.5), (3, 2.07))):
+        for i in range(count):
+            x = (i - (count - 1) / 2) * 1.5 + rng.uniform(-0.06, 0.06)
+            shift = rng.uniform(-0.5, 0.5)
+            i_beam(m, (x, y + 0.65, -9 + shift), (x, y + 0.65, 9 + shift), 1.3, 0.95, 0.16, 0.14, Y)
+    for z in (-4.5, 4.5):  # straps
+        for a, b in (((-3.1, 0.5), (-2.35, 3.45)), ((-2.35, 3.45), (2.35, 3.45)), ((2.35, 3.45), (3.1, 0.5))):
+            m.beam((a[0], a[1], z), (b[0], b[1], z), 0.3, 0.05, Z)
+
+
+@piece
+def Barricade(m):  # folding work barrier, 6 wide, 3.8 tall, foot at the origin
+    for s in (-1, 1):
+        for lean in (-1, 1):
+            m.beam((s * 2.6, 0, lean * 0.95), (s * 2.6, 3.7, lean * 0.12), 0.16, 0.22)
+        m.beam((s * 2.6, 1.1, -0.68), (s * 2.6, 1.1, 0.68), 0.1, 0.1)
+        m.cyl((s * 2.6 - 0.16, 3.6, 0), (s * 2.6 + 0.16, 3.6, 0), 0.09, 8)
+    for lean in (-1, 1):
+        for y in (1.75, 3.05):
+            z = lean * (0.95 - y / 3.7 * 0.83 + 0.14)
+            m.box((0, y, z), (6, 0.85, 0.1), 0.03)
+            for s in (-1, 1):
+                m.bolt((s * 2.6, y, z + lean * 0.05), Z * lean, 0.1, 0.06)
+
+
+@piece
+def SiteLight(m):  # work lights on a tripod, 10 tall, shine toward -Z
+    for k in range(3):
+        a = k / 3 * math.tau + 0.5
+        m.beam((0, 3.4, 0), (math.cos(a) * 2.1, 0.05, math.sin(a) * 2.1), 0.14, 0.14)
+        m.beam((0, 1.3, 0), (math.cos(a) * 1.3, 1.3, math.sin(a) * 1.3), 0.08, 0.08)
+        m.box((math.cos(a) * 2.1, 0.05, math.sin(a) * 2.1), (0.4, 0.1, 0.4), 0.02)
+    m.cyl((0, 1.1, 0), (0, 5.6, 0), 0.16, 10)
+    m.cyl((0, 5.4, 0), (0, 9.2, 0), 0.1, 10)
+    m.cyl((0, 5.3, 0), (0, 5.7, 0), 0.24, 10)
+    m.box((0, 9.1, 0), (3.6, 0.16, 0.16), 0.02)
+    for x in (-1.25, 1.25):
+        m.box((x, 9.1, -0.45), (1.8, 1.3, 0.5), 0.08)
+        for i in range(5):  # cooling ribs
+            m.box((x - 0.6 + i * 0.3, 9.1, -0.12), (0.06, 1.1, 0.22))
+        for y in (8.55, 9.65):
+            m.box((x, y, -0.76), (1.8, 0.1, 0.16))
+        m.box((x, 9.1, -0.85), (0.05, 1.1, 0.05))
+    m.pipe([(0.2, 8.9, 0.1), (0.5, 6, 0.3), (0.3, 3, 0.4), (1.2, 0.1, 0.9), (2.8, 0.08, 1.6)], 0.06, 6, 0.6, 4)
+
+
+@piece
+def WrapMachine(m):  # pallet wrapper: turntable at the origin (5 across) and a mast 9.5 tall behind it (+Z)
+    m.revolve([(0, 0), (2.7, 0), (2.7, 0.2), (2.55, 0.42), (0, 0.42)], sides=32)
+    for k in range(12):
+        a = k / 12 * math.tau
+        m.bolt((math.cos(a) * 2.3, 0.42, math.sin(a) * 2.3), Y, 0.08, 0.05)
+    m.box((0, 0.16, 3.1), (2.6, 0.32, 3.2), 0.05)
+    m.box((0, 5.0, 4.0), (1.3, 9.4, 1.1), 0.1)
+    for x in (-0.45, 0.45):
+        m.box((x, 5.2, 3.4), (0.16, 8.4, 0.14))
+    m.box((0, 9.85, 4.0), (1.6, 0.5, 1.5), 0.1)
+    # The carriage with its roll of film.
+    m.box((0, 3.9, 3.25), (1.5, 2.4, 0.3), 0.05)
+    for y in (2.8, 5.0):
+        m.box((0.2, y, 2.9), (1.2, 0.14, 0.9), 0.03)
+    m.cyl((0.2, 2.86, 2.85), (0.2, 4.94, 2.85), 0.42, 18)
+    m.cyl((-0.42, 2.86, 2.75), (-0.42, 4.94, 2.75), 0.12, 10)
+    # Control box.
+    m.box((1.15, 5.4, 4.0), (0.9, 1.9, 1.0), 0.08)
+    m.box((1.15, 5.8, 3.46), (0.66, 0.6, 0.06))
+    for i in range(4):
+        m.cyl((0.93 + (i % 2) * 0.44, 5.2 - i // 2 * 0.34, 3.5), (0.93 + (i % 2) * 0.44, 5.2 - i // 2 * 0.34, 3.4), 0.1, 10)
+
+
+@piece
+def PalletJack(m):  # hand pallet truck, forks toward -Z, 3 wide, 4.4 tall
+    for x in (-0.75, 0.75):
+        m.box((x, 0.42, -1.9), (0.66, 0.2, 5), 0.05)
+        m.box((x, 0.4, -4.45), (0.4, 0.12, 0.4), 0.04)
+        for z in (-3.7, -3.3):
+            m.cyl((x - 0.22, 0.17, z), (x + 0.22, 0.17, z), 0.17, 12)
+    m.box((0, 0.75, 0.75), (2.2, 0.75, 0.5), 0.08)
+    m.box((0, 0.9, 1.1), (1.0, 0.5, 0.6), 0.06)
+    m.cyl((0, 0.5, 1.4), (0, 1.9, 1.4), 0.3, 14)
+    for x in (-0.34, 0.34):
+        m.cyl((x - 0.18, 0.34, 1.4), (x + 0.18, 0.34, 1.4), 0.34, 18)
+    m.beam((0, 1.5, 1.45), (0, 3.7, 2.2), 0.16, 0.22)
+    m.pipe([(0, 3.6, 2.17), (-0.55, 3.8, 2.25), (-0.55, 4.35, 2.42), (0.55, 4.35, 2.42), (0.55, 3.8, 2.25), (0, 3.6, 2.17)],
+           0.08, 7, 0.15, 3)
+    m.beam((0.12, 3.8, 2.24), (0.3, 4.2, 2.36), 0.05, 0.07)
+
+
+@piece
+def ColumnKit(m):  # power boxes, pipe and a coiled hose for the inner face of a column. The column is on the +Z side
+    m.cyl((-0.45, 0.3, -0.12), (-0.45, 17, -0.12), 0.1, 8)
+    m.cyl((-0.2, 5, -0.1), (-0.2, 17, -0.1), 0.07, 7)
+    for y in (2.2, 8, 11, 14, 16.6):
+        m.box((-0.33, y, -0.06), (0.7, 0.14, 0.22), 0.02)
+    m.box((-0.1, 5.6, -0.25), (1.25, 1.7, 0.5), 0.06)  # breaker box
+    m.box((-0.1, 5.6, -0.52), (1.05, 1.5, 0.06), 0.02)
+    m.box((0.3, 5.6, -0.6), (0.12, 0.4, 0.12), 0.02)
+    m.box((-0.45, 3.5, -0.2), (0.6, 0.9, 0.4), 0.04)  # sockets
+    for y in (3.3, 3.7):
+        m.cyl((-0.45, y, -0.4), (-0.45, y, -0.5), 0.16, 12)
+    m.box((0.5, 7.5, -0.3), (0.12, 0.12, 0.6))  # hook with the hose
+    for i in range(4):
+        r = 0.72 + (i % 2) * 0.08
+        ring = [(0.5 + math.sin(k / 18 * math.tau) * r * 0.75, 6.75 + math.cos(k / 18 * math.tau) * r - i * 0.03,
+                 -0.16 - i * 0.12) for k in range(19)]
+        m.pipe(ring, 0.06, 6)
+    m.pipe([(0.55, 6.0, -0.5), (0.7, 4.9, -0.45), (0.6, 4.3, -0.35)], 0.06, 6, 0.4, 3)
+    m.cyl((0.6, 4.35, -0.36), (0.6, 3.95, -0.33), 0.1, 8)
+
+
+@piece
+def HoseReel(m):  # fire hose in an open frame, 3 across. The wall is on the +Z side, middle at the origin
+    m.box((0, 0, -0.05), (0.7, 3.2, 0.1), 0.03)
+    m.cyl((0, 0, 0), (0, 0, -1.25), 0.16, 12)
+    for z in (-0.3, -1.1):
+        m.revolve([(1.3, -0.05), (1.5, -0.05), (1.5, 0.05), (1.3, 0.05), (1.3, -0.05)], (0, 0, z), 26, Z)
+        for k in range(5):
+            a = k / 5 * math.tau
+            m.beam((0, 0, z), (math.cos(a) * 1.35, math.sin(a) * 1.35, z), 0.12, 0.06, Z)
+    for ring in range(3):
+        for i in range(4):
+            r = 0.65 + ring * 0.2
+            m.revolve([(r - 0.09, -0.08), (r + 0.09, -0.08), (r + 0.09, 0.08), (r - 0.09, 0.08), (r - 0.09, -0.08)],
+                      (0, 0, -0.43 - i * 0.18), 22, Z)
+    m.pipe([(1.05, -0.3, -0.7), (1.1, -1.9, -0.75), (0.7, -2.6, -0.6), (0.35, -1.7, -0.4)], 0.09, 7, 0.5, 4)
+    m.cyl((0.35, -1.75, -0.4), (0.3, -1.0, -0.3), 0.14, 10, 0.07)
+    m.pipe([(0, 0, -0.15), (-1.0, -0.4, -0.15), (-1.0, -4.5, -0.15)], 0.12, 8, 0.4, 4)
+    m.revolve([(0.1, -0.05), (0.36, -0.05), (0.36, 0.05), (0.1, 0.05), (0.1, -0.05)], (-1.0, -2.4, -0.5), 14, Z)
+
+
+@piece
+def EyeWash(m):  # emergency shower and eye wash, 9 tall, foot at the origin. Front toward -Z
+    m.revolve([(0, 0), (0.8, 0), (0.8, 0.12), (0.25, 0.25), (0, 0.25)], sides=18)
+    m.cyl((0, 0.2, 0), (0, 8.6, 0), 0.16, 12)
+    m.pipe([(0, 8.4, 0), (0, 8.8, 0), (0, 8.8, -1.6), (0, 8.3, -1.6)], 0.13, 10, 0.3, 4)
+    m.revolve([(0, 0.35), (0.2, 0.3), (0.75, 0), (0.75, -0.08), (0, -0.08)], (0, 8.1, -1.6), 20)
+    m.pipe([(0, 3.6, 0), (0, 3.6, -0.8)], 0.12, 8)
+    m.revolve([(0, -0.3), (0.3, -0.3), (0.95, 0.12), (0.95, 0.2), (0.85, 0.2), (0.25, -0.18), (0, -0.18)], (0, 3.7, -1.1), 22)
+    for x in (-0.3, 0.3):
+        m.cyl((x, 3.5, -1.1), (x, 4.0, -1.1), 0.08, 8)
+        m.revolve([(0, 0), (0.17, 0), (0.17, 0.1), (0, 0.1)], (x, 4.0, -1.1), 10)
+    m.beam((0.15, 8.6, -0.7), (0.9, 8.6, -0.7), 0.08, 0.08)
+    m.cyl((0.9, 8.6, -0.7), (0.9, 6.2, -0.7), 0.035, 5)
+    m.pipe([(0.55, 5.7, -0.7), (1.25, 5.7, -0.7), (0.9, 6.25, -0.7), (0.55, 5.7, -0.7)], 0.05, 6)
+    m.box((0, 6.4, -0.2), (1.5, 1.5, 0.08), 0.02)
+
+
+@piece
+def Dumpster(m):  # open steel waste skip, 8 long (X), 4.6 deep, 4.2 tall
+    side = [(-2.0, 0.35), (1.9, 0.35), (2.3, 4.0), (-2.3, 4.0)]
+    for x in (-3.95, 3.95):  # end walls
+        m.extrude(side, 0.14, lambda u, v, w, x=x: (x + w, v, u))
+    m.beam((0, 0.35, -2.0), (0, 4.0, -2.3), 7.9, 0.12, Z)
+    m.beam((0, 0.35, 1.9), (0, 4.0, 2.3), 7.9, 0.12, Z)
+    m.box((0, 0.4, 0), (7.9, 0.14, 3.9))
+    for z in (-2.32, 2.32):
+        m.box((0, 4.02, z), (8.3, 0.24, 0.26), 0.04)
+    for x in (-4.02, 4.02):
+        m.box((x, 4.02, 0), (0.26, 0.24, 4.7), 0.04)
+        for z in (-1.1, 1.1):
+            m.box((x * 1.01, 2.1, z), (0.16, 3.4, 0.3), 0.03)
+        m.cyl((x, 2.6, 0), (x * 1.12, 2.6, 0), 0.26, 12)
+    for i in range(5):  # ribs
+        x = -3.2 + i * 1.6
+        m.beam((x, 0.5, -2.1), (x, 3.9, -2.4), 0.24, 0.14, Z)
+        m.beam((x, 0.5, 2.0), (x, 3.9, 2.4), 0.24, 0.14, Z)
+    for x in (-3, 3):
+        m.box((x, 0.14, 0), (0.4, 0.28, 3.6), 0.04)
+    rng = random.Random(9)
+    for i in range(16):  # scrap that sticks out
+        at = Vector((rng.uniform(-3.2, 3.2), rng.uniform(3.2, 4.1), rng.uniform(-1.5, 1.5)))
+        turn = Matrix.Rotation(rng.uniform(0, 3), 3, "Y") @ Matrix.Rotation(rng.uniform(-0.6, 0.6), 3, "X")
+        m.box(at, (rng.uniform(0.6, 2.2), rng.uniform(0.15, 0.6), rng.uniform(0.5, 1.6)), 0.04, turn)
+    m.box((0, 2.9, 0), (7.6, 0.3, 3.9))
+
+
+@piece
+def GasCage(m):  # wire cage for gas bottles, 6 wide, 2.6 deep, 6.6 tall. Front toward -Z
+    m.box((0, 0.15, 0), (6.2, 0.3, 2.8), 0.05)
+    m.box((0, 6.55, 0), (6.4, 0.14, 3.0), 0.03)
+    for x in (-3, 0, 3):
+        for z in (-1.3, 1.3):
+            m.box((x, 3.4, z), (0.18, 6.3, 0.18))
+    for y in (2.3, 4.4):
+        for z in (-1.3, 1.3):
+            m.box((0, y, z), (6, 0.12, 0.1))
+        for x in (-3, 3):
+            m.box((x, y, 0), (0.1, 0.12, 2.6))
+    for i in range(23):
+        x = -2.75 + i * 0.25
+        for z in (-1.3, 1.3):
+            m.cyl((x, 0.3, z), (x, 6.5, z), 0.025, 4)
+    for i in range(9):
+        for x in (-3, 3):
+            m.cyl((x, 0.3, -1.05 + i * 0.26), (x, 6.5, -1.05 + i * 0.26), 0.025, 4)
+    m.box((0.2, 3.4, -1.42), (0.3, 0.5, 0.16), 0.04)
+
+
+@piece
+def GasBottles(m):  # the eight bottles that go in a GasCage
+    for i in range(4):
+        for k, z in enumerate((-0.55, 0.55)):
+            x = -2.2 + i * 1.45 + k * 0.1
+            m.revolve([(0, 0.3), (0.48, 0.3), (0.5, 0.4), (0.5, 4.3), (0.4, 4.75), (0.16, 4.95), (0.16, 5.2), (0, 5.2)],
+                      (x, 0, z), 16)
+            m.cyl((x, 5.2, z), (x, 5.55, z), 0.09, 8)
+            m.cyl((x - 0.2, 5.45, z), (x + 0.2, 5.45, z), 0.07, 8)
+            m.revolve([(0, 5.55), (0.18, 5.55), (0.18, 5.62), (0, 5.62)], (x, 0, z), 8)
+
+
+@piece
+def LadleCart(m):  # pouring ladle on a rail cart, 4 wide, 5.6 tall, foot at the origin. The melt is 1.35 across at y 4.6
+    m.box((0, 0.75, 0), (3.6, 0.3, 3.2), 0.05)
+    for x in (-1.5, 1.5):
+        for z in (-1.2, 1.2):
+            m.cyl((x - 0.16, 0.42, z), (x + 0.16, 0.42, z), 0.42, 16)
+        m.beam((x, 0.8, -0.7), (x, 3.7, 0), 0.24, 0.3)
+        m.beam((x, 0.8, 0.7), (x, 3.7, 0), 0.24, 0.3)
+        m.cyl((x * 0.8, 3.7, 0), (x * 1.24, 3.7, 0), 0.26, 14)
+    m.revolve([(0, 1.5), (0.95, 1.5), (1.1, 1.65), (1.45, 4.9), (1.52, 4.9), (1.52, 5.05), (1.35, 5.05), (1.3, 4.5), (0, 4.5)],
+              sides=24)
+    for y in (2.4, 3.7):
+        r = 1.1 + (y - 1.65) * 0.107
+        m.revolve([(r, -0.12), (r + 0.14, -0.12), (r + 0.14, 0.12), (r, 0.12), (r, -0.12)], (0, y, 0), 24)
+    m.box((0, 4.9, -1.5), (0.7, 0.3, 0.6), 0.08)  # spout
+    m.revolve([(0.75, -0.06), (0.88, -0.06), (0.88, 0.06), (0.75, 0.06), (0.75, -0.06)], (2.05, 3.7, 0), 18, X)  # tilt wheel
+    for k in range(3):
+        a = k / 3 * math.tau
+        m.beam((2.05, 3.7, 0), (2.05, 3.7 + math.cos(a) * 0.8, math.sin(a) * 0.8), 0.07, 0.1, X)
+
+
+@piece
+def FurnaceTools(m):  # rack of long tools, 4 wide, 7.4 tall, foot at the origin. Leans back toward +Z
+    for x in (-1.9, 1.9):
+        m.box((x, 0.1, 0), (0.4, 0.2, 2.0), 0.04)
+        m.box((x, 3.0, 0.5), (0.2, 6, 0.2), 0.03)
+        m.beam((x, 0.2, -0.8), (x, 3.2, 0.5), 0.12, 0.16)
+    m.box((0, 5.6, 0.36), (4, 0.24, 0.3), 0.03)
+    m.box((0, 0.6, -0.3), (3.9, 0.16, 0.7), 0.03)
+    for i in range(5):
+        x = -1.5 + i * 0.75
+        top = 7.2 - (i % 2) * 0.5
+        m.cyl((x, 0.7, -0.35), (x, top, 0.32), 0.07, 8)
+        at = Vector((x, top, 0.32))
+        if i % 3 == 0:  # rake
+            m.box(at, (0.9, 0.14, 0.14))
+            for k in range(4):
+                m.box(at + Vector((-0.38 + k * 0.25, 0.22, 0)), (0.08, 0.4, 0.08))
+        elif i % 3 == 1:  # ladle
+            m.revolve([(0, -0.2), (0.3, -0.12), (0.42, 0.2), (0.36, 0.2), (0.24, -0.06), (0, -0.12)], at, 14)
+        else:  # hook
+            m.pipe([at, at + Vector((0, 0.45, 0)), at + Vector((0.4, 0.45, 0)), at + Vector((0.4, 0.1, 0))], 0.07, 6, 0.15, 3)
+    m.revolve([(0, 0), (0.5, 0), (0.62, 1.1), (0.55, 1.1), (0.45, 0.1), (0, 0.1)], (1.1, 0.02, -0.9), 16)  # bucket
 
 
 def export(name):
