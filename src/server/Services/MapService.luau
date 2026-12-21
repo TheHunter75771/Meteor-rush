@@ -34,6 +34,7 @@ local HubBuilder = require(World.HubBuilder)
 local NatureKit = require(World.NatureKit)
 local PlotBuilder = require(World.PlotBuilder)
 local WorldParts = require(World.WorldParts)
+local MeshAssets = require(script.Parent.MeshAssets)
 
 local MapService = {}
 
@@ -445,8 +446,8 @@ local function buildLighting()
 	Lighting.Brightness = look.Brightness
 	Lighting.OutdoorAmbient = look.OutdoorAmbient
 	-- Natural light: soft shadows, and shade that picks up the color of the sky.
-	Lighting.LightingStyle = Enum.LightingStyle.Realistic
-	Lighting.PrioritizeLightingQuality = true
+	-- LightingStyle and PrioritizeLightingQuality are set in default.project.json,
+	-- because game scripts aren't allowed to change them.
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.25
 	Lighting.EnvironmentDiffuseScale = if world == "Earth" then 0.7 else 0
@@ -502,6 +503,19 @@ local function buildLighting()
 	end
 end
 
+-- Builds one piece of the world. If it breaks, the error shows in red and the rest
+-- still gets built, so one mistake can never leave players without a world.
+local function stage(name: string, build: () -> ())
+	local ok, problem = xpcall(function(): any
+		build()
+		return nil
+	end, debug.traceback)
+	if not ok then
+		task.spawn(error, `[MapService] Could not build the {name}: {problem}`, 0)
+	end
+	task.wait() -- let the server breathe, so slow computers never time out
+end
+
 function MapService.init()
 	-- Remove the default Baseplate template parts if this is a fresh place.
 	for _, name in { "Baseplate", "SpawnLocation" } do
@@ -517,34 +531,53 @@ function MapService.init()
 
 	local random = Random.new(Config.Decor.Seed)
 	local isMoon = Config.Map.World == "Moon"
-	if isMoon then
-		buildMoonTerrain(random)
-	else
-		EarthTerrain.build()
-	end
+	stage("ground", function()
+		if isMoon then
+			buildMoonTerrain(random)
+		else
+			EarthTerrain.build()
+		end
+	end)
+	MeshAssets.waitForKit() -- the ground is built while the pieces load
 
 	local map = Instance.new("Folder")
 	map.Name = "Map"
 
-	HubBuilder.build(map)
+	stage("village", function()
+		HubBuilder.build(map)
+	end)
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
 	plots.Parent = map
 	for i = 1, Config.Map.PlotCount do
-		PlotBuilder.build(i, plots)
+		stage(`plot {i}`, function()
+			PlotBuilder.build(i, plots)
+		end)
 	end
-	buildBeacons(map)
+	stage("beacons", function()
+		buildBeacons(map)
+	end)
 	if isMoon then
-		buildMoonWilds(map, random)
+		stage("wilds", function()
+			buildMoonWilds(map, random)
+		end)
 	else
 		local decor = Instance.new("Folder")
 		decor.Name = "Decor"
 		decor.Parent = map
-		NatureKit.share()
-		EarthLandmarks.build(decor)
-		EarthScenes.build(decor)
-		EarthDecor.build(decor)
-		buildWalls(decor)
+		stage("shared nature pieces", NatureKit.share)
+		stage("landmarks", function()
+			EarthLandmarks.build(decor)
+		end)
+		stage("scenes", function()
+			EarthScenes.build(decor)
+		end)
+		stage("plants and rocks", function()
+			EarthDecor.build(decor)
+		end)
+		stage("walls", function()
+			buildWalls(decor)
+		end)
 	end
 
 	local meteors = Instance.new("Folder")
@@ -552,7 +585,7 @@ function MapService.init()
 	meteors.Parent = map
 
 	map.Parent = Workspace
-	buildLighting()
+	stage("lighting", buildLighting)
 end
 
 -- True if this point is too close to a beacon for a meteor to land.

@@ -82,7 +82,8 @@ Config.Refinery = {
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
 	HumVolume = 0.22, -- loudness of the machines while they work
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
-	MeshWait = 15, -- seconds the server waits for the warehouse meshes before using plain stand-ins
+	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
+	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
 }
 
 -- Stations ---------------------------------------------------------------------
@@ -466,7 +467,6 @@ Config.Earth = {
 		Cairn = 12,
 		Bones = 2,
 	} :: { [string]: number },
-	GrassLength = 0.45, -- how long the grass blades are, 0.1 to 1
 	GroundCoverRange = 66, -- studs of grass tufts, flowers and pebbles around you (0 = none)
 }
 
