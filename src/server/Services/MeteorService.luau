@@ -543,6 +543,10 @@ local function addMeteorMesh(
 	look: { rock: Color3, material: Enum.Material }
 ): boolean
 	local entries = MeshAssets.meteors()
+	local own = if kind == "Giant" then MeshAssets.giant() else nil
+	if own then
+		entries = { own }
+	end
 	if #entries == 0 then
 		return false
 	end
@@ -854,7 +858,8 @@ function MeteorService.isAlive(meteor: Meteor): boolean
 end
 
 -- A giant lost a layer: the rock underneath is smaller, on the same crater floor.
-function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number)
+-- `heat` goes from 0 (the outside) to 1 (the core).
+function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number, heat: number)
 	local part = meteor.Part
 	local scale = size / part.Size.X
 	meteor.Radius = size / 2
@@ -872,6 +877,19 @@ function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number
 			end
 		end
 		decorateMeteor(part, meteor.Radius, KIND_LOOKS.Giant, false)
+	end
+	-- Hotter and brighter the closer to the core.
+	local color = KIND_LOOKS.Giant.glow:Lerp(Color3.fromRGB(255, 208, 84), heat)
+	local light = part:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Color = color
+	end
+	local embers = part:FindFirstChild("Embers")
+	if embers and embers:IsA("ParticleEmitter") then
+		embers.Color = ColorSequence.new(color, Color3.fromRGB(255, 80, 30))
+		embers.Rate = 14 + 30 * heat
+		embers.Speed = NumberRange.new(4, 9)
+		embers.Size = NumberSequence.new(0.7, 0)
 	end
 	updateHealthBar(meteor)
 end
