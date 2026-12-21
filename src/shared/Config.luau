@@ -68,6 +68,13 @@ Config.Refinery = {
 	-- Speed (ore per second) and storage come from Config.Upgrades.
 }
 
+-- Stations ---------------------------------------------------------------------
+-- Shops and machines you must walk up to before you can buy from them.
+
+Config.Stations = {
+	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
+}
+
 -- Upgrades -------------------------------------------------------------------
 -- Each upgrade has levels. Level 1 is what every player starts with (Price 0).
 -- Value is what the level gives: backpack size, refinery ore per second, or
@@ -80,6 +87,7 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
+	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
 

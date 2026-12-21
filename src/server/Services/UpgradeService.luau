@@ -20,6 +20,7 @@ local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
 local MapService = require(script.Parent.MapService)
+local StationService = require(script.Parent.StationService)
 
 local UpgradeService = {}
 
@@ -299,6 +300,9 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	local upgrade = Config.Upgrades[id]
 	if upgrade == nil then
 		return false, "That upgrade does not exist."
+	end
+	if upgrade.Station and not StationService.isNear(player, upgrade.Station) then
+		return false, `Walk up to where {upgrade.DisplayName} is sold to buy it.`
 	end
 	local data = DataService.getData(player)
 	if data == nil then
