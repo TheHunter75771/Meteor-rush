@@ -178,6 +178,7 @@ never breaks the game.
      - Iron Pick: leather-wrapped handle, clean steel head.
      - Crystal Pick: dark handle, glowing blue crystal head.
      - Plasma Pick: dark metal handle, glowing purple energy core in the head.
+     - Steel, Obsidian, Magma, Frost, Void and Starforged: modeled in scripts/make-village-kit.py.
 2. **Drop the file in the `meshes` folder** of the repo:
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:

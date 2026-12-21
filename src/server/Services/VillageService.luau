@@ -19,7 +19,7 @@ local UpgradeService = require(script.Parent.UpgradeService)
 local VillageService = {}
 
 local PICKAXE_SCALE = 2.2 -- times the size players hold
-local BACKPACK_SCALE = 1.5
+local BACKPACK_SCALE = 1.15
 
 local function showPickaxe(spot: BasePart)
 	local id = spot:GetAttribute("Id")
@@ -29,7 +29,13 @@ local function showPickaxe(spot: BasePart)
 	end
 	-- The head runs along the pickaxe's Z, so a quarter turn lays it along the wall.
 	local cframe = spot.CFrame * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(0, -0.6, 0)
-	PickaxeService.display(pickaxe, PICKAXE_SCALE, cframe).Parent = spot.Parent
+	local model = PickaxeService.display(pickaxe, PICKAXE_SCALE, cframe)
+	for _, light in model:GetDescendants() do
+		if light:IsA("PointLight") then
+			light:Destroy() -- a wall of glowing pickaxes would wash out the shop
+		end
+	end
+	model.Parent = spot.Parent
 end
 
 local function showBackpack(spot: BasePart)

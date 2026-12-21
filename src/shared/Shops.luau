@@ -9,6 +9,8 @@ export type Shop = {
 	SignText: string,
 	Color: Color3,
 	RoofColor: Color3,
+	Width: number?, -- studs across the front (26 if left out)
+	Open: number?, -- height of the open front (12 if left out)
 }
 
 local Shops: { Shop } = {
@@ -18,6 +20,8 @@ local Shops: { Shop } = {
 		SignText = "PICKAXES",
 		Color = Color3.fromRGB(62, 118, 190),
 		RoofColor = Color3.fromRGB(66, 92, 128),
+		Width = 42,
+		Open = 16,
 	},
 	{
 		Id = "BackpackShop",
@@ -25,6 +29,8 @@ local Shops: { Shop } = {
 		SignText = "BACKPACKS",
 		Color = Color3.fromRGB(134, 84, 196),
 		RoofColor = Color3.fromRGB(104, 74, 132),
+		Width = 42,
+		Open = 16,
 	},
 	{
 		Id = "UpgradeShop",

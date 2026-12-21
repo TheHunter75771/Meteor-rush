@@ -5,7 +5,8 @@
 	The pickaxe is a model built from parts (no free models), colored from
 	Config.Pickaxes. Each tier has its own design: Rusty is chipped and patched,
 	Iron has a wrapped grip and collar, Crystal grows glowing spikes, and Plasma
-	has a glowing core that throws sparks. It is welded to the hand, so it never shows up in the
+	has a glowing core that throws sparks. The others (KIT_LOOKS) are modeled in
+	scripts/make-village-kit.py. The pickaxe is welded to the hand, so it never shows up in the
 	backpack hotbar and can't be dropped. It is rebuilt when the player
 	respawns or equips a different pickaxe.
 
@@ -19,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MeshAssets = require(script.Parent.MeshAssets)
+local VillageMeshes = require(script.Parent.Parent.World.VillageMeshes)
 
 local PickaxeService = {}
 
@@ -322,6 +324,140 @@ local function buildPlasma(pickaxe: Config.PickaxeConfig): Model
 	return b.model
 end
 
+-- Pickaxes modeled in three pieces ("<Id>PickGrip", "...Head" and "...Glow"), with
+-- the color and material of each.
+type KitLook = {
+	Grip: Color3,
+	GripMaterial: Enum.Material,
+	Head: Color3,
+	HeadMaterial: Enum.Material,
+	Glow: Color3,
+	GlowMaterial: Enum.Material,
+	Light: number?, -- how far it lights its surroundings, in studs
+	Sparks: number?, -- particles per second
+}
+
+local KIT_LOOKS: { [string]: KitLook } = {
+	Steel = {
+		Grip = DARK_WOOD,
+		GripMaterial = Enum.Material.Wood,
+		Head = Color3.fromRGB(116, 134, 158),
+		HeadMaterial = Enum.Material.Metal,
+		Glow = Color3.fromRGB(196, 158, 92),
+		GlowMaterial = Enum.Material.Metal,
+	},
+	Obsidian = {
+		Grip = Color3.fromRGB(74, 58, 62),
+		GripMaterial = Enum.Material.Wood,
+		Head = Color3.fromRGB(34, 26, 46),
+		HeadMaterial = Enum.Material.Glacier,
+		Glow = Color3.fromRGB(150, 90, 235),
+		GlowMaterial = Enum.Material.Neon,
+		Light = 6,
+	},
+	Magma = {
+		Grip = Color3.fromRGB(58, 46, 44),
+		GripMaterial = Enum.Material.Basalt,
+		Head = Color3.fromRGB(52, 42, 42),
+		HeadMaterial = Enum.Material.Basalt,
+		Glow = Color3.fromRGB(255, 104, 30),
+		GlowMaterial = Enum.Material.Neon,
+		Light = 9,
+		Sparks = 12,
+	},
+	Frost = {
+		Grip = Color3.fromRGB(70, 96, 128),
+		GripMaterial = Enum.Material.Metal,
+		Head = Color3.fromRGB(150, 212, 240),
+		HeadMaterial = Enum.Material.Ice,
+		Glow = Color3.fromRGB(232, 250, 255),
+		GlowMaterial = Enum.Material.Neon,
+		Light = 9,
+		Sparks = 8,
+	},
+	Void = {
+		Grip = Color3.fromRGB(40, 34, 58),
+		GripMaterial = Enum.Material.Metal,
+		Head = Color3.fromRGB(46, 32, 84),
+		HeadMaterial = Enum.Material.Metal,
+		Glow = Color3.fromRGB(160, 96, 255),
+		GlowMaterial = Enum.Material.Neon,
+		Light = 11,
+		Sparks = 16,
+	},
+	Starforged = {
+		Grip = Color3.fromRGB(44, 52, 88),
+		GripMaterial = Enum.Material.Metal,
+		Head = Color3.fromRGB(226, 172, 74),
+		HeadMaterial = Enum.Material.Metal,
+		Glow = Color3.fromRGB(255, 240, 190),
+		GlowMaterial = Enum.Material.Neon,
+		Light = 13,
+		Sparks = 22,
+	},
+}
+
+local function buildKitPickaxe(pickaxe: Config.PickaxeConfig, look: KitLook): Model
+	local b = newBuilder(pickaxe, look.Grip, look.GripMaterial)
+	local ready = true
+	for _, name in { "Grip", "Head", "Glow" } do
+		ready = ready and VillageMeshes.has(`{pickaxe.Id}Pick{name}`)
+	end
+	if ready then
+		-- The plain handle and head stay, unseen, for the grip and the hit effects.
+		b.handle.Transparency = 1
+		b.head.Transparency = 1
+		local function add(name: string, color: Color3, material: Enum.Material)
+			local mesh =
+				VillageMeshes.place(b.model, `{pickaxe.Id}Pick{name}`, b.handle.CFrame, color, material, Vector3.one)
+			if mesh then
+				mesh.Name = "Mesh" .. name
+				mesh.Massless = true
+				weld(b.handle, mesh, b.handle.CFrame:ToObjectSpace(mesh.CFrame))
+				mesh.Anchored = false
+			end
+		end
+		add("Grip", look.Grip, look.GripMaterial)
+		add("Head", look.Head, look.HeadMaterial)
+		add("Glow", look.Glow, look.GlowMaterial)
+	else
+		b.head.Color = look.Head
+		b.head.Material = look.HeadMaterial
+		addPicks(b, look.Head, look.HeadMaterial, 4, 0.46)
+		for _, side in { -1, 1 } do
+			b.add(
+				"Edge",
+				Vector3.new(0.5, 0.12, 0.9),
+				look.Glow,
+				look.GlowMaterial,
+				CFrame.new(0, 1.42, side * 0.75) * CFrame.Angles(side * 0.1, 0, 0)
+			)
+		end
+		b.add("Pommel", Vector3.new(0.42, 0.24, 0.42), look.Glow, look.GlowMaterial, CFrame.new(0, -1.66, 0))
+	end
+	if look.Light then
+		local light = Instance.new("PointLight")
+		light.Color = look.Glow
+		light.Range = look.Light
+		light.Brightness = 1.6
+		light.Parent = b.head
+	end
+	if look.Sparks then
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Name = "Sparks"
+		sparks.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+		sparks.Color = ColorSequence.new(look.Glow, Color3.new(1, 1, 1))
+		sparks.LightEmission = 1
+		sparks.Size = NumberSequence.new(0.22, 0)
+		sparks.Lifetime = NumberRange.new(0.3, 0.6)
+		sparks.Rate = look.Sparks
+		sparks.Speed = NumberRange.new(1, 3)
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Parent = b.head
+	end
+	return b.model
+end
+
 local BUILDERS: { [string]: (Config.PickaxeConfig) -> Model } = {
 	Starter = buildRusty,
 	Iron = buildIron,
@@ -377,6 +513,12 @@ local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
 	if meshModel then
 		scaleModel(meshModel, Config.PickaxeScale)
 		return meshModel
+	end
+	local look = KIT_LOOKS[pickaxe.Id]
+	if look then
+		local model = buildKitPickaxe(pickaxe, look)
+		scaleModel(model, Config.PickaxeScale)
+		return model
 	end
 	local builder = BUILDERS[pickaxe.Id]
 	if builder then
