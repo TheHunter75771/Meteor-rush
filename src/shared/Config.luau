@@ -135,6 +135,13 @@ Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
 }
 
+-- How big the screens and buttons are. Raise FullSizeAt to make everything smaller.
+Config.Ui = {
+	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
+	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
+	MaxScale = 1.1,
+}
+
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
 Config.ShopView = {
 	GlideTime = 0.8, -- seconds for the camera to glide to an item

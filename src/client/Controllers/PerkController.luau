@@ -41,8 +41,8 @@ local function buildAuto()
 	local button = Ui.button({
 		Name = "AutoButton",
 		Text = "AUTO OFF",
-		Size = UDim2.fromOffset(84, 56),
-		Position = UDim2.new(1, -47, 1, -334),
+		Size = UDim2.fromOffset(76, 48),
+		Position = UDim2.new(1, -40, 1, -308),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
 		Parent = Ui.getScreen(),
@@ -83,13 +83,13 @@ local function buildBeam()
 	local button = Ui.button({
 		Name = "BeamButton",
 		Text = "BEAM",
-		Size = UDim2.fromOffset(84, 84),
-		Position = UDim2.new(1, -168, 1, -268),
+		Size = UDim2.fromOffset(72, 72),
+		Position = UDim2.new(1, -146, 1, -258),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = BEAM_COLOR,
 		Parent = Ui.getScreen(),
 	})
-	Ui.corner(button, 42)
+	Ui.corner(button, 36)
 	button.Activated:Connect(beam)
 	showWhileOwned(button, "PocketBeacon")
 	UserInputService.InputBegan:Connect(function(input, processed)
