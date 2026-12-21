@@ -169,7 +169,7 @@ local function kerb(parent: Instance, at: CFrame, length: number)
 end
 
 -- A road straight out from the middle, between two distances.
-local function radialRoad(parent: Instance, degrees: number, from: number, to: number, width: number, random: Random)
+local function radialRoad(parent: Instance, degrees: number, from: number, to: number, width: number)
 	-- Broken where the ring road crosses.
 	local gap = Layout.RingWidth / 2 + 1
 	for _, piece in { { from, math.min(to, RING - gap + 1) }, { math.max(from, RING + gap - 1), to } } do
@@ -199,7 +199,7 @@ local function lamp(parent: Instance, degrees: number, distance: number, side: n
 	)
 end
 
-local function buildRoads(parent: Instance, random: Random)
+local function buildRoads(parent: Instance)
 	-- The ring road, from short straight pieces.
 	local pieces = 48
 	for i = 0, pieces - 1 do
@@ -214,13 +214,13 @@ local function buildRoads(parent: Instance, random: Random)
 		local degrees = spoke * 30
 		local isStreet = spoke % 2 == 0
 		if isStreet then
-			radialRoad(parent, degrees, SQUARE - 1, EDGE, Layout.StreetWidth, random)
+			radialRoad(parent, degrees, SQUARE - 1, EDGE, Layout.StreetWidth)
 			lamp(parent, degrees, 74, -1, Layout.StreetWidth)
 			lamp(parent, degrees, 100, 1, Layout.StreetWidth)
 			lamp(parent, degrees, 146, -1, Layout.StreetWidth)
 			lamp(parent, degrees, 176, 1, Layout.StreetWidth)
 		else
-			radialRoad(parent, degrees, RING, EDGE, Layout.LaneWidth, random)
+			radialRoad(parent, degrees, RING, EDGE, Layout.LaneWidth)
 			lamp(parent, degrees, 146, 1, Layout.LaneWidth)
 			lamp(parent, degrees, 176, -1, Layout.LaneWidth)
 		end
@@ -601,7 +601,7 @@ end
 -- Lots around the square -------------------------------------------------------------------
 
 -- Paving from the square up to a lot, `width` wide and ending `to` studs out.
-local function yard(parent: Instance, degrees: number, to: number, width: number, random: Random)
+local function yard(parent: Instance, degrees: number, to: number, width: number)
 	local from = SQUARE - 2
 	local at = facingIn(degrees, (from + to) / 2)
 	local top = Layout.RoadTop - 0.06
@@ -614,7 +614,7 @@ end
 
 local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop, random: Random)
 	local at = facingIn(degrees, Layout.InnerLotRadius)
-	yard(parent, degrees, Layout.InnerLotRadius - 9.5, 20, random)
+	yard(parent, degrees, Layout.InnerLotRadius - 9.5, 20)
 	Buildings.shop(parent, at, shop, random)
 	-- Flowers and hedges line the way in.
 	for _, side in { -1, 1 } do
@@ -632,8 +632,8 @@ local function buildShopLot(parent: Instance, degrees: number, shop: Shops.Shop,
 end
 
 -- The three leaderboards on a little terrace of their own.
-local function buildLeaderboards(parent: Instance, degrees: number, random: Random)
-	yard(parent, degrees, 66, 20, random)
+local function buildLeaderboards(parent: Instance, degrees: number)
+	yard(parent, degrees, 66, 20)
 	local at = facingIn(degrees, 76)
 	earth(at, 58, 26)
 	block(parent, "Terrace", Vector3.new(58, 2.6, 26), at * CFrame.new(0, -0.5, 1), PAVING, M.Cobblestone)
@@ -661,8 +661,8 @@ local function buildLeaderboards(parent: Instance, degrees: number, random: Rand
 	end
 end
 
-local function buildMarket(parent: Instance, degrees: number, random: Random)
-	yard(parent, degrees, 64, 20, random)
+local function buildMarket(parent: Instance, degrees: number)
+	yard(parent, degrees, 64, 20)
 	local middle = facingIn(degrees, 86)
 	earth(middle, 40, 40)
 	if Meshes.has("RoadStones") then
@@ -868,7 +868,7 @@ function HubBuilder.build(map: Folder)
 	CollectionService:AddTag(folder, "Village")
 
 	buildSquare(folder)
-	buildRoads(folder, random)
+	buildRoads(folder)
 	for spoke = 0, 11 do
 		buildArch(folder, spoke * 30, spoke % 2 == 0)
 	end
@@ -878,9 +878,9 @@ function HubBuilder.build(map: Folder)
 		if shop then
 			buildShopLot(folder, degrees, shop, random)
 		elseif lot == "Leaderboards" then
-			buildLeaderboards(folder, degrees, random)
+			buildLeaderboards(folder, degrees)
 		elseif lot == "Market" then
-			buildMarket(folder, degrees, random)
+			buildMarket(folder, degrees)
 		end
 	end
 	for i, lot in Layout.OuterLots do
