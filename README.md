@@ -143,6 +143,19 @@ selene src          # find common mistakes
 - **Output says `[MeshAssets] Could not load mesh model:...`:** Roblox may still be reviewing a new upload. Wait a few minutes and press Play again. If it keeps failing, check the model shows up under *Creations > Development Items > Models* on the Creator Dashboard.
 - **`upload-meshes.cmd` says the key was not accepted:** run `upload-meshes.cmd -ResetKey` and paste the key again, or make a new key.
 
+## The warehouse pieces
+
+The refineries are built from 3D pieces (wall sheets, trusses, doors and so on)
+in `meshes/refinery`. They come with the repo, so there is nothing to download.
+
+1. Double-click `upload-meshes.cmd`. It uploads every new or changed piece.
+2. Click **Push origin** in GitHub Desktop.
+3. Press Play. Until a piece is uploaded, a plain box stands in for it.
+
+If the pieces all face backwards in the game, set `MeshTurn` to 180 under
+`Config.Refinery`. To change a piece, edit `scripts/make-refinery-kit.py` and
+run it with Python 3.13 after `pip install bpy`, then upload again.
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that

@@ -48,10 +48,12 @@ class Mesh:
         made = bmesh.ops.create_cube(self.bm, size=1)["verts"]
         bmesh.ops.scale(self.bm, vec=size, verts=made)
         if bevel > 0:
-            edges = list({e for v in made for e in v.link_edges})
-            made = list({v for v in bmesh.ops.bevel(
-                self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5)["verts"]}
-                | {v for v in made if v.is_valid})
+            # dict.fromkeys drops repeats but keeps the order, so a rerun writes the
+            # same file and unchanged pieces aren't uploaded again.
+            edges = list(dict.fromkeys(e for v in made for e in v.link_edges))
+            new = bmesh.ops.bevel(
+                self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5)["verts"]
+            made = list(dict.fromkeys([*new, *(v for v in made if v.is_valid)]))
         at = Matrix.Translation(center) @ (rot.to_4x4() if rot else Matrix.Identity(4))
         bmesh.ops.transform(self.bm, matrix=at, verts=made)
 
@@ -470,19 +472,19 @@ def ManDoor(m):  # small steel door, 4.4 x 8, floor level at the origin, outside
         m.box((x, 4, 0), (0.4, 8, 0.9), 0.04)
     m.box((0, 7.85, 0), (4.6, 0.4, 0.9), 0.04)
     m.box((0, 0.08, 0), (4.4, 0.16, 1.2))
-    m.box((0, 3.9, 0), (3.7, 7.5, 0.3), 0.03)
-    for z in (-0.18, 0.18):
+    m.box((0, 3.9, 0), (3.8, 7.5, 0.7), 0.03)
+    for z in (-0.38, 0.38):
         m.box((0, 0.8, z), (3.3, 1.1, 0.06))
         for x in (-0.95, 0.95):
             m.box((x, 5.9, z), (0.14, 2.0, 0.12))
         for y in (4.9, 6.9):
             m.box((0, y, z), (2.04, 0.14, 0.12))
         m.box((-1.4, 3.7, z), (0.4, 0.9, 0.1))
-        m.pipe([(-1.4, 3.7, z), (-1.4, 3.7, z * 2.6), (-0.7, 3.7, z * 2.6)], 0.07, 6, 0.1, 2)
+        m.pipe([(-1.4, 3.7, z), (-1.4, 3.7, z * 1.7), (-0.7, 3.7, z * 1.7)], 0.07, 6, 0.1, 2)
     for y in (1.2, 3.9, 6.6):
-        m.cyl((1.9, y - 0.3, -0.25), (1.9, y + 0.3, -0.25), 0.09, 8)
-    m.box((0.6, 7.4, 0.32), (1.3, 0.35, 0.35), 0.04)
-    m.beam((0, 7.4, 0.5), (1.3, 7.6, 0.55), 0.08, 0.16)
+        m.cyl((1.9, y - 0.3, -0.42), (1.9, y + 0.3, -0.42), 0.09, 8)
+    m.box((0.6, 7.3, 0.5), (1.3, 0.35, 0.35), 0.04)
+    m.beam((0, 7.3, 0.7), (1.3, 7.6, 0.62), 0.08, 0.16)
     m.box((0, 8.6, -0.9), (5.2, 0.12, 1.9))
     for x in (-2.3, 2.3):
         m.beam((x, 7.9, -0.35), (x, 8.55, -1.7), 0.12, 0.12)

@@ -33,7 +33,7 @@ local FULL: Box = { Times = Vector3.one }
 local STAND_INS: { [string]: Box } = {
 	WallSheet = { Times = Vector3.new(1, 1, 0.7) },
 	RoofPanel = { Times = Vector3.new(1, 0.5, 0.98) },
-	RoofSkylight = { Size = Vector3.new(25.4, 0.14, 4), Middle = Vector3.new(0, 0, 8) },
+	RoofSkylight = { Size = Vector3.new(25.4, 0.2, 20) },
 	RidgeVent = FULL,
 	Truss = { Size = Vector3.new(98.4, 0.7, 0.8), Middle = Vector3.new(0, -2.4, 0) },
 	Column = { Size = Vector3.new(1.7, 33, 1.5), Middle = Vector3.new(0, 16.5, 0) },

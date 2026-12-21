@@ -27,7 +27,7 @@ return {
 	Girt = { Size = Vector3.new(0.8, 1.3, 19.6), Middle = Vector3.new(0, 0, 0) },
 	Gutter = { Size = Vector3.new(1.5, 1.538, 20), Middle = Vector3.new(0, -0.089, 0) },
 	HighBay = { Size = Vector3.new(4.3, 3.95, 4.3), Middle = Vector3.new(0, -1.975, 0) },
-	ManDoor = { Size = Vector3.new(5.2, 8.66, 2.45), Middle = Vector3.new(0, 4.33, -0.625) },
+	ManDoor = { Size = Vector3.new(5.2, 8.66, 2.591), Middle = Vector3.new(0, 4.33, -0.554) },
 	PowerBox = { Size = Vector3.new(5.4, 11, 2.3), Middle = Vector3.new(0, 5.5, -0.15) },
 	Purlin = { Size = Vector3.new(0.9, 1, 20), Middle = Vector3.new(0, 0, 0) },
 	RidgeVent = { Size = Vector3.new(6.819, 3.061, 20), Middle = Vector3.new(0, 1.277, 0) },

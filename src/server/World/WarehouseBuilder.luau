@@ -94,6 +94,16 @@ local function wall(parent: Instance, at: CFrame, width: number, from: number, t
 		local x = (i - 0.5) * width / sheets - width / 2
 		-- A few sheets have rusted.
 		local seed = (i * 7 + math.floor(at.X * 3 + at.Z * 5) + from * 3) % 9
+		if seed == 4 then
+			add(
+				parent,
+				"RustPatch",
+				Vector3.new(width / sheets, height, 0.24),
+				at * CFrame.new(x, y, 0),
+				WALL:Lerp(RUSTY, 0.45),
+				RUST
+			)
+		end
 		place(
 			parent,
 			"WallSheet",

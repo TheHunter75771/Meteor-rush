@@ -299,7 +299,17 @@ foreach ($item in $found) {
     Write-Host "  $($item.file): uploading..." -NoNewline
     try {
         $madeWith = if ($item.kind -eq "refinery") { "Blender" } else { "Meshy" }
-        $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)" $madeWith
+        # Roblox limits uploads per minute, so wait and try again when it says so.
+        for ($try = 1; $true; $try++) {
+            try {
+                $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)" $madeWith
+                break
+            } catch {
+                if ($try -ge 5 -or "$($_.Exception.Message)" -notlike "*too many uploads*") { throw }
+                Write-Host " waiting for Roblox..." -NoNewline
+                Start-Sleep -Seconds 20
+            }
+        }
     } catch {
         Write-Host " failed." -ForegroundColor Red
         Write-Host "    $($_.Exception.Message)" -ForegroundColor Red
