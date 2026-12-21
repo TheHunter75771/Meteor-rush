@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local Passes = require(ReplicatedStorage.Shared.Passes)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -70,9 +71,9 @@ local function updateScreen(
 	queue: number,
 	onBelt: number,
 	levels: Upgrades.Levels,
+	rate: number, -- ore per second
 	coinsPerOre: number
 )
-	local rate = Upgrades.value(levels, "RefinerySpeed")
 	local maxQueue = Upgrades.value(levels, "RefineryStorage")
 	-- Clients read these to move ore along the belt and fill the hopper.
 	plot:SetAttribute("Queue", queue)
@@ -104,20 +105,22 @@ local function updateRefineryLabel(player: Player)
 		return
 	end
 	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
-	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, each)
+	local rate = Passes.refinerySpeed(player, data.Upgrades)
+	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, rate, each)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
 end
 
-local function deposit(player: Player, viaBeacon: boolean)
+-- Returns true if any ore went in.
+local function deposit(player: Player, viaBeacon: boolean): boolean
 	local now = os.clock()
 	if now - (lastDeposit[player] or 0) < DEPOSIT_DEBOUNCE then
-		return
+		return false
 	end
 	lastDeposit[player] = now
 
 	local data = DataService.getData(player)
 	if data == nil or data.Ore <= 0 then
-		return
+		return false
 	end
 
 	local space = Upgrades.value(data.Upgrades, "RefineryStorage") - data.RefineryQueue
@@ -126,7 +129,7 @@ local function deposit(player: Player, viaBeacon: boolean)
 			lastFullHint[player] = now
 			Remotes.get().Notify:FireClient(player, "Refinery is full! Wait for it to catch up.", "bad")
 		end
-		return
+		return false
 	end
 
 	local amount = math.min(data.Ore, space)
@@ -145,6 +148,7 @@ local function deposit(player: Player, viaBeacon: boolean)
 	end
 	local message = if viaBeacon then `Beamed {amount} ore home to your refinery` else `Deposited {amount} ore`
 	Remotes.get().Notify:FireClient(player, message, "good")
+	return true
 end
 
 -- Is this position standing on the pad? Uses the pad's own box, with a
@@ -228,7 +232,8 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 		return false
 	end
 	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
-	local owed = arrived * each + (coinRemainder[player] or 0)
+	local boost = if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
+	local owed = arrived * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
 	coinRemainder[player] = math.max(0, owed - coins)
@@ -248,7 +253,7 @@ local function refineStep(dt: number)
 		end
 		local changed = payArrivals(player, data, now)
 		if data.RefineryQueue > 0 then
-			local progress = (refineProgress[player] or 0) + Upgrades.value(data.Upgrades, "RefinerySpeed") * dt
+			local progress = (refineProgress[player] or 0) + Passes.refinerySpeed(player, data.Upgrades) * dt
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
@@ -269,6 +274,11 @@ local function refineStep(dt: number)
 	end
 end
 
+-- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
+function RefineryService.beamHome(player: Player): boolean
+	return deposit(player, true)
+end
+
 -- Called after an upgrade so the screen shows the new speed and storage.
 function RefineryService.refresh(player: Player)
 	updateRefineryLabel(player)
@@ -282,11 +292,11 @@ function RefineryService.init()
 		table.insert(beaconPositions, pad.Position)
 	end
 	for _, plot in plots do
-		updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
+		updateScreen(plot, nil, 0, 0, {}, Upgrades.value({}, "RefinerySpeed"), Config.Refinery.CoinsPerOre)
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
+				updateScreen(plot, nil, 0, 0, {}, Upgrades.value({}, "RefinerySpeed"), Config.Refinery.CoinsPerOre)
 				RefineryBuilder.setWorking(plot, false)
 			end
 		end)

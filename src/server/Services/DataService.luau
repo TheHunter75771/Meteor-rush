@@ -43,6 +43,8 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
+	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
+	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
@@ -70,6 +72,8 @@ local TEMPLATE: PlayerData = {
 	Building = {},
 	Rocket = {},
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	BoostLeft = 0,
+	Receipts = {},
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
@@ -81,6 +85,8 @@ local TEMPLATE: PlayerData = {
 -- type checker does not depend on how Wally re-exports ProfileStore's types.)
 type Profile = {
 	Data: PlayerData,
+	LastSavedData: PlayerData,
+	Save: (self: Profile) -> (),
 	IsActive: (self: Profile) -> boolean,
 	Reconcile: (self: Profile) -> (),
 	EndSession: (self: Profile) -> (),
@@ -97,12 +103,35 @@ local leavingCallbacks: { (Player, PlayerData) -> () } = {}
 
 local DataService = {}
 
+local SAVE_WAIT = 60 -- most seconds to wait for a save to go through
+
 function DataService.getData(player: Player): PlayerData?
 	local profile = profiles[player]
 	if profile == nil or not profile:IsActive() then
 		return nil
 	end
 	return profile.Data
+end
+
+-- Saves now, and waits until `isSaved` finds what it looks for in the saved copy.
+-- Returns false if that didn't happen. Used for purchases: Roblox may only be told
+-- that one was delivered when it can no longer be lost.
+function DataService.saveNow(player: Player, isSaved: (PlayerData) -> boolean): boolean
+	local profile = profiles[player]
+	if profile == nil or not profile:IsActive() then
+		return false
+	end
+	if not isSaved(profile.LastSavedData) then
+		profile:Save()
+	end
+	local giveUp = os.clock() + SAVE_WAIT
+	while not isSaved(profile.LastSavedData) do
+		if os.clock() > giveUp or not profile:IsActive() then
+			return isSaved(profile.LastSavedData)
+		end
+		task.wait(0.25)
+	end
+	return true
 end
 
 -- Runs `callback(player)` once each player's data has loaded.

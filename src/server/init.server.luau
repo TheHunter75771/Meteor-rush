@@ -33,6 +33,7 @@ local function startServices(): any
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
 	require(Services.RocketService).init()
+	require(Services.PassService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end
