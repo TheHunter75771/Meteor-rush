@@ -101,6 +101,43 @@ local function template(entry: Config.MeshEntry): MeshPart?
 	return nil
 end
 
+-- A copy of `base` whose collision follows the real shape of the mesh
+-- (uploaded meshes often come with a rough box or hull). Clients raycast
+-- meteors to put hit marks and cracks exactly on the rock, so meteors need it.
+-- Falls back to `base` if Roblox can't make it.
+local preciseCache: { [MeshPart]: MeshPart } = {}
+local function precise(base: MeshPart): MeshPart
+	if base.CollisionFidelity == Enum.CollisionFidelity.PreciseConvexDecomposition then
+		return base
+	end
+	local cached = preciseCache[base]
+	if cached then
+		return cached
+	end
+	local ok, result = pcall(function(): MeshPart
+		local part = AssetService:CreateMeshPartAsync(base.MeshContent, {
+			CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition,
+			RenderFidelity = Enum.RenderFidelity.Automatic,
+		})
+		part.TextureContent = base.TextureContent
+		part.Color = base.Color
+		part.Material = base.Material
+		for _, child in base:GetChildren() do
+			if child:IsA("SurfaceAppearance") then
+				child:Clone().Parent = part
+			end
+		end
+		return part
+	end)
+	if ok then
+		preciseCache[base] = result
+		return result
+	end
+	warn(`[MeshAssets] Could not make precise collision for a meteor mesh: {result}`)
+	preciseCache[base] = base
+	return base
+end
+
 -- Every meteor mesh that is set: uploaded ones first, then pasted ones.
 function MeshAssets.meteors(): { Config.MeshEntry }
 	local entries: { Config.MeshEntry } = {}
@@ -135,12 +172,14 @@ function MeshAssets.pickaxe(pickaxeId: string): Config.MeshEntry?
 end
 
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
--- studs. Returns nil if the mesh is not set or failed to load.
-function MeshAssets.make(entry: Config.MeshEntry, longest: number): MeshPart?
-	local base = template(entry)
-	if base == nil then
+-- studs. Returns nil if the mesh is not set or failed to load. With
+-- `preciseCollision`, raycasts hit the mesh's real shape (used for meteors).
+function MeshAssets.make(entry: Config.MeshEntry, longest: number, preciseCollision: boolean?): MeshPart?
+	local loaded = template(entry)
+	if loaded == nil then
 		return nil
 	end
+	local base = if preciseCollision then precise(loaded) else loaded
 	local part = base:Clone()
 	local native = base.Size
 	local scale = longest / math.max(native.X, native.Y, native.Z)

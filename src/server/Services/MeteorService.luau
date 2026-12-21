@@ -442,7 +442,8 @@ local function addMeteorMesh(
 	if #entries == 0 then
 		return false
 	end
-	local mesh = MeshAssets.make(entries[random:NextInteger(1, #entries)], size * 1.1)
+	-- Precise collision: clients raycast the rock to put hit marks and cracks on it.
+	local mesh = MeshAssets.make(entries[random:NextInteger(1, #entries)], size * 1.1, true)
 	if mesh == nil then
 		return false
 	end
