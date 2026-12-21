@@ -421,7 +421,7 @@ local function buildCactus(folder: Instance, random: Random, ground: Vector3)
 	local green = Color3.fromRGB(random:NextInteger(70, 92), random:NextInteger(126, 146), 78)
 	local turn = CFrame.new(ground) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
 	local width = height * 0.17
-	local function stick(cframe: CFrame, length: number, thick: number, solid: boolean)
+	local function stick(cframe: CFrame, length: number, thick: number, main: boolean)
 		local p = part({
 			Name = "Cactus",
 			Size = Vector3.new(length, thick, thick),
@@ -429,10 +429,10 @@ local function buildCactus(folder: Instance, random: Random, ground: Vector3)
 			Color = green,
 			Material = Enum.Material.Grass,
 			Shape = Enum.PartType.Cylinder,
-			CanCollide = solid,
+			CanCollide = main,
 			Parent = folder,
 		})
-		p.CastShadow = solid
+		p.CastShadow = main
 	end
 	stick(turn * CFrame.new(0, height / 2 - 0.4, 0) * UPRIGHT, height, width, true)
 	for _, side in { -1, 1 } do
