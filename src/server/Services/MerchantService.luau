@@ -17,13 +17,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Quests = require(ReplicatedStorage.Shared.Quests)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local DataService = require(script.Parent.DataService)
 local MapService = require(script.Parent.MapService)
 local PlotService = require(script.Parent.PlotService)
+local RefineryService = require(script.Parent.RefineryService)
 local StationService = require(script.Parent.StationService)
 local KeepsakeBuilder = require(script.Parent.Parent.World.KeepsakeBuilder)
 local MerchantCart = require(script.Parent.Parent.World.MerchantCart)
@@ -37,11 +37,8 @@ local random = Random.new()
 local cart: Model? = nil -- built once; it leaves the world between visits
 local shelf: { string } = {} -- keepsakes that still have to be on sale before any comes back
 
-local function charmPrice(data: DataService.PlayerData): number
-	return math.max(
-		settings.CharmMinPrice,
-		Quests.refineryCoins(settings.CharmMinutes, data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
-	)
+local function charmPrice(player: Player, data: DataService.PlayerData): number
+	return math.max(settings.CharmMinPrice, RefineryService.incomeCoins(player, data, settings.CharmMinutes))
 end
 
 local function sellCharm(player: Player, data: DataService.PlayerData, charm: Config.CharmConfig): (boolean, string)
@@ -49,7 +46,7 @@ local function sellCharm(player: Player, data: DataService.PlayerData, charm: Co
 	if left + settings.CharmTime > settings.CharmMax then
 		return false, "You have plenty of those. Use them up first!"
 	end
-	local price = charmPrice(data)
+	local price = charmPrice(player, data)
 	if data.Coins < price then
 		return false, `You need {price - data.Coins} more Coins.`
 	end
@@ -197,7 +194,7 @@ end
 function MerchantService.init()
 	Remotes.get().BuyMerchant.OnServerInvoke = onBuy
 	DataService.onSync(function(player, data)
-		player:SetAttribute("CharmPrice", charmPrice(data))
+		player:SetAttribute("CharmPrice", charmPrice(player, data))
 		player:SetAttribute("Keepsakes", ownedList(data))
 		for _, charm in settings.Charms do
 			player:SetAttribute(WorldEvents.charmAttribute(charm.Id), math.ceil(data.Charms[charm.Id] or 0))

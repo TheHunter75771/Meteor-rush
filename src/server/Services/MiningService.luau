@@ -27,6 +27,8 @@ local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BookService = require(script.Parent.BookService)
+local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
 local GiantService = require(script.Parent.GiantService)
 local MeteorService = require(script.Parent.MeteorService)
@@ -152,12 +154,16 @@ local function onMine(player: Player, meteorId: unknown)
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
-		if meteor.Kind ~= "Normal" then
+		CosmeticService.meteorBroken(player, data, meteor.Kind)
+		if meteor.Kind == "Shower" or meteor.Kind == "Golden" then
 			QuestService.count(data, "Shower", 1)
 		end
 		if meteor.Kind == "Golden" then
 			QuestService.count(data, "Golden", 1)
 		end
+	end
+	if broken then
+		BookService.meteorBroken(meteor)
 	end
 	QuestService.count(data, "Mine", ore)
 	if Workspace:GetAttribute("IsNight") == true then

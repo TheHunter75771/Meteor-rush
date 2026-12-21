@@ -79,6 +79,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
 | Change what players earn while away | `Config.Offline` |
 | Change the daily rewards | `Config.Streak` |
+| Add a code for players to type in | Not in this file: see [Codes](#codes) |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
@@ -99,6 +100,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how many stars there are | `Config.Stars.Count` (big ones meteors fall from) / `SkyStars` (tiny ones) |
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
+| Change how often the northern lights, crystal bloom and merchant come, or test one in Studio | `Config.WorldEvents` |
+| Change what the traveling merchant sells and its prices | `Config.WorldEvents.Merchant` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
 | Change how many camps, ruins and other small places there are | `Config.Earth.Scenes` |
 | Change the grass tufts and pebbles around you | `Config.Earth.GroundCoverRange` (0 turns them off) |
@@ -115,7 +118,10 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the settings menu does and starts with | `Config.Settings` |
 | Change how the camera zooms in on pickaxes and backpacks | `Config.ShopView` |
 | Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
+| Change Star Shard prices, rewards or skin bonuses | `Config.Cosmetics` |
+| Add or recolor a skin, trail or paint | `src/shared/Cosmetics.luau` |
 | Change the Coin bonus for playing with friends | `Config.FriendBoost` |
+| Change the Coin boost from likes, favorites and group members | `Config.Community` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -158,6 +164,20 @@ selene src          # find common mistakes
 - **`rokit` / `wally` / `rojo` "is not recognized":** close and reopen PowerShell after installing Rokit.
 - **Output says `[MeshAssets] Could not load mesh model:...`:** Roblox may still be reviewing a new upload. Wait a few minutes and press Play again. If it keeps failing, check the model shows up under *Creations > Development Items > Models* on the Creator Dashboard.
 - **`upload-meshes.cmd` says the key was not accepted:** run `upload-meshes.cmd -ResetKey` and paste the key again, or make a new key.
+
+## The community boost
+
+Likes, favorites and group members earn everyone more Coins. Roblox doesn't let a
+game read its own likes, so GitHub does it: `.github/workflows/community-counts.yml`
+asks Roblox twice an hour and saves the numbers on the `community-counts` branch.
+The game reads that file, so the repo has to stay public. To switch it on:
+
+1. In Studio, press Play and copy the line that starts with `[Community]` from the
+   Output. Put its number in `Config.Community.UniverseId`.
+2. Turn on *Game Settings > Security > Allow HTTP Requests*, then click Save.
+3. Once there is a Roblox group, put its number in `Config.Community.GroupId`.
+
+Studio uses the pretend numbers in `Config.Community.StudioCounts`.
 
 ## The warehouse pieces
 
@@ -241,6 +261,23 @@ send players on to the planet, add it to `land` in
 | Where things stand on the site | `src/server/World/RocketBuilder.luau` |
 | The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
 
+## The Skin Stall
+
+The purple stall in the village market sells looks for Star Shards: 12 pickaxe
+skins, 6 swing trails and 6 warehouse paints. Rare, Epic and Legendary skins add a
+few percent to refinery Coins while worn; only the worn one counts.
+
+Star Shards come from breaking shower and Golden meteors (with a limit per shower)
+and from daily quests. They are never sold. A shower called with Robux gives none,
+because then shards would count as bought. Studio gives 20 times more, for testing.
+
+A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). They
+are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
+`upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
+color, with bands on the handle.
+
+Never rename the id of a look: players' saves remember what they own by it.
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that
@@ -265,6 +302,9 @@ never breaks the game.
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
      `Starter.fbx`, `Iron.fbx`, `Steel.glb` and so on;
+   - villagers' things go in `meshes\items\`, named as in
+     `src/shared/VillagerItems.luau` (`Anvil.glb`, `Broom.glb` and so on). That
+     file also says how big they are and how a hand holds them.
    - backpacks go in `meshes\backpacks\`, named after the level:
      `Level1.glb` to `Level9.glb`.
 
@@ -334,3 +374,17 @@ The temporary animation only works in Studio. Before players can see the swing:
    Or send the id to Claude and it will do it.
 
 Only R15 avatars play the swing (the animation moves R15 body parts).
+
+## Codes
+
+Players type codes in the Daily rewards window (the calendar button). You add codes on Roblox's website, and they work without publishing the game again.
+
+1. Open your game on the [Creator Hub](https://create.roblox.com/dashboard/creations) and go to its **Configs** page.
+2. The first time, click **Create config**. Name it `Codes`, exactly like that, and choose the type **string**. After that, click **Edit** on it.
+3. Write the codes with commas between them, for example: `LAUNCH 10, STORM 5 2027-01-31`
+   - First the code (letters and numbers only).
+   - Then how many minutes of the player's own refinery income it pays (at most 14).
+   - Then, if you like, the last day it works, as year-month-day.
+4. Click **Publish now**. It reaches players within a few minutes.
+
+Each code works once per player. Remove a code from the list to end it. Never use the same name twice: players who had the old one can't get the new one.

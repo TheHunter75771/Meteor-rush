@@ -13,6 +13,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local Upgrades = require(script.Parent.Upgrades)
 
 local Overdrive = {}
 
@@ -33,13 +34,13 @@ function Overdrive.add(stored: number, seconds: number): number
 end
 
 -- The line runs this many times faster during Overdrive.
-function Overdrive.speed(): number
-	return 1 + rules.Strength / 100
+function Overdrive.speed(levels: Upgrades.Levels): number
+	return 1 + Upgrades.value(levels, "OverdriveEngine") / 100
 end
 
 -- Ore refined during Overdrive pays this many times more.
-function Overdrive.coins(): number
-	return 1 + rules.Strength * rules.CoinShare / 100
+function Overdrive.coins(levels: Upgrades.Levels): number
+	return 1 + Upgrades.value(levels, "OverdriveEngine") * rules.CoinShare / 100
 end
 
 -- How much faster a line is after running without a break for this many seconds.
@@ -47,9 +48,10 @@ function Overdrive.warmth(runningFor: number): number
 	return 1 + rules.WarmBonus / 100 * math.clamp(runningFor / rules.WarmTime, 0, 1)
 end
 
--- How many times faster the belt itself moves. It stays slow enough to walk on.
+-- How many times faster the belt itself moves. It doesn't follow the engine's
+-- level, so players can always walk on it.
 function Overdrive.belt(isOn: boolean): number
-	return if isOn then math.min(Overdrive.speed(), rules.MaxBeltSpeed) else 1
+	return if isOn then rules.BeltSpeed else 1
 end
 
 -- Seconds as a clock, such as "1:05".

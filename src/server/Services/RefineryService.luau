@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
@@ -91,7 +92,7 @@ local function updateScreen(
 		then "Waiting for an owner"
 		elseif
 			overdrive
-		then `OVERDRIVE {Overdrive.clock(overdrive)}  |  Coins x{Overdrive.coins()}  |  {queue} ore left`
+		then `OVERDRIVE {Overdrive.clock(overdrive)}  |  Coins x{Overdrive.coins(levels)}  |  {queue} ore left`
 		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(
 			queue / rate + BELT_LENGTH / Config.Refinery.BeltSpeed
 		)}s left)`
@@ -114,6 +115,12 @@ local function updateScreen(
 	end
 end
 
+-- With every bonus the player has, the worn skin's included.
+local function coinsPerOre(data: DataService.PlayerData): number
+	local skinBonus = Cosmetics.coinBonus(data.Cosmetics.Worn.Skin)
+	return Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages, skinBonus)
+end
+
 -- Overdrive only runs, and its time only counts down, while there is ore to refine.
 local function isOverdriven(data: DataService.PlayerData): boolean
 	return data.Overdrive > 0 and data.RefineryQueue > 0
@@ -124,7 +131,7 @@ end
 local function speedNow(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
 		* Overdrive.warmth(runningFor[player] or 0)
-		* (if isOverdriven(data) then Overdrive.speed() else 1)
+		* (if isOverdriven(data) then Overdrive.speed(data.Upgrades) else 1)
 end
 
 local function updateRefineryLabel(player: Player)
@@ -133,7 +140,7 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	local each = coinsPerOre(data)
 	local boosted = isOverdriven(data)
 	updateScreen(
 		plot,
@@ -142,7 +149,7 @@ local function updateRefineryLabel(player: Player)
 		data.OnBelt,
 		data.Upgrades,
 		math.round(speedNow(player, data) * 10) / 10,
-		each * (if boosted then Overdrive.coins() else 1),
+		each * (if boosted then Overdrive.coins(data.Upgrades) else 1),
 		if boosted then data.Overdrive else nil
 	)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0, boosted)
@@ -279,7 +286,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData): boolea
 	if arrived <= 0 then
 		return false
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	local each = coinsPerOre(data)
 	local boost = Friends.multiplier(player) * if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
 	local owed = worth * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
@@ -313,7 +320,7 @@ local function refineStep(dt: number)
 				table.insert(list, {
 					amount = whole,
 					arrives = (beltMoved[player] or 0) + BELT_LENGTH,
-					worth = if boosted then Overdrive.coins() else 1,
+					worth = if boosted then Overdrive.coins(data.Upgrades) else 1,
 				})
 				data.RefineryQueue -= whole
 				data.OnBelt += whole
@@ -336,8 +343,7 @@ end
 -- What a player's refinery earns per second at full speed, before the Coin boost
 -- and the friend boost.
 function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
-	return Passes.refinerySpeed(player, data.Upgrades)
-		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	return Passes.refinerySpeed(player, data.Upgrades) * coinsPerOre(data)
 end
 
 -- Coins for this many minutes of a player's refinery income, to the nearest 10.

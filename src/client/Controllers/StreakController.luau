@@ -1,14 +1,15 @@
 --!strict
 --[[
-	StreakController: the daily rewards window and its button.
+	StreakController: the daily rewards window and its button. Codes go here too.
 
 	Shows the week of rewards and which one is next. The button gets a red dot
 	while a reward is waiting, and the window opens by itself once per visit.
-	The server (StreakService) decides the day and pays.
+	The server (StreakService, CodeService) decides what is owed and pays.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -90,6 +91,73 @@ local function buildTile(parent: Instance, day: number): Tile
 	return { frame = frame, amount = amount, done = done, coin = coin }
 end
 
+-- The row for typing in a code, at the bottom of the window.
+local function buildCodes(panel: Frame)
+	local top = 296
+	local box = Instance.new("TextBox")
+	box.Name = "Code"
+	box.Size = UDim2.new(1, -170, 0, 44)
+	box.Position = UDim2.fromOffset(20, top)
+	box.BackgroundColor3 = Ui.Colors.Well
+	box.TextColor3 = Ui.Colors.Text
+	box.PlaceholderText = "Got a code? Type it here"
+	box.PlaceholderColor3 = Ui.Colors.Soft
+	box.Text = ""
+	box.Font = Ui.Font
+	box.TextSize = 20
+	box.ClearTextOnFocus = false
+	box.Parent = panel
+	Ui.corner(box, 14)
+	Ui.stroke(box, Ui.Colors.Outline, 3)
+	local redeem = Ui.button({
+		Name = "Redeem",
+		Text = "Redeem",
+		Size = UDim2.fromOffset(120, 48),
+		Position = UDim2.new(1, -20, 0, top - 2),
+		AnchorPoint = Vector2.new(1, 0),
+		Parent = panel,
+	})
+
+	local busy = false
+	local function send()
+		local code = box.Text
+		if busy or code == "" then
+			return
+		end
+		busy = true
+		redeem.Text = "..."
+		local worked, ok, message = pcall(function()
+			return Remotes.get().RedeemCode:InvokeServer(code)
+		end)
+		busy = false
+		redeem.Text = "Redeem"
+		local good = worked and ok == true
+		if good then
+			box.Text = ""
+		end
+		HudController.notify(
+			if worked then tostring(message) else "That didn't go through. Please try again.",
+			if good then "good" else "bad"
+		)
+	end
+	redeem.Activated:Connect(send)
+
+	-- A phone's keyboard covers the bottom half of the screen, so the window moves
+	-- up until the box sits near the top.
+	local middle = panel.Position
+	box.Focused:Connect(function()
+		if UserInputService.TouchEnabled then
+			panel.Position = UDim2.new(0.5, 0, 0.2, panel.Size.Y.Offset / 2 - top - 22)
+		end
+	end)
+	box.FocusLost:Connect(function(enterPressed)
+		panel.Position = middle
+		if enterPressed then
+			send()
+		end
+	end)
+end
+
 function StreakController.init()
 	local days = #Config.Streak.Minutes
 	local width = 40 + days * TILE_WIDTH + (days - 1) * TILE_GAP
@@ -98,7 +166,7 @@ function StreakController.init()
 	panel.Name = "StreakPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(width, 296)
+	panel.Size = UDim2.fromOffset(width, 360)
 	panel.BackgroundColor3 = Ui.Colors.Card
 	panel.Active = true
 	panel.Visible = false
@@ -142,6 +210,8 @@ function StreakController.init()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Parent = panel,
 	})
+
+	buildCodes(panel)
 
 	local busy = false
 	local entry: MenuBar.Entry

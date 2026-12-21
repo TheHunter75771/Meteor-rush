@@ -17,10 +17,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local MapService = require(script.Parent.MapService)
+local RefineryService = require(script.Parent.RefineryService)
 local EarthDecor = require(script.Parent.Parent.World.EarthDecor)
 local EarthShape = require(script.Parent.Parent.World.EarthShape)
 
@@ -109,10 +109,7 @@ local function gather(player: Player, crystal: Crystal)
 	remove(crystal)
 	table.insert(growAt, os.clock() + settings.RegrowTime)
 
-	local coins = math.max(
-		settings.MinCoins,
-		Quests.refineryCoins(settings.Minutes, data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
-	)
+	local coins = math.max(settings.MinCoins, RefineryService.incomeCoins(player, data, settings.Minutes))
 	data.Coins += coins
 	data.Stats.CoinsEarned += coins
 	DataService.sync(player)

@@ -2209,6 +2209,279 @@ def PressHead(m):  # moving block of a PressBody. The origin is the middle of it
 
 
 @piece
+def SorterBody(m):  # ore sorter over the belt, 15.6 wide, 8.4 long: magnet belt on top, a chute on each side
+    for s in (-1, 1):
+        x = s * 6.2
+        m.box((x, 0.35, 0), (4.0, 0.7, 8.4), 0.08)
+        m.box((x, 4.1, 0), (3.2, 7.0, 7.6), 0.22)
+        for z in (-3.2, 0, 3.2):
+            m.box((x + s * 1.66, 4.1, z), (0.3, 6.6, 0.34), 0.05)
+        for z in (-1.6, 1.6):  # doors with handles and vents
+            m.box((x + s * 1.64, 4.8, z), (0.14, 3.6, 2.4), 0.05)
+            plate_bolts(m, x + s * 1.7, 3.3, 6.3, z - 0.98, z + 0.98, 0.7, s)
+            m.cyl((x + s * 1.85, 4.3, z + 0.7), (x + s * 1.85, 5.3, z + 0.7), 0.08, 8)
+            for i in range(5):
+                m.box((x + s * 1.7, 1.4 + i * 0.28, z), (0.16, 0.12, 2.0))
+        # The chute that drops rich ore into the bin.
+        top, low = Vector((s * 7.4, 9.2, -0.6)), Vector((s * 9.6, 4.3, -0.6))
+        m.beam(top, low, 2.4, 0.16, Z.cross(low - top))
+        for z in (-1.2, 1.2):
+            m.beam(top + Vector((s * 0.3, 0.45, z)), low + Vector((s * 0.3, 0.45, z)), 0.14, 0.9, Z.cross(low - top))
+        for t in (0.25, 0.75):
+            p = top.lerp(low, t)
+            m.box((p.x + s * 0.1, p.y, -0.6), (0.3, 0.3, 2.9), 0.04)
+        m.beam((s * 8.0, 2.6, -0.6), (s * 9.0, 5.5, -0.6), 0.24, 0.24)
+        # Bearing blocks that carry the two drums.
+        for z in (-2.3, 2.3):
+            m.box((s * 5.3, 9.9, z), (0.8, 2.8, 1.5), 0.12)
+            m.revolve([(0, 0), (0.75, 0), (0.75, 0.3), (0.35, 0.42), (0, 0.42)], (s * 5.7, 10.6, z), 18, X * s)
+            for a in range(4):
+                b = a / 4 * math.tau + math.pi / 4
+                m.bolt((s * 5.98, 10.6 + math.cos(b) * 0.55, z + math.sin(b) * 0.55), X * s, 0.08, 0.1)
+        m.box((s * 5.3, 12.3, 0), (0.7, 0.4, 6.2), 0.08)
+        m.box((s * 5.3, 11.7, 0), (0.4, 1.2, 0.6), 0.05)
+        # Junction box and cables.
+        m.box((s * 7.0, 8.9, 2.4), (1.2, 1.7, 1.7), 0.08)
+        for k in range(3):
+            m.pipe([(s * 7.0, 9.7, 1.9 + k * 0.5), (s * 7.0, 11 + k * 0.2, 1.9 + k * 0.5),
+                    (s * 5.3, 11.2 + k * 0.2, 1.2 + k * 0.3)], 0.09, 7, 0.5, 4)
+    m.box((0, 8.1, 0), (15.4, 0.7, 7.8), 0.12)  # deck across the belt
+    for z in (-3.95, 3.95):
+        for i in range(15):
+            m.bolt((-6.6 + i * 0.94, 8.1, z), Z * (1 if z > 0 else -1), 0.12, 0.1)
+        # Scanner bar over each end of the belt.
+        m.box((0, 7.35, z), (8.6, 0.7, 0.7), 0.12)
+        for i in range(6):
+            m.cyl((-3.25 + i * 1.3, 7.05, z), (-3.25 + i * 1.3, 6.75, z), 0.26, 12, 0.34)
+    m.box((0, 12.3, 0), (10.8, 0.36, 0.7), 0.06)
+    for x in (-3, 0, 3):  # magnets hung inside the loop
+        m.box((x, 10.6, 0), (2.4, 1.3, 2.0), 0.12)
+        for i in range(5):
+            m.box((x - 0.9 + i * 0.45, 10.6, 0), (0.12, 1.42, 2.12))
+        m.cyl((x, 11.2, 0), (x, 12.2, 0), 0.14, 8)
+
+
+@piece
+def SorterLoop(m):  # rubber belt around the two drums of a SorterBody, with ridges
+    path = []
+    for k in range(13):
+        a = k / 12 * math.pi
+        path.append((2.3 + math.sin(a) * 1.34, 10.6 + math.cos(a) * 1.34))
+    for k in range(13):
+        a = math.pi + k / 12 * math.pi
+        path.append((-2.3 + math.sin(a) * 1.34, 10.6 + math.cos(a) * 1.34))
+    n = len(path)
+    for k in range(n):
+        (z0, y0), (z1, y1) = path[k], path[(k + 1) % n]
+        m.beam((0, y0, z0), (0, y1, z1), 8.8, 0.14, (0, (y0 + y1) / 2 - 10.6, 0) if abs(z1 - z0) > 2 else (0, y0 - 10.6, z0 - math.copysign(2.3, z0)))
+    for z in (-1.8, -0.9, 0, 0.9, 1.8):
+        for s in (-1, 1):
+            for x in (-1, 1):
+                m.beam((0, 10.6 + s * 1.5, z + 0.3 * s), (x * 4.3, 10.6 + s * 1.5, z - 0.3 * s), 0.16, 0.18)
+
+
+@piece
+def SorterDrum(m):  # ribbed drum along X, 9.4 long, turns around X
+    m.revolve([(0, -4.7), (0.3, -4.7), (0.3, -4.5), (1.22, -4.5), (1.22, 4.5), (0.3, 4.5), (0.3, 4.7), (0, 4.7)],
+              (0, 0, 0), 26, X)
+    for s in (-1, 1):
+        for k in range(5):
+            a = k / 5 * math.tau
+            m.beam((s * 4.55, math.cos(a) * 0.3, math.sin(a) * 0.3), (s * 4.55, math.cos(a) * 1.15, math.sin(a) * 1.15),
+                   0.14, 0.2, X)
+
+
+@piece
+def SorterBin(m):  # open steel bin for rich ore, 2.8 wide, 3.4 long, 2.6 tall, on skids
+    for z in (-1.2, 1.2):
+        m.box((0, 0.15, z), (2.8, 0.3, 0.4), 0.05)
+    m.box((0, 0.4, 0), (2.6, 0.2, 3.2), 0.03)
+    for s in (-1, 1):
+        m.beam((s * 1.2, 0.4, 0), (s * 1.38, 2.5, 0), 3.3, 0.12, X)
+        m.beam((0, 0.4, s * 1.5), (0, 2.5, s * 1.66), 2.6, 0.12, Z)
+        m.box((s * 1.42, 2.5, 0), (0.24, 0.22, 3.6), 0.05)
+        m.box((0, 2.5, s * 1.7), (2.9, 0.22, 0.24), 0.05)
+        for z in (-1.1, 0, 1.1):
+            m.beam((s * 1.3, 0.5, z), (s * 1.48, 2.4, z), 0.2, 0.14, X)
+        m.pipe([(s * 0.5, 1.5, 1.62), (s * 0.5, 1.5, 1.95), (s * 0.5, 2.1, 2.0), (s * 0.5, 2.1, 1.66)], 0.07, 6, 0.12, 3)
+
+
+@piece
+def SorterNuggets(m):  # heap of rough nuggets, 2.4 x 3 x 1.1 tall, flat side at the origin
+    rng = random.Random(77)
+    m.revolve([(0, 0), (1.0, 0), (0.7, 0.45), (0.3, 0.7), (0, 0.75)], (0, 0, 0), 12)
+    for i in range(46):
+        a, r = rng.random() * math.tau, math.sqrt(rng.random())
+        x, z = math.cos(a) * r * 1.02, math.sin(a) * r * 1.3
+        size = rng.uniform(0.2, 0.36)
+        rot = Matrix.Rotation(rng.random() * 6, 3, "X") @ Matrix.Rotation(rng.random() * 6, 3, "Y")
+        m.box((x, 0.1 + (1 - r) * 0.8, z), (size * 1.3, size, size * 1.1), size * 0.3, rot)
+
+
+@piece
+def BeltMotorBody(m):  # belt drive station, 15 wide, 7 long: gearboxes on both sides and a deck for motors
+    for s in (-1, 1):
+        x = s * 5.9
+        m.box((x, 0.3, 0), (4.2, 0.6, 7.0), 0.08)
+        m.box((x, 3.9, 0), (3.0, 6.8, 6.0), 0.3)
+        for z in (-2.2, 2.2):
+            m.box((x + s * 1.52, 3.9, z), (0.28, 6.2, 0.4), 0.05)
+            for y in (1.0, 6.8):
+                m.bolt((x + s * 1.66, y, z), X * s, 0.16, 0.14)
+        # Bearings for the flywheel and the sprocket.
+        for y, z, r in ((3.2, -1.0, 0.95), (6.2, 1.5, 0.6)):
+            m.revolve([(0, 0), (r, 0), (r, 0.3), (r * 0.6, 0.5), (0, 0.5)], (s * 7.4, y, z), 20, X * s)
+            for k in range(6):
+                a = k / 6 * math.tau
+                m.bolt((s * 7.68, y + math.cos(a) * r * 0.78, z + math.sin(a) * r * 0.78), X * s, 0.08, 0.1)
+        # Oil filler, sight glass and drain pipe.
+        m.cyl((s * 6.9, 7.2, -2.4), (s * 6.9, 7.6, -2.4), 0.3, 12)
+        m.pipe([(s * 7.4, 1.2, 2.6), (s * 8.0, 1.2, 2.6), (s * 8.0, 0.2, 2.6)], 0.14, 8, 0.3, 4)
+        for z in (-2.9, 2.9):
+            for dx in (-1.7, 1.7):
+                m.bolt((x + dx, 0.6, z), Y, 0.16, 0.16)
+        for z in (-2.6, 2.6):  # gussets up to the deck
+            m.beam((s * 4.5, 6.4, z), (s * 3.2, 8.3, z), 0.3, 0.4)
+    # Motor deck with a toe board and rail posts.
+    m.box((0, 8.6, 0), (15.6, 0.5, 6.6), 0.08)
+    for z in (-3.2, 3.2):
+        m.box((0, 9.0, z), (15.6, 0.5, 0.12), 0.03)
+        for i in range(9):
+            m.box((-7.2 + i * 1.8, 8.3, z), (0.3, 0.9, 0.3), 0.04)
+    for z in (-1.0, 1.0):
+        m.box((0, 8.2, z), (9, 0.4, 0.5), 0.05)
+    # Rollers that grip the belt from below.
+    for z in (-2.4, 0, 2.4):
+        m.cyl((-4.2, 2.1, z), (4.2, 2.1, z), 0.42, 16)
+    m.box((0, 0.7, 0), (7.6, 0.4, 5.8), 0.05)
+
+
+@piece
+def DriveSprocket(m):  # toothed wheel, 2 across, turns around X
+    m.revolve([(0, -0.18), (0.82, -0.18), (0.82, 0.18), (0, 0.18)], (0, 0, 0), 28, X)
+    m.cyl((-0.42, 0, 0), (0.42, 0, 0), 0.3, 12)
+    for k in range(14):
+        a = k / 14 * math.tau
+        m.box((0, math.cos(a) * 0.9, math.sin(a) * 0.9), (0.22, 0.26, 0.2), 0.05, Matrix.Rotation(a, 3, "X"))
+    for k in range(5):
+        a = k / 5 * math.tau
+        m.cyl((-0.24, math.cos(a) * 0.52, math.sin(a) * 0.52), (0.24, math.cos(a) * 0.52, math.sin(a) * 0.52), 0.13, 8)
+
+
+@piece
+def DriveChain(m):  # roller chain between a hub (0, 0) and a DriveSprocket at y 3, z 2.5
+    a, b, ra, rb = Vector((0, 0, 0)), Vector((0, 3, 2.5)), 0.62, 1.0
+    along = (b - a).normalized()
+    side = X.cross(along)
+    points = []
+    for s, first, last in ((1, (a, ra), (b, rb)), (-1, (b, rb), (a, ra))):
+        p, q = first[0] + side * s * first[1], last[0] + side * s * last[1]
+        points += [p.lerp(q, i / 11) for i in range(11)]
+        c, r = last
+        turn = along if last[0] == b else -along
+        for k in range(8 if r == rb else 5):
+            t = k / (8 if r == rb else 5) * math.pi
+            points.append(c + (side * s * math.cos(t) + turn * math.sin(t)) * r)
+    n = len(points)
+    for k in range(n):
+        p, q = points[k], points[(k + 1) % n]
+        if (q - p).length < 1e-3:
+            continue
+        for x in (-0.13, 0.13):
+            m.beam(p + X * x, q + X * x, 0.06, 0.2, X.cross(q - p))
+        m.cyl(p - X * 0.18, p + X * 0.18, 0.08, 6)
+
+
+@piece
+def EngineBody(m):  # Overdrive engine on a stand over the belt, 16 wide, 7 long, 14 tall
+    for s in (-1, 1):
+        for z in (-2.7, 2.7):
+            x = s * 6.0
+            m.box((x, 0.25, z), (2.2, 0.5, 1.6), 0.08)
+            m.box((x, 3.9, z), (0.9, 7.0, 0.9), 0.08)
+            for dx in (-0.8, 0.8):
+                m.bolt((x + dx, 0.5, z), Y, 0.15, 0.16)
+            m.beam((x, 5.4, z), (s * 4.6, 7.2, z), 0.4, 0.4)
+        m.beam((s * 6.0, 1.0, -2.6), (s * 6.0, 6.6, 2.6), 0.3, 0.3)
+        m.beam((s * 6.0, 1.0, 2.6), (s * 6.0, 6.6, -2.6), 0.3, 0.3)
+        m.revolve([(0, -0.25), (0.6, -0.25), (0.6, 0.25), (0, 0.25)], (s * 6.0, 3.8, 0), 14, X)
+        m.box((s * 7.5, 0.9, 0), (1.9, 0.3, 5.6), 0.05)  # tank rack
+        m.box((s * 6.9, 5.2, 0), (0.3, 0.4, 5.6), 0.05)
+    m.box((0, 7.6, 0), (15.4, 0.8, 6.6), 0.1)
+    for z in (-3.35, 3.35):
+        for i in range(13):
+            m.bolt((-6.6 + i * 1.1, 7.6, z), Z * (1 if z > 0 else -1), 0.13, 0.1)
+    # Sump and crankcase.
+    m.box((0, 8.5, 0), (10.6, 1.0, 3.6), 0.3)
+    m.box((0, 9.6, 0), (11.2, 1.6, 4.4), 0.3)
+    for i in range(6):
+        m.box((-5 + i * 2, 9.6, 0), (0.3, 1.8, 4.7), 0.05)
+    # Two rows of five finned cylinders in a V.
+    for s in (-1, 1):
+        lean = Vector((0, math.cos(math.radians(38)), s * math.sin(math.radians(38))))
+        rot = Matrix.Rotation(s * math.radians(38), 3, "X")
+        foot = Vector((0, 9.9, s * 0.7))
+        for i in range(5):
+            c = foot + X * (-4 + i * 2)
+            m.cyl(c + lean * 0.6, c + lean * 3.0, 0.68, 16)
+            for f in range(6):
+                at = c + lean * (1.0 + f * 0.34)
+                m.cyl(at - lean * 0.05, at + lean * 0.05, 0.92, 18)
+            m.bolt(c + lean * 3.75, lean, 0.16, 0.5)
+        m.box(foot + lean * 3.25, (10.4, 0.7, 1.9), 0.15, rot)
+        m.box(foot + lean * 3.7, (9.8, 0.35, 1.3), 0.12, rot)
+        # Fuel rail along the inside.
+        rail = foot + lean * 3.1 + Vector((0, 0.2, -s * 1.15))
+        m.cyl(rail - X * 5.2, rail + X * 5.2, 0.15, 10)
+    # Intake between the rows.
+    m.box((0, 12.4, 0), (8.6, 0.9, 1.4), 0.25)
+    for x in (-2.6, 2.6):
+        m.revolve([(0.3, 0), (0.7, 0), (0.55, 0.5), (0.85, 1.1), (0.75, 1.1), (0.4, 0.5), (0.3, 0)], (x, 12.8, 0), 20)
+    # Round housings at both ends for the turbines.
+    for s in (-1, 1):
+        m.revolve([(1.45, -0.6), (1.75, -0.6), (1.9, 0), (1.75, 0.7), (1.45, 0.7), (1.45, -0.6)], (s * 6.5, 10.0, 0), 28, X)
+        m.box((s * 6.5, 8.2, 0), (1.0, 0.8, 2.2), 0.1)
+        for k in range(8):
+            a = k / 8 * math.tau
+            m.bolt((s * 7.15, 10 + math.cos(a) * 1.6, math.sin(a) * 1.6), X * s, 0.1, 0.12)
+
+
+@piece
+def EnginePipes(m):  # exhaust of an EngineBody: five pipes on each side into a collector and an upright stack
+    for s in (-1, 1):
+        for i in range(5):
+            x = -4 + i * 2
+            m.pipe([(x, 12.0, s * 2.7), (x, 11.6, s * 3.5), (x + 0.5, 9.4, s * 3.5)], 0.24, 10, 0.5, 5)
+            m.cyl((x, 12.05, s * 2.55), (x, 11.95, s * 2.8), 0.36, 12)
+        m.cyl((-4.2, 9.3, s * 3.5), (5.4, 9.3, s * 3.5), 0.42, 14)
+        side = s * 1.0
+        m.pipe([(5.2 * side if side > 0 else -4.0, 9.3, s * 3.5), (side * 7.4, 9.3, s * 3.3), (side * 7.4, 16.4, s * 3.0)],
+               0.42, 14, 1.2, 6)
+        m.revolve([(0.45, 0), (0.62, 0.1), (0.62, 1.4), (0.45, 1.5), (0.45, 0)], (side * 7.4, 13.4, s * 3.08), 16)
+        m.revolve([(0.4, -0.1), (0.56, -0.1), (0.72, 0.5), (0.62, 0.5), (0.4, -0.1)], (side * 7.4, 16.4, s * 3.0), 16)
+
+
+@piece
+def TurbineFan(m):  # turbine wheel, 2.7 across, turns around X
+    m.revolve([(0, -0.4), (0.45, -0.3), (0.5, 0.2), (0.25, 0.6), (0, 0.7)], (0, 0, 0), 18, X)
+    for k in range(12):
+        a = k / 12 * math.tau
+        out = Vector((0, math.cos(a), math.sin(a)))
+        rot = Matrix.Rotation(a, 3, "X") @ Matrix.Rotation(math.radians(38), 3, "Y")
+        m.box(out * 0.88, (0.08, 0.95, 0.5), 0, rot)
+
+
+@piece
+def BoostTank(m):  # gas tank with a valve, 1.5 across, 5 tall, foot at the origin
+    m.revolve([(0, 0), (0.66, 0), (0.74, 0.15), (0.74, 3.6), (0.6, 4.05), (0.25, 4.25), (0.25, 4.5), (0, 4.5)], (0, 0, 0), 22)
+    for y in (0.7, 3.2):
+        m.revolve([(0.7, -0.12), (0.8, -0.12), (0.8, 0.12), (0.7, 0.12), (0.7, -0.12)], (0, y, 0), 22)
+    m.cyl((0, 4.5, 0), (0, 4.95, 0), 0.12, 8)
+    m.revolve([(0, -0.05), (0.32, -0.05), (0.32, 0.05), (0, 0.05)], (0, 4.95, 0), 12)
+    m.pipe([(0, 4.62, 0), (-0.45, 4.62, 0), (-0.45, 5.6, 0)], 0.08, 7, 0.2, 3)
+
+
+@piece
 def LevelBoard(m):  # frame for a display 8 x 5, on two posts. Its face looks toward -Z, foot at the origin
     for s in (-1, 1):
         m.box((s * 3.6, 0.1, 0.35), (1.1, 0.2, 1.5), 0.05)

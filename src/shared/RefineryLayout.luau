@@ -46,9 +46,12 @@ RefineryLayout.HopperMouthY = 12
 RefineryLayout.PortalY = 18
 RefineryLayout.CrusherZ = 15
 RefineryLayout.WasherZ = -3
+RefineryLayout.SorterZ = -16
 RefineryLayout.SmelterZ = -29
+RefineryLayout.EngineZ = -40
 RefineryLayout.PolisherZ = -50
 RefineryLayout.PressZ = -71
+RefineryLayout.BeltMotorZ = -83
 RefineryLayout.VaultZ = -94
 
 -- Which upgrade belongs to the machine at which spot.
@@ -59,6 +62,9 @@ RefineryLayout.MachineZ = {
 	Smelter = RefineryLayout.SmelterZ,
 	Polisher = RefineryLayout.PolisherZ,
 	Press = RefineryLayout.PressZ,
+	BeltMotor = RefineryLayout.BeltMotorZ,
+	Sorter = RefineryLayout.SorterZ,
+	OverdriveEngine = RefineryLayout.EngineZ,
 } :: { [string]: number }
 
 -- Each machine has a display and a step-on button on both sides of the belt,
@@ -67,6 +73,18 @@ RefineryLayout.MachineZ = {
 RefineryLayout.BoardX = 12.6
 RefineryLayout.ButtonX = 16.4
 RefineryLayout.BoardOffset = -3.4
+-- Machines whose neighbors need that spot have their own.
+RefineryLayout.BoardOffsets = {
+	Sorter = 1.1,
+	OverdriveEngine = -0.9,
+	BeltMotor = -2.8,
+} :: { [string]: number }
+-- Smaller displays, so the machines behind them stay in view.
+RefineryLayout.BoardScales = {
+	Sorter = 0.72,
+	OverdriveEngine = 0.72,
+	BeltMotor = 0.72,
+} :: { [string]: number }
 
 -- Where the button for each building piece stands (X and Z), clear of
 -- everything in the finished warehouse.

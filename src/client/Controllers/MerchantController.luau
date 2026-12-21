@@ -258,20 +258,19 @@ local function buildWindow()
 	window = frame
 end
 
--- "Star Whetstone 9:41" on the right edge, under the 2x Coins
--- timer and the friend bonus (see PerkController).
+-- "Star Whetstone 9:41" at the bottom of the screen, where nothing else stands.
 local function buildCharmTimers()
 	for i, charm in settings.Charms do
 		local label = Ui.label({
 			Name = "CharmTimer" .. charm.Id,
 			Text = "",
 			Size = UDim2.fromOffset(190, 22),
-			Position = UDim2.new(1, -16, 0, 150 + (i - 1) * 25),
-			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(0.5, 0, 1, -20 - (i - 1) * 22),
+			AnchorPoint = Vector2.new(0.5, 1),
 			Color = Color3.fromRGB(214, 180, 255),
 			Parent = Ui.getScreen(),
 		})
-		label.TextXAlignment = Enum.TextXAlignment.Right
+		label.ZIndex = 0 -- the talk window opens over them
 		local attribute = WorldEvents.charmAttribute(charm.Id)
 		local function update()
 			local left = getNumber(attribute)

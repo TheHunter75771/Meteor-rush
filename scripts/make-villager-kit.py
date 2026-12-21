@@ -1162,13 +1162,20 @@ def BroomTies(m, r):
 
 
 @piece
-def Rod(m, r):
-    m.pipe([(0, 0, 0.7), (0, 0, -0.5)], 0.075, 8)
-    m.pipe([(0, 0, -0.4), (0, 0.02, -2.2), (0, 0.0, -4.2), (0, -0.14, -6.2)], 0.035, 6)
-    m.cyl((-0.07, -0.13, -0.55), (0.07, -0.13, -0.55), 0.13, 12)
-    m.cyl((-0.1, -0.13, -0.55), (0.1, -0.13, -0.55), 0.05, 8)
-    for z in (-1.8, -3.2, -4.6, -6.15):
-        m.cyl((0, -0.08 if z > -5 else -0.16, z - 0.02), (0, -0.08 if z > -5 else -0.16, z + 0.02), 0.05, 8)
+def Rod(m, r):  # bamboo: a bump at every joint, thinner toward the tip. The game adds the cork and the reel
+    def middle(z):  # sags a little near the tip
+        return -0.14 * max(0.0, (-z - 4.2) / 2) ** 1.5
+
+    m.cyl((0, 0, 0.72), (0, 0, 0.62), 0.085, 12)
+    joints = [0.64, -0.7, -1.45, -2.15, -2.8, -3.4, -3.95, -4.45, -4.9, -5.3, -5.65, -5.95, -6.2]
+    for a, b in zip(joints, joints[1:]):
+        thick = 0.05 * (1 + b / 8.2)
+        m.pipe([(0, middle(a), a), (0, middle((a + b) / 2), (a + b) / 2), (0, middle(b), b)], thick, 8)
+        m.cyl((0, middle(b), b + 0.022), (0, middle(b), b - 0.022), thick * 1.35, 8)
+    for z, wide in ((-1.6, 0.085), (-2.95, 0.07), (-4.1, 0.058), (-5.1, 0.046), (-6.16, 0.036)):
+        ring = [(math.cos(k / 10 * TAU) * wide, middle(z) - 0.035 - wide + math.sin(k / 10 * TAU) * wide, z) for k in range(11)]
+        m.pipe(ring, 0.012, 5)
+    m.box((0, -0.09, -0.62), (0.05, 0.12, 0.1), 0.01)  # holds the reel
 
 
 @piece

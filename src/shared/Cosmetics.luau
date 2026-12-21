@@ -1,0 +1,373 @@
+--!strict
+--[[
+	Cosmetics: every pickaxe skin, swing trail and warehouse paint.
+
+	Prices, buffs and how players earn Star Shards are in Config.Cosmetics.
+	Skins work on every pickaxe (Shared/SkinFinish puts them on). Only skins have a
+	buff, set by their rarity. Ids are saved, so never rename or reuse one.
+]]
+
+local Config = require(script.Parent.Config)
+
+export type Kind = "Skin" | "Trail" | "Paint"
+
+export type Skin = {
+	Id: string,
+	Kind: "Skin",
+	DisplayName: string,
+	Rarity: string,
+	Body: Color3, -- the head
+	BodyMaterial: Enum.Material,
+	Grip: Color3, -- the bands on the handle
+	Glow: Color3, -- the collar, gems and light
+	GlowMaterial: Enum.Material,
+	Light: number?, -- studs of glow around it
+	Sparks: number?, -- particles per second
+	Spikes: number?, -- crystals growing along the head
+	Halo: ("Crown" | "Neck")?, -- a ring of floating gems
+}
+
+export type Trail = {
+	Id: string,
+	Kind: "Trail",
+	DisplayName: string,
+	Colors: { Color3 }, -- newest part of the trail first
+	Length: number, -- 1 = as long as the normal trail
+}
+
+export type Paint = {
+	Id: string,
+	Kind: "Paint",
+	DisplayName: string,
+	Wall: Color3,
+	Roof: Color3,
+	Trim: Color3,
+}
+
+export type Item = Skin | Trail | Paint
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+
+local Cosmetics = {}
+
+Cosmetics.Kinds = { "Skin", "Trail", "Paint" } :: { Kind }
+
+Cosmetics.Skins = {
+	{
+		Id = "SkinMoss",
+		Kind = "Skin",
+		DisplayName = "Mossy",
+		Rarity = "Common",
+		Body = rgb(104, 142, 72),
+		BodyMaterial = M.LeafyGrass,
+		Grip = rgb(84, 60, 40),
+		Glow = rgb(176, 210, 110),
+		GlowMaterial = M.Grass,
+	},
+	{
+		Id = "SkinCopper",
+		Kind = "Skin",
+		DisplayName = "Copper",
+		Rarity = "Common",
+		Body = rgb(196, 112, 66),
+		BodyMaterial = M.Metal,
+		Grip = rgb(66, 44, 36),
+		Glow = rgb(92, 176, 150),
+		GlowMaterial = M.CorrodedMetal,
+	},
+	{
+		Id = "SkinCandy",
+		Kind = "Skin",
+		DisplayName = "Candy",
+		Rarity = "Common",
+		Body = rgb(255, 132, 178),
+		BodyMaterial = M.SmoothPlastic,
+		Grip = rgb(250, 246, 240),
+		Glow = rgb(120, 226, 226),
+		GlowMaterial = M.SmoothPlastic,
+	},
+	{
+		Id = "SkinMidnight",
+		Kind = "Skin",
+		DisplayName = "Midnight",
+		Rarity = "Common",
+		Body = rgb(44, 54, 98),
+		BodyMaterial = M.Metal,
+		Grip = rgb(24, 26, 40),
+		Glow = rgb(170, 186, 224),
+		GlowMaterial = M.Metal,
+	},
+	{
+		Id = "SkinEmber",
+		Kind = "Skin",
+		DisplayName = "Ember",
+		Rarity = "Rare",
+		Body = rgb(214, 74, 34),
+		BodyMaterial = M.CrackedLava,
+		Grip = rgb(48, 40, 40),
+		Glow = rgb(255, 150, 50),
+		GlowMaterial = M.Neon,
+		Light = 8,
+		Sparks = 10,
+	},
+	{
+		Id = "SkinGlacier",
+		Kind = "Skin",
+		DisplayName = "Glacier",
+		Rarity = "Rare",
+		Body = rgb(126, 200, 240),
+		BodyMaterial = M.Glacier,
+		Grip = rgb(56, 84, 122),
+		Glow = rgb(214, 246, 255),
+		GlowMaterial = M.Neon,
+		Light = 7,
+		Spikes = 3,
+	},
+	{
+		Id = "SkinGilded",
+		Kind = "Skin",
+		DisplayName = "Gilded",
+		Rarity = "Rare",
+		Body = rgb(246, 190, 62),
+		BodyMaterial = M.Foil,
+		Grip = rgb(122, 30, 44),
+		Glow = rgb(228, 52, 74),
+		GlowMaterial = M.Glass,
+	},
+	{
+		Id = "SkinToxic",
+		Kind = "Skin",
+		DisplayName = "Toxic",
+		Rarity = "Epic",
+		Body = rgb(56, 70, 52),
+		BodyMaterial = M.Slate,
+		Grip = rgb(36, 38, 40),
+		Glow = rgb(140, 255, 60),
+		GlowMaterial = M.Neon,
+		Light = 10,
+		Sparks = 16,
+		Spikes = 3,
+	},
+	{
+		Id = "SkinThunder",
+		Kind = "Skin",
+		DisplayName = "Thunderhead",
+		Rarity = "Epic",
+		Body = rgb(62, 72, 104),
+		BodyMaterial = M.DiamondPlate,
+		Grip = rgb(30, 32, 46),
+		Glow = rgb(255, 232, 80),
+		GlowMaterial = M.Neon,
+		Light = 10,
+		Sparks = 24,
+	},
+	{
+		Id = "SkinRose",
+		Kind = "Skin",
+		DisplayName = "Rose Quartz",
+		Rarity = "Epic",
+		Body = rgb(246, 150, 190),
+		BodyMaterial = M.Glass,
+		Grip = rgb(112, 60, 92),
+		Glow = rgb(255, 110, 180),
+		GlowMaterial = M.Neon,
+		Light = 10,
+		Sparks = 8,
+		Spikes = 5,
+	},
+	{
+		Id = "SkinSupernova",
+		Kind = "Skin",
+		DisplayName = "Supernova",
+		Rarity = "Legendary",
+		Body = rgb(255, 150, 60),
+		BodyMaterial = M.Neon,
+		Grip = rgb(70, 22, 40),
+		Glow = rgb(255, 244, 190),
+		GlowMaterial = M.Neon,
+		Light = 14,
+		Sparks = 34,
+		Halo = "Crown",
+	},
+	{
+		Id = "SkinGalaxy",
+		Kind = "Skin",
+		DisplayName = "Galaxy",
+		Rarity = "Legendary",
+		Body = rgb(74, 40, 160),
+		BodyMaterial = M.Foil,
+		Grip = rgb(18, 16, 48),
+		Glow = rgb(96, 226, 255),
+		GlowMaterial = M.Neon,
+		Light = 14,
+		Sparks = 30,
+		Spikes = 5,
+		Halo = "Neck",
+	},
+} :: { Skin }
+
+Cosmetics.Trails = {
+	{
+		Id = "TrailFlame",
+		Kind = "Trail",
+		DisplayName = "Flame",
+		Colors = { rgb(255, 240, 150), rgb(255, 140, 40), rgb(210, 40, 20) },
+		Length = 1.4,
+	},
+	{
+		Id = "TrailFrost",
+		Kind = "Trail",
+		DisplayName = "Frost",
+		Colors = { rgb(240, 252, 255), rgb(130, 214, 255), rgb(60, 110, 230) },
+		Length = 1.4,
+	},
+	{
+		Id = "TrailSlime",
+		Kind = "Trail",
+		DisplayName = "Slime",
+		Colors = { rgb(226, 255, 130), rgb(110, 236, 70), rgb(20, 130, 70) },
+		Length = 1.4,
+	},
+	{
+		Id = "TrailBubblegum",
+		Kind = "Trail",
+		DisplayName = "Bubblegum",
+		Colors = { rgb(255, 232, 246), rgb(255, 130, 200), rgb(150, 120, 255) },
+		Length = 1.6,
+	},
+	{
+		Id = "TrailComet",
+		Kind = "Trail",
+		DisplayName = "Comet",
+		Colors = { rgb(255, 255, 255), rgb(110, 240, 255), rgb(120, 60, 255) },
+		Length = 2.4,
+	},
+	{
+		Id = "TrailRainbow",
+		Kind = "Trail",
+		DisplayName = "Rainbow",
+		Colors = {
+			rgb(255, 70, 70),
+			rgb(255, 170, 50),
+			rgb(255, 240, 80),
+			rgb(80, 225, 100),
+			rgb(70, 150, 255),
+			rgb(170, 80, 255),
+		},
+		Length = 2,
+	},
+} :: { Trail }
+
+Cosmetics.Paints = {
+	{
+		Id = "PaintBarn",
+		Kind = "Paint",
+		DisplayName = "Barn Red",
+		Wall = rgb(164, 58, 48),
+		Roof = rgb(84, 80, 82),
+		Trim = rgb(222, 214, 200),
+	},
+	{
+		Id = "PaintSky",
+		Kind = "Paint",
+		DisplayName = "Sky Blue",
+		Wall = rgb(108, 168, 214),
+		Roof = rgb(52, 84, 126),
+		Trim = rgb(232, 238, 244),
+	},
+	{
+		Id = "PaintForest",
+		Kind = "Paint",
+		DisplayName = "Forest",
+		Wall = rgb(78, 122, 82),
+		Roof = rgb(74, 60, 48),
+		Trim = rgb(206, 180, 122),
+	},
+	{
+		Id = "PaintSunset",
+		Kind = "Paint",
+		DisplayName = "Sunset",
+		Wall = rgb(232, 134, 72),
+		Roof = rgb(116, 52, 86),
+		Trim = rgb(255, 216, 142),
+	},
+	{
+		Id = "PaintStealth",
+		Kind = "Paint",
+		DisplayName = "Stealth",
+		Wall = rgb(52, 56, 66),
+		Roof = rgb(32, 34, 42),
+		Trim = rgb(226, 62, 56),
+	},
+	{
+		Id = "PaintRoyal",
+		Kind = "Paint",
+		DisplayName = "Royal",
+		Wall = rgb(108, 74, 168),
+		Roof = rgb(56, 42, 98),
+		Trim = rgb(236, 190, 84),
+	},
+} :: { Paint }
+
+local LISTS: { [string]: { Item } } = {
+	Skin = Cosmetics.Skins :: any,
+	Trail = Cosmetics.Trails :: any,
+	Paint = Cosmetics.Paints :: any,
+}
+
+local byId: { [string]: Item } = {}
+for _, list in LISTS do
+	for _, item in list do
+		assert(byId[item.Id] == nil, `Two cosmetics are called {item.Id}`)
+		byId[item.Id] = item
+	end
+end
+
+function Cosmetics.get(id: string): Item?
+	return byId[id]
+end
+
+function Cosmetics.list(kind: Kind): { Item }
+	return LISTS[kind]
+end
+
+function Cosmetics.skin(id: string): Skin?
+	local item = byId[id]
+	return if item and item.Kind == "Skin" then item :: any else nil
+end
+
+function Cosmetics.trail(id: string): Trail?
+	local item = byId[id]
+	return if item and item.Kind == "Trail" then item :: any else nil
+end
+
+function Cosmetics.paint(id: string): Paint?
+	local item = byId[id]
+	return if item and item.Kind == "Paint" then item :: any else nil
+end
+
+-- What it costs in Star Shards.
+function Cosmetics.price(item: Item): number
+	local skin = Cosmetics.skin(item.Id)
+	if skin then
+		return Config.Cosmetics.Rarities[skin.Rarity].Shards
+	end
+	return if item.Kind == "Trail" then Config.Cosmetics.TrailShards else Config.Cosmetics.PaintShards
+end
+
+-- % more Coins while this skin is worn. 0 for no skin.
+function Cosmetics.coinBonus(skinId: string): number
+	local skin = Cosmetics.skin(skinId)
+	return if skin then Config.Cosmetics.Rarities[skin.Rarity].CoinBonus else 0
+end
+
+function Cosmetics.trailColor(trail: Trail): ColorSequence
+	local points = {}
+	for i, color in trail.Colors do
+		table.insert(points, ColorSequenceKeypoint.new((i - 1) / (#trail.Colors - 1), color))
+	end
+	return ColorSequence.new(points)
+end
+
+return Cosmetics
