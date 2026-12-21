@@ -15,6 +15,7 @@
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		BuyMerchant (RemoteFunction) (itemId: string) -> (ok: boolean, message: string) -- only while the merchant is in the village
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		SaveSlot (RemoteFunction)   (action: "List" | "Play" | "Erase" | "Restore", slot: number?) -> (ok: boolean, message: string, slots: { SlotInfo }) -- main menu only
 		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		                            (action: "OpenCrate") -> (ok: boolean, message: string, skinId: string?, shardsBack: number?)
 		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
@@ -48,6 +49,7 @@ export type Remotes = {
 	Quest: RemoteFunction,
 	Cosmetic: RemoteFunction,
 	Rebirth: RemoteFunction,
+	SaveSlot: RemoteFunction,
 	Claim: RemoteFunction,
 	RedeemCode: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
@@ -77,7 +79,8 @@ local EVENTS = {
 	"BookFind",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "Claim", "RedeemCode", "Cosmetic" }
+local FUNCTIONS =
+	{ "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode", "Cosmetic" }
 
 local cached: Remotes? = nil
 
@@ -90,6 +93,7 @@ local function build(folder: Instance): Remotes
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Cosmetic = folder:WaitForChild("Cosmetic") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
+		SaveSlot = folder:WaitForChild("SaveSlot") :: RemoteFunction,
 		Claim = folder:WaitForChild("Claim") :: RemoteFunction,
 		RedeemCode = folder:WaitForChild("RedeemCode") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
