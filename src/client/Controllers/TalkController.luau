@@ -134,7 +134,7 @@ end
 local GOODBYE: Choice = { text = "Goodbye", action = close }
 
 local function offer(giver: Quests.Giver, quest: Quests.Quest)
-	sayAll(quest.Offer, `{quest.Title}: {Quests.describeReward(quest)}`, {
+	sayAll(quest.Offer, `{quest.Title}: {QuestController.rewardText(quest)}`, {
 		{
 			text = "Accept quest",
 			color = Ui.Colors.Good,
@@ -151,13 +151,13 @@ local function talkAboutQuests(giver: Quests.Giver)
 	if status == "Locked" then
 		say(giver.Locked or giver.Idle, nil, { GOODBYE })
 	elseif quest == nil then
-		say(giver.Idle, nil, { GOODBYE })
+		sayAll({ giver.Idle, "Come back tomorrow. I'll have something new for you to do." }, nil, { GOODBYE })
 	elseif status == "Offer" then
 		offer(giver, quest)
 	elseif status == "Working" then
 		say(quest.Remind, `{quest.Task} {QuestController.progressText(quest)}`, { GOODBYE })
 	else
-		sayAll(quest.Finish, `Reward: {Quests.describeReward(quest)}`, {
+		sayAll(quest.Finish, `Reward: {QuestController.rewardText(quest)}`, {
 			{
 				text = "Take reward",
 				color = Ui.Colors.Good,
@@ -285,7 +285,9 @@ local function cardQuestLine(model: Model): (string, Color3, string)
 	if giver then
 		local status, quest = QuestController.status(giver)
 		if quest and status == "Offer" then
-			return `? Quest: {quest.Title}`, Ui.Colors.Accent, "Quest"
+			return `? {if Quests.isDaily(quest) then "Daily quest" else "Quest"}: {quest.Title}`,
+				Ui.Colors.Accent,
+				"Quest"
 		elseif quest and status == "Ready" then
 			return `! Quest done: {quest.Title}`, Ui.Colors.Good, "Get reward"
 		elseif quest and status == "Working" then

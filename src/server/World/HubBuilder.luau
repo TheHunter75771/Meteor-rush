@@ -812,7 +812,7 @@ local function buildMarket(parent: Instance, degrees: number)
 		-- Each stall's counter (-Z) faces the middle of the market.
 		local at = middle * CFrame.new(spot[1], Layout.RoadTop, spot[2])
 		local facing = CFrame.lookAt(at.Position, (middle * CFrame.new(0, Layout.RoadTop, -4)).Position)
-		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3)
+		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3, if i == 1 then "Seller" else nil)
 	end
 	Grounds.cart(
 		parent,

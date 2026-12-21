@@ -502,13 +502,16 @@ Config.Village = {
 
 export type QuestNumbers = {
 	Amount: number?, -- how much to do (left out when the goal is to own something)
-	Coins: number,
+	Level: number?, -- the upgrade level to reach
+	Coins: number?, -- daily quests pay by DailyMinutes instead
 	Boost: number?, -- % more Coins from the refinery, for good
 	Title: string?, -- shown over the player's name
 }
 
 Config.Quests = {
 	MaxActive = 3, -- quests a player can be on at once
+	DailyMinutes = 3, -- a daily quest pays what the player's refinery earns in this many minutes
+	VisitDistance = 45, -- studs from the middle of a place that count as having found it
 	TalkDistance = 9, -- studs from a villager at which their name and Talk button appear (keep below GreetDistance)
 	LeaveDistance = 15, -- walking this far away ends the talk (keep below Stations.Range)
 	MarkerDistance = 260, -- studs from which the ? and ! over villagers can be seen
@@ -524,6 +527,38 @@ Config.Quests = {
 		Smith3 = { Amount = 250, Coins = 400 },
 		Smith4 = { Coins = 450 },
 		Smith5 = { Amount = 600, Coins = 1000, Boost = 5 },
+		Seller1 = { Amount = 100, Coins = 200 },
+		Seller2 = { Amount = 500, Coins = 250 },
+		Seller3 = { Level = 3, Coins = 300 },
+		Seller4 = { Coins = 350 },
+		Seller5 = { Amount = 500, Coins = 800, Title = "Trader" },
+		Farmer1 = { Amount = 10, Coins = 250 },
+		Farmer2 = { Coins = 300 },
+		Farmer3 = { Amount = 300, Coins = 400 },
+		Farmer4 = { Level = 4, Coins = 500 },
+		Farmer5 = { Amount = 25, Coins = 900, Boost = 5 },
+		Angler1 = { Coins = 250 },
+		Angler2 = { Amount = 250, Coins = 300 },
+		Angler3 = { Coins = 400 },
+		Angler4 = { Level = 2, Coins = 300 },
+		Angler5 = { Amount = 800, Coins = 1000, Title = "Deep Diver" },
+		Innkeeper1 = { Amount = 100, Coins = 300 },
+		Innkeeper2 = { Amount = 5, Coins = 400 },
+		Innkeeper3 = { Coins = 400 },
+		Innkeeper4 = { Amount = 1, Coins = 600 },
+		Innkeeper5 = { Amount = 1000, Coins = 1200, Boost = 5 },
+		ElderDayA = { Amount = 200 },
+		ElderDayB = { Amount = 8 },
+		SmithDayA = { Amount = 250 },
+		SmithDayB = { Amount = 10 },
+		SellerDayA = { Amount = 600 },
+		SellerDayB = { Amount = 250 },
+		FarmerDayA = { Amount = 10 },
+		FarmerDayB = { Amount = 200 },
+		AnglerDayA = { Amount = 200 },
+		AnglerDayB = { Amount = 250 },
+		InnkeeperDayA = { Amount = 120 },
+		InnkeeperDayB = { Amount = 600 },
 	} :: { [string]: QuestNumbers },
 }
 

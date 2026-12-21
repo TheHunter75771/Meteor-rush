@@ -1073,7 +1073,7 @@ function VillageBuildings.inn(folder: Instance, at: CFrame, random: Random)
 		Kit.barrel(model, at * CFrame.new(W / 2 + 2.4, 0, -3 + i * 3))
 	end
 	-- Someone enjoying the evening at a table, and the innkeeper at the door.
-	Kit.villagerSpot(model, at * CFrame.new(3.4, 0.6, -D / 2 - 3) * CFrame.Angles(0, 0.3, 0), "Serve")
+	Kit.villagerSpot(model, at * CFrame.new(3.4, 0.6, -D / 2 - 3) * CFrame.Angles(0, 0.3, 0), "Serve", "Innkeeper")
 	Kit.villagerSpot(model, low[1].cframe * CFrame.new(-5.6, -0.75, -5.5) * CFrame.Angles(0, math.pi / 2, 0), "Sit")
 	-- Tables and stools outside.
 	for _, x in { -9, 9 } do

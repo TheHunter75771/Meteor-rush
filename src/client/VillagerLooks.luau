@@ -221,4 +221,80 @@ function VillagerLooks.forJob(job: string, random: Random): Look
 	return look
 end
 
+-- The villagers who give quests always look like this.
+local GIVERS: { [string]: { [string]: any } } = {
+	Elder = {},
+	Smith = { Skin = SKINS[3], Hair = HAIR[1] },
+	Seller = {
+		Head = "Woman",
+		Torso = "Woman",
+		HairStyle = "Braid",
+		Skin = SKINS[2],
+		Hair = HAIR[5],
+		Shirt = SHIRTS[6],
+		Trousers = BOTTOMS[4],
+		Accent = ACCENTS[1],
+		Apron = SHIRTS[1],
+		Dress = true,
+		Hat = "Kerchief",
+	},
+	Farmer = {
+		Head = "Broad",
+		Torso = "Man",
+		HairStyle = "Short",
+		Beard = "Moustache",
+		Skin = SKINS[4],
+		Hair = HAIR[1],
+		Shirt = SHIRTS[5],
+		Trousers = BOTTOMS[1],
+		Accent = ACCENTS[3],
+		Suspenders = true,
+		Hat = "Straw",
+		Build = 1.14,
+	},
+	Angler = {
+		Head = "Old",
+		Torso = "Man",
+		HairStyle = "Short",
+		Beard = "Long",
+		Skin = SKINS[1],
+		Hair = GRAY_HAIR[1],
+		Shirt = SHIRTS[4],
+		Trousers = BOTTOMS[2],
+		Accent = ACCENTS[2],
+		Vest = BOTTOMS[3],
+		Hat = "Straw",
+	},
+	Innkeeper = {
+		Head = "Woman",
+		Torso = "Woman",
+		HairStyle = "Puff",
+		Skin = SKINS[5],
+		Hair = DARK_HAIR[1],
+		Shirt = SHIRTS[7],
+		Trousers = BOTTOMS[6],
+		Accent = ACCENTS[3],
+		Apron = rgb(84, 104, 88),
+		Dress = true,
+	},
+}
+-- Left out of the list above means they don't have it.
+local OPTIONAL = { "Beard", "Hat", "Dress", "Vest", "Suspenders", "Apron", "Scarf", "Shawl" }
+
+function VillagerLooks.forGiver(giver: string, job: string): Look
+	local look = VillagerLooks.forJob(job, Random.new(7))
+	local set = GIVERS[giver]
+	if set and set.Head then
+		for _, name in OPTIONAL do
+			(look :: any)[name] = nil
+		end
+		look.Scale = if set.Torso == "Woman" then 0.95 else 1
+		look.Build = 1.02
+	end
+	for name, value in set or {} do
+		(look :: any)[name] = value
+	end
+	return look
+end
+
 return VillagerLooks

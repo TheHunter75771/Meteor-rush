@@ -7,6 +7,7 @@
 	- Quest (RemoteFunction): the client asks to accept or hand in. The server
 	  works out which quest that villager is on, and checks the player is standing
 	  there and the goal is met. The client never names a quest or a reward.
+	- Visit goals: the server looks where players are once in a while.
 	- Copies quest progress to the "Quests" attribute for the player's screen, and
 	  shows titles over players' heads.
 ]]
@@ -15,16 +16,19 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
+local EarthShape = require(script.Parent.Parent.World.EarthShape)
 
 local QuestService = {}
 
 local TITLE_NAME = "QuestTitle"
+local VISIT_CHECK = 0.5 -- seconds between looking who has found their place
 
 -- Quests a player has been told are finished, so they're told once.
 local told: { [Player]: { [string]: boolean } } = {}
@@ -45,9 +49,22 @@ function QuestService.count(data: DataService.PlayerData, goal: Quests.Goal, amo
 	end
 end
 
+-- Which pieces of the rocket pad a player has earned: villager id -> true. Each
+-- comes from finishing that villager's story.
+function QuestService.padPieces(player: Player): { [string]: boolean }
+	local data = DataService.getData(player)
+	local pieces: { [string]: boolean } = {}
+	for _, giver in Quests.Givers do
+		if data and Quests.isLineDone(giver, data.Quests.Done) then
+			pieces[giver.Id] = true
+		end
+	end
+	return pieces
+end
+
 local function isReady(quest: Quests.Quest, data: DataService.PlayerData): boolean
 	local counted = data.Quests.Active[quest.Id]
-	return counted ~= nil and Quests.progress(quest, counted, data.OwnedPickaxes) >= Quests.target(quest)
+	return counted ~= nil and Quests.progress(quest, counted, data.OwnedPickaxes, data.Upgrades) >= Quests.target(quest)
 end
 
 -- Copies progress to the player's screen, and says so when a quest is finished.
@@ -60,13 +77,21 @@ local function publish(player: Player, data: DataService.PlayerData)
 		if quest == nil then
 			continue -- taken out of the game for now. The save keeps it.
 		end
-		active[id] = Quests.progress(quest, counted, data.OwnedPickaxes)
+		active[id] = Quests.progress(quest, counted, data.OwnedPickaxes, data.Upgrades)
 		if not known[id] and isReady(quest, data) then
 			known[id] = true
 			Remotes.get().Notify:FireClient(player, `Quest done: {quest.Title}! Go back for your reward.`, "good")
 		end
 	end
-	player:SetAttribute("Quests", HttpService:JSONEncode({ Done = data.Quests.Done, Active = active }))
+	player:SetAttribute(
+		"Quests",
+		HttpService:JSONEncode({
+			Done = data.Quests.Done,
+			Active = active,
+			Daily = data.Quests.Daily,
+			DailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done),
+		})
+	)
 end
 
 -- Titles ------------------------------------------------------------------------
@@ -117,20 +142,36 @@ local function accept(data: DataService.PlayerData, giver: Quests.Giver, quest: 
 	return true, `New quest: {quest.Title}`
 end
 
-local function handIn(player: Player, data: DataService.PlayerData, quest: Quests.Quest): (boolean, string)
+local function handIn(
+	player: Player,
+	data: DataService.PlayerData,
+	giver: Quests.Giver,
+	quest: Quests.Quest
+): (boolean, string)
 	if not isReady(quest, data) then
 		return false, "That quest isn't finished yet."
 	end
 	local numbers = Quests.numbers(quest)
+	local dailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done)
+	local coins = numbers.Coins or 0
 	data.Quests.Active[quest.Id] = nil
-	data.Quests.Done[quest.Id] = true
-	data.Coins += numbers.Coins
-	data.Stats.CoinsEarned += numbers.Coins
+	if Quests.isDaily(quest) then
+		coins = dailyCoins
+		data.Quests.Daily[giver.Id] = Quests.today()
+		local known = told[player]
+		if known then
+			known[quest.Id] = nil -- it comes back another day
+		end
+	else
+		data.Quests.Done[quest.Id] = true
+	end
+	data.Coins += coins
+	data.Stats.CoinsEarned += coins
 	if numbers.Title then
 		data.Quests.Title = numbers.Title
 		showTitle(player)
 	end
-	return true, `You got {Quests.describeReward(quest)}!`
+	return true, `You got {Quests.describeReward(quest, dailyCoins)}!`
 end
 
 local function onQuest(player: Player, action: unknown, giverId: unknown): (boolean, string)
@@ -145,7 +186,7 @@ local function onQuest(player: Player, action: unknown, giverId: unknown): (bool
 	if not StationService.isNear(player, stationOf(giver.Id)) then
 		return false, `Walk up to {giver.Name} first.`
 	end
-	local quest = Quests.current(giver, data.Quests.Done)
+	local quest = Quests.current(giver, data.Quests)
 	if quest == nil then
 		return false, `{giver.Name} has no more quests for now.`
 	end
@@ -153,7 +194,7 @@ local function onQuest(player: Player, action: unknown, giverId: unknown): (bool
 	if action == "Accept" then
 		ok, message = accept(data, giver, quest)
 	else
-		ok, message = handIn(player, data, quest)
+		ok, message = handIn(player, data, giver, quest)
 	end
 	if ok then
 		DataService.sync(player)
@@ -163,13 +204,57 @@ end
 
 -- ----------------------------------------------------------------------------------
 
+-- Visit goals.
+local function checkVisits(player: Player)
+	local data = DataService.getData(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if data == nil or root == nil or not root:IsA("BasePart") then
+		return
+	end
+	local found = false
+	for id, counted in data.Quests.Active do
+		local quest = Quests.get(id)
+		local site = if quest
+				and quest.Goal == "Visit"
+				and counted < 1
+			then EarthShape.Sites[quest.Place or ""]
+			else nil
+		if site then
+			local x, z = root.Position.X - site.Spot.x, root.Position.Z - site.Spot.z
+			if math.sqrt(x * x + z * z) <= Config.Quests.VisitDistance then
+				data.Quests.Active[id] = 1
+				found = true
+			end
+		end
+	end
+	if found then
+		DataService.sync(player)
+	end
+end
+
+-- Tells every client where something is, for the quest arrow. Parts far away may
+-- not be loaded on a client, so it can't look for itself.
+local function publishPlace(name: string, position: Vector3)
+	Workspace:SetAttribute("Place" .. name, position)
+end
+
 function QuestService.init()
+	for name, site in EarthShape.Sites do
+		publishPlace(name, Vector3.new(site.Spot.x, 0, site.Spot.z))
+	end
+	for _, counter in CollectionService:GetTagged("ShopStation") do
+		local id = counter:GetAttribute("Station")
+		if typeof(id) == "string" and counter:IsA("BasePart") then
+			publishPlace(id, counter.Position)
+		end
+	end
 	for _, marker in CollectionService:GetTagged("VillagerSpot") do
 		local id = marker:GetAttribute("Giver")
 		local giver = if typeof(id) == "string" then Quests.giver(id) else nil
 		if giver and marker:IsA("BasePart") then
 			-- The Talk button itself is made on each device (see TalkController).
 			StationService.register(stationOf(giver.Id), marker)
+			publishPlace(stationOf(giver.Id), marker.Position)
 		end
 	end
 
@@ -193,6 +278,15 @@ function QuestService.init()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		told[player] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(VISIT_CHECK)
+			for _, player in Players:GetPlayers() do
+				checkVisits(player)
+			end
+		end
 	end)
 end
 
