@@ -13,9 +13,7 @@
 
 	For everyone: Workspace attributes RocketLaunchStart (server time, nil = no
 	launch) and RocketLaunchPilot (user id). The pilot has the attribute InLaunch
-	while riding.
-
-	To send players on to the planet later, do it in `land`.
+	while riding. After the film, or a skip, PlanetService lands them on the planet.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Launch = require(ReplicatedStorage.Shared.Launch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local PlanetService = require(script.Parent.PlanetService)
 local RocketService = require(script.Parent.RocketService)
 
 local LaunchService = {}
@@ -43,17 +42,28 @@ local startedAt: number? = nil
 local readyAt = 0
 local pad = CFrame.identity
 
+-- Lands the pilot on the planet, or says no: it may still be being built.
+local function arrive(player: Player): boolean
+	local ok, result = pcall(PlanetService.arrive, player)
+	if not ok then
+		warn(`[Launch] Could not land {player.Name} on the planet: {result}`)
+	end
+	return ok and result == true
+end
+
 -- Ends the ride for the pilot. The launch itself goes on for everyone watching.
 local function land(current: Ride)
 	ride = nil
-	current.Pilot:SetAttribute("InLaunch", nil)
-	if current.Character.Parent and current.Root.Parent then
-		if current.Humanoid.Health > 0 then
-			current.Character:PivotTo(pad * BACK)
-		end
-		current.Root.AssemblyLinearVelocity = Vector3.zero
-		current.Root.Anchored = false
+	local pilot = current.Pilot
+	pilot:SetAttribute("InLaunch", nil) -- first: the planet's sky and gravity wait for this
+	if pilot.Parent == nil or pilot.Character ~= current.Character or current.Root.Parent == nil then
+		return
 	end
+	if current.Humanoid.Health > 0 and not arrive(pilot) then
+		current.Character:PivotTo(pad * BACK)
+	end
+	current.Root.Anchored = false
+	current.Root.AssemblyLinearVelocity = Vector3.zero
 end
 
 local function start(player: Player): (boolean, string)
