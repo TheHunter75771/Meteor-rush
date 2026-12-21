@@ -65,28 +65,31 @@ function UpgradeController.init()
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromOffset(560, 400)
-	panel.BackgroundColor3 = Ui.Colors.Panel
+	panel.BackgroundColor3 = Ui.Colors.Card
+	panel.Active = true
 	panel.Visible = false
 	panel.ZIndex = 10
 	panel.Parent = screen
-	Ui.corner(panel, 18)
-	local border = Instance.new("UIStroke")
-	border.Thickness = 3
-	border.Parent = panel
+	Ui.chunky(panel, 24, 5)
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, -92, 0, 58)
+	header.Position = UDim2.fromOffset(10, 10)
+	header.Parent = panel
+	Ui.chunky(header, 18, 3)
 
 	local titleLabel = Ui.label({
 		Name = "Title",
 		Text = "Upgrades",
-		Size = UDim2.new(1, -120, 0, 44),
-		Position = UDim2.fromOffset(20, 12),
-		Parent = panel,
+		Size = UDim2.new(1, -28, 0, 38),
+		Position = UDim2.fromOffset(14, 10),
+		Parent = header,
 	})
-	titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	local closeButton = Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(52, 52),
+		Size = UDim2.fromOffset(60, 58),
 		Position = UDim2.new(1, -12, 0, 10),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
@@ -95,8 +98,8 @@ function UpgradeController.init()
 
 	local list = Instance.new("Frame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(16, 72)
-	list.Size = UDim2.new(1, -32, 1, -88)
+	list.Position = UDim2.fromOffset(16, 82)
+	list.Size = UDim2.new(1, -32, 1, -98)
 	list.BackgroundTransparency = 1
 	list.Parent = panel
 	local layout = Instance.new("UIListLayout")
@@ -118,13 +121,13 @@ function UpgradeController.init()
 			local maxLevel = #upgrade.Levels
 			row.level.Text = `Level {level}/{maxLevel}`
 			for i, pip in row.pips do
-				pip.BackgroundColor3 = if i <= level then upgrade.Color else Ui.Colors.Panel
+				pip.BackgroundColor3 = if i <= level then upgrade.Color else Ui.Colors.Outline
 			end
 			local current = upgrade.Levels[level].Value
 			if level >= maxLevel then
 				row.change.Text = `{formatValue(current, upgrade.Unit)} (max)`
 				row.button.Text = "MAXED"
-				row.button.BackgroundColor3 = Ui.Colors.PanelLight
+				row.button.BackgroundColor3 = Color3.fromRGB(120, 122, 168)
 			else
 				local nextLevel = upgrade.Levels[level + 1]
 				row.change.Text =
@@ -143,7 +146,7 @@ function UpgradeController.init()
 		frame.Name = upgrade.Id
 		frame.LayoutOrder = index
 		frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
-		frame.BackgroundColor3 = Ui.Colors.PanelLight
+		frame.BackgroundColor3 = Ui.Colors.Well
 		frame.Parent = list
 		Ui.corner(frame)
 
@@ -166,7 +169,7 @@ function UpgradeController.init()
 		local level = Ui.label({
 			Name = "Level",
 			Text = "",
-			Size = UDim2.new(0.2, 0, 0, 22),
+			Size = UDim2.new(0.17, 0, 0, 22),
 			Position = UDim2.new(0.42, 30, 0, 9),
 			Color = upgrade.Color,
 			Parent = frame,
@@ -238,9 +241,8 @@ function UpgradeController.init()
 			end
 		end
 		titleLabel.Text = title
-		titleLabel.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35)
-		border.Color = color
-		panel.Size = UDim2.fromOffset(560, 72 + count * (ROW_HEIGHT + ROW_GAP) + 6)
+		header.BackgroundColor3 = color
+		panel.Size = UDim2.fromOffset(560, 82 + count * (ROW_HEIGHT + ROW_GAP) + 6)
 		panel.Visible = true
 		refresh()
 	end

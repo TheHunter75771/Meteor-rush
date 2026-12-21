@@ -24,11 +24,12 @@ function LoadingScreen.show()
 	gui.DisplayOrder = 100
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = Color3.fromRGB(22, 26, 44)
+	label.BackgroundColor3 = Ui.Colors.Card
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.Font = Ui.Font
 	label.TextSize = 36
 	label.Text = "Building the world..."
+	Ui.outline(label, 3)
 	label.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")
 
