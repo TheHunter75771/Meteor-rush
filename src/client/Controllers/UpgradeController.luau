@@ -2,8 +2,8 @@
 --[[
 	UpgradeController: the upgrade panels.
 
-	One panel that shows what the shop you are at sells: the Backpack Shop or the
-	Upgrade Shop. (Refinery upgrades are sold at the machines instead.)
+	One panel that shows what the Upgrade Shop sells. (Backpacks have their own
+	zoom-in shop, see ShopController. Refinery upgrades are sold at the machines.)
 	Each row shows the level, what the next level gives, and its price. Buying
 	asks the server (UpgradeService), which checks the price and takes
 	the Coins.
@@ -136,8 +136,8 @@ function UpgradeController.init()
 	end
 
 	for index, upgrade in Upgrades.sorted() do
-		if upgrade.InRefinery then
-			continue -- bought at the machines in your refinery
+		if upgrade.InRefinery or upgrade.Station == "BackpackShop" then
+			continue -- bought at the machines in your refinery, or in the zoom-in shop
 		end
 		local frame = Instance.new("Frame")
 		frame.Name = upgrade.Id
