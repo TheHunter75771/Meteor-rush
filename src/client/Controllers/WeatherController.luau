@@ -20,6 +20,8 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Options = require(script.Parent.Parent.Options)
+local SoundMix = require(script.Parent.Parent.SoundMix)
 
 local WeatherController = {}
 
@@ -166,6 +168,11 @@ local function fallHeight(x: number, z: number, top: number): number
 	return math.max(0, top - heights[4])
 end
 
+-- Low graphics thins the rain, but never so far that a storm looks dry.
+local function rainShare(): number
+	return math.max(0.35, Options.quality())
+end
+
 local turnOf = 1 -- which square is measured next
 local lastX, lastZ = math.huge, math.huge -- the middle square last time
 
@@ -210,7 +217,7 @@ local function updateRain(eye: Vector3, look: Vector3)
 		drops.Size = NumberSequence.new(0.28 + 0.3 * rainNow)
 		drops.Transparency = NumberSequence.new(0.72 - 0.2 * rainNow)
 		local far = math.max(math.abs(cell.X), math.abs(cell.Z)) == REACH
-		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1)
+		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1) * rainShare()
 	end
 	turnOf = turnOf % #cells + 8
 end
@@ -257,7 +264,7 @@ local function updateSplashes(eye: Vector3, look: Vector3, dt: number)
 		splashDebt = 0
 		return
 	end
-	splashDebt = math.min(splashDebt + Config.Weather.Splashes * rainNow * dt, 5)
+	splashDebt = math.min(splashDebt + Config.Weather.Splashes * rainNow * rainShare() * dt, 5)
 	while splashDebt >= 1 do
 		splashDebt -= 1
 		-- Mostly in front of you and near, where you can see them.
@@ -285,6 +292,7 @@ local function loop(id: string, speed: number): Sound?
 	sound.Looped = true
 	sound.Volume = 0
 	sound.PlaybackSpeed = speed
+	sound.SoundGroup = SoundMix.nature()
 	sound.Parent = SoundService
 	return sound
 end

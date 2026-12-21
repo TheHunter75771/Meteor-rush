@@ -216,6 +216,7 @@ function PassController.init()
 	Ui.corner(frame, 24)
 	Ui.stroke(frame, Ui.Colors.Outline, 5)
 	Ui.shade(frame, 0.72)
+	Ui.fit(frame)
 	panel = frame
 
 	local title = addText(frame, "Title", "Game Pass Shop", 40, 16, Ui.Colors.Gold)

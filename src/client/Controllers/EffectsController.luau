@@ -68,7 +68,7 @@ local function playUi(soundId: string, speed: number?)
 	end
 	assert(sound, "sound")
 	sound.PlaybackSpeed = speed or 1
-	SoundService:PlayLocalSound(sound)
+	sound:Play()
 end
 
 -- Helpers ------------------------------------------------------------------

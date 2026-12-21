@@ -142,6 +142,14 @@ Config.Ui = {
 	MaxScale = 1.1,
 }
 
+-- The settings menu. What each choice does, and what a new player starts with.
+Config.Settings = {
+	StoreName = "PlayerSettings_v1", -- a new name forgets everyone's settings (never their save)
+	Defaults = { Effects = 10, Nature = 10, Graphics = "Auto", UiSize = "Normal" }, -- volumes go from 0 to 10
+	UiSizes = { Small = 0.85, Normal = 1, Big = 1.2 } :: { [string]: number }, -- times the normal size
+	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
+}
+
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
 Config.ShopView = {
 	GlideTime = 0.8, -- seconds for the camera to glide to an item
