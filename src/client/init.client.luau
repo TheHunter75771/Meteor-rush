@@ -14,6 +14,7 @@ end
 
 require(Controllers.HudController).init()
 require(Controllers.BeaconController).init()
+require(Controllers.SwingController).init()
 require(Controllers.MiningController).init()
 require(Controllers.SprintController).init()
 require(Controllers.ShopController).init()

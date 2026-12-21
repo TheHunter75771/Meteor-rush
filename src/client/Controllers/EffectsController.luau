@@ -7,7 +7,7 @@
 	- Meteor hit: sparks, white flash, small "punch", thud. Your own hits
 	  also show "+N ore" and ore chunks flying into you.
 	- Meteor breaks: big burst.
-	- Pickaxe swing: every client animates every player's arm.
+	- Pickaxe swing: see SwingController (hit effects wait for it to land).
 	- Refinery: "+Coins" pop-ups over your refinery, deposit sound.
 
 	All effects are created on this device only and cleaned up quickly, so
@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+local SwingController = require(script.Parent.SwingController)
 
 local player = Players.LocalPlayer
 
@@ -352,7 +353,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	local isMe = minerUserId == player.UserId
 
 	-- Wait for the pickaxe to come down so the hit lines up with the swing.
-	task.wait(Config.Effects.HitDelay)
+	task.wait(SwingController.impactDelay(minerUserId))
 
 	-- Where the pickaxe actually strikes: aim from the meteor's center toward
 	-- the pickaxe head (or the miner), and take the point on the surface.
@@ -412,114 +413,6 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 		end
 		flyChunksToPlayer(hitPoint)
 		kickCamera(Config.Effects.HitShake)
-	end
-end
-
--- Pickaxe swings ---------------------------------------------------------------
-
-local swinging: { [Model]: boolean } = {}
-
--- Roblox characters now use either a Motor6D (older rigs) or an
--- AnimationConstraint (the "Avatar Joint Upgrade") for the shoulder. Both
--- are handled: Motor6D by turning C0, AnimationConstraint by turning the
--- torso-side attachment.
-type ArmJoint = { get: () -> CFrame, set: (CFrame) -> () }
-
-local function getShoulder(character: Model): ArmJoint?
-	local upperArm = character:FindFirstChild("RightUpperArm")
-	local joint = upperArm and upperArm:FindFirstChild("RightShoulder")
-	if joint == nil then
-		local torso = character:FindFirstChild("Torso")
-		joint = torso and torso:FindFirstChild("Right Shoulder")
-	end
-	if joint and joint:IsA("Motor6D") then
-		local motor = joint
-		return {
-			get = function()
-				return motor.C0
-			end,
-			set = function(cf)
-				motor.C0 = cf
-			end,
-		}
-	elseif joint and joint:IsA("AnimationConstraint") and joint.Attachment0 then
-		local attachment = joint.Attachment0 :: Attachment
-		return {
-			get = function()
-				return attachment.CFrame
-			end,
-			set = function(cf)
-				attachment.CFrame = cf
-			end,
-		}
-	end
-	return nil
-end
-
--- Plays `keyframes` (angle in degrees, duration) by rotating around X.
-local function animate(joint: ArmJoint, base: CFrame, keyframes: { { number } }, preRotate: boolean)
-	local value = Instance.new("NumberValue")
-	value.Value = 0
-	value.Changed:Connect(function(angle)
-		local rotation = CFrame.Angles(math.rad(angle), 0, 0)
-		joint.set(if preRotate then rotation * base else base * rotation)
-	end)
-	for _, frame in keyframes do
-		local tween = TweenService:Create(value, TweenInfo.new(frame[2], Enum.EasingStyle.Quad), { Value = frame[1] })
-		tween:Play()
-		tween.Completed:Wait()
-	end
-	joint.set(base)
-	value:Destroy()
-end
-
-local function playSwing(character: Model)
-	if swinging[character] then
-		return
-	end
-	swinging[character] = true
-
-	-- 1. The pickaxe chops in the hand (always works: it's our own weld).
-	local pickaxe = character:FindFirstChild("PickaxeModel")
-	local handle = pickaxe and pickaxe:FindFirstChild("Handle")
-	local grip = handle and handle:FindFirstChild("Grip")
-	if grip and grip:IsA("Weld") then
-		local weld = grip
-		local gripJoint: ArmJoint = {
-			get = function()
-				return weld.C0
-			end,
-			set = function(cf)
-				weld.C0 = cf
-			end,
-		}
-		task.spawn(animate, gripJoint, weld.C0, { { 75, 0.08 }, { -55, 0.09 }, { 0, 0.14 } }, true)
-	end
-
-	-- 2. The arm swings with it.
-	local shoulder = getShoulder(character)
-	if shoulder then
-		animate(shoulder, shoulder.get(), { { 150, 0.08 }, { 40, 0.09 }, { 0, 0.14 } }, false)
-	else
-		task.wait(0.31)
-	end
-
-	swinging[character] = nil
-end
-
-local function watchCharacter(character: Model)
-	character:GetAttributeChangedSignal("Swings"):Connect(function()
-		task.spawn(playSwing, character)
-	end)
-	character.Destroying:Connect(function()
-		swinging[character] = nil
-	end)
-end
-
-local function watchPlayer(other: Player)
-	other.CharacterAdded:Connect(watchCharacter)
-	if other.Character then
-		watchCharacter(other.Character)
 	end
 end
 
@@ -766,11 +659,6 @@ function EffectsController.init()
 			end
 		end
 	)
-
-	for _, other in Players:GetPlayers() do
-		watchPlayer(other)
-	end
-	Players.PlayerAdded:Connect(watchPlayer)
 
 	watchEconomy()
 end
