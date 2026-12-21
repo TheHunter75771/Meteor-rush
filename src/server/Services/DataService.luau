@@ -59,6 +59,7 @@ export type PlayerData = {
 		Last: number, -- the day the last daily reward was taken (0 = never)
 		Count: number, -- rewards taken without a break
 	},
+	Codes: { [string]: number }, -- codes used -> when (Unix time)
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -97,6 +98,7 @@ local TEMPLATE: PlayerData = {
 	Book = { Found = {}, Broken = {}, Pages = {} },
 	Offline = { LastSeen = 0, Pending = 0 },
 	Streak = { Last = 0, Count = 0 },
+	Codes = {},
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {

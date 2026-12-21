@@ -43,6 +43,7 @@ local function startServices(): any
 	require(Services.DroneService).init()
 	require(Services.OfflineService).init()
 	require(Services.StreakService).init()
+	require(Services.CodeService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end
