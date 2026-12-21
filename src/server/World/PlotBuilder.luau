@@ -1,7 +1,7 @@
 --!strict
 --[[
-	PlotBuilder: one player plot: floor, back gate, upgrade terminal and name
-	sign. RefineryBuilder adds the refinery in the middle and YardBuilder the
+	PlotBuilder: one player plot: floor, back gate and name sign.
+	RefineryBuilder adds the refinery in the middle and YardBuilder the
 	grounds around it.
 	Other services find these parts by name.
 ]]
@@ -52,61 +52,6 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 	RefineryBuilder.build(plot, floor, trimColor)
 
 	YardBuilder.build(plot, floor, trimColor, random)
-
-	-- Upgrade terminal: walk up and press E (or tap) to open the Upgrades panel.
-	local terminal = part({
-		Name = "UpgradeTerminal",
-		Size = Vector3.new(5, 6, 2.5),
-		CFrame = facing * CFrame.new(-20, GROUND_TOP + 4, -42) * CFrame.Angles(0, math.rad(30), 0),
-		Color = Color3.fromRGB(55, 58, 75),
-		Material = Enum.Material.Metal,
-		Parent = plot,
-	})
-	local terminalScreen = part({
-		Name = "TerminalScreen",
-		Size = Vector3.new(4.2, 3.2, 0.2),
-		CFrame = terminal.CFrame * CFrame.new(0, 0.9, -1.3) * CFrame.Angles(math.rad(-15), 0, 0),
-		Color = Color3.fromRGB(15, 15, 22),
-		Material = Enum.Material.SmoothPlastic,
-		Parent = plot,
-	})
-	local terminalGui = surfaceScreen(terminalScreen, "Display", Enum.NormalId.Front)
-	terminalGui.PixelsPerStud = 50
-	screenText(
-		terminalGui,
-		"Title",
-		"UPGRADES",
-		UDim2.fromScale(0.05, 0.12),
-		UDim2.fromScale(0.9, 0.4),
-		Color3.fromRGB(120, 255, 170),
-		Enum.Font.FredokaOne
-	)
-	screenText(
-		terminalGui,
-		"Hint",
-		"Backpack - Refinery",
-		UDim2.fromScale(0.05, 0.6),
-		UDim2.fromScale(0.9, 0.25),
-		Color3.fromRGB(200, 200, 215),
-		Enum.Font.GothamBold
-	)
-	part({
-		Name = "TerminalBase",
-		Size = Vector3.new(6, 0.6, 3.5),
-		CFrame = terminal.CFrame * CFrame.new(0, -2.9, 0),
-		Color = Color3.fromRGB(120, 255, 170),
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = plot,
-	})
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "UpgradePrompt"
-	prompt.ActionText = "Upgrades"
-	prompt.ObjectText = "Terminal"
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
-	prompt.MaxActivationDistance = 10
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = terminal
 
 	local gate = Layout.BackGateWidth
 	-- Gate posts, and a ramp so the plot's edge isn't a step.

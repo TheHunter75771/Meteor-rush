@@ -1,0 +1,134 @@
+--!strict
+--[[
+	StationController: opens the right screen when you use a shop counter.
+
+	Shops only sell to players standing at them (the server checks), so the
+	screen closes by itself when you walk away. It also tells you once when you
+	have saved up enough for something new, and where to buy it.
+]]
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Shops = require(ReplicatedStorage.Shared.Shops)
+local HudController = require(script.Parent.HudController)
+local PassController = require(script.Parent.PassController)
+local ShopController = require(script.Parent.ShopController)
+local UpgradeController = require(script.Parent.UpgradeController)
+
+local player = Players.LocalPlayer
+
+local StationController = {}
+
+local openCounter: BasePart? = nil
+
+local function closeAll()
+	openCounter = nil
+	ShopController.close()
+	UpgradeController.close()
+	PassController.close()
+end
+
+local function openShop(counter: BasePart)
+	local id = counter:GetAttribute("Station")
+	for _, shop in Shops do
+		if shop.Id == id then
+			closeAll()
+			openCounter = counter
+			if id == "PickaxeShop" then
+				ShopController.open()
+			elseif id == "PassShop" then
+				PassController.open()
+			else
+				UpgradeController.openStation(shop.Id, shop.DisplayName, shop.Color)
+			end
+			return
+		end
+	end
+end
+
+-- Distance from the player to the nearest edge of the counter, measured the
+-- same way the server does it.
+local function distanceTo(counter: BasePart): number
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root == nil or not root:IsA("BasePart") then
+		return math.huge
+	end
+	local offset = counter.CFrame:PointToObjectSpace(root.Position)
+	local half = counter.Size / 2
+	return Vector3.new(
+		math.max(0, math.abs(offset.X) - half.X),
+		math.max(0, math.abs(offset.Y) - half.Y),
+		math.max(0, math.abs(offset.Z) - half.Z)
+	).Magnitude
+end
+
+-- "You can afford..." messages -----------------------------------------------------
+
+local told: { [string]: boolean } = {}
+
+local function tellOnce(key: string, text: string)
+	if not told[key] then
+		told[key] = true
+		HudController.notify(text, "good")
+	end
+end
+
+local function checkAffordable()
+	local coins = player:GetAttribute("Coins")
+	local owned = player:GetAttribute("OwnedPickaxes")
+	if typeof(coins) ~= "number" or typeof(owned) ~= "string" then
+		return
+	end
+	for _, pickaxe in Pickaxes.sorted() do
+		if not table.find(owned:split(","), pickaxe.Id) then
+			-- Only the next pickaxe matters; the ones after it cost more.
+			if coins >= pickaxe.Price then
+				tellOnce(pickaxe.Id, `You can afford the {pickaxe.DisplayName}! Visit the Pickaxe Shop in the village.`)
+			end
+			break
+		end
+	end
+	for _, shop in Shops do
+		for _, upgrade in Config.Upgrades do
+			local level = player:GetAttribute("Upgrade" .. upgrade.Id)
+			if upgrade.Station == shop.Id and typeof(level) == "number" then
+				local nextLevel = upgrade.Levels[level + 1]
+				if nextLevel and coins >= nextLevel.Price then
+					tellOnce(
+						upgrade.Id .. level,
+						`You can afford a {upgrade.DisplayName} upgrade! Visit the {shop.DisplayName}.`
+					)
+				end
+			end
+		end
+	end
+end
+
+function StationController.init()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
+		local counter = prompt.Parent
+		if who == player and prompt.Name == "ShopPrompt" and counter and counter:IsA("BasePart") then
+			openShop(counter)
+		end
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local counter = openCounter
+			if counter and distanceTo(counter) > Config.Stations.Range then
+				closeAll()
+			end
+		end
+	end)
+
+	player:GetAttributeChangedSignal("Coins"):Connect(checkAffordable)
+	checkAffordable()
+end
+
+return StationController

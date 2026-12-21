@@ -180,6 +180,10 @@ local function buildBackpack(character: Model, level: number)
 	model.Parent = character
 end
 
+-- Puts a backpack of this level on any model with an UpperTorso, such as the
+-- wooden stands in the Backpack Shop.
+UpgradeService.putBackpackOn = buildBackpack
+
 local function refreshBackpack(player: Player)
 	local character = player.Character
 	local data = DataService.getData(player)

@@ -388,6 +388,18 @@ local function buildPickaxe(pickaxe: Config.PickaxeConfig): Model
 	return b.model
 end
 
+-- A copy of a pickaxe to show off in the shop. `scale` 1 = the size players
+-- hold. It hangs upright, centered on `cframe`. Waits for its mesh to load.
+function PickaxeService.display(pickaxe: Config.PickaxeConfig, scale: number, cframe: CFrame): Model
+	local model = buildPickaxe(pickaxe)
+	model.Name = "Display" .. pickaxe.Id
+	scaleModel(model, scale)
+	local handle = model.PrimaryPart :: BasePart
+	handle.Anchored = true -- everything else is welded to the handle
+	handle.CFrame = cframe
+	return model
+end
+
 local function getHand(character: Model): BasePart?
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	if hand and hand:IsA("BasePart") then

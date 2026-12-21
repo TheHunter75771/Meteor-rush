@@ -3,7 +3,8 @@
 	ShopService: buying and equipping pickaxes.
 
 	Prices come from Config.Pickaxes. The server checks the id is real, the
-	player does not already own it, and they can afford it. The client's
+	player is standing at the Pickaxe Shop, does not already own it, and can
+	afford it. The client's
 	shop screen only asks; it never sets Coins.
 ]]
 
@@ -12,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local StationService = require(script.Parent.StationService)
 
 local ShopService = {}
 
@@ -30,6 +32,9 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	local id = validId(rawId)
 	if id == nil then
 		return false, "That pickaxe does not exist."
+	end
+	if not StationService.isNear(player, "PickaxeShop") then
+		return false, "Walk up to the Pickaxe Shop in the village to buy this."
 	end
 
 	local data = DataService.getData(player)

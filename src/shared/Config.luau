@@ -107,6 +107,7 @@ Config.Upgrades = {
 		Unit = "ore",
 		Order = 1,
 		Color = Color3.fromRGB(170, 110, 255),
+		Station = "BackpackShop",
 		Levels = {
 			{ Value = 25, Price = 0 },
 			{ Value = 40, Price = 120 },
@@ -204,6 +205,7 @@ Config.Upgrades = {
 		Unit = "beacons",
 		Order = 4,
 		Color = Color3.fromRGB(120, 220, 255),
+		Station = "UpgradeShop",
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 1, Price = 200 },
@@ -308,6 +310,31 @@ Config.Map = {
 	BeaconRingRadius = 480, -- studs from the center to each beacon
 }
 
+-- Village (the hub) ---------------------------------------------------------------
+
+Config.Village = {
+	PromptDistance = 14, -- studs from a shop counter at which the Shop button appears (keep below Stations.Range)
+	VillagerCount = 9, -- villagers walking around (drawn on each player's device; 0 = none)
+	VillagerSpeed = 5, -- studs per second
+	VillagerRange = 220, -- villagers and the windmill stop moving when the camera is farther than this
+	WindmillSpeed = 20, -- degrees per second
+}
+
+-- Game passes ---------------------------------------------------------------------
+-- Shown in the village's game pass shop. Nothing is for sale yet: the shop says
+-- "Opening soon" until prices are decided and the passes exist on Roblox.
+
+export type GamePassConfig = { DisplayName: string, Description: string, Color: Color3 }
+
+Config.GamePasses = {
+	{
+		DisplayName = "Faster Sprint",
+		Description = "Sprint faster, all the time",
+		Color = Color3.fromRGB(110, 200, 255),
+	},
+	{ DisplayName = "Double Ore", Description = "Get 2x ore from every meteor", Color = Color3.fromRGB(255, 200, 70) },
+} :: { GamePassConfig }
+
 -- How each world looks. The meteor shower fades the sky back to these values.
 export type WorldLook = {
 	ClockTime: number,
@@ -359,7 +386,6 @@ Config.Decor = {
 	OldCraterCount = 25, -- old cold craters dug into the ground
 	SaltFlatCount = 12, -- pale flat patches
 	AsteroidCount = 30, -- rocks floating in the sky
-	HubLampCount = 8, -- lamp posts around the plaza
 }
 
 -- How much there is to see on Earth. If phones struggle, lower Density first:

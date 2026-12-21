@@ -1,6 +1,6 @@
 # Meteor Rush
 
-A Roblox mining simulator with a small base. Meteors fall into the crater. You mine them for ore, carry the ore to your own base, and your refinery turns it into Coins. Then you spend the Coins on better pickaxes.
+A Roblox mining simulator with a small base. Meteors fall into the crater. You mine them for ore, carry the ore to your own base, and your refinery turns it into Coins. Then you spend the Coins on better gear at the shops in the village.
 
 All the code lives in this repo. **Rojo** copies it into Roblox Studio while you work, so you never edit scripts inside Studio.
 
@@ -92,6 +92,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
 | Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
 | Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change how many villagers walk around the village | `Config.Village.VillagerCount` |
+| Change how close you must be to a shop to buy | `Config.Stations.Range` / `Config.Village.PromptDistance` |
 | Change beacon unlock prices | `Config.Upgrades.Beacons` |
 
 ## How the code is laid out
@@ -103,10 +105,10 @@ src/
     RefineryLayout.luau   where each machine stands inside a refinery
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
-    World/         builds the map in code: hub, plots, refineries (RefineryBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades
+    World/         builds the map in code: village (HubBuilder, VillageBuildings), plots, refineries (RefineryBuilder), plot grounds (YardBuilder)
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Shop, Pickaxe, Upgrades, Station (shop range checks), Village
   client/        Runs on each player's device (StarterPlayerScripts.Client)
-    Controllers/   HUD, Mining input, Sprint, Shower timer, Shop and Upgrades screens, refinery Belt, Effects
+    Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Effects
 ```
 
 The **server is in charge** of Coins, ore, purchases and saves. The client only asks ("I want to mine this meteor"), and the server checks the request before doing anything. That stops exploiters from giving themselves Coins.
