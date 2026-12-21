@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
@@ -36,6 +37,8 @@ export type PlayerData = {
 	OnBelt: number, -- ore on the way to the vault that isn't paid yet
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
+	Charge: number, -- seconds of Overdrive carried in the backpack (see Shared/Overdrive)
+	Overdrive: number, -- seconds of Overdrive the refinery has left
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
@@ -53,6 +56,10 @@ export type PlayerData = {
 		Worn: { [string]: string }, -- "Skin" | "Trail" | "Paint" -> what is on ("" = nothing)
 		Daily: { [string]: number }, -- villager id -> the day their daily quest last gave shards
 	},
+	Offline: {
+		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
+		Pending: number, -- Coins made while away that haven't been collected
+	},
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -67,6 +74,8 @@ local TEMPLATE: PlayerData = {
 	Ore = 0,
 	RefineryQueue = 0,
 	OnBelt = 0,
+	Charge = 0,
+	Overdrive = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
 	EquippedPickaxe = Config.StarterPickaxe,
 	Upgrades = {
@@ -84,6 +93,7 @@ local TEMPLATE: PlayerData = {
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "" }, Daily = {} },
+	Offline = { LastSeen = 0, Pending = 0 },
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {
@@ -255,6 +265,8 @@ local function sanitize(data: PlayerData)
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0
+	data.Charge = Overdrive.add(data.Charge, 0)
+	data.Overdrive = Overdrive.add(data.Overdrive, 0)
 end
 
 -- A deep copy, so changing one never changes the other.
@@ -294,10 +306,13 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.Ore = 0
 	data.RefineryQueue = 0
 	data.OnBelt = 0
+	data.Charge = 0
+	data.Overdrive = 0
 	data.OwnedPickaxes = copy(TEMPLATE.OwnedPickaxes)
 	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
 	data.Upgrades = copy(TEMPLATE.Upgrades)
 	data.Building = {}
+	data.Offline.Pending = 0 -- or Coins could be saved up for after a rebirth
 	data.Rebirths += 1
 end
 
