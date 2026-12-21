@@ -345,6 +345,72 @@ local function buildOffice(parent: Instance, base: CFrame, trim: Color3)
 	add(parent, "ClockHand", Vector3.new(0.05, 0.07, 0.45), clock * CFrame.new(0.1, 0, 0.2), DARK, PAINT)
 end
 
+-- A vending machine with drinks and snacks behind glass. Its front faces -Z of `at`.
+local function buildVending(parent: Instance, at: CFrame)
+	place(parent, "VendingBody", at, Color3.fromRGB(112, 30, 34), METAL, SHEET)
+	place(parent, "VendingTrays", at, PALE, METAL)
+	place(parent, "VendingTrim", at, DARK, METAL)
+	add(parent, "VendingLiner", Vector3.new(2.6, 4.4, 0.06), at * CFrame.new(0.5, 4.3, 1.1), INSIDE, PAINT)
+	-- Muted package colors, one kind per spiral. Snacks on top, drinks below.
+	local snacks = { { 176, 128, 48 }, { 122, 44, 40 }, { 60, 92, 70 }, { 58, 74, 112 } }
+	local drinks = { { 140, 36, 34 }, { 196, 194, 188 }, { 44, 84, 66 }, { 42, 62, 104 } }
+	for row = 0, 4 do
+		local snack = row >= 3
+		for k = 0, 3 do
+			local pick = (if snack then snacks else drinks)[(k + row * 2 + row // 2) % 4 + 1]
+			local color = Color3.fromRGB(pick[1], pick[2], pick[3])
+			-- Some spirals have sold a few, so the front one stands further back.
+			local sold = (row * 3 + k * 5) % 7 % 3
+			for deep = sold, 2 do
+				local spot = at * CFrame.new(-0.43 + k * 0.62, 2.35 + row * 0.84, -0.7 + deep * 0.5)
+				if snack then
+					place(parent, "SnackBag", spot * CFrame.Angles(math.rad(-4), 0, 0), color, PAINT)
+				else
+					place(parent, "SodaCan", spot, color, METAL)
+				end
+			end
+		end
+	end
+	add(
+		parent,
+		"VendingGlass",
+		Vector3.new(2.6, 4.4, 0.05),
+		at * CFrame.new(0.5, 4.3, -1.17),
+		Color3.fromRGB(190, 208, 212),
+		GLASS,
+		{ Transparency = 0.85 }
+	)
+	local tube = add(parent, "VendingTube", Vector3.new(2.4, 0.08, 0.1), at * CFrame.new(0.5, 6.42, -0.95), LAMP, PAINT)
+	WorldParts.light(tube, LAMP, 5, 0.7)
+	local sign = add(
+		parent,
+		"VendingSign",
+		Vector3.new(3.5, 0.66, 0.06),
+		at * CFrame.new(0, 7.0, -1.27),
+		Color3.fromRGB(226, 214, 186),
+		PAINT
+	)
+	local gui = WorldParts.surfaceScreen(sign, "Text", Enum.NormalId.Front)
+	gui.PixelsPerStud = 60
+	WorldParts.screenText(
+		gui,
+		"Label",
+		"COLD DRINKS & SNACKS",
+		UDim2.fromScale(0.05, 0.15),
+		UDim2.fromScale(0.9, 0.7),
+		Color3.fromRGB(112, 30, 34),
+		Enum.Font.Oswald
+	)
+	add(
+		parent,
+		"VendingScreen",
+		Vector3.new(0.68, 0.3, 0.04),
+		at * CFrame.new(-1.4, 4.9, -1.32),
+		Color3.fromRGB(64, 120, 92),
+		PAINT
+	)
+end
+
 local function buildBreakRoom(parent: Instance, base: CFrame, trim: Color3)
 	place(
 		parent,
@@ -386,42 +452,7 @@ local function buildBreakRoom(parent: Instance, base: CFrame, trim: Color3)
 			CYLINDER
 		)
 	end
-	-- Vending machine, facing into the room.
-	local vending = base * CFrame.new(-37.4, 0.2, BACK - 1.6)
-	add(
-		parent,
-		"Vending",
-		Vector3.new(3.6, 7.2, 2.4),
-		vending * CFrame.new(0, 3.6, 0),
-		Color3.fromRGB(150, 38, 40),
-		METAL,
-		SOLID
-	)
-	add(parent, "VendingInside", Vector3.new(2.3, 4.6, 0.1), vending * CFrame.new(0.45, 4.3, -1.2), DARK, PAINT)
-	for row = 0, 3 do
-		add(
-			parent,
-			"VendingShelf",
-			Vector3.new(2.3, 0.06, 0.2),
-			vending * CFrame.new(0.45, 2.4 + row * 1.05, -1.3),
-			PALE,
-			METAL
-		)
-		for k = 0, 4 do
-			add(
-				parent,
-				"Can",
-				Vector3.new(0.6, 0.32, 0.32),
-				vending * CFrame.new(-0.42 + k * 0.44, 2.75 + row * 1.05, -1.32) * UPRIGHT,
-				Color3.fromHSV(((row * 5 + k * 2) % 9) / 9, 0.65, 0.85),
-				PAINT,
-				CYLINDER
-			)
-		end
-	end
-	add(parent, "VendingKeys", Vector3.new(0.6, 1.2, 0.1), vending * CFrame.new(-1.3, 4.4, -1.22), PALE, METAL)
-	add(parent, "VendingGlow", Vector3.new(3.2, 0.5, 0.1), vending * CFrame.new(0, 6.8, -1.2), LAMP, NEON)
-	add(parent, "VendingSlot", Vector3.new(2, 0.6, 0.1), vending * CFrame.new(0.3, 1, -1.2), DARK, PAINT)
+	buildVending(parent, base * CFrame.new(-37.4, 0.2, BACK - 1.6))
 	-- Counter with a sink, a microwave and a coffee pot.
 	local counter = base * CFrame.new(-42.6, 0.2, BACK - 1.4)
 	add(parent, "Counter", Vector3.new(5.6, 3, 2), counter * CFrame.new(0, 1.5, 0), INSIDE, PAINT, SOLID)
