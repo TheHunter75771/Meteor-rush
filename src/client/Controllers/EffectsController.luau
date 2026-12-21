@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local SwingController = require(script.Parent.SwingController)
 local MeteorDamage = require(script.Parent.Parent.MeteorDamage)
 
@@ -68,7 +69,7 @@ local function playUi(soundId: string, speed: number?)
 	end
 	assert(sound, "sound")
 	sound.PlaybackSpeed = speed or 1
-	SoundService:PlayLocalSound(sound)
+	sound:Play()
 end
 
 -- Helpers ------------------------------------------------------------------
@@ -182,6 +183,9 @@ local IMPACT_COLORS: { [string]: Color3 } = {
 	Shower = Color3.fromRGB(80, 170, 255),
 	Golden = Color3.fromRGB(255, 210, 60),
 	Giant = Color3.fromRGB(255, 90, 50),
+	Moonlit = Color3.fromRGB(205, 220, 255),
+	Frozen = Color3.fromRGB(120, 226, 255),
+	Prism = Color3.fromRGB(255, 150, 240),
 }
 
 -- `position` is the point on the ground where the meteor hit.
@@ -227,6 +231,10 @@ local function onMeteorLanded(position: Vector3, size: number, kind: string)
 	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
 	burst(ground + Vector3.new(0, 2, 0), SPARK_TEXTURE, glow, if kind == "Golden" then 45 else 25, 40, 1.2)
 	playAt(Config.Sounds.MeteorImpact, ground, if kind == "Giant" then 0.45 elseif kind == "Golden" then 0.85 else 1.2)
+
+	if kind == "Giant" then
+		GiantEffects.landed(ground, effectsFolder)
+	end
 
 	local root = getRoot(player.Character)
 	if root then
@@ -349,6 +357,15 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	local minerRoot = getRoot(minerCharacter)
 	local radius = if meteor then meteor.Size.X / 2 else 3
 	local isMe = minerUserId == player.UserId
+
+	if broken and meteor and meteor:GetAttribute("Kind") == "Giant" then
+		-- Seen and heard from far away, and felt close by.
+		GiantEffects.layerBroke(position, radius, meteor:GetAttribute("Health") == 0, effectsFolder)
+		local root = getRoot(player.Character)
+		if root and (root.Position - position).Magnitude < Config.Effects.CameraShakeRange + radius then
+			shakeCamera(Config.Effects.CameraShakeStrength)
+		end
+	end
 
 	-- The server tells everyone about every hit. Someone mining across the map only
 	-- needs the cracks, which have to be there when you arrive.

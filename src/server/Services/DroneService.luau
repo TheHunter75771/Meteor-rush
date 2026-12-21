@@ -28,6 +28,7 @@ local MeteorService = require(script.Parent.MeteorService)
 local PlotService = require(script.Parent.PlotService)
 local QuestService = require(script.Parent.QuestService)
 local RefineryService = require(script.Parent.RefineryService)
+local DroneKit = require(script.Parent.Parent.World.DroneKit)
 
 local DroneService = {}
 
@@ -236,6 +237,7 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 end
 
 function DroneService.init()
+	DroneKit.share() -- before the folder below: devices build drones as soon as it exists
 	folder = Instance.new("Folder")
 	folder.Name = Drones.FOLDER
 	folder.Parent = Workspace

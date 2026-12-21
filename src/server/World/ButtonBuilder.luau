@@ -42,6 +42,7 @@ export type MachineInfo = {
 	Now: string, -- what this level gives
 	Next: string?, -- what the next level gives (nil = maxed)
 	Price: number?,
+	Scale: number?, -- size of the display (1 = full size)
 }
 
 -- 12500 -> "12,500"
@@ -127,10 +128,22 @@ end
 -- A machine's display with its button in front. `at` is on the floor under the
 -- display, which looks toward -Z. `reach` is how far in front the button is.
 function ButtonBuilder.machine(parent: Instance, at: CFrame, reach: number, info: MachineInfo)
-	place(parent, "LevelBoard", at, HOUSING, METAL, { Shadow = true })
-	MeshKit.stopper(parent, "LevelBoard", HOUSING, Vector3.new(8.2, 3.4, 0.6), at * CFrame.new(0, 1.7, 0.4))
-	local gui =
-		screen(parent, at * CFrame.new(0, 6.2, 0.04), Vector3.new(7.8, 4.8, 0.12), info.Color, Enum.NormalId.Front)
+	local scale = info.Scale or 1
+	place(parent, "LevelBoard", at, HOUSING, METAL, { Shadow = true, Scale = Vector3.one * scale })
+	MeshKit.stopper(
+		parent,
+		"LevelBoard",
+		HOUSING,
+		Vector3.new(8.2 * scale, 3.4, 0.6),
+		at * CFrame.new(0, 1.7, 0.4 * scale)
+	)
+	local gui = screen(
+		parent,
+		at * CFrame.new(0, 6.2 * scale, 0.04 * scale),
+		Vector3.new(7.8 * scale, 4.8 * scale, 0.12),
+		info.Color,
+		Enum.NormalId.Front
+	)
 	local built = info.Level > 1 or info.Price == nil
 	text(gui, "Title", info.Title:upper(), 0.04, 0.05, 0.92, 0.2, info.Color, Enum.Font.FredokaOne)
 	-- One light per level.

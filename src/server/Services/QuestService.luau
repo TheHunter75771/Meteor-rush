@@ -103,7 +103,13 @@ local function publish(player: Player, data: DataService.PlayerData)
 			Done = data.Quests.Done,
 			Active = active,
 			Daily = data.Quests.Daily,
-			DailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths),
+			DailyCoins = Quests.dailyCoins(
+				data.Upgrades,
+				data.Building,
+				data.Quests.Done,
+				data.Rebirths,
+				data.Book.Pages
+			),
 		})
 	)
 end
@@ -140,6 +146,12 @@ local function showTitle(player: Player)
 	board.Parent = head
 end
 
+-- Gives a title and shows it over the player's head. Call it before DataService.sync.
+function QuestService.giveTitle(player: Player, data: DataService.PlayerData, title: string)
+	data.Quests.Title = title
+	showTitle(player)
+end
+
 -- Accepting and handing in ---------------------------------------------------------
 
 local function accept(data: DataService.PlayerData, giver: Quests.Giver, quest: Quests.Quest): (boolean, string)
@@ -166,7 +178,7 @@ local function handIn(
 		return false, "That quest isn't finished yet."
 	end
 	local numbers = Quests.numbers(quest)
-	local dailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	local dailyCoins = Quests.dailyCoins(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths, data.Book.Pages)
 	local coins = numbers.Coins or 0
 	data.Quests.Active[quest.Id] = nil
 	if Quests.isDaily(quest) then
@@ -182,8 +194,7 @@ local function handIn(
 	data.Coins += coins
 	data.Stats.CoinsEarned += coins
 	if numbers.Title then
-		data.Quests.Title = numbers.Title
-		showTitle(player)
+		QuestService.giveTitle(player, data, numbers.Title)
 	end
 	return true, `You got {Quests.describeReward(quest, dailyCoins)}!`
 end

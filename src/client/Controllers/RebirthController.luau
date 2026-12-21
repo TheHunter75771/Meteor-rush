@@ -227,6 +227,7 @@ local function build(): Window
 	frame.ZIndex = 10
 	frame.Parent = Ui.getScreen()
 	Ui.chunky(frame, 24, 5)
+	Ui.fit(frame)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
@@ -262,7 +263,7 @@ local function build(): Window
 	})
 	Ui.label({
 		Name = "Keeps",
-		Text = "You keep quests, titles, rocket and passes. Coins you bought are lost too.",
+		Text = "You keep quests, titles, rocket, book and passes. Coins you bought are lost too.",
 		Size = UDim2.new(1, -40, 0, 26),
 		Position = UDim2.fromOffset(20, 300),
 		Color = Ui.Colors.Soft,

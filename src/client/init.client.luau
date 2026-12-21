@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Controllers = script.Controllers
 
 require(script.LoadingScreen).show()
+require(Controllers.SettingsController).init() -- before the save, so the menu can open it
 
 -- Wait until the server has loaded this player's save, so the HUD never
 -- shows placeholder numbers.
@@ -30,15 +31,19 @@ require(Controllers.VillageController).init()
 require(Controllers.QuestController).init()
 require(Controllers.TalkController).init()
 require(Controllers.FirstStepsController).init()
+require(Controllers.BookController).init()
 require(Controllers.EffectsController).init()
 require(Controllers.BeltController).init()
 require(Controllers.TycoonController).init()
 require(Controllers.DroneController).init()
 require(Controllers.RebirthController).init()
+require(Controllers.OfflineController).init()
+require(Controllers.StreakController).init()
 require(Controllers.RocketController).init()
 require(Controllers.LaunchController).init()
 require(Controllers.ShowerController).init()
 require(Controllers.GiantController).init()
+require(Controllers.PrismController).init()
 require(Controllers.WeatherController).init()
 require(Controllers.StormController).init()
 require(Controllers.VillageStormController).init()
