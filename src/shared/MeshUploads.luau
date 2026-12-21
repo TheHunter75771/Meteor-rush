@@ -16,5 +16,6 @@ return {
 		Starter = "88098437510062", -- pickaxes/Starter.glb
 	} :: { [string]: string },
 	Refinery = {} :: { [string]: string },
+	Village = {} :: { [string]: string },
 	Nature = {} :: { [string]: string },
 }
