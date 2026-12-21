@@ -579,6 +579,7 @@ Config.Rocket = {
 	-- In Studio every piece is unlocked and free, starts unbuilt and is never
 	-- saved, so the whole site can be looked at. false = same rules as the live game.
 	StudioTest = true,
+	RebirthsNeeded = 0, -- rebirths a player needs before they can build any piece (0 = none)
 	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
 	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
 	-- When several move at once, each starts LowerGap seconds after the one below it.

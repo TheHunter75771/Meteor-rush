@@ -9,7 +9,8 @@
 	- Everyone shares the site, so each player's device draws their own rocket
 	  (RocketController). These attributes on the player tell it what to draw:
 	    RocketOwned  pieces bought, like "Plans,Frame"
-	    RocketOpen   pieces whose quests are finished
+	    RocketOpen   pieces the player may buy now
+	    RocketRebirths  rebirths still needed before building (0 = none)
 	    RocketFree   true while testing in Studio (Config.Rocket.StudioTest)
 
 	Launching isn't part of the game yet. It stays closed to players until there
@@ -51,8 +52,18 @@ local function ownedBy(player: Player, data: DataService.PlayerData): Rocket.Own
 	return owned
 end
 
+-- How many more rebirths the player needs before building anything. Saves have no
+-- Rebirths number until rebirths are added to the game.
+local function rebirthsLeft(data: DataService.PlayerData): number
+	if TESTING then
+		return 0
+	end
+	local done = (data :: any).Rebirths
+	return math.max(0, Config.Rocket.RebirthsNeeded - (if typeof(done) == "number" then done else 0))
+end
+
 local function isOpen(data: DataService.PlayerData, piece: Config.RocketPiece): boolean
-	return TESTING or data.Quests.Done[piece.Quest] == true
+	return TESTING or (rebirthsLeft(data) == 0 and data.Quests.Done[piece.Quest] == true)
 end
 
 local function publish(player: Player, data: DataService.PlayerData)
@@ -62,6 +73,7 @@ local function publish(player: Player, data: DataService.PlayerData)
 	end
 	player:SetAttribute("RocketOwned", Rocket.pack(ownedBy(player, data)))
 	player:SetAttribute("RocketOpen", Rocket.pack(open))
+	player:SetAttribute("RocketRebirths", rebirthsLeft(data))
 	player:SetAttribute("RocketFree", TESTING)
 end
 
@@ -74,6 +86,10 @@ local function buy(player: Player, id: string): (boolean, string)
 	local owned = ownedBy(player, data)
 	if owned[id] == true then
 		return false, `{piece.DisplayName} is already built.`
+	end
+	local left = rebirthsLeft(data)
+	if left > 0 then
+		return false, `{piece.DisplayName}: rebirth {left} more {if left == 1 then "time" else "times"} first.`
 	end
 	if not isOpen(data, piece) then
 		return false, `{piece.DisplayName}: finish {piece.Giver}'s quests first.`

@@ -194,6 +194,8 @@ end
 local function refreshSigns(launchSite: Instance)
 	local owned = Rocket.unpack(player:GetAttribute("RocketOwned"))
 	local open = Rocket.unpack(player:GetAttribute("RocketOpen"))
+	local rebirths = player:GetAttribute("RocketRebirths")
+	local rebirthsLeft = if typeof(rebirths) == "number" then rebirths else 0
 	local free = player:GetAttribute("RocketFree") == true
 	local coins = player:GetAttribute("Coins")
 	local purse = if typeof(coins) == "number" then coins else 0
@@ -234,7 +236,10 @@ local function refreshSigns(launchSite: Instance)
 				setText(gui, "Status", "Step on the button to build", PALE)
 				setText(gui, "Price", if price == 0 then "FREE" else `{cost} COINS`, GOLD)
 			else
-				setText(gui, "Status", `Finish {piece.Giver}'s quests`, GOLD)
+				local need = if rebirthsLeft > 0
+					then `Rebirth {rebirthsLeft} more {if rebirthsLeft == 1 then "time" else "times"}`
+					else `Finish {piece.Giver}'s quests`
+				setText(gui, "Status", need, GOLD)
 				setText(gui, "Price", `{cost} COINS`, GRAY)
 			end
 		end
@@ -321,7 +326,7 @@ local function start()
 	local function signs()
 		refreshSigns(launchSite)
 	end
-	for _, name in { "RocketOwned", "RocketOpen", "RocketFree", "Coins" } do
+	for _, name in { "RocketOwned", "RocketOpen", "RocketRebirths", "RocketFree", "Coins" } do
 		player:GetAttributeChangedSignal(name):Connect(signs)
 	end
 	player:GetAttributeChangedSignal("RocketOwned"):Connect(function()
