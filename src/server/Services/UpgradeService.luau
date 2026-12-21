@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DataService = require(script.Parent.DataService)
@@ -233,6 +234,9 @@ local function refreshBackpack(player: Player)
 	end
 end
 
+-- Puts the right backpack back on after a rebirth.
+UpgradeService.refresh = refreshBackpack
+
 -- Buying --------------------------------------------------------------------------
 
 -- Sells the next level of an upgrade. The caller has already checked that the
@@ -251,12 +255,12 @@ function UpgradeService.buy(player: Player, id: string): (boolean, string)
 	if level >= #upgrade.Levels then
 		return false, `{upgrade.DisplayName} is already maxed!`
 	end
-	local nextLevel = upgrade.Levels[level + 1]
-	if data.Coins < nextLevel.Price then
-		return false, `{upgrade.DisplayName}: you need {nextLevel.Price - data.Coins} more Coins.`
+	local price = Rebirths.price(upgrade.Levels[level + 1].Price, data.Rebirths)
+	if data.Coins < price then
+		return false, `{upgrade.DisplayName}: you need {price - data.Coins} more Coins.`
 	end
 
-	data.Coins -= nextLevel.Price
+	data.Coins -= price
 	data.Upgrades[id] = level + 1
 	DataService.sync(player)
 	if id == "Backpack" then

@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 export type PlayerData = {
@@ -37,6 +38,8 @@ export type PlayerData = {
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
+	Rebirths: number, -- times the player has started over (see Shared/Rebirths)
+	BeforeTest: any, -- the save as it was before a free rebirth in Studio (see startOver)
 	Quests: {
 		Done: { [string]: boolean }, -- quests handed in (ids from Shared/Quests)
 		Active: { [string]: number }, -- quests being worked on -> how much has been counted
@@ -71,6 +74,7 @@ local TEMPLATE: PlayerData = {
 	},
 	Building = {},
 	Rocket = {},
+	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	BoostLeft = 0,
 	Receipts = {},
@@ -154,7 +158,8 @@ function DataService.onSync(callback: (Player, PlayerData) -> ())
 	table.insert(syncCallbacks, callback)
 end
 
-local function getLeaderstatsCoins(player: Player): IntValue
+-- A number in the player list.
+local function getLeaderstat(player: Player, name: string): IntValue
 	local leaderstats = player:FindFirstChild("leaderstats")
 	if leaderstats == nil then
 		local folder = Instance.new("Folder")
@@ -164,14 +169,14 @@ local function getLeaderstatsCoins(player: Player): IntValue
 	end
 	assert(leaderstats, "leaderstats missing")
 
-	local coins = leaderstats:FindFirstChild("Coins")
-	if coins == nil then
+	local stat = leaderstats:FindFirstChild(name)
+	if stat == nil then
 		local value = Instance.new("IntValue")
-		value.Name = "Coins"
+		value.Name = name
 		value.Parent = leaderstats
-		coins = value
+		stat = value
 	end
-	return coins :: IntValue
+	return stat :: IntValue
 end
 
 local function ownedList(data: PlayerData): string
@@ -192,10 +197,11 @@ function DataService.sync(player: Player)
 		return
 	end
 
+	player:SetAttribute("Rebirths", data.Rebirths) -- first, because prices depend on it
 	player:SetAttribute("Coins", data.Coins)
 	player:SetAttribute("Ore", data.Ore)
 	player:SetAttribute("Capacity", Upgrades.value(data.Upgrades, "Backpack"))
-	player:SetAttribute("RefineryRate", Upgrades.value(data.Upgrades, "RefinerySpeed"))
+	player:SetAttribute("RefineryRate", Rebirths.refineryRate(data.Upgrades, data.Rebirths))
 	player:SetAttribute("RefineryMax", Upgrades.value(data.Upgrades, "RefineryStorage"))
 	for id in Config.Upgrades do
 		player:SetAttribute("Upgrade" .. id, Upgrades.levelOf(data.Upgrades, id))
@@ -208,7 +214,8 @@ function DataService.sync(player: Player)
 	end
 	player:SetAttribute("DataLoaded", true)
 
-	getLeaderstatsCoins(player).Value = data.Coins
+	getLeaderstat(player, "Coins").Value = data.Coins
+	getLeaderstat(player, "Rebirths").Value = data.Rebirths
 end
 
 -- Fixes data that is missing or broken (for example after a config change
@@ -221,11 +228,56 @@ local function sanitize(data: PlayerData)
 	for id in Config.Upgrades do
 		data.Upgrades[id] = Upgrades.levelOf(data.Upgrades, id)
 	end
+	data.Rebirths = math.max(0, math.floor(data.Rebirths))
 	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0
+end
+
+-- A deep copy, so changing one never changes the other.
+local function copy(value: any): any
+	if typeof(value) ~= "table" then
+		return value
+	end
+	local new = {}
+	for key, inner in value do
+		new[key] = copy(inner)
+	end
+	return new
+end
+
+-- Puts back the save from before a free Studio rebirth.
+local function undoTest(data: PlayerData)
+	local before = data.BeforeTest
+	if typeof(before) ~= "table" then
+		return
+	end
+	local save = data :: any
+	table.clear(save)
+	for key, value in before do
+		save[key] = value
+	end
+end
+
+-- Everything a rebirth takes away goes back to how a new player has it. What
+-- isn't named here stays: quests, titles, the rocket, stats and anything added
+-- to the save later. It never waits, so a save can't catch it halfway.
+-- `isTest` keeps a copy of the old save, which comes back at the next join.
+function DataService.startOver(data: PlayerData, isTest: boolean)
+	if isTest and data.BeforeTest == nil then
+		data.BeforeTest = copy(data)
+	end
+	data.Coins = TEMPLATE.Coins
+	data.Ore = 0
+	data.RefineryQueue = 0
+	data.OnBelt = 0
+	data.OwnedPickaxes = copy(TEMPLATE.OwnedPickaxes)
+	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
+	data.Upgrades = copy(TEMPLATE.Upgrades)
+	data.Building = {}
+	data.Rebirths += 1
 end
 
 local function onPlayerAdded(player: Player)
@@ -246,6 +298,7 @@ local function onPlayerAdded(player: Player)
 	end
 
 	profile:AddUserId(player.UserId) -- GDPR compliance
+	undoTest(profile.Data)
 	profile:Reconcile() -- fills in any fields added to TEMPLATE since the last save
 
 	profile.OnSessionEnd:Connect(function()
