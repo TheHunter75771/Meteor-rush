@@ -73,4 +73,24 @@ function PlotSigns.setOwner(index: number, username: string?)
 	end
 end
 
+-- Paints the owner's name on every sign of a plot in `color`, for VIP players.
+-- nil puts the sign's own color back.
+function PlotSigns.setGold(index: number, color: Color3?)
+	for _, board in CollectionService:GetTagged(TAG) do
+		if board:GetAttribute("PlotIndex") ~= index then
+			continue
+		end
+		local gui = board:FindFirstChild("PlotSign")
+		local label = gui and gui:FindFirstChild("Owner")
+		if label and label:IsA("TextLabel") then
+			local plain = label:GetAttribute("PlainColor")
+			if typeof(plain) ~= "Color3" then
+				plain = label.TextColor3
+				label:SetAttribute("PlainColor", plain)
+			end
+			label.TextColor3 = color or (plain :: Color3)
+		end
+	end
+end
+
 return PlotSigns

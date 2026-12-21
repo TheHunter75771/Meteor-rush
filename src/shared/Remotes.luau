@@ -12,6 +12,8 @@
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
+		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -33,6 +35,8 @@ export type Remotes = {
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
+	BuyPass: RemoteEvent,
+	BeamHome: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
 	MeteorFalling: RemoteEvent,
@@ -40,7 +44,17 @@ export type Remotes = {
 	LightningStrike: RemoteEvent,
 }
 
-local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorFalling", "MeteorLanded", "LightningStrike" }
+local EVENTS = {
+	"Mine",
+	"EquipPickaxe",
+	"BuyPass",
+	"BeamHome",
+	"Notify",
+	"MeteorHit",
+	"MeteorFalling",
+	"MeteorLanded",
+	"LightningStrike",
+}
 local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest" }
 
 local cached: Remotes? = nil
@@ -52,6 +66,8 @@ local function build(folder: Instance): Remotes
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
+		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
+		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,

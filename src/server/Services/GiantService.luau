@@ -165,6 +165,7 @@ local function run()
 		health += layerHits[i]
 	end
 	local meteor = MeteorService.spawn("Giant", nil, { Ground = ground, Health = health })
+	assert(meteor, "a giant always has its reserved spot")
 	MeteorService.releaseGiantSpot() -- the giant itself keeps others away from now on
 	local giant: Giant = {
 		Meteor = meteor,
