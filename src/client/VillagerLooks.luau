@@ -199,7 +199,7 @@ end
 
 -- Clothes for the jobs named on VillagerSpot markers.
 function VillagerLooks.forJob(job: string, random: Random): Look
-	if job == "Play" then
+	if job == "Play" or job == "GazeChild" then
 		return VillagerLooks.child(random)
 	elseif job == "Smith" then
 		local look = person(false, false, random)
@@ -266,7 +266,7 @@ function VillagerLooks.forJob(job: string, random: Random): Look
 	end
 	local look = VillagerLooks.anyone(random)
 	look.Carry = nil
-	if job == "Sit" then
+	if job == "Sit" or job == "GazeSit" then
 		look.Dress = false
 	end
 	return look

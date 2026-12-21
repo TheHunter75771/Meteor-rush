@@ -123,6 +123,21 @@ local function pickStock(): { string }
 	return stock
 end
 
+-- The grass around the cart is worn away, or it would grow through the goods.
+local function wearGround(ground: Vector3)
+	local terrain = Workspace.Terrain
+	local reach = Vector3.new(2, 8, 2)
+	for x = -14, 14, 4 do
+		for z = -14, 14, 4 do
+			local spot = ground + Vector3.new(x, 0, z)
+			if x * x + z * z < 14 * 14 then
+				local region = Region3.new(spot - reach, spot + reach):ExpandToGrid(4)
+				terrain:ReplaceMaterial(region, 4, Enum.Material.Grass, Enum.Material.Ground)
+			end
+		end
+	end
+end
+
 -- The merchant sets up. Returns where the cart stands.
 function MerchantService.arrive(): Vector3?
 	local stock = pickStock()
@@ -132,6 +147,7 @@ function MerchantService.arrive(): Vector3?
 		local angle = math.rad(spot.Angle)
 		local x, z = math.cos(angle) * spot.Distance, math.sin(angle) * spot.Distance
 		local ground = MapService.groundAt(x, z)
+		wearGround(ground)
 		-- The counter faces the ring road, away from the square.
 		local built, counter = MerchantCart.build(CFrame.lookAt(ground, ground + Vector3.new(x, 0, z)))
 		StationService.register(STATION, counter)
@@ -192,6 +208,7 @@ local function runCharms(seconds: number)
 end
 
 function MerchantService.init()
+	KeepsakeBuilder.shareModels()
 	Remotes.get().BuyMerchant.OnServerInvoke = onBuy
 	DataService.onSync(function(player, data)
 		player:SetAttribute("CharmPrice", charmPrice(player, data))

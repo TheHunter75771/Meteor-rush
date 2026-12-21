@@ -1,7 +1,9 @@
 --!strict
 --[[
-	KeepsakeBuilder: the keepsakes the traveling merchant sells, as little models,
-	and the stand in front of a plot that shows the ones its owner has.
+	KeepsakeBuilder: the goods of the traveling merchant (keepsakes and charms) as
+	little models, and the stand in front of a plot that shows the keepsakes its
+	owner has. Copies of all of them lie in ReplicatedStorage.MerchantGoods, for
+	the pictures in the merchant's window (MerchantController).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -230,6 +232,103 @@ function MODELS.Idol(parent, at, s)
 		local ember = middle * CFrame.new(onBall(k, 5) * 0.74 * s)
 		add(parent, "IdolEmber", Vector3.one * 0.13 * s, ember, FLAME, M.Neon, BALL)
 	end
+end
+
+-- The charms.
+function MODELS.Whetstone(parent, at, s)
+	local slab = Color3.fromRGB(104, 124, 158)
+	local shine = Color3.fromRGB(150, 220, 255)
+	add(parent, "StoneTray", Vector3.new(1.9, 0.16, 0.95) * s, at * CFrame.new(0, 0.08 * s, 0), WOOD, M.Wood)
+	for _, side in { -1, 1 } do
+		local lip = at * CFrame.new(side * 0.88 * s, 0.24 * s, 0)
+		add(parent, "StoneLip", Vector3.new(0.14, 0.28, 0.95) * s, lip, BRASS, M.Metal)
+	end
+	add(parent, "Whetstone", Vector3.new(1.6, 0.36, 0.7) * s, at * CFrame.new(0, 0.34 * s, 0), slab, M.Slate)
+	add(
+		parent,
+		"StoneTop",
+		Vector3.new(1.5, 0.08, 0.6) * s,
+		at * CFrame.new(0, 0.54 * s, 0),
+		slab:Lerp(Color3.new(1, 1, 1), 0.3),
+		M.Slate
+	)
+	-- A star of light in the stone, and sparks over it.
+	for k = 0, 2 do
+		local ray = at * CFrame.new(0, 0.585 * s, 0) * CFrame.Angles(0, math.rad(k * 60 + 30), 0)
+		add(parent, "StoneStar", Vector3.new(0.54, 0.03, 0.09) * s, ray, shine, M.Neon)
+	end
+	for k = 0, 3 do
+		local spark = at
+			* CFrame.new((k - 1.5) * 0.42 * s, (0.86 + k % 2 * 0.24) * s, (k % 3 - 1) * 0.16 * s)
+			* CFrame.Angles(0.6, 0, math.rad(45))
+		add(parent, "StoneSpark", Vector3.one * (0.09 + k % 2 * 0.04) * s, spark, shine, M.Neon)
+	end
+end
+
+function MODELS.Boots(parent, at, s)
+	local leather = Color3.fromRGB(150, 96, 56)
+	local dark = leather:Lerp(Color3.new(), 0.35)
+	local feather = Color3.fromRGB(244, 244, 250)
+	for _, side in { -1, 1 } do
+		local boot = at * CFrame.new(side * 0.42 * s, 0, 0) * CFrame.Angles(0, side * -0.12, 0)
+		add(
+			parent,
+			"BootSole",
+			Vector3.new(0.52, 0.12, 1.2) * s,
+			boot * CFrame.new(0, 0.06 * s, -0.16 * s),
+			dark,
+			M.Leather
+		)
+		add(
+			parent,
+			"BootFoot",
+			Vector3.new(0.48, 0.34, 0.8) * s,
+			boot * CFrame.new(0, 0.29 * s, -0.08 * s),
+			leather,
+			M.Leather
+		)
+		local toe = boot * CFrame.new(0, 0.27 * s, -0.5 * s)
+		add(parent, "BootToe", Vector3.one * 0.48 * s, toe, leather, M.Leather, BALL)
+		local leg = boot * CFrame.new(0, 0.82 * s, 0.14 * s) * UPRIGHT
+		add(parent, "BootLeg", Vector3.new(0.95, 0.52, 0.52) * s, leg, leather, M.Leather, CYLINDER)
+		local cuff = boot * CFrame.new(0, 1.3 * s, 0.14 * s) * UPRIGHT
+		add(parent, "BootCuff", Vector3.new(0.2, 0.62, 0.62) * s, cuff, dark, M.Leather, CYLINDER)
+		local strap = boot * CFrame.new(0, 0.6 * s, 0.14 * s) * UPRIGHT
+		add(parent, "BootStrap", Vector3.new(0.1, 0.57, 0.57) * s, strap, dark, M.Leather, CYLINDER)
+		add(
+			parent,
+			"BootBuckle",
+			Vector3.new(0.16, 0.16, 0.06) * s,
+			boot * CFrame.new(0, 0.6 * s, -0.15 * s),
+			GOLD,
+			M.Metal
+		)
+		-- Three feathers on the outside.
+		for k = 0, 2 do
+			local wing = boot
+				* CFrame.new(side * 0.3 * s, (0.86 + k * 0.13) * s, (0.3 + k * 0.06) * s)
+				* CFrame.Angles(math.rad(28 + k * 16), 0, side * -0.18)
+			add(parent, "BootFeather", Vector3.new(0.06, 0.17, 0.78 - k * 0.14) * s, wing, feather, M.Fabric)
+		end
+	end
+end
+
+-- Puts a copy of every model where the players' devices can find it.
+function KeepsakeBuilder.shareModels()
+	local goods = Instance.new("Folder")
+	goods.Name = "MerchantGoods"
+	for id, build in MODELS do
+		local model = Instance.new("Model")
+		model.Name = id
+		build(model, CFrame.new(), 1)
+		for _, item in model:GetDescendants() do
+			if item:IsA("Light") then
+				item:Destroy() -- they do nothing in a picture
+			end
+		end
+		model.Parent = goods
+	end
+	goods.Parent = ReplicatedStorage
 end
 
 function KeepsakeBuilder.item(parent: Instance, id: string, at: CFrame, scale: number)

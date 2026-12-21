@@ -2,8 +2,8 @@
 --[[
 	BloomService: crystals that grow in the canyon for a few minutes.
 
-	WorldEventService starts and stops it. A patch of open canyon is chosen, and
-	crystals stand around it. Hold the button on one to gather it: it pays Coins,
+	WorldEventService starts and stops it. A patch of open canyon is chosen (World/BloomPatch
+	dresses it up), and crystals stand around it. Hold the button on one to gather it: it pays Coins,
 	worth some seconds of your own refinery, and another grows somewhere else in
 	the patch. Every player can gather Config.WorldEvents.Bloom.MaxEach of them, so
 	a fast player can't take them all.
@@ -21,6 +21,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local MapService = require(script.Parent.MapService)
 local RefineryService = require(script.Parent.RefineryService)
+local BloomPatch = require(script.Parent.Parent.World.BloomPatch)
 local EarthDecor = require(script.Parent.Parent.World.EarthDecor)
 local EarthShape = require(script.Parent.Parent.World.EarthShape)
 
@@ -72,7 +73,7 @@ local function findSpot(): Vector3?
 				break
 			end
 		end
-		if apart and isGood(x, z, ROOM) then
+		if apart and away > 12 and isGood(x, z, ROOM) then
 			local ground = MapService.groundAt(x, z)
 			return ground
 		end
@@ -164,6 +165,10 @@ function BloomService.start(): Vector3?
 	growAt = {}
 	local new = Instance.new("Folder")
 	new.Name = "CrystalBloom"
+	BloomPatch.build(new, middle, settings.Reach, function(x, z)
+		local ground = MapService.groundAt(x, z)
+		return ground
+	end, isGood)
 	new.Parent = Workspace
 	folder = new
 	for i = 1, settings.Crystals do

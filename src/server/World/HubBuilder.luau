@@ -868,6 +868,9 @@ local function buildGreenery(parent: Instance, random: Random)
 		return across > 26 + margin or distance > 186 + margin
 	end
 
+	-- Nothing grows where the traveling merchant puts up the cart.
+	local cart = Config.WorldEvents.Merchant.Spot
+	local cartSpot = facingIn(cart.Angle, cart.Distance).Position
 	local function scatter(count: number, margin: number, spacing: number, place: (CFrame) -> ())
 		local tries = 0
 		while count > 0 and tries < 1500 do
@@ -878,7 +881,7 @@ local function buildGreenery(parent: Instance, random: Random)
 				continue
 			end
 			local at = facingIn(degrees, distance)
-			local free = true
+			local free = (cartSpot - at.Position).Magnitude > 13 + margin
 			for _, other in placed do
 				if (other - at.Position).Magnitude < spacing then
 					free = false

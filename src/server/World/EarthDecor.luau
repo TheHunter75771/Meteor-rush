@@ -54,6 +54,12 @@ local function reserved(x: number, z: number, room: number): boolean
 			return true
 		end
 	end
+	-- The traveling merchant sets up here (see MerchantService).
+	local cart = Config.WorldEvents.Merchant.Spot
+	local cartSpot = EarthShape.atStuds(cart.Angle, cart.Distance)
+	if (cartSpot.x - x) ^ 2 + (cartSpot.z - z) ^ 2 < (13 + room) ^ 2 then
+		return true
+	end
 	local crater = EarthShape.Crater
 	return (crater.Spot.x - x) ^ 2 + (crater.Spot.z - z) ^ 2 < (crater.Radius * 1.25 + room) ^ 2
 end
