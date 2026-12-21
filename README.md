@@ -77,9 +77,13 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
+| Change what players earn while away | `Config.Offline` |
+| Change the daily rewards | `Config.Streak` |
+| Add a code for players to type in | Not in this file: see [Codes](#codes) |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
@@ -203,6 +207,16 @@ midnight UTC and pay a few minutes of the player's own refinery income
 
 Never rename a quest: players' saves remember them by name.
 
+## The mining drones
+
+The first drone comes with the third rebirth. Its detailed pieces are in `meshes/drones`:
+double-click `upload-meshes.cmd`, then **Push origin**. Until then a simpler drone stands in.
+
+| To change | Edit |
+|---|---|
+| Pay, speed, how many, which rebirth | `Config.Drones` |
+| The shape of a piece | `scripts/make-drone-kit.py`, then run it and upload again |
+
 ## The rocket and its launch site
 
 The launch site stands in the meadow east of the farm. Finishing a villager's quest
@@ -252,6 +266,9 @@ never breaks the game.
    - meteors go in `meshes\meteors\`, with any name (for example `Round.fbx`);
    - pickaxes go in `meshes\pickaxes\`, named after the pickaxe id:
      `Starter.fbx`, `Iron.fbx`, `Steel.glb` and so on;
+   - villagers' things go in `meshes\items\`, named as in
+     `src/shared/VillagerItems.luau` (`Anvil.glb`, `Broom.glb` and so on). That
+     file also says how big they are and how a hand holds them.
    - backpacks go in `meshes\backpacks\`, named after the level:
      `Level1.glb` to `Level9.glb`.
 
@@ -321,3 +338,17 @@ The temporary animation only works in Studio. Before players can see the swing:
    Or send the id to Claude and it will do it.
 
 Only R15 avatars play the swing (the animation moves R15 body parts).
+
+## Codes
+
+Players type codes in the Daily rewards window (the calendar button). You add codes on Roblox's website, and they work without publishing the game again.
+
+1. Open your game on the [Creator Hub](https://create.roblox.com/dashboard/creations) and go to its **Configs** page.
+2. The first time, click **Create config**. Name it `Codes`, exactly like that, and choose the type **string**. After that, click **Edit** on it.
+3. Write the codes with commas between them, for example: `LAUNCH 10, STORM 5 2027-01-31`
+   - First the code (letters and numbers only).
+   - Then how many minutes of the player's own refinery income it pays (at most 14).
+   - Then, if you like, the last day it works, as year-month-day.
+4. Click **Publish now**. It reaches players within a few minutes.
+
+Each code works once per player. Remove a code from the list to end it. Never use the same name twice: players who had the old one can't get the new one.

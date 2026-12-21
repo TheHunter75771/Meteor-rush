@@ -222,6 +222,7 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 			coins.Visible = info.Used
 			side.Visible = info.Used or info.CanRestore
 			badge.BackgroundColor3 = if info.Used then Ui.Colors.PanelLight else Ui.Colors.CardDeep
+			details.Position = UDim2.fromOffset(92, if info.Used then 68 else 46)
 			if info.Used then
 				local pickaxe = Config.Pickaxes[info.Pickaxe]
 				coins.Text = Ui.formatNumber(info.Coins)
@@ -364,7 +365,7 @@ local function buildSaves(screen: ScreenGui): Frame
 	return window
 end
 
-local function buildTitle(screen: ScreenGui, openSaves: () -> ())
+local function buildTitle(screen: ScreenGui, openSaves: () -> ()): Frame
 	-- A soft shadow on the side the buttons are on, so they stand out from any sky.
 	local shadow = box("Shadow", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(18, 14, 52), screen)
 	local fade = Instance.new("UIGradient")
@@ -445,6 +446,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ())
 			which.Text = "New game"
 		end
 	end
+	return column
 end
 
 -- Camera and the rest of the screen ------------------------------------------------
@@ -498,12 +500,16 @@ end
 function MainMenu.run()
 	if player:GetAttribute("SaveReady") == true then
 		local screen = Ui.getTitleScreen()
+		screen.IgnoreGuiInset = true -- the shadow reaches the top edge
 		local saves: Frame
-		buildTitle(screen, function()
+		local column = buildTitle(screen, function()
 			say("")
 			saves.Visible = true
 		end)
 		saves = buildSaves(screen)
+		saves:GetPropertyChangedSignal("Visible"):Connect(function()
+			column.Visible = not saves.Visible
+		end)
 		while not ask("List") or #slots == 0 do
 			task.wait(1)
 		end

@@ -15,6 +15,8 @@
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		SaveSlot (RemoteFunction)   (action: "List" | "Play" | "Erase" | "Restore", slot: number?) -> (ok: boolean, message: string, slots: { SlotInfo }) -- main menu only
+		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
+		RedeemCode (RemoteFunction) (code: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
 		SaveSettings (RemoteEvent)  (settings: table) -- see Shared/Settings; the server cleans it
@@ -24,6 +26,7 @@
 		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
+		BookFind (RemoteEvent)      (findId: string, count: number) -- something for the collection book; count 1 = the first one
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
@@ -41,6 +44,8 @@ export type Remotes = {
 	Quest: RemoteFunction,
 	Rebirth: RemoteFunction,
 	SaveSlot: RemoteFunction,
+	Claim: RemoteFunction,
+	RedeemCode: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	BuyPass: RemoteEvent,
 	BeamHome: RemoteEvent,
@@ -50,6 +55,7 @@ export type Remotes = {
 	MeteorFalling: RemoteEvent,
 	MeteorLanded: RemoteEvent,
 	LightningStrike: RemoteEvent,
+	BookFind: RemoteEvent,
 	Launch: RemoteEvent,
 }
 
@@ -64,9 +70,10 @@ local EVENTS = {
 	"MeteorFalling",
 	"MeteorLanded",
 	"LightningStrike",
+	"BookFind",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "SaveSlot" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode" }
 
 local cached: Remotes? = nil
 
@@ -78,6 +85,8 @@ local function build(folder: Instance): Remotes
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		SaveSlot = folder:WaitForChild("SaveSlot") :: RemoteFunction,
+		Claim = folder:WaitForChild("Claim") :: RemoteFunction,
+		RedeemCode = folder:WaitForChild("RedeemCode") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
 		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,
@@ -87,6 +96,7 @@ local function build(folder: Instance): Remotes
 		MeteorFalling = folder:WaitForChild("MeteorFalling") :: RemoteEvent,
 		MeteorLanded = folder:WaitForChild("MeteorLanded") :: RemoteEvent,
 		LightningStrike = folder:WaitForChild("LightningStrike") :: RemoteEvent,
+		BookFind = folder:WaitForChild("BookFind") :: RemoteEvent,
 		Launch = folder:WaitForChild("Launch") :: RemoteEvent,
 	}
 end

@@ -20,10 +20,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BookService = require(script.Parent.BookService)
 local DataService = require(script.Parent.DataService)
 local GiantService = require(script.Parent.GiantService)
 local MeteorService = require(script.Parent.MeteorService)
@@ -141,16 +143,22 @@ local function onMine(player: Player, meteorId: unknown)
 	local dealt, broken = MeteorService.damage(meteor, maxDamage, player)
 	local ore = math.min(math.round(dealt * orePerDamage), space) -- ore is always a whole number
 	data.Ore += ore
+	-- Special meteors also charge the backpack, by how much of the meteor this was.
+	local charge = Overdrive.charge(meteor.Kind, meteor.Obsidian, dealt / meteor.MaxHealth)
+	data.Charge = Overdrive.add(data.Charge, charge)
 	data.Stats.OreMined += math.ceil(ore / passMultiplier) -- the leaderboard counts mining, not passes
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
-		if meteor.Kind ~= "Normal" then
+		if meteor.Kind == "Shower" or meteor.Kind == "Golden" then
 			QuestService.count(data, "Shower", 1)
 		end
 		if meteor.Kind == "Golden" then
 			QuestService.count(data, "Golden", 1)
 		end
+	end
+	if broken then
+		BookService.meteorBroken(meteor)
 	end
 	QuestService.count(data, "Mine", ore)
 	if Workspace:GetAttribute("IsNight") == true then
@@ -161,6 +169,13 @@ local function onMine(player: Player, meteorId: unknown)
 	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)
 
 	showSwing(player)
+	if broken and charge > 0 then
+		Remotes.get().Notify:FireClient(
+			player,
+			`Backpack charged: {Overdrive.clock(data.Charge)} of Overdrive. Take it to your refinery!`,
+			"good"
+		)
+	end
 	if data.Ore >= capacity then
 		warnFull(player)
 	end
