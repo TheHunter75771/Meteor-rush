@@ -13,6 +13,7 @@
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Launch (RemoteEvent)        (action: "Skip" | "Test") -- "Test" only works in Studio. Boarding is a prompt, not a remote
 		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
+		BuyMerchant (RemoteFunction) (itemId: string) -> (ok: boolean, message: string) -- only while the merchant is in the village
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		                            (action: "OpenCrate") -> (ok: boolean, message: string, skinId: string?, shardsBack: number?)
@@ -29,6 +30,7 @@
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		BookFind (RemoteEvent)      (findId: string, count: number) -- something for the collection book; count 1 = the first one
 		LightningStrike (RemoteEvent) (position: Vector3, seed: number) -- sent to everyone; where a bolt hit the land
+		World events: Workspace attributes WorldEvent, WorldEventEndsAt, WorldEventSpot and MerchantStock (see Shared/WorldEvents)
 		Rocket launch: Workspace attributes RocketLaunchStart (server time) and RocketLaunchPilot (user id), and InLaunch on the pilot
 		ShowerState: Workspace attributes ShowerPhase ("Idle"|"Warning"|"Active"), ShowerStartsAt, ShowerEndsAt
 ]]
@@ -42,6 +44,7 @@ export type Remotes = {
 	Mine: RemoteEvent,
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
+	BuyMerchant: RemoteFunction,
 	Quest: RemoteFunction,
 	Cosmetic: RemoteFunction,
 	Rebirth: RemoteFunction,
@@ -74,7 +77,7 @@ local EVENTS = {
 	"BookFind",
 	"Launch",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth", "Claim", "RedeemCode", "Cosmetic" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "Claim", "RedeemCode", "Cosmetic" }
 
 local cached: Remotes? = nil
 
@@ -83,6 +86,7 @@ local function build(folder: Instance): Remotes
 		Mine = folder:WaitForChild("Mine") :: RemoteEvent,
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
+		BuyMerchant = folder:WaitForChild("BuyMerchant") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
 		Cosmetic = folder:WaitForChild("Cosmetic") :: RemoteFunction,
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,

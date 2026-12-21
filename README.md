@@ -100,6 +100,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how many stars there are | `Config.Stars.Count` (big ones meteors fall from) / `SkyStars` (tiny ones) |
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
+| Change how often the northern lights, crystal bloom and merchant come, or test one in Studio | `Config.WorldEvents` |
+| Change what the traveling merchant sells and its prices | `Config.WorldEvents.Merchant` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
 | Change how many camps, ruins and other small places there are | `Config.Earth.Scenes` |
 | Change the grass tufts and pebbles around you | `Config.Earth.GroundCoverRange` (0 turns them off) |

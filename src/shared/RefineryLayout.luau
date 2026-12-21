@@ -110,6 +110,9 @@ RefineryLayout.PieceButtons = {
 -- The rebirth gate: in the corner of the front yard, beside the right-hand door.
 RefineryLayout.RebirthGate = Vector2.new(49, -113.4)
 
+-- Keepsakes from the traveling merchant stand on the other side of the front yard.
+RefineryLayout.KeepsakeStand = Vector2.new(-49, -113.6)
+
 -- The point everything above is measured from.
 function RefineryLayout.base(floor: BasePart): CFrame
 	return floor.CFrame * CFrame.new(0, floor.Size.Y / 2, -RefineryLayout.CenterZ)

@@ -27,6 +27,7 @@ local function startServices(): any
 	require(Services.ShowerService).init()
 	require(Services.GiantService).init()
 	require(Services.StormService).init()
+	require(Services.WorldEventService).init()
 	require(Services.MiningService).init()
 	require(Services.ShopService).init()
 	require(Services.PickaxeService).init()

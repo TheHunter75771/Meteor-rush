@@ -392,7 +392,9 @@ local function addKeeper(spot: Instance, folder: Instance, random: Random)
 		return
 	end
 	local color = spot:GetAttribute("Color")
-	local look = VillagerLooks.shopkeeper(if typeof(color) == "Color3" then color else Color3.new(1, 1, 1), random)
+	local look = if spot:GetAttribute("Merchant")
+		then VillagerLooks.merchant()
+		else VillagerLooks.shopkeeper(if typeof(color) == "Color3" then color else Color3.new(1, 1, 1), random)
 	keepers[spot] = { villager = Villager.new(look, folder), pace = newPace(), spot = spot.CFrame, wave = 0 }
 end
 
