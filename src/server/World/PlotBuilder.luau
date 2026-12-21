@@ -10,13 +10,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local RefineryBuilder = require(script.Parent.RefineryBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 local YardBuilder = require(script.Parent.YardBuilder)
 
 local GROUND_TOP = WorldParts.GROUND_TOP
 local part = WorldParts.part
-local polar = WorldParts.polar
 local screenText = WorldParts.screenText
 local surfaceScreen = WorldParts.surfaceScreen
 
@@ -27,8 +27,7 @@ local PlotBuilder = {}
 
 function PlotBuilder.build(index: number, plotsFolder: Folder)
 	local random = Random.new(index * 101)
-	local angle = (index - 1) / Config.Map.PlotCount * math.pi * 2
-	local center = polar(angle, Config.Map.PlotRingRadius)
+	local center = PlotSpots.center(index)
 	-- Local -Z faces the hub center (the plot's open front).
 	local facing = CFrame.lookAt(center, Vector3.zero)
 	local size = Config.Map.PlotSize

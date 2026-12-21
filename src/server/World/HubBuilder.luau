@@ -31,7 +31,7 @@ local BALL = Enum.PartType.Ball
 
 local SQUARE_RADIUS = 60 -- the paved square
 local LOT_RADIUS = 90 -- middle of each building
-local VILLAGE_EDGE = Config.Map.PlotRingRadius - Config.Map.PlotSize / 2 -- where the plots start
+local VILLAGE_EDGE = Config.Map.VillageRadius -- where the trails take over
 local STREET_WIDTH = 10
 
 local SHOP_ANGLES: { [string]: number } = {} -- filled in from LOTS, in degrees

@@ -22,6 +22,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 
 local World = script.Parent.Parent.World
 local EarthDecor = require(World.EarthDecor)
@@ -110,6 +111,13 @@ local function buildMoonTerrain(random: Random)
 	-- Keep the hub perfectly flat (clears any hill that crept in).
 	terrain:FillCylinder(CFrame.new(0, GROUND_TOP + 30, 0), 60, hub, Enum.Material.Air)
 	terrain:FillCylinder(CFrame.new(0, GROUND_TOP - 2, 0), 4, hub, Enum.Material.Ground)
+	-- The same under every plot.
+	for i = 1, Config.Map.PlotCount do
+		local at = CFrame.lookAt(PlotSpots.center(i), Vector3.zero)
+		local size = Config.Map.PlotSize + 24
+		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP + 30, 0), Vector3.new(size, 60, size), Enum.Material.Air)
+		terrain:FillBlock(at * CFrame.new(0, GROUND_TOP - 2, 0), Vector3.new(size, 4, size), Enum.Material.Ground)
+	end
 end
 
 -- Wilds decoration ----------------------------------------------------------------
@@ -129,7 +137,7 @@ local function randomWildSpot(random: Random, margin: number): Vector3
 	for _ = 1, 20 do
 		local distance = random:NextNumber(Config.Map.HubRadius + margin, Config.Map.ArenaRadius - margin)
 		local spot = polar(random:NextNumber() * math.pi * 2, distance)
-		if not nearBeacon(spot, 25) then
+		if not nearBeacon(spot, 25) and PlotSpots.distance(spot.X, spot.Z) > margin then
 			return spot
 		end
 	end
@@ -529,11 +537,14 @@ function MapService.isNearBeacon(position: Vector3, distance: number): boolean
 	return nearBeacon(position, distance)
 end
 
--- True if a meteor should not land here: water, a cliff or a mesa top nobody
+-- True if a meteor should not land here: a plot, water, a cliff or a mesa top nobody
 -- can reach, or decoration (rocks, trees, buildings) within `radius` studs.
 local blockParams = OverlapParams.new()
 blockParams.FilterType = Enum.RaycastFilterType.Include
 function MapService.isBlocked(position: Vector3, radius: number): boolean
+	if PlotSpots.distance(position.X, position.Z) < radius + 4 then
+		return true
+	end
 	if Config.Map.World == "Earth" and not EarthShape.isOpen(position.X, position.Z, radius) then
 		return true
 	end

@@ -77,12 +77,13 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
-| Keep more meteors close to the hub | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
+| Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices or power | `Config.Pickaxes` |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
 | Change walk or sprint speed | `Config.Player.WalkSpeed` / `SprintSpeed` |
+| Move a player plot | `Config.Map.PlotSpots` (angle and distance; the land and trails follow) |
 | Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` |
 | Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
 | Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
@@ -92,7 +93,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how long a meteor takes to fall, or when it starts to burn | `Config.Meteor.FallTime` / `FlareTime` / `BurnFrom` |
 | Change how often it is breezy, foggy or rainy | `Config.Weather.Chances` |
 | Change how many animals there are | `Config.Life` (`Amount` scales everything; 0 turns animals off) |
-| Change background sounds | `Config.Sounds` (ids) / `Config.AmbientVolume` (loudness) |
+| Change background sounds | `Config.Sounds` (ids) / `Config.AmbientVolume` (loudness; `Master` changes all of them) |
 | Look at the space (Moon) map in Studio | set `Config.Map.World = "Moon"` (players start on `"Earth"`) |
 | Change the sky, time of day or clouds for a world | `Config.Worlds` |
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |

@@ -44,8 +44,8 @@ Config.Meteor = {
 	MinSize = 5, -- studs (diameter) of a MinHealth meteor
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
-	NearMinimum = 2, -- waves top up meteors near the hub until at least this many are there
-	NearZoneWidth = 60, -- "near" meteors land within this many studs outside the hub edge
+	NearMinimum = 2, -- waves top up meteors near each player's plot until at least this many are there
+	NearZoneWidth = 90, -- "near" meteors land within this many studs of the edge of a plot
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
 	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub
 	HiddenCracks = 4, -- extra cracks that open up as a meteor is mined
@@ -300,16 +300,29 @@ Config.StarterPickaxe = "Starter"
 
 -- Map ------------------------------------------------------------------------
 
+-- Where each player's plot stands: degrees around the map and studs from the
+-- center. Every plot faces the village. The land flattens itself and a trail is
+-- laid from the village to each one. Keep them clear of water and the beacons.
+local plotSpots: { { Angle: number, Distance: number } } = {
+	{ Angle = 0, Distance = 385 },
+	{ Angle = 60, Distance = 385 },
+	{ Angle = 120, Distance = 340 }, -- closer in, because of the river behind it
+	{ Angle = 180, Distance = 385 },
+	{ Angle = 240, Distance = 385 },
+	{ Angle = 303, Distance = 385 }, -- turned a little, because of the pond beside it
+}
+
 Config.Map = {
 	-- Which world this server builds. "Earth" is the starting world. "Moon" is
 	-- the space map from earlier slices, kept for the rocket slice (not
 	-- reachable in normal play yet; set this to "Moon" to look at it in Studio).
 	World = "Earth",
 	ArenaRadius = 800, -- studs from the center to the edge of the world
-	PlotCount = 6, -- also set Max Players to this in Game Settings
-	PlotRingRadius = 190, -- studs from the center to each plot (the hub)
+	PlotSpots = plotSpots,
+	PlotCount = #plotSpots, -- also set Max Players to this in Game Settings
 	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
-	HubRadius = 270, -- no meteors, hills or rocks inside this circle
+	HubRadius = 210, -- no meteors, hills or rocks inside this circle
+	VillageRadius = 130, -- the village is built up to here, and the trails start here
 	BeaconCount = 4, -- deposit beacons spread around the wilds
 	BeaconRingRadius = 480, -- studs from the center to each beacon
 }
@@ -585,13 +598,15 @@ Config.Sounds = {
 	Stream = "rbxassetid://9119646409", -- Stream Bed 1
 }
 
--- Loudness of the background sounds (0 = silent).
+-- Loudness of the background sounds (0 = silent). They should sit well under
+-- the mining and meteor sounds. Master turns all of them up or down at once.
 Config.AmbientVolume = {
-	Wind = 0.05, -- in a strong wind; quieter when calm
-	Rain = 0.12,
-	Birds = 0.25,
-	Crickets = 0.2,
-	Stream = 0.35,
+	Master = 1,
+	Wind = 0.012, -- in a strong wind; quieter when calm
+	Rain = 0.035,
+	Birds = 0.045,
+	Crickets = 0.035,
+	Stream = 0.07, -- right next to the water
 }
 
 -- Data -----------------------------------------------------------------------
