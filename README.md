@@ -197,6 +197,24 @@ midnight UTC and pay a few minutes of the player's own refinery income
 
 Never rename a quest: players' saves remember them by name.
 
+## The rocket and its launch site
+
+The launch site stands in the meadow east of the farm. Finishing a villager's quest
+line unlocks one of six pieces, and stepping on its button at the site pays for
+it. Everyone shares the site but sees their own rocket. The 3D pieces are in
+`meshes/rocket`; upload them with `upload-meshes.cmd`, then **Push origin**. Until
+then, plain shapes stand in.
+
+In Studio every piece is unlocked and free, and nothing built there is saved. Set
+`StudioTest = false` under `Config.Rocket` to test the real prices and quests.
+Launching isn't in the game yet: it waits for the first planet.
+
+| To change | Edit |
+| --- | --- |
+| Prices, which quest unlocks what, how pieces come down | `Config.Rocket` |
+| Where things stand on the site | `src/server/World/RocketBuilder.luau` |
+| The shape of a piece | `scripts/make-rocket-kit.py`, then run it and upload again |
+
 ## Adding 3D meshes (meteors and pickaxes)
 
 Meteors and pickaxes use part-built models until you add meshes. A mesh that

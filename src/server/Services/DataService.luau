@@ -36,6 +36,7 @@ export type PlayerData = {
 	EquippedPickaxe: string,
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
+	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
 	Quests: {
 		Done: { [string]: boolean }, -- quests handed in (ids from Shared/Quests)
 		Active: { [string]: number }, -- quests being worked on -> how much has been counted
@@ -67,6 +68,7 @@ local TEMPLATE: PlayerData = {
 		Beacons = 1,
 	},
 	Building = {},
+	Rocket = {},
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Stats = {
 		OreMined = 0,
