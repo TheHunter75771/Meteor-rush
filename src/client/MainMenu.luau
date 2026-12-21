@@ -744,7 +744,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 				NumberSequenceKeypoint.new(1, 1),
 			})
 		else
-			top.Position = UDim2.new(0.5, 0, 0.05, 0)
+			top.Position = UDim2.fromScale(0.5, 0.05)
 			column.Position = UDim2.new(0.5, 0, 1, -40)
 			fade.Rotation = 90
 			fade.Transparency = NumberSequence.new({
