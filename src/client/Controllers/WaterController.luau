@@ -30,7 +30,7 @@ local folder: Folder
 
 local rain = 0 -- how rainy the water looks, 0..1
 
-local function updateLook(step: number)
+local function updateLook()
 	local terrain = Workspace.Terrain
 	rain = WeatherController.rain()
 	local dark = DayCycle.darkness(DayCycle.hour())

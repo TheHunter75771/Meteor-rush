@@ -69,7 +69,7 @@ end
 type Air = { Clouds: number, Rain: number, Fog: number, Wind: number, Wet: number }
 
 -- One step of the weather. `dt` is in weather seconds, which can run faster than real ones.
-local function advance(air: Air, kind: string, hour: number, dt: number, now: number)
+local function advance(air: Air, kind: string, dt: number, now: number)
 	local target = settings.Kinds[kind]
 	air.Clouds = drift(air.Clouds, target.Clouds, dt, settings.CloudTime)
 
@@ -140,7 +140,7 @@ local function runWeather()
 				left = random:NextNumber(settings.MinTime, settings.MaxTime)
 			end
 		end
-		advance(air, kind, hour, dt, Workspace:GetServerTimeNow())
+		advance(air, kind, dt, Workspace:GetServerTimeNow())
 		publish(air)
 
 		if settings.Kinds[kind].Lightning and air.Rain > 0.5 then
