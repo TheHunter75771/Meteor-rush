@@ -291,7 +291,158 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 	end,
 }
 
-function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop)
+-- A small shop sign hanging from an iron arm on a wall. `cframe` is where the
+-- arm meets the wall, with -Z pointing away from it.
+local function hangingSign(parent: Instance, cframe: CFrame, text: string, color: Color3)
+	deco(parent, "SignArm", Vector3.new(0.3, 0.3, 5), cframe * CFrame.new(0, 0, -2.5), C.Iron, M.Metal)
+	beam(
+		parent,
+		"SignBrace",
+		(cframe * CFrame.new(0, -1.6, 0)).Position,
+		(cframe * CFrame.new(0, 0, -2)).Position,
+		0.22,
+		C.Iron,
+		M.Metal
+	)
+	local board = cframe * CFrame.new(0, -1.9, -3)
+	for _, z in { -1.4, 1.4 } do
+		deco(parent, "SignChain", Vector3.new(0.1, 0.8, 0.1), board * CFrame.new(0, 1.4, z), C.Iron, M.Metal)
+	end
+	for _, side in { -1, 1 } do
+		local face = board * CFrame.new(side * 0.26, 0, 0) * CFrame.Angles(0, -side * math.pi / 2, 0)
+		Kit.sign(parent, face, 4, 1.6, text, color, 90)
+	end
+end
+
+-- What each shop keeps outside, beside the way in. `at` is the ground at the
+-- front corner of the shop, with -Z facing the square.
+local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
+	PickaxeShop = function(parent, at)
+		-- A grindstone and a pile of ore, with a smith at work.
+		pillar(
+			parent,
+			"Grindstone",
+			0.9,
+			3,
+			at * CFrame.new(1, 2.4, 2) * CFrame.Angles(0, 0, math.rad(90)),
+			C.Stone,
+			M.Slate
+		)
+		for _, x in { 0.1, 1.9 } do
+			deco(parent, "GrindstoneLeg", Vector3.new(0.4, 2.6, 1.8), at * CFrame.new(x, 1.3, 2), C.Timber, M.Wood)
+		end
+		pillar(parent, "AnvilStump", 1.8, 2.2, at * CFrame.new(1, 0.9, -4.5), C.Timber, M.Wood, true)
+		deco(parent, "Anvil", Vector3.new(1.2, 0.6, 1.2), at * CFrame.new(1, 2.1, -4.5), C.Iron, M.Metal)
+		deco(parent, "Anvil", Vector3.new(3, 0.8, 1.3), at * CFrame.new(1, 2.7, -4.5), C.Iron, M.Metal)
+		deco(
+			parent,
+			"HotIron",
+			Vector3.new(1.8, 0.25, 0.4),
+			at * CFrame.new(0.6, 3.2, -4.5),
+			Color3.fromRGB(255, 130, 50),
+			M.Neon
+		)
+		Kit.villagerSpot(parent, at * CFrame.new(1, 0, -2.4), "Smith")
+		for i, lump in { { 4.6, 0.8, 0.4, 2 }, { 6, 0.7, 1.8, 1.7 }, { 4.8, 0.7, 2.6, 1.8 }, { 5.2, 2, 1.5, 1.5 } } do
+			deco(
+				parent,
+				"OrePile",
+				Vector3.one * lump[4],
+				at * CFrame.new(lump[1], lump[2], lump[3]) * CFrame.Angles(i, i * 2, 0),
+				if i % 2 == 0 then Color3.fromRGB(110, 170, 230) else C.DarkStone,
+				M.Slate
+			)
+		end
+	end,
+	BackpackShop = function(parent, at)
+		-- Baskets of wool and leather stretched on a frame.
+		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(90, 140, 200), Color3.fromRGB(230, 200, 110) } do
+			local basket = at * CFrame.new(1 + (i % 2) * 2.8, 0, -5 + i * 2.2)
+			pillar(parent, "Basket", 1.6, 2.3, basket * CFrame.new(0, 0.8, 0), C.Plank, M.WoodPlanks)
+			for j = 0, 2 do
+				deco(
+					parent,
+					"Wool",
+					Vector3.one * 1.1,
+					basket * CFrame.new(math.cos(j * 2.1) * 0.5, 1.8, math.sin(j * 2.1) * 0.5),
+					color,
+					M.Fabric,
+					BALL
+				)
+			end
+		end
+		local frame = at * CFrame.new(5.6, 0, 2.6)
+		for _, x in { -1.8, 1.8 } do
+			deco(parent, "HideFrame", Vector3.new(0.35, 5, 0.35), frame * CFrame.new(x, 2.5, 0), C.Timber, M.Wood)
+		end
+		for _, y in { 0.8, 4.8 } do
+			deco(parent, "HideFrame", Vector3.new(4, 0.35, 0.35), frame * CFrame.new(0, y, 0), C.Timber, M.Wood)
+		end
+		deco(
+			parent,
+			"Hide",
+			Vector3.new(2.9, 3.3, 0.15),
+			frame * CFrame.new(0, 2.8, 0),
+			Color3.fromRGB(176, 124, 78),
+			M.Leather
+		)
+	end,
+	UpgradeShop = function(parent, at)
+		-- A workbench with half-built machines.
+		block(parent, "Workbench", Vector3.new(6, 0.5, 2.8), at * CFrame.new(3, 3, 1.4), C.Plank, M.WoodPlanks)
+		for _, x in { 0.5, 5.5 } do
+			deco(parent, "WorkbenchLeg", Vector3.new(0.6, 2.8, 2.4), at * CFrame.new(x, 1.4, 1.4), C.Timber, M.Wood)
+		end
+		for i = 0, 2 do
+			pillar(
+				parent,
+				"Gear",
+				0.35,
+				1.6 - i * 0.3,
+				at * CFrame.new(1.2 + i * 1.5, 3.45, 1.2),
+				if i == 1 then GOLD else C.Iron,
+				M.Metal
+			)
+		end
+		local coil = at * CFrame.new(5.2, 3.2, 1.6)
+		pillar(parent, "Coil", 1.8, 0.8, coil * CFrame.new(0, 0.9, 0), C.Iron, M.Metal)
+		deco(
+			parent,
+			"CoilCrystal",
+			Vector3.one * 0.8,
+			coil * CFrame.new(0, 2.3, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35)),
+			Config.Upgrades.Beacons.Color,
+			M.Neon
+		)
+		pillar(parent, "OilDrum", 3.2, 2.4, at * CFrame.new(2, 1.6, -3.4), Color3.fromRGB(62, 108, 84), M.Metal, true)
+	end,
+	PassShop = function(parent, at)
+		-- Tall banners and golden rope posts.
+		for i, x in { 1, 5 } do
+			local pole = at * CFrame.new(x, 0, -2 + i * 1.5)
+			pillar(parent, "BannerPole", 12, 0.5, pole * CFrame.new(0, 6, 0), C.DarkTimber, M.Wood)
+			deco(parent, "BannerBall", Vector3.one * 1, pole * CFrame.new(0, 12.3, 0), GOLD, M.Metal, BALL)
+			deco(
+				parent,
+				"Banner",
+				Vector3.new(2.4, 6.6, 0.15),
+				pole * CFrame.new(1.3, 8.2, 0),
+				if i == 1 then Color3.fromRGB(158, 62, 62) else Color3.fromRGB(214, 146, 40),
+				M.Fabric
+			)
+			deco(
+				parent,
+				"BannerGem",
+				Vector3.new(1, 1, 0.2),
+				pole * CFrame.new(1.3, 9, -0.05) * CFrame.Angles(0, 0, math.rad(45)),
+				WHITE,
+				M.Fabric
+			)
+		end
+	end,
+}
+
+function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, random: Random)
 	local model = Instance.new("Model")
 	model.Name = shop.Id
 	local W, D = 26, 18
@@ -439,6 +590,26 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop)
 	keeper:SetAttribute("Color", shop.Color)
 	FITTINGS[shop.Id](model, base * CFrame.new(0, 0, D / 2 - 0.8))
 
+	-- Stone corners, ivy, a weathervane and upstairs windows.
+	Kit.cornerStones(model, base, W + 0.5, D + 0.5, 4.5)
+	local walls = faces(base, W, D)
+	local upstairs = faces(upper * CFrame.new(0, 0.9, 0), UW, UD)
+	Kit.ivy(model, walls[2].cframe * CFrame.new(-W / 2 + 1, 0, -0.2), 9, 11, random)
+	Kit.ivy(model, walls[3].cframe * CFrame.new(-D / 2 + 1, 0, -0.2), 5, 8, random)
+	for i = 2, 4 do
+		Kit.window(model, upstairs[i].cframe * CFrame.new(0, 3, -0.2), 3, 2.8, shop.Color)
+	end
+	Kit.window(model, eaves * CFrame.new(0, 3.4, UD / 2 + 0.2) * CFrame.Angles(0, math.pi, 0), 2.6, 2.8, shop.Color)
+	Kit.weathervane(model, eaves * CFrame.new(0, RISE + 0.8, UD / 2 - 1), 0.6)
+	for i = 3, 4 do
+		-- Signs you can read while walking along the street beside the shop.
+		hangingSign(model, walls[i].cframe * CFrame.new(0, 10.6, -0.3), shop.SignText, shop.Color)
+	end
+	OUTSIDE[shop.Id](model, at * CFrame.new(W / 2 + 4, 0, front + 1))
+	-- A welcome mat in front of the counter shows where to stand.
+	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), shop.Color, M.Fabric)
+	deco(model, "MatTrim", Vector3.new(9.8, 0.16, 4.8), at * CFrame.new(0, 0.42, front - 3.4), GOLD, M.Fabric)
+
 	-- Goods stacked outside.
 	Kit.barrel(model, at * CFrame.new(-W / 2 - 1.6, 0, front - 1.6), shop.Color)
 	Kit.crate(model, at * CFrame.new(W / 2 + 1.7, 0, front - 1) * CFrame.Angles(0, 0.3, 0), 2.8)
@@ -456,12 +627,15 @@ export type CottageLook = {
 	Flowers: Color3,
 	Stone: boolean?, -- stone walls instead of plaster and timber
 	SideRidge: boolean?, -- roof slopes to the street instead of showing its gable
+	Tall: boolean?, -- two floors
+	Sign: string?, -- a sign over the front, for a home that is also a business
 }
 
-function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLook)
+function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLook, random: Random)
 	local model = Instance.new("Model")
 	model.Name = "Cottage"
-	local W, D, H, RISE = 20, 16, 10, 9
+	local W, D, RISE = 20, 16, 9
+	local H = if look.Tall then 17 else 10
 	local base = at * CFrame.new(0, 0.8, 0)
 	block(
 		model,
@@ -491,16 +665,102 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	for i = 3, 4 do
 		Kit.window(model, sides[i].cframe * CFrame.new(0, 5.2, -0.2), 3.4, 3.4, look.Trim, look.Flowers)
 	end
-	-- A small roof and lantern over the door.
-	deco(
-		model,
-		"PorchRoof",
-		Vector3.new(6.6, 0.4, 3.4),
-		front * CFrame.new(-4.5, 8.6, -1.7) * CFrame.Angles(math.rad(-18), 0, 0),
-		look.Roof,
-		M.Slate
-	)
-	Kit.lantern(model, front * CFrame.new(-0.9, 8.3, -0.7))
+	if look.Tall then
+		-- Upstairs: a beam between the floors, then more windows.
+		for i, face in sides do
+			deco(
+				model,
+				"FloorBeam",
+				Vector3.new(face.width + 1, 0.9, 0.7),
+				face.cframe * CFrame.new(0, 9.3, -0.2),
+				C.DarkTimber,
+				M.Wood
+			)
+			for _, x in if i <= 2 then { -4.8, 4.8 } else { 0 } do
+				Kit.window(
+					model,
+					face.cframe * CFrame.new(x, 13, -0.2),
+					3.2,
+					3.4,
+					look.Trim,
+					if i == 1 then look.Flowers else nil
+				)
+			end
+		end
+	end
+
+	-- A porch over the door: two posts, a little roof, a rail and a lantern.
+	local porch = front * CFrame.new(-4.5, -0.8, -2.4)
+	block(model, "PorchFloor", Vector3.new(8, 0.8, 4.4), porch * CFrame.new(0, 0.4, 0), C.Plank, M.WoodPlanks)
+	block(model, "PorchStep", Vector3.new(5, 0.5, 1.4), porch * CFrame.new(0, 0.25, -2.8), C.Stone, M.Cobblestone)
+	for _, side in { -1, 1 } do
+		block(model, "PorchPost", Vector3.new(0.6, 8, 0.6), porch * CFrame.new(side * 3.6, 4.4, -1.8), C.Timber, M.Wood)
+		deco(model, "PorchRail", Vector3.new(0.3, 0.3, 3.8), porch * CFrame.new(side * 3.6, 3.4, 0), C.Timber, M.Wood)
+		for z = -1, 1 do
+			deco(
+				model,
+				"PorchBar",
+				Vector3.new(0.25, 2.4, 0.25),
+				porch * CFrame.new(side * 3.6, 2.1, z * 1.1),
+				C.Timber,
+				M.Wood
+			)
+		end
+	end
+	Kit.roof(model, 8, 4.6, 2.4, porch * CFrame.new(0, 8.2, 0), look.Roof, 0.8)
+	Kit.gable(model, 8, 2.4, 0.4, porch * CFrame.new(0, 8.2, -2.1), look.Wall, M.WoodPlanks)
+	Kit.lantern(model, porch * CFrame.new(1.8, 8, -1))
+	if look.Sign then
+		Kit.sign(model, front * CFrame.new(5, 8.7, -0.7), 8, 2, look.Sign, look.Trim, 140)
+		-- Fresh bread cooling on a table by the path.
+		local table_ = front * CFrame.new(6, -0.8, -8)
+		block(model, "BreadTable", Vector3.new(7, 0.4, 3), table_ * CFrame.new(0, 2.8, 0), C.Plank, M.WoodPlanks)
+		for _, x in { -3, 3 } do
+			deco(model, "BreadTableLeg", Vector3.new(0.5, 2.7, 2.4), table_ * CFrame.new(x, 1.3, 0), C.Timber, M.Wood)
+		end
+		for i = -3, 3 do
+			deco(
+				model,
+				"Bread",
+				Vector3.new(0.75, 0.6, 1.7),
+				table_ * CFrame.new(i * 0.95, 3.3, (i % 2) * 0.5 - 0.2) * CFrame.Angles(0, i * 0.2, 0),
+				Color3.fromRGB(206, 142, 74),
+				M.Sand
+			)
+		end
+		Kit.villagerSpot(model, table_ * CFrame.new(0, 0, 3), "Seller")
+	end
+	Kit.cornerStones(model, base, W + 0.4, D + 0.4, if look.Stone then H else 3.5)
+	Kit.ivy(model, sides[4].cframe * CFrame.new(-D / 2 + 1, 0, -0.2), 5, H - 1, random)
+	Kit.ivy(model, front * CFrame.new(W / 2 - 2.4, 0, -0.2), 1.6, H - 2, random)
+
+	-- Front garden behind a picket fence, with a gate where the path comes in.
+	local function corner(x: number, z: number): Vector3
+		return (at * CFrame.new(x, 0, z)).Position
+	end
+	Kit.fence(model, corner(-15, -9), corner(-15, -24))
+	Kit.fence(model, corner(-15, -24), corner(-8, -24))
+	Kit.fence(model, corner(-1, -24), corner(15, -24))
+	Kit.fence(model, corner(15, -24), corner(15, -9))
+	for _, x in { -7.8, -1.2 } do
+		block(model, "GatePost", Vector3.new(0.9, 4.6, 0.9), at * CFrame.new(x, 2.3, -24), C.DarkTimber, M.Wood)
+		deco(model, "GateBall", Vector3.one * 1.1, at * CFrame.new(x, 5, -24), look.Trim, M.SmoothPlastic, BALL)
+	end
+	for i = 0, 2 do
+		for _, x in { -8.6, -0.4 } do
+			Kit.flowers(
+				model,
+				at * CFrame.new(x + (if x < -4 then -1.6 else 1.6), 0, -14 - i * 3.6),
+				look.Flowers,
+				random
+			)
+		end
+	end
+	Kit.bush(model, at * CFrame.new(11.5, 0, -20.5), 3.2, look.Flowers)
+	Kit.bush(model, at * CFrame.new(-12.6, 0, -21), 2.8)
+	-- A letter box by the gate.
+	deco(model, "LetterPost", Vector3.new(0.4, 3, 0.4), at * CFrame.new(1, 1.5, -25), C.Timber, M.Wood)
+	deco(model, "LetterBox", Vector3.new(1.2, 1.1, 1.8), at * CFrame.new(1, 3.4, -25), look.Trim, M.Metal)
 
 	local top = base * CFrame.new(0, H, 0)
 	local material = if look.Stone then M.Cobblestone else M.Plaster
@@ -523,9 +783,18 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 		end
 		Kit.window(model, top * CFrame.new(0, 3, -D / 2 - 0.2), 2.6, 2.8, look.Trim)
 	end
-	Kit.chimney(model, top * CFrame.new(W * 0.28, 1, D * 0.24), 9)
+	-- A stone chimney stack that climbs the side wall and out of the roof.
+	block(
+		model,
+		"ChimneyStack",
+		Vector3.new(2.4, H + 1, 4),
+		at * CFrame.new(W / 2 + 0.9, (H + 1) / 2, D * 0.24),
+		C.Stone,
+		M.Cobblestone
+	)
+	Kit.chimney(model, top * CFrame.new(W / 2 + 0.9, 0, D * 0.24), RISE + 1)
 
-	-- Front garden: hedges, a woodpile and a barrel.
+	-- Hedges under the window, a woodpile and a barrel.
 	for _, x in { 2.6, 7.4 } do
 		deco(model, "Bush", Vector3.one * 3, front * CFrame.new(x, 0.2, -2), C.DarkLeaf, M.Grass, BALL)
 	end
@@ -547,7 +816,7 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 end
 
 -- The inn: the biggest house in the village, two floors with a balcony.
-function VillageBuildings.inn(folder: Instance, at: CFrame)
+function VillageBuildings.inn(folder: Instance, at: CFrame, random: Random)
 	local model = Instance.new("Model")
 	model.Name = "Inn"
 	local W, D, H = 27, 18, 9.5
@@ -632,6 +901,19 @@ function VillageBuildings.inn(folder: Instance, at: CFrame)
 	Kit.sign(model, gableAt * CFrame.new(0, 1.8, -4.9), 7.4, 2.2, "The Fallen Star Inn", trim, 120)
 	Kit.chimney(model, top * CFrame.new(-W * 0.34, 1, D * 0.2), 10.5)
 	Kit.chimney(model, top * CFrame.new(W * 0.34, 1, D * 0.2), 10.5)
+	Kit.cornerStones(model, base, W + 0.4, D + 0.4, H)
+	Kit.ivy(model, low[4].cframe * CFrame.new(-D / 2 + 1, 0, -0.2), 8, H * 1.7, random)
+	hangingSign(model, high[1].cframe * CFrame.new(W / 2 - 1.5, 1.4, 0), "INN", trim)
+	for _, x in { -12.5, 12.5 } do
+		Kit.planter(model, at * CFrame.new(x, 0, -21) * CFrame.Angles(0, math.pi / 2, 0), 9, flowers)
+	end
+	-- Barrels of cider down one side.
+	for i = 0, 2 do
+		Kit.barrel(model, at * CFrame.new(W / 2 + 2.4, 0, -3 + i * 3))
+	end
+	-- Someone enjoying the evening at a table, and the innkeeper at the door.
+	Kit.villagerSpot(model, at * CFrame.new(3.4, 0.6, -D / 2 - 3) * CFrame.Angles(0, 0.3, 0), "Serve")
+	Kit.villagerSpot(model, low[1].cframe * CFrame.new(-5.6, -0.75, -5.5) * CFrame.Angles(0, math.pi / 2, 0), "Sit")
 	-- Tables and stools outside.
 	for _, x in { -9, 9 } do
 		local table_ = low[1].cframe * CFrame.new(x, -0.8, -5.5)
@@ -687,7 +969,7 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 			M.Slate
 		)
 	end
-	deco(model, "CapBall", Vector3.one * 1.6, at * CFrame.new(0, 38.4, 0), GOLD, M.Metal, BALL)
+	deco(model, "CapBall", Vector3.one * 1.6, at * CFrame.new(0, 38, 0), GOLD, M.Metal, BALL)
 	Kit.door(model, at * CFrame.new(0, 0, -8.5), Color3.fromRGB(70, 110, 150))
 	for _, y in { 13.4, 21 } do
 		Kit.window(model, at * CFrame.new(0, y, if y < 20 then -7.3 else -6.1), 2.6, 3, Color3.fromRGB(70, 110, 150))
@@ -824,8 +1106,9 @@ function VillageBuildings.bellTower(folder: Instance, at: CFrame)
 			M.Slate
 		)
 	end
-	deco(model, "SpireBall", Vector3.one * 1.5, at * CFrame.new(0, 55.6, 0), GOLD, M.Metal, BALL)
+	deco(model, "SpireBall", Vector3.one * 1.5, at * CFrame.new(0, 54.9, 0), GOLD, M.Metal, BALL)
 	for _, side in { -1, 1 } do
+		deco(model, "LanternArm", Vector3.new(0.3, 0.3, 1.4), at * CFrame.new(side * 3.6, 9.9, -7), C.Iron, M.Metal)
 		Kit.lantern(model, at * CFrame.new(side * 3.6, 9.8, -7.2))
 	end
 	model.Parent = folder
