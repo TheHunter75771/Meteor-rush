@@ -21,6 +21,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 local MapService = require(script.Parent.MapService)
+local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 
 local RefineryService = {}
 
@@ -30,11 +31,19 @@ local lastDeposit: { [Player]: number } = {}
 local refineProgress: { [Player]: number } = {}
 local lastFullHint: { [Player]: number } = {}
 
--- The status screen on the front of the refinery building.
-local function getDisplay(plot: Model): SurfaceGui?
-	local screen = plot:FindFirstChild("Screen")
-	local display = screen and screen:FindFirstChild("Display")
-	return if display and display:IsA("SurfaceGui") then display else nil
+-- The status screen above the coin vault has a display on each side.
+local function getDisplays(plot: Model): { SurfaceGui }
+	local list: { SurfaceGui } = {}
+	local factory = plot:FindFirstChild("Factory")
+	local screen = factory and factory:FindFirstChild("Screen")
+	if screen then
+		for _, child in screen:GetChildren() do
+			if child:IsA("SurfaceGui") then
+				table.insert(list, child)
+			end
+		end
+	end
+	return list
 end
 
 local function setScreenText(display: SurfaceGui, name: string, text: string)
@@ -45,36 +54,25 @@ local function setScreenText(display: SurfaceGui, name: string, text: string)
 end
 
 local function updateScreen(plot: Model, ownerName: string?, queue: number, rate: number, maxQueue: number)
-	local display = getDisplay(plot)
-	if display == nil then
-		return
-	end
-	setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
+	-- Clients read these to move ore along the belt and fill the hopper.
+	plot:SetAttribute("Queue", queue)
+	plot:SetAttribute("MaxQueue", maxQueue)
+	plot:SetAttribute("Rate", rate)
+
 	local status = if ownerName == nil
 		then "Waiting for an owner"
 		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate)}s left)`
 		else "Idle: bring ore to the pad"
-	setScreenText(display, "Status", status)
-	local back = display:FindFirstChild("BarBack")
-	local fill = back and back:FindFirstChild("Fill")
-	if fill and fill:IsA("Frame") then
-		fill.Size = UDim2.fromScale(math.clamp(queue / maxQueue, 0, 1), 1)
-	end
 	local coinsPerSecond = rate * Config.Refinery.CoinsPerOre
-	setScreenText(display, "Rate", `{rate} ore/s  ->  {coinsPerSecond} coins/s   |   holds {maxQueue} ore`)
-end
-
--- Smoke from the chimney and a glowing window while the refinery works.
-function RefineryService.setWorking(plot: Model, working: boolean)
-	local chimney = plot:FindFirstChild("Chimney")
-	local smoke = chimney and chimney:FindFirstChild("Smoke")
-	if smoke and smoke:IsA("Smoke") then
-		smoke.Enabled = working
-	end
-	local window = plot:FindFirstChild("Window")
-	if window and window:IsA("BasePart") then
-		window.Material = if working then Enum.Material.Neon else Enum.Material.Glass
-		window.Color = if working then Color3.fromRGB(255, 160, 60) else Color3.fromRGB(90, 70, 60)
+	for _, display in getDisplays(plot) do
+		setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
+		setScreenText(display, "Status", status)
+		local back = display:FindFirstChild("BarBack")
+		local fill = back and back:FindFirstChild("Fill")
+		if fill and fill:IsA("Frame") then
+			fill.Size = UDim2.fromScale(math.clamp(queue / maxQueue, 0, 1), 1)
+		end
+		setScreenText(display, "Rate", `{rate} ore/s  ->  {coinsPerSecond} coins/s   |   holds {maxQueue} ore`)
 	end
 end
 
@@ -91,7 +89,7 @@ local function updateRefineryLabel(player: Player)
 		Upgrades.value(data.Upgrades, "RefinerySpeed"),
 		Upgrades.value(data.Upgrades, "RefineryStorage")
 	)
-	RefineryService.setWorking(plot, data.RefineryQueue > 0)
+	RefineryBuilder.setWorking(plot, data.RefineryQueue > 0)
 end
 
 local function deposit(player: Player, viaBeacon: boolean)
@@ -120,6 +118,14 @@ local function deposit(player: Player, viaBeacon: boolean)
 	data.RefineryQueue += amount
 	DataService.sync(player)
 	updateRefineryLabel(player)
+	-- Everyone nearby sees the ore fly in. DepositCount goes last: clients react to it.
+	local home = PlotService.getPlot(player)
+	if home then
+		local count = home:GetAttribute("DepositCount")
+		home:SetAttribute("DepositAmount", amount)
+		home:SetAttribute("DepositByBeacon", viaBeacon)
+		home:SetAttribute("DepositCount", (if typeof(count) == "number" then count else 0) + 1)
+	end
 	local message = if viaBeacon then `Beamed {amount} ore home to your refinery` else `Deposited {amount} ore`
 	Remotes.get().Notify:FireClient(player, message, "good")
 end
@@ -231,7 +237,7 @@ function RefineryService.init()
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
 				updateScreen(plot, nil, 0, Upgrades.value({}, "RefinerySpeed"), Upgrades.value({}, "RefineryStorage"))
-				RefineryService.setWorking(plot, false)
+				RefineryBuilder.setWorking(plot, false)
 			end
 		end)
 	end
