@@ -189,27 +189,28 @@ local function buildPine(folder: Instance, random: Random, ground: Vector3)
 	end
 	local lean = randomLean(random, 0.03)
 	trunk(tree, ground, lean, height * 0.9, height * 0.055, Color3.fromRGB(88, 64, 46))
-	-- Round skirts that shrink towards the tip.
+	-- Square skirts, each turned from the one below, so the edges look jagged like needles.
 	local green = Color3.fromRGB(random:NextInteger(34, 52), random:NextInteger(84, 108), random:NextInteger(50, 62))
-	local layers = 5
+	local layers = 8
+	local spin = random:NextNumber(0, 6.28)
 	for k = 0, layers - 1 do
 		local t = k / (layers - 1)
-		local width = height * (0.5 - t * 0.4)
+		local width = height * (0.43 - t * 0.37) * random:NextNumber(0.92, 1.08)
 		local leaves = part({
 			Name = "Leaves",
-			Size = Vector3.new(height * 0.12, width, width),
-			CFrame = CFrame.new(ground) * lean * CFrame.new(0, height * (0.27 + t * 0.7), 0) * CFrame.Angles(
-				random:NextNumber(-0.06, 0.06),
+			Size = Vector3.new(width, height * 0.13, width),
+			CFrame = CFrame.new(ground) * lean * CFrame.new(0, height * (0.22 + t * 0.77), 0) * CFrame.Angles(
 				0,
-				random:NextNumber(-0.06, 0.06)
-			) * UPRIGHT,
-			Color = green:Lerp(Color3.fromRGB(150, 190, 120), t * 0.22),
+				spin + k * 0.7,
+				0
+			) * CFrame.Angles(random:NextNumber(-0.08, 0.08), 0, random:NextNumber(-0.08, 0.08)),
+			-- Dark underneath, lighter towards the tip.
+			Color = green:Lerp(BLACK, 0.24 * (1 - t)):Lerp(Color3.fromRGB(150, 190, 120), t * 0.3 + k % 2 * 0.06),
 			Material = Enum.Material.LeafyGrass,
-			Shape = Enum.PartType.Cylinder,
 			CanCollide = false,
 			Parent = tree,
 		})
-		leaves.CastShadow = k < 2
+		leaves.CastShadow = k < 3
 	end
 end
 
@@ -242,24 +243,37 @@ local function buildLeafy(
 		base = Color3.fromRGB(214, random:NextInteger(116, 156), 52) -- a few autumn trees
 	end
 	local top = (CFrame.new(ground) * lean * CFrame.new(0, height, 0)).Position
-	local count = if birch then 3 else 5
-	for k = 1, count do
-		local size = height * random:NextNumber(0.42, 0.62) * (if birch then 0.8 else 1)
-		local a = k / count * math.pi * 2
-		local out = if k == count then 0 else height * 0.2
+	-- The crown: a shaded ring below, a big middle, and sunlit clumps on top.
+	type Clump = { Out: number, Up: number, Size: number, Shade: number }
+	local clumps: { Clump } = {}
+	local low, high = if birch then 2 else 4, if birch then 2 else 3
+	table.insert(clumps, { Out = 0, Up = 0.05, Size = 0.6, Shade = 0 })
+	for _ = 1, low do
+		table.insert(clumps, { Out = 0.25, Up = random:NextNumber(-0.12, -0.02), Size = 0.44, Shade = -0.2 })
+	end
+	for _ = 1, high do
+		table.insert(clumps, { Out = 0.15, Up = random:NextNumber(0.16, 0.26), Size = 0.36, Shade = 0.16 })
+	end
+	local spin = random:NextNumber(0, 6.28)
+	for k, clump in clumps do
+		local size = height * clump.Size * random:NextNumber(0.88, 1.12) * (if birch then 0.8 else 1)
+		-- The golden angle, so clumps never line up.
+		local a = spin + k * 2.4
+		local out = height * clump.Out
+		local color = if clump.Shade < 0
+			then base:Lerp(BLACK, -clump.Shade)
+			else base:Lerp(Color3.fromRGB(255, 246, 180), clump.Shade)
 		local leaves = part({
 			Name = "Leaves",
 			Size = Vector3.one * size,
-			CFrame = CFrame.new(
-				top + Vector3.new(math.cos(a) * out, height * random:NextNumber(-0.1, 0.12), math.sin(a) * out)
-			),
-			Color = shade(random, base, 0.14),
+			CFrame = CFrame.new(top + Vector3.new(math.cos(a) * out, height * clump.Up, math.sin(a) * out)),
+			Color = shade(random, color, 0.08),
 			Material = Enum.Material.Grass,
 			Shape = Enum.PartType.Ball,
 			CanCollide = false,
 			Parent = tree,
 		})
-		leaves.CastShadow = k <= 2
+		leaves.CastShadow = k <= 3
 		if kind == "Apple" then
 			local direction = Vector3.new(math.cos(a * 2.3), -0.35, math.sin(a * 2.3)).Unit
 			trim({
@@ -271,6 +285,36 @@ local function buildLeafy(
 				Parent = tree,
 			})
 		end
+	end
+	if not birch then
+		-- Roots that spread into the ground, and a branch reaching into the leaves.
+		local bark = Color3.fromRGB(94, 67, 45)
+		for k = 1, 3 do
+			trim({
+				Name = "Root",
+				Size = Vector3.new(height * 0.17, height * 0.05, height * 0.05),
+				CFrame = CFrame.new(ground)
+					* CFrame.Angles(0, spin + k * 2.1, 0)
+					* CFrame.new(height * 0.07, 0.15, 0)
+					* CFrame.Angles(0, 0, math.rad(-28)),
+				Color = bark,
+				Material = Enum.Material.Wood,
+				Parent = tree,
+			})
+		end
+		trim({
+			Name = "Branch",
+			Size = Vector3.new(height * 0.34, height * 0.04, height * 0.04),
+			CFrame = CFrame.new(ground)
+				* lean
+				* CFrame.new(0, height * 0.6, 0)
+				* CFrame.Angles(0, spin, math.rad(42))
+				* CFrame.new(height * 0.15, 0, 0),
+			Color = bark,
+			Material = Enum.Material.Wood,
+			Shape = Enum.PartType.Cylinder,
+			Parent = tree,
+		})
 	end
 	if birch then
 		-- Dark bands on the white bark.
@@ -482,17 +526,47 @@ end
 
 local function buildBoulders(folder: Instance, random: Random, ground: Vector3)
 	local red = EarthShape.regionAt(ground.X, ground.Z) == "Canyon"
-	for _ = 1, random:NextInteger(1, 3) do
-		local scale = random:NextNumber(3, 9)
-		part({
-			Name = "Rock",
-			Size = Vector3.new(scale * random:NextNumber(0.8, 1.3), scale * random:NextNumber(0.6, 1), scale),
-			CFrame = CFrame.new(ground + Vector3.new(random:NextNumber(-5, 5), scale * 0.2, random:NextNumber(-5, 5)))
-				* CFrame.Angles(random:NextNumber(-0.3, 0.3), random:NextNumber(0, 6.28), random:NextNumber(-0.3, 0.3)),
-			Color = shade(random, if red then Color3.fromRGB(190, 112, 76) else Color3.fromRGB(132, 128, 120), 0.18),
-			Material = if red then Enum.Material.Sandstone else Enum.Material.Slate,
-			Parent = folder,
-		})
+	local base = if red then Color3.fromRGB(190, 112, 76) else Color3.fromRGB(132, 128, 120)
+	for k = 1, random:NextInteger(1, 3) do
+		local scale = random:NextNumber(3, 9) / math.sqrt(k)
+		local x, z = ground.X + random:NextNumber(-5, 5), ground.Z + random:NextNumber(-5, 5)
+		local middle = CFrame.new(WorldParts.groundAt(x, z) + Vector3.yAxis * scale * 0.18)
+			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		-- Three blocks pushed through each other give a rough, many-sided rock.
+		for side = 1, 3 do
+			local flat = 1 - side * 0.12
+			part({
+				Name = "Rock",
+				Size = Vector3.new(
+					scale * flat * random:NextNumber(0.9, 1.2),
+					scale * random:NextNumber(0.55, 0.85),
+					scale * flat * random:NextNumber(0.75, 1)
+				),
+				CFrame = middle
+					* CFrame.Angles(random:NextNumber(-0.45, 0.45), side * 0.95, random:NextNumber(-0.45, 0.45)),
+				Color = shade(random, base, 0.16),
+				Material = if red then Enum.Material.Sandstone else Enum.Material.Slate,
+				Parent = folder,
+			})
+		end
+		if not red then
+			-- Moss around the foot and a few small stones that broke off.
+			for _ = 1, 3 do
+				local a = random:NextNumber(0, 6.28)
+				local size = scale * random:NextNumber(0.14, 0.26)
+				local reach = scale * random:NextNumber(0.65, 0.95)
+				local spot = WorldParts.groundAt(x + math.cos(a) * reach, z + math.sin(a) * reach)
+				local mossy = random:NextNumber() < 0.5
+				trim({
+					Name = "Pebble",
+					Size = Vector3.new(size * 1.3, size, size),
+					CFrame = CFrame.new(spot + Vector3.yAxis * size * 0.2) * CFrame.Angles(a, a * 2, 0.3),
+					Color = if mossy then Color3.fromRGB(92, 128, 66) else shade(random, base, 0.2),
+					Material = if mossy then Enum.Material.Grass else Enum.Material.Slate,
+					Parent = folder,
+				})
+			end
+		end
 	end
 end
 

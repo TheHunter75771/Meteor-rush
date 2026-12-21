@@ -149,12 +149,51 @@ local function toadstools(parent: Instance, at: CFrame, random: Random)
 	end
 end
 
+-- Flower fields: big patches of the meadows where one flower grows everywhere.
+type Field = { Petal: Color3, Tall: number, Spike: boolean }
+local FIELDS: { Field } = {
+	{ Petal = Color3.fromRGB(150, 112, 220), Tall = 2.1, Spike = true }, -- lavender
+	{ Petal = Color3.fromRGB(226, 64, 48), Tall = 1.6, Spike = false }, -- poppies
+	{ Petal = Color3.fromRGB(250, 206, 70), Tall = 1.7, Spike = false }, -- buttercups
+	{ Petal = Color3.fromRGB(96, 140, 236), Tall = 1.8, Spike = true }, -- bluebells
+}
+
+local function fieldAt(x: number, z: number): Field?
+	if math.noise(x / 80, z / 80, 3.3) < 0.2 then
+		return nil
+	end
+	-- Changes slowly over the map, so a field keeps one kind of flower.
+	local pick = math.noise(x / 260, z / 260, 9.1) + 0.5
+	return FIELDS[math.clamp(math.floor(pick * #FIELDS) + 1, 1, #FIELDS)]
+end
+
+local function fieldFlowers(parent: Instance, at: CFrame, random: Random, field: Field)
+	local green = Color3.fromRGB(84, 138, 62)
+	for _ = 1, 5 do
+		local height = field.Tall * random:NextNumber(0.75, 1.2)
+		local spot = at
+			* CFrame.new(random:NextNumber(-3, 3), 0, random:NextNumber(-3, 3))
+			* CFrame.Angles(random:NextNumber(-0.12, 0.12), 0, random:NextNumber(-0.12, 0.12))
+		local petal = field.Petal:Lerp(Color3.new(1, 1, 1), random:NextNumber(0, 0.22))
+		bit(parent, Vector3.new(0.1, height, 0.1), spot * CFrame.new(0, height / 2, 0), green, M.Grass)
+		if field.Spike then
+			local bloom = Vector3.new(0.3, height * 0.5, 0.3)
+			bit(parent, bloom, spot * CFrame.new(0, height * 0.85, 0), petal, M.SmoothPlastic)
+		else
+			bit(parent, Vector3.new(0.7, 0.2, 0.7), spot * CFrame.new(0, height, 0), petal, M.SmoothPlastic)
+		end
+	end
+end
+
 -- Grows whatever suits the ground here. Returns nil for a bare square.
 local function grow(at: CFrame, ground: Enum.Material, random: Random): Model?
 	local roll = random:NextNumber()
 	local model = Instance.new("Model")
 	model.Name = "Cover"
-	if ground == M.Grass then
+	local field = if ground == M.Grass then fieldAt(at.X, at.Z) else nil
+	if field and roll < 0.92 then
+		fieldFlowers(model, at, random, field)
+	elseif ground == M.Grass then
 		if roll < 0.5 then
 			tuft(model, at, random, Color3.fromRGB(104, 160, 74), 1.5)
 		elseif roll < 0.72 then

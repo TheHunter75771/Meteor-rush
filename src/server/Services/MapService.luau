@@ -473,6 +473,11 @@ local function buildLighting()
 		rays.Intensity = 0.05
 		rays.Spread = 0.6
 		rays.Parent = Lighting
+		-- Slightly richer colors, so the grass, water and flowers stand out.
+		local grade = Instance.new("ColorCorrectionEffect")
+		grade.Saturation = 0.12
+		grade.Contrast = 0.06
+		grade.Parent = Lighting
 	end
 
 	local old = terrain:FindFirstChildOfClass("Clouds")
