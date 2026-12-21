@@ -201,13 +201,11 @@ local function buildPanel()
 	panel.Position = UDim2.new(0.5, 0, 1, -20)
 	panel.Size = UDim2.fromOffset(620, 216)
 	panel.BackgroundColor3 = Ui.Colors.Panel
-	panel.BackgroundTransparency = 0.05
 	panel.Visible = false
 	panel.Active = true -- taps on it don't mine or move the camera
 	panel.ZIndex = 10
 	panel.Parent = Ui.getScreen()
-	Ui.corner(panel, 18)
-	Ui.stroke(panel, Ui.Colors.Accent, 3)
+	Ui.chunky(panel, 24, 5)
 
 	nameLabel = Ui.label({
 		Name = "Name",
@@ -247,7 +245,7 @@ local function buildPanel()
 		Text = "",
 		Size = UDim2.new(1, -40, 0, 20),
 		Position = UDim2.fromOffset(20, 126),
-		Color = Ui.Colors.Good,
+		Color = Ui.Colors.Gold,
 		Parent = panel,
 	})
 	rewardLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -321,10 +319,8 @@ local function showCard(prompt: ProximityPrompt, model: Model, inputType: Enum.P
 	card.Size = UDim2.fromOffset(CARD_SIZE.X - 8, CARD_SIZE.Y - 8)
 	card.Position = UDim2.fromOffset(4, 4)
 	card.BackgroundColor3 = Ui.Colors.Panel
-	card.BackgroundTransparency = 0.1
 	card.Parent = board
-	Ui.corner(card, 14)
-	Ui.stroke(card, Ui.Colors.Accent)
+	Ui.chunky(card, 18)
 	local cardScale = Instance.new("UIScale")
 	cardScale.Scale = scale
 	cardScale.Parent = card

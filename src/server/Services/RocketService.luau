@@ -51,14 +51,12 @@ local function ownedBy(player: Player, data: DataService.PlayerData): Rocket.Own
 	return owned
 end
 
--- How many more rebirths the player needs before building anything. Saves have no
--- Rebirths number until rebirths are added to the game.
+-- How many more rebirths the player needs before building anything.
 local function rebirthsLeft(data: DataService.PlayerData): number
 	if TESTING then
 		return 0
 	end
-	local done = (data :: any).Rebirths
-	return math.max(0, Config.Rocket.RebirthsNeeded - (if typeof(done) == "number" then done else 0))
+	return math.max(0, Config.Rocket.RebirthsNeeded - data.Rebirths)
 end
 
 local function isOpen(data: DataService.PlayerData, piece: Config.RocketPiece): boolean

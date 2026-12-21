@@ -36,8 +36,8 @@ local ShopController = {}
 
 local ACTION_NAME = "ShopKeys"
 local MAX_STATS = 3
-local CARD_WIDTH = 380
-local STAT_HEIGHT, STAT_GAP = 62, 8
+local CARD_WIDTH = 330
+local STAT_HEIGHT, STAT_GAP = 50, 8
 local CHIP, CHIP_GAP = 46, 14
 local SWIPE = 45 -- pixels a finger must travel to count as a swipe
 local TAP_REACH = 0.16 -- how close to an item a tap must be, as a share of the screen's height
@@ -100,7 +100,7 @@ local function layout(): Rect
 	view.chips.Size = UDim2.fromOffset(chipsWidth, CHIP)
 
 	view.close.Position = UDim2.new(1, -16, 0, 8)
-	view.coinBox.Position = UDim2.new(1, -90, 0, 10)
+	view.coinBox.Position = UDim2.new(1, -82, 0, 10)
 	local left, top, right, bottom
 	if width > height then
 		-- Wide: card on the right, item in the space on the left.
@@ -112,7 +112,7 @@ local function layout(): Rect
 		if cardHeight + 96 > height then
 			view.card.Position = UDim2.new(1, -20, 0.5, 0)
 			view.close.Position = UDim2.fromOffset(right - 16, 8)
-			view.coinBox.Position = UDim2.fromOffset(right - 90, 10)
+			view.coinBox.Position = UDim2.fromOffset(right - 82, 10)
 		end
 	else
 		-- Tall: card along the bottom, item above it.
@@ -371,7 +371,7 @@ function ShopController.open(shop: Shops.Shop, counter: BasePart)
 	end
 	-- The card is only as tall as this shop's stats need.
 	local count = #ShopItems.stats(items[1])
-	view.card.Size = UDim2.fromOffset(CARD_WIDTH, 306 + count * (STAT_HEIGHT + STAT_GAP))
+	view.card.Size = UDim2.fromOffset(CARD_WIDTH, 246 + count * (STAT_HEIGHT + STAT_GAP))
 	view.root.Visible = true
 	ContextActionService:BindActionAtPriority(
 		ACTION_NAME,
@@ -450,18 +450,18 @@ local function buildStat(card: Frame, i: number): StatRow
 	local row = box({
 		Name = "Stat" .. i,
 		Size = UDim2.new(1, -28, 0, STAT_HEIGHT),
-		Position = UDim2.fromOffset(14, 104 + (i - 1) * (STAT_HEIGHT + STAT_GAP)),
+		Position = UDim2.fromOffset(14, 88 + (i - 1) * (STAT_HEIGHT + STAT_GAP)),
 		Color = Ui.Colors.Well,
 		Parent = card,
 	})
 	local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
-	local label = text(row, "Label", UDim2.new(0.56, 0, 0, 24), UDim2.fromOffset(14, 7), LEFT, Ui.Colors.Soft)
-	local value = text(row, "Value", UDim2.fromOffset(70, 30), UDim2.new(1, -84, 0, 4), RIGHT)
-	local change = text(row, "Change", UDim2.fromOffset(64, 24), UDim2.new(1, -154, 0, 7), RIGHT)
+	local label = text(row, "Label", UDim2.new(0.54, 0, 0, 20), UDim2.fromOffset(12, 6), LEFT, Ui.Colors.Soft)
+	local value = text(row, "Value", UDim2.fromOffset(60, 25), UDim2.new(1, -72, 0, 4), RIGHT)
+	local change = text(row, "Change", UDim2.fromOffset(56, 20), UDim2.new(1, -134, 0, 6), RIGHT)
 	local bar = box({
 		Name = "Bar",
-		Size = UDim2.new(1, -28, 0, 14),
-		Position = UDim2.fromOffset(14, 39),
+		Size = UDim2.new(1, -24, 0, 11),
+		Position = UDim2.fromOffset(12, 32),
 		Color = Ui.Colors.Outline,
 		Corner = 7,
 		Parent = row,
@@ -485,20 +485,20 @@ end
 local function buildCard(root: Frame)
 	local card = box({
 		Name = "Card",
-		Size = UDim2.fromOffset(CARD_WIDTH, 516),
+		Size = UDim2.fromOffset(CARD_WIDTH, 420),
 		Color = Ui.Colors.Card,
 		Corner = 24,
 		Parent = root,
 	})
 	card.Active = true -- a tap on the card must not count as a tap on the item behind it
-	Ui.stroke(card, Ui.Colors.Outline, 5)
+	Ui.stroke(card, Ui.Colors.Outline, 4)
 	Ui.shade(card, 0.72)
 	local cardScale = Instance.new("UIScale")
 	cardScale.Parent = card
 
 	local header = box({
 		Name = "Header",
-		Size = UDim2.new(1, -20, 0, 82),
+		Size = UDim2.new(1, -20, 0, 68),
 		Position = UDim2.fromOffset(10, 10),
 		Color = Ui.Colors.Gold,
 		Corner = 18,
@@ -507,8 +507,8 @@ local function buildCard(root: Frame)
 	Ui.stroke(header, Ui.Colors.Outline, 3)
 	Ui.shade(header, 0.7)
 	local CENTER = Enum.TextXAlignment.Center
-	local name = text(header, "Name", UDim2.new(1, -24, 0, 42), UDim2.fromOffset(12, 6), CENTER)
-	local tag = text(header, "Tag", UDim2.new(1, -24, 0, 22), UDim2.fromOffset(12, 51), CENTER)
+	local name = text(header, "Name", UDim2.new(1, -24, 0, 34), UDim2.fromOffset(12, 6), CENTER)
+	local tag = text(header, "Tag", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 43), CENTER)
 
 	local stats: { StatRow } = {}
 	for i = 1, MAX_STATS do
@@ -516,16 +516,16 @@ local function buildCard(root: Frame)
 	end
 
 	-- These sit at the bottom, so they follow the card's height.
-	local note = text(card, "Note", UDim2.new(1, -36, 0, 24), UDim2.new(0, 18, 1, -190), CENTER, Ui.Colors.Gold)
+	local note = text(card, "Note", UDim2.new(1, -36, 0, 20), UDim2.new(0, 18, 1, -156), CENTER, Ui.Colors.Gold)
 	local priceRow = box({
 		Name = "Price",
-		Size = UDim2.new(1, -28, 0, 56),
-		Position = UDim2.new(0, 14, 1, -156),
+		Size = UDim2.new(1, -28, 0, 44),
+		Position = UDim2.new(0, 14, 1, -126),
 		Color = Ui.Colors.Well,
 		Parent = card,
 	})
 	Ui.coin({
-		Size = 38,
+		Size = 30,
 		Position = UDim2.new(0, 14, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = priceRow,
@@ -533,16 +533,16 @@ local function buildCard(root: Frame)
 	local price = text(
 		priceRow,
 		"Value",
-		UDim2.new(1, -78, 0, 38),
-		UDim2.fromOffset(64, 9),
+		UDim2.new(1, -66, 0, 30),
+		UDim2.fromOffset(54, 7),
 		Enum.TextXAlignment.Left,
 		Ui.Colors.Gold
 	)
 	local action = Ui.button({
 		Name = "Action",
 		Text = "",
-		Size = UDim2.new(1, -28, 0, 76),
-		Position = UDim2.new(0, 14, 1, -90),
+		Size = UDim2.new(1, -28, 0, 60),
+		Position = UDim2.new(0, 14, 1, -73),
 		Parent = card,
 	})
 	action.Activated:Connect(act)
@@ -553,7 +553,7 @@ local function arrow(root: Frame, name: string, symbol: string, anchorX: number,
 	local b = Ui.button({
 		Name = name,
 		Text = symbol,
-		Size = UDim2.fromOffset(72, 84),
+		Size = UDim2.fromOffset(62, 72),
 		AnchorPoint = Vector2.new(anchorX, 0.5),
 		Color = Ui.Colors.Accent,
 		Parent = root,
@@ -575,7 +575,7 @@ function ShopController.init()
 	-- Top row: shop name, your Coins, close.
 	local titleBox = box({
 		Name = "Title",
-		Size = UDim2.fromOffset(250, 54),
+		Size = UDim2.fromOffset(200, 44),
 		Position = UDim2.fromOffset(16, 10),
 		Color = Ui.Colors.Card,
 		Corner = 18,
@@ -583,30 +583,30 @@ function ShopController.init()
 	})
 	Ui.stroke(titleBox, Ui.Colors.Outline, 4)
 	Ui.shade(titleBox)
-	local title = text(titleBox, "Text", UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 10), Enum.TextXAlignment.Center)
+	local title = text(titleBox, "Text", UDim2.new(1, -28, 0, 28), UDim2.fromOffset(14, 8), Enum.TextXAlignment.Center)
 	local coinBox = box({
 		Name = "Coins",
-		Size = UDim2.fromOffset(190, 54),
-		Position = UDim2.new(1, -90, 0, 10),
+		Size = UDim2.fromOffset(160, 44),
+		Position = UDim2.new(1, -82, 0, 10),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Well,
-		Corner = 27,
+		Corner = 22,
 		Parent = root,
 	})
 	Ui.stroke(coinBox, Ui.Colors.Outline, 4)
-	Ui.coin({ Size = 40, Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = coinBox })
+	Ui.coin({ Size = 32, Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = coinBox })
 	local coins = text(
 		coinBox,
 		"Value",
-		UDim2.new(1, -72, 0, 34),
-		UDim2.fromOffset(56, 10),
+		UDim2.new(1, -58, 0, 28),
+		UDim2.fromOffset(46, 8),
 		Enum.TextXAlignment.Left,
 		Ui.Colors.Gold
 	)
 	local close = Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(58, 58),
+		Size = UDim2.fromOffset(52, 50),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
 		Parent = root,

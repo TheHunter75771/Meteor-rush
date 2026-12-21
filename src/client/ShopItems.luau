@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 
 local player = Players.LocalPlayer
 
@@ -60,13 +61,14 @@ end
 
 function ShopItems.list(shopId: string): { Item }
 	local list: { Item } = {}
+	local rebirths = Rebirths.of(player)
 	if shopId == "PickaxeShop" then
 		for _, pickaxe in Pickaxes.sorted() do
 			table.insert(list, {
 				Key = "Pickaxe" .. pickaxe.Id,
 				Name = pickaxe.DisplayName,
 				Color = pickaxe.Color,
-				Price = pickaxe.Price,
+				Price = Rebirths.price(pickaxe.Price, rebirths),
 				Pickaxe = pickaxe,
 			})
 		end
@@ -77,7 +79,7 @@ function ShopItems.list(shopId: string): { Item }
 				Key = "Backpack" .. level,
 				Name = `Backpack Lv {level}`,
 				Color = Config.ShopView.BackpackColors[level] or upgrade.Color,
-				Price = info.Price,
+				Price = Rebirths.price(info.Price, rebirths),
 				Level = level,
 			})
 		end
@@ -146,16 +148,23 @@ function ShopItems.stats(item: Item): { Stat }
 	local pickaxe = item.Pickaxe
 	if pickaxe then
 		local mine = equippedPickaxe() or pickaxe
-		local hits, damage, perSecond = 0, 0, 0
+		local ore, mineOre = pickaxe.Damage * pickaxe.OreYield, mine.Damage * mine.OreYield
+		local speed = Rebirths.speed(Rebirths.of(player))
+		local hits, mostOre, perSecond = 0, 0, 0
 		for _, other in Config.Pickaxes do
-			damage = math.max(damage, other.Damage)
-			hits = math.max(hits, 1 / other.SwingCooldown)
-			perSecond = math.max(perSecond, other.Damage / other.SwingCooldown)
+			mostOre = math.max(mostOre, other.Damage * other.OreYield)
+			hits = math.max(hits, speed / other.SwingCooldown)
+			perSecond = math.max(perSecond, other.Damage * other.OreYield * speed / other.SwingCooldown)
 		end
 		return {
-			stat("Ore per hit", pickaxe.Damage, mine.Damage, damage),
-			stat("Hits per second", 1 / pickaxe.SwingCooldown, 1 / mine.SwingCooldown, hits),
-			stat("Ore per second", pickaxe.Damage / pickaxe.SwingCooldown, mine.Damage / mine.SwingCooldown, perSecond),
+			stat("Ore per hit", ore, mineOre, mostOre),
+			stat("Hits per second", speed / pickaxe.SwingCooldown, speed / mine.SwingCooldown, hits),
+			stat(
+				"Ore per second",
+				ore * speed / pickaxe.SwingCooldown,
+				mineOre * speed / mine.SwingCooldown,
+				perSecond
+			),
 		}
 	end
 	local levels = Config.Upgrades.Backpack.Levels

@@ -51,6 +51,7 @@ type Crater = {
 local MeteorService = {}
 
 local meteors: { [string]: Meteor } = {}
+local healing: { [Meteor]: boolean } = {} -- gone, but their hole is still open or filling in
 local nextId = 0
 local random = Random.new()
 
@@ -66,13 +67,27 @@ local function countActive(): number
 	return n
 end
 
+-- How far from the middle of a crater its saved block of terrain can reach. The
+-- 4 covers rounding up to the terrain grid.
+local function craterReach(size: number): number
+	return size * Config.Meteor.CraterRadiusScale + math.max(4, size * 0.3) + 4 + 4
+end
+
+-- Would a crater here touch another one's ground? Each crater puts back the ground
+-- it saved, so two that share ground would leave a hole behind for good.
+local function isTooClose(spot: Vector3, radius: number, other: Meteor): boolean
+	local away = (other.Landing - spot) * Vector3.new(1, 0, 1)
+	return away.Magnitude < (other.Radius + radius) * 3.4 + 8
+		or math.max(math.abs(away.X), math.abs(away.Z)) < craterReach(radius * 2) + craterReach(other.Radius * 2)
+end
+
 -- A random spot in the wilds (outside the hub, away from beacons and other
 -- meteors, and off rock outcrops). With `near` (the middle of a plot) it lands
--- just outside that plot instead. Returns the ground point.
-local function pickLandingSpot(radius: number, near: Vector3?): Vector3
+-- just outside that plot instead. Returns the ground point, or nil when there is no
+-- free ground.
+local function pickLandingSpot(radius: number, near: Vector3?): Vector3?
 	local inner = Config.Map.HubRadius + radius * 3.4 + 4
 	local outer = Config.Map.ArenaRadius - radius - 12
-	local spot = Vector3.zero
 	for attempt = 1, 160 do
 		-- Wants a clearing as wide as the crater and its rubble. If that is hard
 		-- to find, settles for a smaller one rather than a lake or a cliff.
@@ -82,7 +97,7 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3
 		local even = math.sqrt(random:NextNumber(inner * inner, outer * outer))
 		local r = inner + (outer - inner) * ((even - inner) / (outer - inner)) ^ Config.Meteor.FarBias
 		local theta = random:NextNumber() * math.pi * 2
-		spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
+		local spot = Vector3.new(math.cos(theta) * r, 0, math.sin(theta) * r)
 		if near then
 			local from = Config.Map.PlotSize / 2 + radius * 1.5
 			local away = random:NextNumber(from, from + Config.Meteor.NearZoneWidth)
@@ -93,20 +108,26 @@ local function pickLandingSpot(radius: number, near: Vector3?): Vector3
 			and not MapService.isBlocked(spot, room)
 		if clear then
 			for _, other in meteors do
-				local flat = other.Landing * Vector3.new(1, 0, 1)
-				-- Far enough apart that their craters never overlap.
-				if (flat - spot).Magnitude < (other.Radius + radius) * 3.4 + 8 then
+				if isTooClose(spot, radius, other) then
 					clear = false
 					break
 				end
 			end
 		end
 		if clear then
-			break
+			for other in healing do
+				if isTooClose(spot, radius, other) then
+					clear = false
+					break
+				end
+			end
+		end
+		if clear then
+			local ground = MapService.groundAt(spot.X, spot.Z)
+			return ground
 		end
 	end
-	local ground = MapService.groundAt(spot.X, spot.Z)
-	return ground
+	return nil
 end
 
 local function updateHealthBar(meteor: Meteor)
@@ -206,8 +227,10 @@ local function removeMeteor(meteor: Meteor, broken: boolean)
 	local crater = meteor.Crater
 	if crater then
 		-- The crater stays a while, then the ground heals.
+		healing[meteor] = true
 		task.delay(Config.Meteor.CraterHealDelay, function()
 			healCrater(crater)
+			healing[meteor] = nil
 		end)
 	end
 	for _, child in part:GetChildren() do
@@ -259,7 +282,7 @@ local function digCrater(ground: Vector3, size: number): Crater
 	local bowlRadius = size * Config.Meteor.CraterRadiusScale
 	local bowlCenter = ground + Vector3.new(0, bowlRadius * 0.3, 0)
 	local lining = math.max(4, size * 0.3)
-	local reach = bowlRadius + lining + 4
+	local reach = bowlRadius + lining + 4 -- keep craterReach in step with this
 	local region = Region3.new(ground - Vector3.one * reach, ground + Vector3.one * reach):ExpandToGrid(4)
 	local materials, occupancies = terrain:ReadVoxels(region, 4)
 
@@ -575,9 +598,8 @@ end
 
 -- Drops one meteor of the given kind somewhere in the wilds.
 -- `near` = the middle of a plot: land just outside it, a short walk away.
-function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
-	nextId += 1
-	local id = "M" .. nextId
+-- Returns false when there is no free ground for it right now.
+function MeteorService.spawn(kind: MeteorKind, near: Vector3?): boolean
 	local look = KIND_LOOKS[kind]
 	local health = random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
 	if kind == "Golden" then
@@ -596,7 +618,16 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
 		elseif kind == "Shower" then Config.Shower.ShowerOreMultiplier
 		else 1
 
-	local ground = pickLandingSpot(radius, near)
+	local free = pickLandingSpot(radius, near)
+	if free == nil and near then
+		free = pickLandingSpot(radius, nil) -- it's full around that plot
+	end
+	if free == nil then
+		return false
+	end
+	local ground: Vector3 = free
+	nextId += 1
+	local id = "M" .. nextId
 	-- Sits down in its hole (see digCrater).
 	local landing = ground - Vector3.new(0, radius * 0.3, 0)
 	-- Every meteor starts as one of the bright stars in the sky. Each player's
@@ -702,6 +733,7 @@ function MeteorService.spawn(kind: MeteorKind, near: Vector3?)
 	task.delay(Config.Meteor.Lifetime, function()
 		removeMeteor(meteor, false)
 	end)
+	return true
 end
 
 function MeteorService.countActive(): number
@@ -761,8 +793,9 @@ local function spawnWave()
 		if countActive() >= Config.Meteor.MaxActive then
 			break
 		end
-		MeteorService.spawn("Normal", neediestPlot())
-		spawned += 1
+		if MeteorService.spawn("Normal", neediestPlot()) then
+			spawned += 1
+		end
 	end
 	if spawned > 0 then
 		Remotes.get().Notify
@@ -952,8 +985,9 @@ function MeteorService.init()
 		end
 		local plot = PlotSpots.workEnd(index)
 		if countNear(plot) == 0 and countActive() < Config.Meteor.MaxActive then
-			MeteorService.spawn("Normal", plot)
-			Remotes.get().Notify:FireClient(player, "A meteor is falling near your base!", "info")
+			if MeteorService.spawn("Normal", plot) then
+				Remotes.get().Notify:FireClient(player, "A meteor is falling near your base!", "info")
+			end
 		end
 	end)
 

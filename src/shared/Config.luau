@@ -11,7 +11,8 @@ export type PickaxeConfig = {
 	Id: string,
 	DisplayName: string,
 	Price: number, -- Coins
-	Damage: number, -- meteor HP removed per swing (also ore gained per swing)
+	Damage: number, -- meteor HP removed per swing
+	OreYield: number, -- ore gained per HP removed: better pickaxes get more out of the same meteor
 	SwingCooldown: number, -- seconds between swings
 	Color: Color3,
 	Order: number, -- position in the shop list
@@ -33,7 +34,7 @@ Config.Meteor = {
 	SpawnInterval = 30, -- seconds between meteor spawns
 	FirstSpawnDelay = 3, -- seconds after the server starts before the first meteor
 	PerWave = 3, -- meteors in each spawn wave
-	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
+	ExtraPerPlayers = 1, -- one extra meteor per wave for every this many players
 	MaxActive = 18, -- no new meteors spawn while this many are on the map (outside showers)
 	MinHealth = 40, -- weakest meteor (also the smallest)
 	MaxHealth = 120, -- toughest meteor (also the biggest)
@@ -100,7 +101,7 @@ export type BuildingPiece = {
 }
 
 Config.Building = {
-	BonusPerPiece = 2, -- % more Coins for each piece, for good
+	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
 	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
 	-- and the highest parts start DropSpread seconds after the lowest.
@@ -117,13 +118,13 @@ Config.Building = {
 		{ Id = "Racks", DisplayName = "Storage racks", Price = 2000 },
 		{ Id = "Stock", DisplayName = "Forklift and stock", Price = 3000 },
 		{ Id = "Pipes", DisplayName = "Pipes and power", Price = 5000, Needs = { "Walls" } },
-		{ Id = "Workshop", DisplayName = "Workshop", Price = 7500 },
-		{ Id = "Crane", DisplayName = "Overhead crane", Price = 12000, Needs = { "Frame" } },
-		{ Id = "Office", DisplayName = "Control office", Price = 18000 },
-		{ Id = "BreakRoom", DisplayName = "Break room", Price = 28000, Needs = { "Office" } },
-		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 40000, Needs = { "Office" } },
-		{ Id = "Loading", DisplayName = "Loading hall", Price = 48000 },
-		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 55000, Needs = { "Roof" } },
+		{ Id = "Workshop", DisplayName = "Workshop", Price = 8000 },
+		{ Id = "Crane", DisplayName = "Overhead crane", Price = 14000, Needs = { "Frame" } },
+		{ Id = "Office", DisplayName = "Control office", Price = 25000 },
+		{ Id = "BreakRoom", DisplayName = "Break room", Price = 45000, Needs = { "Office" } },
+		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 70000, Needs = { "Office" } },
+		{ Id = "Loading", DisplayName = "Loading hall", Price = 100000 },
+		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 130000, Needs = { "Roof" } },
 	} :: { BuildingPiece },
 }
 
@@ -132,6 +133,13 @@ Config.Building = {
 
 Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
+}
+
+-- How big the screens and buttons are. Raise FullSizeAt to make everything smaller.
+Config.Ui = {
+	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
+	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
+	MaxScale = 1.1,
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -196,10 +204,10 @@ Config.Upgrades = {
 			{ Value = 60, Price = 350 },
 			{ Value = 90, Price = 900 },
 			{ Value = 130, Price = 2200 },
-			{ Value = 180, Price = 5000 },
-			{ Value = 250, Price = 11000 },
-			{ Value = 320, Price = 24000 },
-			{ Value = 400, Price = 50000 },
+			{ Value = 200, Price = 6000 },
+			{ Value = 320, Price = 18000 },
+			{ Value = 500, Price = 60000 },
+			{ Value = 800, Price = 150000 },
 		},
 	},
 	RefinerySpeed = {
@@ -212,15 +220,15 @@ Config.Upgrades = {
 		InRefinery = true,
 		Format = "%g ore/s",
 		Levels = {
-			{ Value = 1, Price = 0 },
-			{ Value = 1.5, Price = 150 },
-			{ Value = 2, Price = 450 },
-			{ Value = 3, Price = 1200 },
-			{ Value = 4, Price = 3000 },
-			{ Value = 5.5, Price = 7000 },
-			{ Value = 7, Price = 15000 },
-			{ Value = 9.5, Price = 32000 },
-			{ Value = 12, Price = 65000 },
+			{ Value = 1.5, Price = 0 },
+			{ Value = 2.5, Price = 150 },
+			{ Value = 4, Price = 450 },
+			{ Value = 6, Price = 1200 },
+			{ Value = 8, Price = 3000 },
+			{ Value = 11, Price = 8000 },
+			{ Value = 16, Price = 30000 },
+			{ Value = 23, Price = 110000 },
+			{ Value = 32, Price = 320000 },
 		},
 	},
 	RefineryStorage = {
@@ -233,12 +241,12 @@ Config.Upgrades = {
 		InRefinery = true,
 		Format = "holds %g ore",
 		Levels = {
-			{ Value = 500, Price = 0 },
-			{ Value = 800, Price = 300 },
-			{ Value = 1300, Price = 1000 },
-			{ Value = 2000, Price = 3500 },
-			{ Value = 3000, Price = 9000 },
-			{ Value = 4500, Price = 22000 },
+			{ Value = 600, Price = 0 },
+			{ Value = 1000, Price = 300 },
+			{ Value = 1600, Price = 1000 },
+			{ Value = 3000, Price = 4000 },
+			{ Value = 6000, Price = 15000 },
+			{ Value = 12000, Price = 50000 },
 		},
 	},
 	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
@@ -258,8 +266,8 @@ Config.Upgrades = {
 			{ Value = 5, Price = 200 },
 			{ Value = 10, Price = 700 },
 			{ Value = 15, Price = 2200 },
-			{ Value = 20, Price = 6500 },
-			{ Value = 25, Price = 16000 },
+			{ Value = 20, Price = 10000 },
+			{ Value = 25, Price = 35000 },
 		},
 	},
 	Press = {
@@ -275,10 +283,10 @@ Config.Upgrades = {
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 4000 },
-			{ Value = 20, Price = 12000 },
-			{ Value = 30, Price = 28000 },
-			{ Value = 40, Price = 60000 },
-			{ Value = 50, Price = 110000 },
+			{ Value = 20, Price = 15000 },
+			{ Value = 30, Price = 45000 },
+			{ Value = 40, Price = 120000 },
+			{ Value = 50, Price = 260000 },
 		},
 	},
 	Smelter = {
@@ -296,9 +304,9 @@ Config.Upgrades = {
 			{ Value = 1.15, Price = 250 },
 			{ Value = 1.3, Price = 800 },
 			{ Value = 1.45, Price = 2500 },
-			{ Value = 1.6, Price = 7000 },
-			{ Value = 1.8, Price = 18000 },
-			{ Value = 2, Price = 45000 },
+			{ Value = 1.6, Price = 10000 },
+			{ Value = 1.8, Price = 40000 },
+			{ Value = 2, Price = 140000 },
 		},
 	},
 	Polisher = {
@@ -315,9 +323,9 @@ Config.Upgrades = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 1500 },
 			{ Value = 20, Price = 5000 },
-			{ Value = 30, Price = 14000 },
-			{ Value = 40, Price = 32000 },
-			{ Value = 50, Price = 70000 },
+			{ Value = 30, Price = 20000 },
+			{ Value = 40, Price = 60000 },
+			{ Value = 50, Price = 170000 },
 		},
 	},
 	Beacons = {
@@ -384,6 +392,7 @@ Config.Meshes = {
 
 -- How big pickaxes look on the character (1 = the original design size).
 Config.PickaxeScale = 0.6
+Config.EquipCooldown = 0.3 -- shortest time between two pickaxe switches, in seconds
 
 -- Pickaxes -------------------------------------------------------------------
 -- The first pickaxe is free and every player owns it from the start.
@@ -394,6 +403,7 @@ Config.Pickaxes = {
 		DisplayName = "Rusty Pick",
 		Price = 0,
 		Damage = 1,
+		OreYield = 1,
 		SwingCooldown = 0.6,
 		Color = Color3.fromRGB(150, 110, 80),
 		Order = 1,
@@ -403,6 +413,7 @@ Config.Pickaxes = {
 		DisplayName = "Iron Pick",
 		Price = 150,
 		Damage = 2,
+		OreYield = 1,
 		SwingCooldown = 0.5,
 		Color = Color3.fromRGB(190, 190, 200),
 		Order = 2,
@@ -412,6 +423,7 @@ Config.Pickaxes = {
 		DisplayName = "Steel Pick",
 		Price = 400,
 		Damage = 3,
+		OreYield = 1,
 		SwingCooldown = 0.5,
 		Color = Color3.fromRGB(120, 150, 185),
 		Order = 3,
@@ -421,6 +433,7 @@ Config.Pickaxes = {
 		DisplayName = "Crystal Pick",
 		Price = 900,
 		Damage = 4,
+		OreYield = 1,
 		SwingCooldown = 0.45,
 		Color = Color3.fromRGB(110, 200, 255),
 		Order = 4,
@@ -430,6 +443,7 @@ Config.Pickaxes = {
 		DisplayName = "Obsidian Pick",
 		Price = 2000,
 		Damage = 6,
+		OreYield = 1,
 		SwingCooldown = 0.45,
 		Color = Color3.fromRGB(150, 90, 235),
 		Order = 5,
@@ -439,6 +453,7 @@ Config.Pickaxes = {
 		DisplayName = "Plasma Pick",
 		Price = 4500,
 		Damage = 8,
+		OreYield = 1.25,
 		SwingCooldown = 0.4,
 		Color = Color3.fromRGB(255, 90, 200),
 		Order = 6,
@@ -446,8 +461,9 @@ Config.Pickaxes = {
 	Magma = {
 		Id = "Magma",
 		DisplayName = "Magma Pick",
-		Price = 12000,
+		Price = 18000,
 		Damage = 10,
+		OreYield = 1.5,
 		SwingCooldown = 0.4,
 		Color = Color3.fromRGB(255, 110, 40),
 		Order = 7,
@@ -455,8 +471,9 @@ Config.Pickaxes = {
 	Frost = {
 		Id = "Frost",
 		DisplayName = "Frost Pick",
-		Price = 30000,
+		Price = 75000,
 		Damage = 12,
+		OreYield = 2,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(170, 230, 255),
 		Order = 8,
@@ -464,8 +481,9 @@ Config.Pickaxes = {
 	Void = {
 		Id = "Void",
 		DisplayName = "Void Pick",
-		Price = 75000,
+		Price = 240000,
 		Damage = 16,
+		OreYield = 2.5,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(125, 70, 255),
 		Order = 9,
@@ -473,8 +491,9 @@ Config.Pickaxes = {
 	Starforged = {
 		Id = "Starforged",
 		DisplayName = "Starforged Pick",
-		Price = 180000,
+		Price = 650000,
 		Damage = 22,
+		OreYield = 3,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(255, 205, 90),
 		Order = 10,
@@ -519,9 +538,8 @@ Config.Village = {
 	PromptDistance = 14, -- studs from a shop counter at which the Shop button appears (keep below Stations.Range)
 	VillagerCount = 14, -- villagers walking the streets, besides the ones at work (drawn on each player's device; 0 = none)
 	VillagerSpeed = 5, -- studs per second
-	VillagerRange = 320, -- villagers and the windmill stop moving when the camera is farther than this
+	VillagerRange = 320, -- villagers stop moving when the camera is farther than this
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
-	WindmillSpeed = 20, -- degrees per second
 }
 
 -- Quests -------------------------------------------------------------------------
@@ -590,6 +608,24 @@ Config.Quests = {
 	} :: { [string]: QuestNumbers },
 }
 
+-- Rebirths ----------------------------------------------------------------------
+-- Starting over in exchange for buffs that stay for good. Coins, ore, pickaxes,
+-- the backpack, beacons, machines and the warehouse reset. Quests, titles, the
+-- rocket, leaderboard totals and anything else bought with Robux stay.
+
+Config.Rebirth = {
+	FirstCost = 50000, -- Coins for the first rebirth
+	CostGrowth = 3, -- each one costs this many times the one before
+	Max = 10, -- most rebirths a player can have (the gate on the plot has a light for each)
+	-- Buffs per rebirth, all in percent. They add up: 3 rebirths = 3 times these.
+	CoinBonus = 50, -- more Coins from refined ore
+	SpeedBonus = 10, -- faster mining and a faster refinery
+	Discount = 5, -- cheaper pickaxes, backpacks, beacons, machines and building pieces (not the rocket)
+	-- In Studio a rebirth is free, and the save goes back to how it was the next
+	-- time the player joins. false = same rules as the live game.
+	StudioTest = true,
+}
+
 -- Rocket ------------------------------------------------------------------------
 -- The launch site in the meadow. Finishing a villager's quest line unlocks one
 -- piece, and the player then pays its price on a step-on button at the site.
@@ -607,7 +643,7 @@ Config.Rocket = {
 	-- In Studio every piece is unlocked and free, starts unbuilt and is never
 	-- saved, so the whole site can be looked at. false = same rules as the live game.
 	StudioTest = true,
-	RebirthsNeeded = 0, -- rebirths a player needs before they can build any piece (0 = none)
+	RebirthsNeeded = 3, -- rebirths a player needs before they can build any piece (0 = none)
 	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
 	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
 	-- When several move at once, each starts LowerGap seconds after the one below it.
@@ -676,19 +712,146 @@ Config.Leaderboards = {
 }
 
 -- Game passes ---------------------------------------------------------------------
--- Shown in the village's game pass shop. Nothing is for sale yet: the shop says
--- "Opening soon" until prices are decided and the passes exist on Roblox.
+-- Shown in the village's game pass shop. An Id of 0 means it isn't on Roblox yet, so
+-- the shop says "Opening soon". In Studio you can then tap its button to try it for
+-- free. The price players see and pay is the one set on Roblox. Robux is only a note
+-- of the price to set there. Never rename a Key: the code looks passes up by it.
 
-export type GamePassConfig = { DisplayName: string, Description: string, Color: Color3 }
+export type GamePassConfig = {
+	Key: string,
+	Id: number, -- from the Creator Dashboard, 0 = not made yet
+	Robux: number,
+	DisplayName: string,
+	Description: string,
+	Color: Color3,
+}
 
 Config.GamePasses = {
 	{
+		Key = "FasterSprint",
+		Id = 0,
+		Robux = 99,
 		DisplayName = "Faster Sprint",
 		Description = "Sprint faster, all the time",
 		Color = Color3.fromRGB(110, 200, 255),
 	},
-	{ DisplayName = "Double Ore", Description = "Get 2x ore from every meteor", Color = Color3.fromRGB(255, 200, 70) },
+	{
+		Key = "AutoMine",
+		Id = 0,
+		Robux = 149,
+		DisplayName = "Auto Mine",
+		Description = "Swings by itself next to a meteor",
+		Color = Color3.fromRGB(230, 120, 40),
+	},
+	{
+		Key = "VIP",
+		Id = 0,
+		Robux = 199,
+		DisplayName = "VIP",
+		Description = "Gold name tag, trail and plot sign",
+		Color = Color3.fromRGB(255, 208, 110),
+	},
+	{
+		Key = "PocketBeacon",
+		Id = 0,
+		Robux = 249,
+		DisplayName = "Pocket Beacon",
+		Description = "Send your ore home from anywhere",
+		Color = Color3.fromRGB(120, 235, 200),
+	},
+	{
+		Key = "DoubleOre",
+		Id = 0,
+		Robux = 399,
+		DisplayName = "Double Ore",
+		Description = "2x ore, and your refinery runs 2x as fast",
+		Color = Color3.fromRGB(255, 200, 70),
+	},
 } :: { GamePassConfig }
+
+-- What the passes do.
+Config.PassPerks = {
+	SprintSpeed = 44, -- studs per second with Faster Sprint (Player.SprintSpeed without)
+	OreMultiplier = 2, -- Double Ore: ore from meteors
+	RefineryMultiplier = 2, -- Double Ore: refinery speed. Without this, the refinery would hold the extra ore back
+	BeamCooldown = 30, -- seconds between uses of the Pocket Beacon
+	VipColor = Color3.fromRGB(255, 208, 110),
+}
+
+-- Things players can buy again and again. Ids and prices work like the passes above.
+-- Coin packs are sized by what the buyer's own refinery earns, so they stay useful
+-- all game. The shop shows the exact amount before anyone pays.
+export type ProductConfig = {
+	Key: string,
+	Id: number, -- from the Creator Dashboard, 0 = not made yet
+	Robux: number,
+	Kind: "Coins" | "Boost" | "Shower",
+	DisplayName: string,
+	Description: string,
+	Color: Color3,
+	Minutes: number?, -- Coins: minutes of refinery income it gives. Boost: minutes it lasts
+	MinCoins: number?, -- Coins: never fewer than this
+}
+
+Config.Products = {
+	{
+		Key = "CoinsSmall",
+		Id = 0,
+		Robux = 29,
+		Kind = "Coins",
+		DisplayName = "Pouch of Coins",
+		Description = "15 minutes of refinery income",
+		Color = Color3.fromRGB(255, 205, 60),
+		Minutes = 15,
+		MinCoins = 1000,
+	},
+	{
+		Key = "CoinsMedium",
+		Id = 0,
+		Robux = 79,
+		Kind = "Coins",
+		DisplayName = "Chest of Coins",
+		Description = "45 minutes of refinery income",
+		Color = Color3.fromRGB(255, 180, 50),
+		Minutes = 45,
+		MinCoins = 3000,
+	},
+	{
+		Key = "CoinsLarge",
+		Id = 0,
+		Robux = 179,
+		Kind = "Coins",
+		DisplayName = "Vault of Coins",
+		Description = "2 hours of refinery income",
+		Color = Color3.fromRGB(255, 150, 40),
+		Minutes = 120,
+		MinCoins = 8000,
+	},
+	{
+		Key = "CoinBoost",
+		Id = 0,
+		Robux = 39,
+		Kind = "Boost",
+		DisplayName = "2x Coins",
+		Description = "Double refinery Coins for 15 minutes",
+		Color = Color3.fromRGB(80, 210, 120),
+		Minutes = 15,
+	},
+	{
+		Key = "MeteorShower",
+		Id = 0,
+		Robux = 49,
+		Kind = "Shower",
+		DisplayName = "Call a Meteor Shower",
+		Description = "A meteor shower for the whole server",
+		Color = Color3.fromRGB(90, 170, 255),
+	},
+} :: { ProductConfig }
+
+Config.ProductRules = {
+	BoostMultiplier = 2, -- what the Coin boost does to refinery Coins
+	MaxShowersWaiting = 2, -- called showers that can wait in line before nobody can buy another
+}
 
 -- How each world looks. The meteor shower fades the sky back to these values.
 export type WorldLook = {
@@ -973,6 +1136,7 @@ Config.Shower = {
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
+	ViewDistance = 300, -- studs from the camera: other players' hits farther away make no sparks or sounds
 	CameraShakeRange = 70, -- studs: players closer than this feel a meteor land
 	CameraShakeStrength = 0.8, -- studs of camera wobble at the impact point
 	CameraShakeTime = 0.5, -- seconds
