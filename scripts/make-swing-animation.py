@@ -12,7 +12,7 @@ Angles are degrees, applied as CFrame.Angles(x, y, z) on each joint:
   shoulder X  + lifts the arm forward and up (90 = straight ahead, 180 = up)
   shoulder Z  + moves the arm out to the side
   elbow X     + bends the forearm forward
-  grip X      wrist: + tips the pick head back, - snaps it forward
+  grip X      wrist: + tips the pick head up, - tips it down
   waist X     - leans the chest forward;  waist Y + turns the right shoulder forward
   left X/Z    the free arm, for balance
 """
@@ -32,8 +32,8 @@ def ease_in_out_sine(t): return -(math.cos(math.pi * t) - 1) / 2
 
 # (time as a share of LENGTH, easing into this pose, pose)
 KEYS = [
-    # Wind-up: fast lift that slows at the top, pick cocked behind the head.
-    (0.36, ease_out_cubic, dict(sx=175, sz=10, elbow=75, grip=10, wx=8, wy=-25, lx=40, lz=-20)),
+    # Wind-up: fast lift that slows at the top, pick level behind the head.
+    (0.36, ease_out_cubic, dict(sx=175, sz=10, elbow=45, grip=-35, wx=8, wy=-25, lx=40, lz=-20)),
     # Strike: accelerates all the way into the rock. Must match Config.Swing.ImpactAt.
     (0.55, ease_in_cubic, dict(sx=40, sz=0, elbow=5, grip=-60, wx=-18, wy=18, lx=-25, lz=-8)),
     # Impact: a small bounce off the rock.
