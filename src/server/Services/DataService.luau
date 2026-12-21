@@ -46,6 +46,10 @@ export type PlayerData = {
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
 	},
+	Offline: {
+		LastSeen: number, -- when they last played (Unix time; 0 = never noted)
+		Pending: number, -- Coins made while away that haven't been collected
+	},
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
 	Stats: {
@@ -76,6 +80,7 @@ local TEMPLATE: PlayerData = {
 	Rocket = {},
 	Rebirths = 0,
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	Offline = { LastSeen = 0, Pending = 0 },
 	BoostLeft = 0,
 	Receipts = {},
 	Stats = {
@@ -277,6 +282,7 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.EquippedPickaxe = TEMPLATE.EquippedPickaxe
 	data.Upgrades = copy(TEMPLATE.Upgrades)
 	data.Building = {}
+	data.Offline.Pending = 0 -- or Coins could be saved up for after a rebirth
 	data.Rebirths += 1
 end
 
