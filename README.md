@@ -188,7 +188,12 @@ old blocky villagers stand in.
 | --- | --- |
 | How much a quest asks for and pays | `Config.Quests` in `src/shared/Config.luau` |
 | The story and what quest givers say | `src/shared/Quests.luau` |
+| How the six quest givers look | `GIVERS` in `src/client/VillagerLooks.luau` |
 | Names, jobs and small talk of everyone else | `src/client/VillagerPeople.luau` |
+
+After a villager's last story quest they give one daily quest a day. Those change at
+midnight UTC and pay a few minutes of the player's own refinery income
+(`Config.Quests.DailyMinutes`).
 
 Never rename a quest: players' saves remember them by name.
 
