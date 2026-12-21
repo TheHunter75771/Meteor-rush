@@ -7,15 +7,17 @@
          The key is saved encrypted for your Windows account only, in
          %APPDATA%\MeteorRush\open-cloud.json. It never goes in the repo.
       2. Finds FBX or GLB files in meshes\meteors, meshes\pickaxes and
-         meshes\refinery, meshes\village and meshes\nature (the scripted
-         kits, which come with the repo).
+         meshes\backpacks, and in meshes\refinery, meshes\village and
+         meshes\nature (the scripted kits, which come with the repo).
       3. Uploads any file that is new or changed since the last run.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads.
       5. Commits those two files. Push them in GitHub Desktop.
 
     Pickaxe files are named after the pickaxe id in Config.Pickaxes, for
-    example meshes\pickaxes\Iron.fbx. Meteor files can have any name.
+    example meshes\pickaxes\Iron.fbx. Backpack files are named after the
+    level, for example meshes\backpacks\Level3.glb. Meteor files can have
+    any name.
 
     Run with -ResetKey to enter a new user id and API key.
 #>
@@ -189,9 +191,9 @@ function Write-Luau($entries) {
         foreach ($p in $pickaxes) { $lines += "`t`t$($p.name) = `"$($p.modelId)`", -- $($p.file)" }
         $lines += "`t} :: { [string]: string },"
     }
-    # The scripted kits, one table each.
-    foreach ($kit in @("refinery", "village", "nature")) {
-        $title = $kit.Substring(0, 1).ToUpper() + $kit.Substring(1)
+    # Backpacks and the scripted kits, one table each.
+    foreach ($kit in @("backpack", "refinery", "village", "nature")) {
+        $title = if ($kit -eq "backpack") { "Backpacks" } else { $kit.Substring(0, 1).ToUpper() + $kit.Substring(1) }
         $pieces = @($entries | Where-Object { $_.kind -eq $kit } | Sort-Object name)
         if ($pieces.Count -eq 0) {
             $lines += "`t$title = {} :: { [string]: string },"
@@ -256,13 +258,13 @@ function Save-ToGit($summary) {
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
-New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $MeshDir "meteors"), (Join-Path $MeshDir "pickaxes"), (Join-Path $MeshDir "backpacks"), (Join-Path $MeshDir "refinery"), (Join-Path $MeshDir "village"), (Join-Path $MeshDir "nature") | Out-Null
 $pickaxeIds = Get-PickaxeIds
 $entries = [System.Collections.ArrayList]@(Read-Manifest)
 
 $found = @()
-$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; refinery = "refinery"; village = "village"; nature = "nature" }
-foreach ($kind in @("meteor", "pickaxe", "refinery", "village", "nature")) {
+$folders = @{ meteor = "meteors"; pickaxe = "pickaxes"; backpack = "backpacks"; refinery = "refinery"; village = "village"; nature = "nature" }
+foreach ($kind in @("meteor", "pickaxe", "backpack", "refinery", "village", "nature")) {
     $folderName = $folders[$kind]
     $folder = Join-Path $MeshDir $folderName
     $files = @(Get-ChildItem -Path $folder -File | Where-Object { $ContentTypes.ContainsKey($_.Extension.ToLower()) } | Sort-Object Name)
@@ -275,6 +277,12 @@ foreach ($kind in @("meteor", "pickaxe", "refinery", "village", "nature")) {
                 continue
             }
             $name = $match
+        } elseif ($kind -eq "backpack") {
+            if ($name -notmatch "^Level([1-9]\d*)$") {
+                Write-Host "Skipping backpacks\$($f.Name): name it after its level (Level1, Level2 and so on)." -ForegroundColor Yellow
+                continue
+            }
+            $name = "Level$($Matches[1])"
         } elseif ($kind -in @("refinery", "village", "nature")) {
             if ($name -notmatch "^[A-Za-z]\w*$") {
                 Write-Host "Skipping $folderName\$($f.Name): use only letters and numbers in the name." -ForegroundColor Yellow

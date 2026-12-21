@@ -1,6 +1,7 @@
 --!strict
 --[[
-	MeshAssets: loads the 3D meshes for meteors, pickaxes, refineries and the village.
+	MeshAssets: loads the 3D meshes for meteors, pickaxes, backpacks, refineries and
+	the village.
 
 	Two sources, checked in this order:
 	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
@@ -134,6 +135,14 @@ function MeshAssets.pickaxe(pickaxeId: string): Config.MeshEntry?
 	return nil
 end
 
+-- The mesh for a backpack level, or nil if that level has none uploaded. Only the
+-- uploader writes MeshUploads, so its table is missing until the first upload.
+function MeshAssets.backpack(level: number): Config.MeshEntry?
+	local uploads: { [string]: string } = (MeshUploads :: any).Backpacks or {}
+	local modelId = uploads[`Level{level}`]
+	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
+end
+
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
 -- studs. Returns nil if the mesh is not set or failed to load.
 function MeshAssets.make(entry: Config.MeshEntry, longest: number): MeshPart?
@@ -241,6 +250,12 @@ function MeshAssets.init()
 	end
 	for id in Config.Pickaxes do
 		local entry = MeshAssets.pickaxe(id)
+		if entry then
+			task.spawn(template, entry)
+		end
+	end
+	for level in Config.Upgrades.Backpack.Levels do
+		local entry = MeshAssets.backpack(level)
 		if entry then
 			task.spawn(template, entry)
 		end

@@ -253,10 +253,23 @@ Config.Meshes = {
 		Iron = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Crystal = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 		Plasma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Steel = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Obsidian = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Magma = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Frost = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Void = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
+		Starforged = { MeshId = "", TextureId = "", Rotation = Vector3.new(0, 90, 0) },
 	} :: { [string]: MeshEntry },
 	-- How long a pickaxe mesh is from end of handle to top of head, in studs,
 	-- before Config.PickaxeScale.
 	PickaxeLength = 4,
+	-- Backpacks (meshes/backpacks/Level1.glb and so on). Longest side in studs at
+	-- the first and the last level; the levels between grow evenly.
+	BackpackSize = { First = 2, Last = 2.9 },
+	BackpackTurn = 180, -- degrees; use 0 if the straps show instead of the front
+	-- How far the straps stick out at each level, as a share of the longest side.
+	-- That much sinks into the player, so the bag itself rests on their back.
+	BackpackStraps = { 0.05, 0.03, 0.1, 0.16, 0.23, 0.12, 0.02, 0.28, 0.22 },
 }
 
 -- How big pickaxes look on the character (1 = the original design size).
