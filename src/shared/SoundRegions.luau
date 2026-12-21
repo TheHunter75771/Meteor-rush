@@ -75,4 +75,22 @@ return {
 		NumberRange.new(39.280, 47.280),
 		NumberRange.new(54.520, 62.520),
 	},
+	CountBeep = {
+		NumberRange.new(62.640, 62.940),
+	},
+	LiftoffBeep = {
+		NumberRange.new(63.060, 63.960),
+	},
+	Steam = {
+		NumberRange.new(64.080, 69.080),
+	},
+	Launch = {
+		NumberRange.new(69.200, 87.200),
+	},
+	Clunk = {
+		NumberRange.new(87.320, 88.720),
+	},
+	Space = {
+		NumberRange.new(88.840, 97.840),
+	},
 } :: { [string]: { NumberRange } }

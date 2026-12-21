@@ -36,6 +36,7 @@ local function startServices(): any
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
 	require(Services.RocketService).init()
+	require(Services.LaunchService).init()
 	require(Services.PassService).init()
 	require(Services.DroneService).init()
 	require(Services.LeaderboardService).init()

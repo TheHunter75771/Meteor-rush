@@ -683,6 +683,23 @@ Config.Rocket = {
 	LowerHeight = 36,
 	LowerTime = 3.2,
 	LowerGap = 1.4,
+	-- The launch. Times are in seconds and add up to about 26.
+	Launch = {
+		-- true lets players launch in the live game. Keep it false until there is a
+		-- planet to land on. In Studio launching always works while StudioTest is on.
+		Open = false,
+		StudioKey = Enum.KeyCode.L, -- in Studio, this key plays the launch from anywhere, with or without a rocket
+		BoardTime = 3.4, -- the bridge swings away
+		CountTime = 5, -- countdown
+		FireLead = 1.6, -- the engines light this long before liftoff
+		FlightTime = 10, -- from liftoff until the view cuts to space
+		SpaceTime = 7.6,
+		Rest = 8, -- after a launch, before the next one can start
+		Shake = 1, -- 0 = the camera never shakes
+		ShakeRange = 420, -- studs from the pad where other players still feel it
+		Volume = 0.9,
+		SoundRange = 1400, -- studs
+	},
 	Pieces = {
 		{ Id = "Plans", DisplayName = "Control room", Price = 15000, Quest = "Elder5", Giver = "Elder Maren" },
 		{ Id = "Foundation", DisplayName = "Launch pad", Price = 200000, Quest = "Farmer5", Giver = "Odo" },

@@ -35,6 +35,9 @@ Rocket.Groups = {
 	"Umbilicals", -- the hoses from the tower to the rocket
 }
 
+-- The groups that fly, from the ground up.
+Rocket.Flying = { "EnginePad", "HullPad", "CapsulePad" }
+
 function Rocket.get(id: string): Config.RocketPiece?
 	for _, piece in Config.Rocket.Pieces do
 		if piece.Id == id then
