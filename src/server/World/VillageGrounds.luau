@@ -29,7 +29,14 @@ local WATER = Color3.fromRGB(40, 74, 76)
 -- Square and market ---------------------------------------------------------------------
 
 -- A market stall with a cloth roof and goods for sale. Customers stand at -Z.
-function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods: { Color3 }, bread: boolean?)
+function VillageGrounds.stall(
+	parent: Instance,
+	at: CFrame,
+	cloth: Color3,
+	goods: { Color3 },
+	bread: boolean?,
+	giver: string?
+)
 	local modeled = Meshes.place(parent, "StallFrame", at, C.Timber, M.Wood) ~= nil
 	local dyed = Kit.faded(cloth, 0.25)
 	if modeled then
@@ -94,7 +101,9 @@ function VillageGrounds.stall(parent: Instance, at: CFrame, cloth: Color3, goods
 	)
 	Kit.crate(parent, at * CFrame.new(6.4, 0, 0.6) * CFrame.Angles(0, 0.4, 0), 2.2)
 	Kit.lantern(parent, at * CFrame.new(3.4, 8.55, -2.6))
-	Kit.villagerSpot(parent, at * CFrame.new(0, 0, 3), "Seller")
+	-- A quest giver stands beside the stall, where the goods don't hide them.
+	local spot = if giver then CFrame.new(6.2, 0, -2.8) else CFrame.new(0, 0, 3)
+	Kit.villagerSpot(parent, at * spot, "Seller", giver)
 end
 
 function VillageGrounds.well(parent: Instance, at: CFrame)
@@ -429,7 +438,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 			pillar(parent, "JettyPost", 8, 0.8, at * CFrame.new(side * 2.5, -1.1, z), C.Timber, M.Wood)
 		end
 	end
-	Kit.villagerSpot(parent, at * CFrame.new(0.6, 1.4, -8.7) * CFrame.Angles(0, math.pi, 0), "Fish")
+	Kit.villagerSpot(parent, at * CFrame.new(0.6, 1.4, -8.7) * CFrame.Angles(0, math.pi, 0), "Fish", "Angler")
 	pillar(parent, "FishBucket", 1.4, 1.4, at * CFrame.new(-1.5, 2, -9.4), C.Iron, M.Metal)
 	VillageGrounds.bench(parent, at * CFrame.new(-13, 0, -19) * CFrame.Angles(0, math.pi - 0.5, 0), true)
 	Kit.tree(parent, at * CFrame.new(20, 0, 13), 1.5, "Birch")
@@ -592,7 +601,7 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 	deco(parent, "ScarecrowHead", Vector3.one * 1.4, crow * CFrame.new(0, 6.5, 0), HAY, M.Fabric, BALL)
 	pillar(parent, "ScarecrowHat", 0.2, 2.8, crow * CFrame.new(0, 7, 0), C.Timber, M.Fabric)
 	pillar(parent, "ScarecrowHat", 1, 1.4, crow * CFrame.new(0, 7.5, 0), C.Timber, M.Fabric)
-	Kit.villagerSpot(parent, field * CFrame.new(-4, 0.3, -7.5), "Hoe")
+	Kit.villagerSpot(parent, field * CFrame.new(-4, 0.3, -7.5), "Hoe", "Farmer")
 	Kit.villagerSpot(parent, field * CFrame.new(5, 0.3, 7.5) * CFrame.Angles(0, 1.2, 0), "Hoe")
 
 	-- Sheep pen in front, beside the road.

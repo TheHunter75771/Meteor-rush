@@ -87,7 +87,7 @@ local WORK: { [string]: Job } = {
 		Title = "Angler",
 		Lines = {
 			"Shh. You'll scare them.",
-			"There's something big and shiny at the bottom of the lake, out east. It isn't a fish.",
+			"There's something big and shiny at the bottom of the big lake. It isn't a fish.",
 			"The fish bite better after a meteor lands. I don't ask why.",
 		},
 	},
