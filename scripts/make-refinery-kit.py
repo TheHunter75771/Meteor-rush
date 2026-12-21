@@ -2032,6 +2032,90 @@ def WallUnit(m):  # air conditioner on brackets, 4.4 x 3.2 x 1.9. The wall is on
 
 
 @piece
+def VendingBody(m):  # vending machine cabinet, front toward -Z, foot at the origin, 4 wide and 7.6 tall
+    m.box((0, 3.95, 1.25), (4, 7.1, 0.2), 0.03)
+    for x, wide in ((1.9, 0.2), (-1.4, 1.2)):  # side wall, and the thick control side
+        m.box((x, 3.95, 0), (wide, 7.1, 2.5), 0.06)
+    m.box((0, 7.0, 0), (4, 1.0, 2.5), 0.08)
+    m.box((0, 1.25, 0), (4, 1.7, 2.5), 0.08)
+    m.box((0, 0.3, 0.05), (3.7, 0.3, 2.2))
+    for x in (-1.6, 1.6):
+        for z in (-0.9, 1.0):
+            m.cyl((x, 0, z), (x, 0.3, z), 0.16, 10)
+    for y in (2.1, 6.5):  # rim around the window
+        m.box((0.5, y, -1.27), (2.8, 0.12, 0.1), 0.03)
+    for x in (-0.82, 1.84):
+        m.box((x, 4.3, -1.27), (0.12, 4.5, 0.1), 0.03)
+    for k in range(9):  # cooling slots on both sides
+        for x in (-2.01, 2.01):
+            m.box((x, 0.9 + k * 0.14, 0.5), (0.05, 0.05, 1.1))
+
+
+@piece
+def VendingTrays(m):  # five trays with wire spirals, placed with a VendingBody
+    for row in range(5):
+        y = 2.3 + row * 0.84
+        m.box((0.5, y, -0.05), (2.55, 0.06, 1.9))
+        m.box((0.5, y + 0.02, -1.02), (2.55, 0.2, 0.06), 0.02)
+        for k in range(4):
+            x = -0.43 + k * 0.62
+            coil = [(x + 0.24 * math.cos(a / 8 * math.tau), y + 0.3 + 0.24 * math.sin(a / 8 * math.tau),
+                     -0.95 + a / 32 * 1.5) for a in range(33)]
+            m.pipe(coil, 0.018, 4)
+
+
+@piece
+def VendingTrim(m):  # keypad, coin slot, card reader, hatch and lock of a VendingBody
+    m.box((-1.4, 4.9, -1.28), (0.8, 0.44, 0.08), 0.03)
+    for row in range(4):
+        for k in range(3):
+            m.box((-1.62 + k * 0.22, 4.45 - row * 0.2, -1.29), (0.16, 0.14, 0.1), 0.03)
+    m.box((-1.4, 3.35, -1.32), (0.6, 0.5, 0.16), 0.05)
+    m.box((-1.4, 3.2, -1.42), (0.42, 0.05, 0.08))
+    m.box((-1.4, 2.75, -1.28), (0.36, 0.36, 0.08), 0.04)
+    m.box((-1.4, 2.75, -1.34), (0.05, 0.22, 0.06))
+    m.box((-1.4, 2.2, -1.28), (0.5, 0.4, 0.08), 0.05)
+    m.cyl((-1.82, 3.9, -1.22), (-1.82, 3.9, -1.34), 0.1, 14)
+    m.box((0.5, 1.3, -1.27), (2.5, 0.95, 0.08), 0.03)
+    m.box((0.5, 1.28, -1.33), (2.2, 0.7, 0.08), 0.05)
+    m.box((0.5, 1.56, -1.4), (1.5, 0.07, 0.1), 0.02)
+
+
+@piece
+def SodaCan(m):  # drink can, 0.62 tall, foot at the origin
+    m.revolve([(0, 0.03), (0.13, 0.03), (0.15, 0), (0.2, 0.06), (0.2, 0.52), (0.155, 0.59), (0.165, 0.62),
+               (0.145, 0.62), (0.14, 0.59), (0, 0.59)], (0, 0, 0), 20)
+    m.box((0, 0.6, -0.03), (0.07, 0.02, 0.14))
+
+
+@piece
+def SnackBag(m):  # puffed bag with crimped ends, 0.7 tall, foot at the origin
+    rows = []
+    for j in range(9):
+        t = j / 8
+        puff = 0.13 * math.sin(math.pi * t) ** 0.6 if 0 < j < 8 else 0
+        rows.append((0.06 + t * 0.58, puff + 0.012, 0.25 - 0.03 * math.sin(math.pi * t)))
+    points, faces = [], []
+    around = 16
+    for y, deep, wide in rows:
+        for k in range(around):
+            a = k / around * math.tau
+            c, s = math.cos(a), math.sin(a)
+            points.append((math.copysign(abs(c) ** 0.6, c) * wide, y, s * deep))
+    for j in range(8):
+        for k in range(around):
+            n = (k + 1) % around
+            faces.append((j * around + k, (j + 1) * around + k, (j + 1) * around + n, j * around + n))
+    faces.append(tuple(range(around)))
+    faces.append(tuple(reversed(range(8 * around, 9 * around))))
+    m.faces([Vector(p) for p in points], faces, True)
+    for y in (0.035, 0.665):
+        for k in range(12):
+            m.box((-0.231 + k * 0.042, y, 0), (0.03, 0.07, 0.035))
+        m.box((0, y, 0), (0.5, 0.07, 0.02))
+
+
+@piece
 def Crystal(m):  # cut gem, 2.6 tall, points up, middle at the origin
     m.revolve([(0, -1.3), (0.62, -0.35), (0.72, 0.25), (0.4, 0.95), (0, 1.3)], (0, 0, 0), 6)
 

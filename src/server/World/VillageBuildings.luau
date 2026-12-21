@@ -156,17 +156,28 @@ local ICONS: { [string]: (parent: Instance, at: CFrame) -> () } = {
 -- floor height, with -Z facing the customer.
 local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 	PickaxeShop = function(parent, back)
-		for i, pickaxe in Pickaxes.sorted() do
-			local x = 8.4 - (i - 1) * 5.6 -- +X is the customer's left
-			local panel = back * CFrame.new(x, 6.2, -0.5)
-			deco(parent, "RackPanel", Vector3.new(4.6, 6.4, 0.3), panel, C.Plank, M.WoodPlanks)
-			deco(parent, "RackTrim", Vector3.new(5, 0.4, 0.5), panel * CFrame.new(0, 3.3, 0), pickaxe.Color, M.Metal)
+		-- Two rows. The best ones hang on top; the lower row leaves room for the
+		-- shopkeeper in the middle and the forge and anvil at the ends.
+		local list = Pickaxes.sorted()
+		local low = math.max(0, #list - 6)
+		for i, pickaxe in list do
+			local top = i > low
+			local place = if top then i - low else i
+			local x, y
+			if top then
+				x, y = 17.5 - (place - 1) * 7, 11.6 -- +X is the customer's left
+			else
+				x, y = ({ 12.6, 5.6, -5.6, -12.6 })[place] or 0, 5.7
+			end
+			local panel = back * CFrame.new(x, y, -0.5)
+			deco(parent, "RackPanel", Vector3.new(5.4, 5.3, 0.3), panel, C.Plank, M.WoodPlanks)
+			deco(parent, "RackTrim", Vector3.new(5.8, 0.4, 0.5), panel * CFrame.new(0, 2.8, 0), pickaxe.Color, M.Metal)
 			for _, side in { -1, 1 } do
 				deco(
 					parent,
 					"RackPeg",
 					Vector3.new(0.3, 0.3, 1),
-					panel * CFrame.new(side * 0.6, 1.1, -0.5),
+					panel * CFrame.new(side * 0.6, 0.9, -0.5),
 					C.Iron,
 					M.Metal
 				)
@@ -176,11 +187,11 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 			spot:SetAttribute("Id", pickaxe.Id)
 		end
 		-- An anvil and a glowing forge behind the counter.
-		local anvil = back * CFrame.new(-7, 0.8, -6)
+		local anvil = back * CFrame.new(-16.5, 0.8, -6)
 		pillar(parent, "AnvilStump", 2.4, 2.2, anvil * CFrame.new(0, 1.2, 0), C.Timber, M.Wood)
 		deco(parent, "Anvil", Vector3.new(3.2, 0.9, 1.3), anvil * CFrame.new(0, 3.2, 0), C.Iron, M.Metal)
 		deco(parent, "AnvilNeck", Vector3.new(1.4, 0.6, 1), anvil * CFrame.new(0, 2.6, 0), C.Iron, M.Metal)
-		local forge = back * CFrame.new(9.5, 0.8, -5)
+		local forge = back * CFrame.new(16.8, 0.8, -3.6)
 		deco(parent, "Forge", Vector3.new(4, 3, 4), forge * CFrame.new(0, 1.5, 0), C.DarkStone, M.Cobblestone)
 		local coals = deco(
 			parent,
@@ -193,14 +204,23 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		WorldParts.light(coals, Color3.fromRGB(255, 140, 60), 12, 1.2)
 	end,
 	BackpackShop = function(parent, back)
-		local maxLevel = #Config.Upgrades.Backpack.Levels
-		deco(parent, "Shelf", Vector3.new(23, 0.5, 3.4), back * CFrame.new(0, 4.4, -2), C.Plank, M.WoodPlanks)
-		deco(parent, "ShelfFront", Vector3.new(23, 3.4, 0.4), back * CFrame.new(0, 2.6, -3.4), C.Timber, M.WoodPlanks)
-		for i, level in { 1, math.ceil(maxLevel * 0.4), math.ceil(maxLevel * 0.7), maxLevel } do
-			local x = 8.4 - (i - 1) * 5.6 -- +X is the customer's left
-			local stand = back * CFrame.new(x, 4.65, -2)
-			pillar(parent, "StandBase", 0.4, 2.4, stand * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
-			local spot = marker(parent, "BackpackDisplay", "DisplaySpot", stand * CFrame.new(0, 2.4, 0))
+		-- Every backpack level, on two shelves: small ones below, big ones on top.
+		local levels = #Config.Upgrades.Backpack.Levels
+		local below = levels // 2
+		deco(parent, "Shelf", Vector3.new(38, 0.5, 3.4), back * CFrame.new(0, 4.4, -2), C.Plank, M.WoodPlanks)
+		deco(parent, "ShelfFront", Vector3.new(38, 3.4, 0.4), back * CFrame.new(0, 2.6, -3.4), C.Timber, M.WoodPlanks)
+		deco(parent, "Shelf", Vector3.new(38, 0.5, 3), back * CFrame.new(0, 9.2, -1.6), C.Plank, M.WoodPlanks)
+		for x = -18, 18, 9 do
+			deco(parent, "ShelfBrace", Vector3.new(0.4, 1.4, 2.2), back * CFrame.new(x, 8.3, -1.2), C.Timber, M.Wood)
+		end
+		for level = 1, levels do
+			local top = level > below
+			local count = if top then levels - below else below
+			local place = if top then level - below else level
+			local x = (0.5 - (place - 0.5) / count) * 36 -- +X is the customer's left
+			local stand = back * CFrame.new(x, if top then 9.45 else 4.65, if top then -1.6 else -2)
+			pillar(parent, "StandBase", 0.4, 2.2, stand * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
+			local spot = marker(parent, "BackpackDisplay", "DisplaySpot", stand * CFrame.new(0, 1.9, 0))
 			spot:SetAttribute("Kind", "Backpack")
 			spot:SetAttribute("Level", level)
 		end
@@ -210,7 +230,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 				parent,
 				"ClothRoll",
 				Vector3.new(5, 1.3, 1.3),
-				back * CFrame.new(-9, 1.4 + (i // 3) * 1.2, -5.4 - (i % 2) * 1.35) * CFrame.new((i // 3) * 0.6, 0, 0),
+				back * CFrame.new(-16, 1.4 + (i // 3) * 1.2, -5.4 - (i % 2) * 1.35) * CFrame.new((i // 3) * 0.6, 0, 0),
 				color,
 				M.Fabric,
 				Enum.PartType.Cylinder
@@ -566,8 +586,8 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, random: Random)
 	local model = Instance.new("Model")
 	model.Name = shop.Id
-	local W, D = 26, 18
-	local FLOOR, OPEN = 0.8, 12 -- floor height, and height of the open front
+	local W, D = shop.Width or 26, 18
+	local FLOOR, OPEN = 0.8, shop.Open or 12 -- floor height, and height of the open front
 	local base = at * CFrame.new(0, FLOOR, 0)
 	local front = -D / 2
 
@@ -633,14 +653,14 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	for _, face in faces(upper * CFrame.new(0, 0.9, 0), UW, UD) do
 		timberFace(model, face.cframe, face.width, UH, true)
 	end
-	Kit.sign(model, upper * CFrame.new(0, 3.9, -UD / 2 - 0.7), 19, 4, shop.SignText, shop.Color)
+	Kit.sign(model, upper * CFrame.new(0, 3.9, -UD / 2 - 0.7), W * 0.73, 4, shop.SignText, shop.Color)
 	for _, side in { -1, 1 } do
 		Kit.lantern(model, upper * CFrame.new(side * (UW / 2 - 1.4), 0, -UD / 2 - 0.8))
 	end
 
 	-- Roof with the shop's icon in the gable.
 	local eaves = upper * CFrame.new(0, 0.9 + UH, 0)
-	local RISE = 10
+	local RISE = if W > 30 then 13 else 10
 	Kit.roof(model, UW, UD, RISE, eaves, shop.RoofColor)
 	for _, z in { -UD / 2 + 0.4, UD / 2 - 0.4 } do
 		Kit.gable(model, UW, RISE, 0.8, eaves * CFrame.new(0, 0, z), C.Plaster, M.Plaster)
@@ -698,8 +718,8 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		WHITE,
 		M.SmoothPlastic
 	)
-	for _, x in { -7, 7 } do
-		Kit.lantern(model, base * CFrame.new(x, OPEN, -2), true)
+	for _, x in { -0.27, 0.27 } do
+		Kit.lantern(model, base * CFrame.new(x * W, OPEN, -2), true)
 	end
 
 	counter:SetAttribute("Station", shop.Id)

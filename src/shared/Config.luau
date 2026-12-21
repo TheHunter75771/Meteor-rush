@@ -75,8 +75,9 @@ Config.Refinery = {
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
 	InteriorViewDistance = 280, -- studs: racks, office and other indoor detail aren't drawn past this
 	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
-	-- If the warehouse pieces all face backwards after an upload, change this to 180.
-	MeshTurn = 0, -- degrees
+	-- Roblox turns uploaded pieces half way around, so the builders turn them back.
+	-- The village and nature pieces use this too.
+	MeshTurn = 180, -- degrees
 	-- The overhead crane: how far it rolls each way (studs), and seconds for a round trip.
 	Crane = { Along = 25, AlongTime = 74, Across = 8, AcrossTime = 41 },
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
@@ -283,6 +284,15 @@ Config.Pickaxes = {
 		Color = Color3.fromRGB(190, 190, 200),
 		Order = 2,
 	},
+	Steel = {
+		Id = "Steel",
+		DisplayName = "Steel Pick",
+		Price = 400,
+		Damage = 3,
+		SwingCooldown = 0.5,
+		Color = Color3.fromRGB(120, 150, 185),
+		Order = 3,
+	},
 	Crystal = {
 		Id = "Crystal",
 		DisplayName = "Crystal Pick",
@@ -290,7 +300,16 @@ Config.Pickaxes = {
 		Damage = 4,
 		SwingCooldown = 0.45,
 		Color = Color3.fromRGB(110, 200, 255),
-		Order = 3,
+		Order = 4,
+	},
+	Obsidian = {
+		Id = "Obsidian",
+		DisplayName = "Obsidian Pick",
+		Price = 2000,
+		Damage = 6,
+		SwingCooldown = 0.45,
+		Color = Color3.fromRGB(150, 90, 235),
+		Order = 5,
 	},
 	Plasma = {
 		Id = "Plasma",
@@ -299,7 +318,43 @@ Config.Pickaxes = {
 		Damage = 8,
 		SwingCooldown = 0.4,
 		Color = Color3.fromRGB(255, 90, 200),
-		Order = 4,
+		Order = 6,
+	},
+	Magma = {
+		Id = "Magma",
+		DisplayName = "Magma Pick",
+		Price = 12000,
+		Damage = 10,
+		SwingCooldown = 0.4,
+		Color = Color3.fromRGB(255, 110, 40),
+		Order = 7,
+	},
+	Frost = {
+		Id = "Frost",
+		DisplayName = "Frost Pick",
+		Price = 30000,
+		Damage = 12,
+		SwingCooldown = 0.38,
+		Color = Color3.fromRGB(170, 230, 255),
+		Order = 8,
+	},
+	Void = {
+		Id = "Void",
+		DisplayName = "Void Pick",
+		Price = 75000,
+		Damage = 16,
+		SwingCooldown = 0.38,
+		Color = Color3.fromRGB(125, 70, 255),
+		Order = 9,
+	},
+	Starforged = {
+		Id = "Starforged",
+		DisplayName = "Starforged Pick",
+		Price = 180000,
+		Damage = 22,
+		SwingCooldown = 0.38,
+		Color = Color3.fromRGB(255, 205, 90),
+		Order = 10,
 	},
 } :: { [string]: PickaxeConfig }
 

@@ -1206,5 +1206,395 @@ def DuckBill(m, r):  # same origin as Duck
     m.box((0, 1.05, -1.28), (0.24, 0.07, 0.34), 0.03, turn(x=0.1))
 
 
+# --- The meteor in the square --------------------------------------------------------
+
+PITS_SEED = Vector((3, 7, 1))
+
+
+def meteor_pits():
+    r = random.Random("Meteor")
+    return [(Vector([r.uniform(-1, 1) for _ in range(3)]).normalized(), r.uniform(0.18, 0.42)) for _ in range(17)]
+
+
+def meteor_surface(d, pits, fine=True):
+    """How far the monument's rock reaches in direction d."""
+    seed = PITS_SEED
+    q = 1 + 0.3 * noise.noise(d * 1.1 + seed) + 0.1 * noise.noise(d * 3.1 + seed)
+    if fine:
+        q += 0.05 * noise.noise(d * 8 + seed) + 0.022 * noise.noise(d * 19 + seed)
+        q += 0.035 * abs(noise.noise(d * 5 + seed * 2))
+    for pit, wide in pits:
+        t = (d - pit).length / wide
+        if t < 1:
+            q -= wide * 0.42 * (1 - t * t)
+        elif t < 1.35:
+            q += wide * 0.13 * math.sin((t - 1) / 0.35 * math.pi)
+    return q * 5.87
+
+
+def meteor_half(m, sign):
+    # Two halves, so each can have a fine surface and stay under the triangle limit.
+    pits = meteor_pits()
+    kit.bmesh.ops.create_icosphere(m.bm, subdivisions=6, radius=1)
+    gone = [f for f in m.bm.faces if f.calc_center_median().y * sign <= 0]
+    kit.bmesh.ops.delete(m.bm, geom=gone, context="FACES")
+    for v in m.bm.verts:
+        d = v.co.normalized()
+        v.co = d * meteor_surface(d, pits)
+
+
+@piece
+def MeteorTop(m, r):  # upper half of the big meteor, 12 across, middle of the rock at the origin
+    meteor_half(m, 1)
+
+
+@piece
+def MeteorBottom(m, r):  # lower half, same origin
+    meteor_half(m, -1)
+
+
+@piece
+def MeteorCracks(m, r):  # glowing cracks that run over MeteorTop and MeteorBottom, same origin
+    pits = meteor_pits()
+
+    def crack(d, heading, length, width, branches):
+        points, widths = [], []
+        steps = int(length / 0.055)
+        for i in range(steps + 1):
+            points.append(d * (meteor_surface(d, pits) + 0.02))
+            widths.append(width * (1 - i / steps) ** 0.7 * r.uniform(0.7, 1.25) + 0.015)
+            heading = (heading - d * heading.dot(d)).normalized()
+            heading.rotate(Matrix.Rotation(r.uniform(-0.65, 0.65), 3, d))
+            if branches and i > 2 and r.random() < 0.16:
+                side = heading.copy()
+                side.rotate(Matrix.Rotation(r.choice((-1, 1)) * r.uniform(0.6, 1.1), 3, d))
+                crack(d.copy(), side, length * 0.4, width * 0.6, branches - 1)
+            d = (d + heading * 0.055).normalized()
+        rings = []
+        for i, p in enumerate(points):
+            ahead = (points[min(i + 1, steps)] - points[max(i - 1, 0)]).normalized()
+            up = p.normalized()
+            side = ahead.cross(up).normalized()
+            rings.append([m.bm.verts.new(p + side * widths[i]), m.bm.verts.new(p + up * 0.05), m.bm.verts.new(p - side * widths[i]), m.bm.verts.new(p - up * 0.12)])
+        made = [m.bm.faces.new(rings[0]), m.bm.faces.new(list(reversed(rings[-1])))]
+        for a, b in zip(rings, rings[1:]):
+            for k in range(4):
+                made.append(m.bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k])))
+        m.outward(made)
+
+    for i in range(15):
+        y = 1 - (i + 0.5) / 7.5
+        a = i * 2.4
+        flat = math.sqrt(1 - y * y)
+        d = Vector((math.cos(a) * flat, y, math.sin(a) * flat))
+        crack(d, d.orthogonal(), r.uniform(0.8, 1.5), 0.13, 2)
+
+
+def crystal(m, base, out, radius, length, sides=6):
+    out = Vector(out).normalized()
+    side = out.orthogonal().normalized()
+    other = out.cross(side)
+    ring = lambda q, h: [Vector(base) + out * h + (side * math.cos(k / sides * TAU) + other * math.sin(k / sides * TAU)) * q for k in range(sides)]
+    points = ring(radius * 0.8, 0) + ring(radius, length * 0.55) + ring(radius * 0.7, length * 0.8) + [Vector(base) + out * length]
+    n = sides
+    m.faces(points, [tuple(range(n))]
+            + [(j * n + k, j * n + (k + 1) % n, j * n + n + (k + 1) % n, j * n + n + k) for j in range(2) for k in range(n)]
+            + [(2 * n + k, 2 * n + (k + 1) % n, 3 * n) for k in range(n)], True)
+
+
+@piece
+def MeteorCrystals(m, r):  # crystal clusters growing out of the pits, same origin as MeteorTop
+    pits = meteor_pits()
+    for pit, wide in pits[:12]:
+        for i in range(r.randint(5, 8)):
+            lean = Vector([r.uniform(-1, 1) for _ in range(3)])
+            lean -= pit * lean.dot(pit)
+            d = (pit + lean * wide * 0.45).normalized()
+            size = r.uniform(0.6, 1.25) * wide * 4.6 * (1.25 if i == 0 else 0.8)
+            crystal(m, d * (meteor_surface(d, pits) - 0.3), pit + lean * 0.55, size * 0.17, size + 0.3)
+
+
+@piece
+def MeteorDebris(m, r):  # broken rock floating in a ring around the meteor, 10 from the middle
+    for i in range(22):
+        a = i / 22 * TAU + r.uniform(-0.1, 0.1)
+        far = r.uniform(8.8, 10.6)
+        size = r.uniform(0.25, 0.95) if i % 4 else r.uniform(0.9, 1.3)
+        boulder(m, r, (math.cos(a) * far, r.uniform(-0.8, 0.8), math.sin(a) * far),
+                [size * r.uniform(0.7, 1.1) for _ in range(3)], 2, 0.3)
+
+
+@piece
+def MeteorRing(m, r):  # bronze ring around the meteor, 21 across and flat, with stars on it
+    sides = 72
+    shape = [(-0.22, -0.4), (0.22, -0.4), (0.22, -0.28), (0.1, -0.22), (0.1, 0.22), (0.22, 0.28), (0.22, 0.4), (-0.22, 0.4)]
+    points = [Vector((math.cos(k / sides * TAU) * (10.5 + u), v, math.sin(k / sides * TAU) * (10.5 + u))) for k in range(sides) for u, v in shape]
+    n = len(shape)
+    m.faces(points, [(k * n + j, k * n + (j + 1) % n, (k + 1) % sides * n + (j + 1) % n, (k + 1) % sides * n + j)
+                     for k in range(sides) for j in range(n)], True)
+    for i in range(24):
+        a = i / 24 * TAU
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        if i % 3:
+            m.bolt(out * 10.6, out, 0.12, 0.12)
+            continue
+        along = Vector((-math.sin(a), 0, math.cos(a)))
+        tips = [out * 10.72 + (along * math.cos(k / 8 * TAU) + Y * math.sin(k / 8 * TAU)) * (0.85 if k % 2 == 0 else 0.3) for k in range(8)]
+        m.faces(tips + [out * 11.02, out * 10.5], [f for k in range(8) for f in ((k, (k + 1) % 8, 8), ((k + 1) % 8, k, 9))], True)
+
+
+@piece
+def MonumentClaw(m, r):  # iron claw that holds the meteor: foot at the origin, curls up and in to -Z
+    path = [((0, 0, 0), 1.5, 1.3), ((0, 1.0, 0.55), 1.05, 1.2), ((0, 2.6, 0.95), 0.9, 1.1), ((0, 4.3, 0.85), 0.8, 0.95),
+            ((0, 5.8, 0.3), 0.66, 0.8), ((0, 7.0, -0.5), 0.5, 0.6), ((0, 7.9, -1.5), 0.14, 0.16)]
+    rings = []
+    for i, (p, w, h) in enumerate(path):
+        p = Vector(p)
+        ahead = (Vector(path[min(i + 1, len(path) - 1)][0]) - Vector(path[max(i - 1, 0)][0])).normalized()
+        up = X.cross(ahead)
+        c = 0.28
+        shape = [(-w / 2 + c * w, -h / 2), (w / 2 - c * w, -h / 2), (w / 2, 0), (w / 2 - c * w, h / 2), (-w / 2 + c * w, h / 2), (-w / 2, 0)]
+        rings.append([m.bm.verts.new(p + X * u + up * v) for u, v in shape])
+    made = [m.bm.faces.new(rings[0]), m.bm.faces.new(list(reversed(rings[-1])))]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(6):
+            made.append(m.bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k])))
+    m.outward(made)
+    m.box((0, 0.15, 0), (2.3, 0.5, 2.2), 0.12)
+    for x in (-0.85, 0.85):
+        for z in (-0.8, 0.8):
+            m.bolt((x, 0.4, z), Y, 0.17, 0.16)
+    for y, z, w in ((1.6, 0.72, 1.16), (3.5, 0.92, 1.02), (5.1, 0.58, 0.88)):
+        m.box((0, y, z), (w + 0.1, 0.34, 1.32 - y * 0.05), 0.07)
+        for s in (-1, 1):
+            m.bolt((s * (w / 2 + 0.04), y, z), (s, 0, 0), 0.12, 0.1)
+
+
+@piece
+def StarPlaque(m, r):  # a carved eight-pointed star 5 across, lying flat, bottom at the origin
+    tips = []
+    for k in range(16):
+        far = 2.5 if k % 4 == 0 else 1.7 if k % 2 == 0 else 0.75
+        tips.append(Vector((math.cos(k / 16 * TAU) * far, 0, math.sin(k / 16 * TAU) * far)))
+    m.faces(tips + [Vector((0, 0.3, 0)), Vector((0, -0.05, 0))],
+            [f for k in range(16) for f in ((k, (k + 1) % 16, 16), ((k + 1) % 16, k, 17))], True)
+
+
+# --- Pickaxes ------------------------------------------------------------------------
+# Three pieces each, all measured from the middle of the handle: the handle runs
+# along Y from -1.6 to 1.6, the head sits at y = 1.5 with its points along Z.
+
+
+def pick_blade(m, r, reach, thick, tall, drop, side, rough=0.0, steps=9, curve=1.7, low=0.0, sharp=0.04):
+    """One curved point of a pick head, from the socket out to a tip at z = side * reach."""
+    rings = []
+    for i in range(steps + 1):
+        t = i / steps
+        fade = (1 - t) ** 0.75
+        w, h = thick * fade + sharp, tall * fade + sharp
+        p = Vector((0, 1.5 - drop * t ** curve - low * fade, side * (0.12 + (reach - 0.12) * t)))
+        shape = [(0, -h / 2), (w / 2, -h * 0.12), (w * 0.38, h * 0.4), (0, h / 2), (-w * 0.38, h * 0.4), (-w / 2, -h * 0.12)]
+        jig = lambda: r.uniform(-rough, rough) * fade
+        rings.append([m.bm.verts.new(p + Vector((u + jig(), v + jig(), jig()))) for u, v in shape])
+    made = [m.bm.faces.new(rings[0]), m.bm.faces.new(list(reversed(rings[-1])))]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(6):
+            made.append(m.bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k])))
+    m.outward(made)
+
+
+def pick_handle(m, r, sides=8, waist=0.13, foot=0.19):
+    m.revolve([(0, -1.68), (foot * 0.8, -1.68), (foot, -1.56), (waist, -1.2), (waist * 1.08, -0.3), (waist, 0.6), (waist * 1.15, 1.3), (waist, 1.86), (0, 1.86)], sides=sides)
+
+
+def pick_wrap(m, low, high, radius, turns, thick=0.045):
+    points = [(math.cos(k / 8 * TAU) * radius, low + (high - low) * k / (turns * 8), math.sin(k / 8 * TAU) * radius) for k in range(turns * 8 + 1)]
+    m.pipe(points, thick, 5)
+
+
+@piece
+def SteelPickGrip(m, r):
+    pick_handle(m, r)
+    pick_wrap(m, -1.45, -0.45, 0.15, 9)
+
+
+@piece
+def SteelPickHead(m, r):
+    pick_blade(m, r, 2.35, 0.42, 0.56, 0.85, 1)
+    pick_blade(m, r, 2.35, 0.42, 0.56, 0.85, -1)
+    m.box((0, 1.5, 0), (0.56, 0.72, 0.74), 0.07)
+    m.box((0, 1.08, 0), (0.42, 0.24, 0.42), 0.05)
+    for s in (-1, 1):
+        m.box((s * 0.29, 1.5, 0), (0.06, 0.4, 0.42), 0.02)
+        for z in (-0.25, 0.25):
+            m.bolt((s * 0.27, 1.5 + z * 0.9, z), (s, 0, 0), 0.05, 0.07)
+
+
+@piece
+def SteelPickGlow(m, r):  # the polished trim: collar rings, end cap
+    for y in (0.92, 1.95):
+        m.revolve([(0.12, -0.05), (0.27, -0.05), (0.27, 0.05), (0.12, 0.05)], (0, y, 0), 10)
+    m.revolve([(0, -0.14), (0.2, -0.1), (0.25, 0), (0.2, 0.1), (0, 0.12)], (0, -1.7, 0), 10)
+
+
+@piece
+def ObsidianPickGrip(m, r):
+    pick_handle(m, r, 6, 0.14, 0.17)
+    pick_wrap(m, 0.7, 1.15, 0.17, 5, 0.06)
+    pick_wrap(m, -1.35, -0.7, 0.16, 5, 0.05)
+
+
+@piece
+def ObsidianPickHead(m, r):  # knapped volcanic glass
+    for s in (-1, 1):
+        pick_blade(m, r, 2.4, 0.46, 0.78, 0.8, s, 0.09, 7, 1.5)
+        for i in range(3):
+            crystal(m, (0, 1.62 - i * 0.05, s * (0.35 + i * 0.42)), (r.uniform(-0.35, 0.35), 1, s * 0.6), 0.13 - i * 0.02, 0.62 - i * 0.1, 4)
+    boulder(m, r, (0, 1.5, 0), (0.36, 0.46, 0.46), 2, 0.35)
+
+
+@piece
+def ObsidianPickGlow(m, r):  # violet veins and a gem in the end of the handle
+    for s in (-1, 1):
+        for x in (-1, 1):
+            points = [Vector((x * (0.235 * (1 - t) ** 0.75 + 0.015), 1.48 - 0.8 * t ** 1.5 + r.uniform(-0.05, 0.05), s * (0.3 + 2.0 * t))) for t in [i / 7 for i in range(7)]]
+            m.pipe(points, 0.035, 4)
+    crystal(m, (0, -1.6, 0), (0, -1, 0), 0.17, 0.42)
+
+
+@piece
+def MagmaPickGrip(m, r):
+    pick_handle(m, r, 7, 0.15, 0.2)
+    for y in (-1.45, -0.95, -0.45, 0.05):
+        m.revolve([(0.1, -0.09), (0.21, -0.07), (0.21, 0.07), (0.1, 0.09)], (0, y, 0), 7)
+
+
+@piece
+def MagmaPickHead(m, r):  # plates of black rock with gaps the lava shows through
+    for s in (-1, 1):
+        for i in range(6):
+            t = (i + 0.45) / 6
+            fade = (1 - t) ** 0.7
+            boulder(m, r, (0, 1.52 - 0.85 * t ** 1.7, s * (0.2 + 2.1 * t)), (0.33 * fade + 0.06, 0.42 * fade + 0.07, 0.2), 2, 0.3)
+    boulder(m, r, (0, 1.5, 0), (0.43, 0.5, 0.26), 2, 0.3)
+    for s in (-1, 1):
+        crystal(m, (0, 1.8, s * 0.22), (0, 1, s * 0.5), 0.14, 0.55, 5)
+
+
+@piece
+def MagmaPickGlow(m, r):  # the lava inside
+    for s in (-1, 1):
+        pick_blade(m, r, 2.35, 0.5, 0.66, 0.85, s)
+    m.revolve([(0, -0.16), (0.16, -0.12), (0.2, 0), (0.16, 0.12), (0, 0.16)], (0, -1.72, 0), 8)
+    for y in (-1.2, -0.7, -0.2):
+        m.revolve([(0.1, -0.04), (0.175, -0.03), (0.175, 0.03), (0.1, 0.04)], (0, y, 0), 7)
+
+
+@piece
+def FrostPickGrip(m, r):
+    pick_handle(m, r, 6, 0.13, 0.16)
+    pick_wrap(m, -1.4, 0.7, 0.14, 6, 0.04)
+
+
+@piece
+def FrostPickHead(m, r):  # long blades of ice with icicles under them
+    for s in (-1, 1):
+        pick_blade(m, r, 2.65, 0.4, 0.7, 0.7, s, 0.03, 8, 1.9)
+        for i in range(4):
+            t = 0.12 + i * 0.17
+            y = 1.5 - 0.7 * t ** 1.9
+            crystal(m, (0, y - 0.1, s * (0.12 + 2.5 * t)), (0, -1, s * 0.12), 0.09, 0.62 - i * 0.09, 5)
+            crystal(m, (0, y + 0.1, s * (0.2 + 2.5 * t)), (r.uniform(-0.3, 0.3), 1, s * 0.55), 0.11, 0.7 - i * 0.12, 6)
+    crystal(m, (0, 1.4, 0), (0, 1, 0), 0.26, 1.15)
+
+
+@piece
+def FrostPickGlow(m, r):  # snow-white edges and a six-armed snowflake on each side
+    for x in (-1, 1):
+        for k in range(6):
+            a = k / 6 * TAU
+            d = Vector((0, math.sin(a), math.cos(a)))
+            c = Vector((x * 0.27, 1.45, 0))
+            m.beam(c, c + d * 0.5, 0.06, 0.06, X)
+            for turned in (-0.6, 0.6):
+                e = Vector((0, math.sin(a + turned), math.cos(a + turned)))
+                m.beam(c + d * 0.28, c + d * 0.28 + e * 0.17, 0.045, 0.045, X)
+    crystal(m, (0, -1.6, 0), (0, -1, 0), 0.16, 0.5)
+
+
+@piece
+def VoidPickGrip(m, r):
+    # Two thin rods that twist around each other.
+    for s in (0, math.pi):
+        m.pipe([(math.cos(s + k * 0.33) * 0.1, -1.6 + k * 0.1, math.sin(s + k * 0.33) * 0.1) for k in range(29)], 0.085, 6)
+    for y in (-1.62, 1.15):
+        m.revolve([(0, -0.12), (0.2, -0.12), (0.26, 0), (0.2, 0.12), (0, 0.12)], (0, y, 0), 8)
+
+
+@piece
+def VoidPickHead(m, r):  # two crescents held apart around an open middle
+    for s in (-1, 1):
+        rings = []
+        for i in range(15):
+            a = -0.95 + i / 14 * 2.5
+            fade = math.sin((i + 0.35) / 14.7 * math.pi) ** 0.7
+            c = Vector((0, 1.62 + math.sin(a) * 0.72 - 0.45 * (1 - math.sin(a)) * 0.5, s * (0.62 + (1 - math.sin(a)) * 0.92)))
+            out = Vector((0, math.cos(a), s * math.sin(a) * 0.8 + s * 0.35)).normalized()
+            w, h = 0.2 * fade + 0.02, 0.34 * fade + 0.02
+            rings.append([m.bm.verts.new(c + X * w), m.bm.verts.new(c + out * h), m.bm.verts.new(c - X * w), m.bm.verts.new(c - out * h)])
+        made = [m.bm.faces.new(rings[0]), m.bm.faces.new(list(reversed(rings[-1])))]
+        for a, b in zip(rings, rings[1:]):
+            for k in range(4):
+                made.append(m.bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k])))
+        m.outward(made)
+        m.beam((0, 1.2, 0), (0, 1.45, s * 0.85), 0.16, 0.2)
+        crystal(m, (0, 1.95, s * 0.75), (0, 1, s * 0.3), 0.12, 0.6, 4)
+
+
+@piece
+def VoidPickGlow(m, r):  # an orb in the open middle, with a tilted ring
+    m.revolve([(0, -0.3), (0.17, -0.25), (0.28, -0.1), (0.28, 0.1), (0.17, 0.25), (0, 0.3)], (0, 1.78, 0), 12)
+    tilt = turn(x=0.45, z=0.35)
+    m.pipe([Vector((0, 1.78, 0)) + tilt @ Vector((math.cos(k / 20 * TAU) * 0.46, 0, math.sin(k / 20 * TAU) * 0.46)) for k in range(21)], 0.03, 5)
+    for s in (-1, 1):
+        for y in (-0.9, 0.0):
+            crystal(m, (0, y, s * 0.12), (0, 0.4, s), 0.07, 0.26, 4)
+
+
+@piece
+def StarforgedPickGrip(m, r):
+    pick_handle(m, r, 12, 0.13, 0.16)
+    pick_wrap(m, -1.4, -0.3, 0.145, 10, 0.035)
+    m.revolve([(0.1, -0.2), (0.3, -0.1), (0.2, 0.05), (0.28, 0.2), (0.1, 0.22)], (0, 1.0, 0), 12)
+
+
+@piece
+def StarforgedPickHead(m, r):  # layered golden wings
+    for s in (-1, 1):
+        pick_blade(m, r, 2.75, 0.36, 0.5, 0.9, s, 0, 12, 1.6)
+        for i in range(3):
+            root = Vector((0, 1.62 + i * 0.05, s * (0.25 + i * 0.12)))
+            tip = Vector((0, 1.85 + i * 0.26, s * (2.0 - i * 0.42)))
+            mid = root.lerp(tip, 0.45)
+            w, h = 0.13 - i * 0.02, 0.17
+            points = [root, mid + X * w, mid + Y * h, mid - X * w, mid - Y * h, tip]
+            m.faces(points, [f for k in range(4) for f in ((0, 1 + k, 1 + (k + 1) % 4), (5, 1 + (k + 1) % 4, 1 + k))], True)
+    m.revolve([(0, -0.27), (0.34, -0.27), (0.42, -0.18), (0.42, 0.18), (0.34, 0.27), (0, 0.27)], (0, 1.55, 0), 16, X)
+
+
+@piece
+def StarforgedPickGlow(m, r):  # a star on each side, bright edges, a star core in the pommel
+    for x in (-1, 1):
+        tips = [Vector((x * 0.27, 1.55 + math.sin(k / 16 * TAU) * f, math.cos(k / 16 * TAU) * f)) for k in range(16)
+                for f in ((0.62 if k % 4 == 0 else 0.38 if k % 2 == 0 else 0.15),)]
+        m.faces(tips + [Vector((x * 0.4, 1.55, 0)), Vector((x * 0.2, 1.55, 0))],
+                [f for k in range(16) for f in ((k, (k + 1) % 16, 16), ((k + 1) % 16, k, 17))], True)
+    for s in (-1, 1):
+        pick_blade(m, r, 2.82, 0.09, 0.16, 0.92, s, 0, 12, 1.6, 0.22)
+    for d in (X, -X, Z, -Z, -Y):
+        crystal(m, (0, -1.72, 0), d, 0.09, 0.34, 4)
+    crystal(m, (0, 1.85, 0), Y, 0.13, 0.75, 4)
+
+
 if __name__ == "__main__":
     kit.main()

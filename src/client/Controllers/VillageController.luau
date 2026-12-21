@@ -308,6 +308,16 @@ function VillageController.init()
 				blades:PivotTo(hub * CFrame.Angles(0, 0, math.rad(now * Config.Village.WindmillSpeed % 360)))
 			end
 		end
+		-- The ring and the loose rock around the meteor in the square.
+		for _, part in CollectionService:GetTagged("MonumentSpin") do
+			local hub, speed = part:GetAttribute("Hub"), part:GetAttribute("Speed")
+			if part:IsA("BasePart") and typeof(hub) == "CFrame" and typeof(speed) == "number" then
+				local offset = part:GetAttribute("Offset")
+				part.CFrame = hub
+					* CFrame.Angles(0, math.rad(now * speed % 360), 0)
+					* (if typeof(offset) == "CFrame" then offset else CFrame.identity)
+			end
+		end
 	end)
 end
 

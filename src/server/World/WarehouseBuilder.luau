@@ -14,6 +14,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local Layout = require(game:GetService("ReplicatedStorage").Shared.RefineryLayout)
 local MeshKit = require(script.Parent.MeshKit)
+local PlotSigns = require(script.Parent.PlotSigns)
 local WorldParts = require(script.Parent.WorldParts)
 
 local WarehouseBuilder = {}
@@ -36,7 +37,7 @@ local DARK = Color3.fromRGB(46, 48, 53)
 local YELLOW = Color3.fromRGB(226, 176, 44)
 local GLASS = Color3.fromRGB(178, 206, 220)
 local RUSTY = Color3.fromRGB(128, 86, 62)
-local FLOOR = Color3.fromRGB(140, 139, 134)
+local FLOOR = Color3.fromRGB(126, 131, 138)
 local LAMP = Color3.fromRGB(255, 236, 200)
 
 local SOLID: WorldParts.DetailOptions = { Solid = true }
@@ -128,10 +129,10 @@ local function buildFloor(parent: Instance, base: CFrame)
 		Vector3.new(Layout.Width - 1, 0.2, LENGTH),
 		base * CFrame.new(0, 0.05, MIDDLE),
 		FLOOR,
-		CONCRETE,
+		METAL,
 		SOLID
 	)
-	-- Saw cuts between the slabs.
+	-- Seams between the steel plates.
 	for i = 1, BAYS - 1 do
 		add(
 			parent,
@@ -197,11 +198,6 @@ local function buildFloor(parent: Instance, base: CFrame)
 			Scale = Vector3.new(size, 1, size),
 			Transparency = 0.55,
 		})
-	end
-	for _, spot in
-		{ CFrame.new(-34, 0.15, 6) * turned(40), CFrame.new(33, 0.15, -14) * turned(110), CFrame.new(-24, 0.15, -34) }
-	do
-		place(parent, "Crack", base * spot, Color3.fromRGB(70, 68, 66), PAINT)
 	end
 	for _, x in { -Layout.FrontDoorX, Layout.FrontDoorX } do
 		place(
@@ -598,28 +594,33 @@ local function buildLights(parent: Instance, base: CFrame)
 	end
 end
 
-local function buildSigns(parent: Instance, base: CFrame, trim: Color3)
+local function buildSigns(parent: Instance, base: CFrame, trim: Color3, index: number)
 	for _, spot in
 		{
-			{ Z = Layout.FrontZ - 0.8, Text = "REFINERY", Face = Enum.NormalId.Front, Turn = 90 },
+			-- The front says whose plot it is.
+			{ Z = Layout.FrontZ - 0.8, Text = nil, Face = Enum.NormalId.Front, Turn = 90 },
 			{ Z = Layout.BackZ + 0.8, Text = "ORE DROP", Face = Enum.NormalId.Back, Turn = -90 },
 		}
 	do
 		local sign = add(parent, "HallSign", Vector3.new(34, 5.4, 0.5), base * CFrame.new(0, 28.2, spot.Z), DARK, METAL)
 		add(parent, "HallSignFrame", Vector3.new(35, 6.4, 0.3), sign.CFrame, trim, METAL)
-		local gui = WorldParts.surfaceScreen(sign, "Paint", spot.Face)
-		gui.PixelsPerStud = 25
-		gui.MaxDistance = 450
-		gui.LightInfluence = 0.4
-		WorldParts.screenText(
-			gui,
-			"Label",
-			spot.Text,
-			UDim2.fromScale(0.04, 0.08),
-			UDim2.fromScale(0.92, 0.84),
-			Color3.fromRGB(240, 236, 224),
-			Enum.Font.Oswald
-		)
+		if spot.Text then
+			local gui = WorldParts.surfaceScreen(sign, "Paint", spot.Face)
+			gui.PixelsPerStud = 25
+			gui.MaxDistance = 450
+			gui.LightInfluence = 0.4
+			WorldParts.screenText(
+				gui,
+				"Label",
+				spot.Text,
+				UDim2.fromScale(0.04, 0.08),
+				UDim2.fromScale(0.92, 0.84),
+				Color3.fromRGB(240, 236, 224),
+				Enum.Font.Oswald
+			)
+		else
+			PlotSigns.mark(sign, index, Color3.fromRGB(240, 236, 224), Enum.Font.Oswald, 450, true)
+		end
 		for _, x in { -11, 0, 11 } do
 			local out = if spot.Z < 0 then -0.3 else 0.3
 			place(parent, "WallLamp", sign.CFrame * CFrame.new(x, 3.2, out) * turned(spot.Turn), DARK, METAL)
@@ -627,7 +628,7 @@ local function buildSigns(parent: Instance, base: CFrame, trim: Color3)
 	end
 end
 
-function WarehouseBuilder.build(parent: Instance, base: CFrame, trim: Color3)
+function WarehouseBuilder.build(parent: Instance, base: CFrame, trim: Color3, index: number)
 	buildFloor(parent, base)
 	buildWalls(parent, base, trim)
 	buildRoof(parent, base)
@@ -635,7 +636,7 @@ function WarehouseBuilder.build(parent: Instance, base: CFrame, trim: Color3)
 	buildDoors(parent, base)
 	buildOutside(parent, base)
 	buildLights(parent, base)
-	buildSigns(parent, base, trim)
+	buildSigns(parent, base, trim, index)
 end
 
 return WarehouseBuilder

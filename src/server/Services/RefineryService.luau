@@ -84,7 +84,7 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	updateScreen(plot, `{player.DisplayName}'s`, data.RefineryQueue, data.Upgrades)
+	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.Upgrades)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue > 0)
 end
 

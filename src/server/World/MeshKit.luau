@@ -92,6 +92,9 @@ local STAND_INS: { [string]: Box } = {
 	PolisherBody = { Size = Vector3.new(16.2, 2.8, 10.2), Middle = Vector3.new(0, 8.8, 0) },
 	BrushRoller = { Times = Vector3.new(0.9, 0.7, 0.7) },
 	VaultDoor = { Size = Vector3.new(0.9, 7, 7), Middle = Vector3.new(0.45, 0, 0) },
+	VendingBody = { Size = Vector3.new(4, 7.4, 1.2), Middle = Vector3.new(0, 3.7, 0.65) },
+	SodaCan = { Times = Vector3.new(0.9, 1, 0.9) },
+	SnackBag = FULL,
 	FencePanel = { Size = Vector3.new(10, 0.2, 0.2), Middle = Vector3.new(0, 6.85, 0) },
 }
 
