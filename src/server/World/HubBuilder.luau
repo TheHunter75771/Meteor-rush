@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local Buildings = require(script.Parent.VillageBuildings)
+local SkinStall = require(script.Parent.SkinStall)
 local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
@@ -821,8 +822,8 @@ local function buildMarket(parent: Instance, degrees: number)
 		local at = middle * CFrame.new(spot[1], Layout.RoadTop, spot[2])
 		local facing = CFrame.lookAt(at.Position, (middle * CFrame.new(0, Layout.RoadTop, -4)).Position)
 		if i == 4 then
-			Grounds.stall(parent, facing, SKIN_STALL, {})
-			Buildings.skinStall(parent, facing, SKIN_STALL)
+			Grounds.stall(parent, facing, SKIN_STALL, {}, false, nil, true)
+			SkinStall.build(parent, facing, SKIN_STALL)
 			continue
 		end
 		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3, if i == 1 then "Seller" else nil)
@@ -867,6 +868,9 @@ local function buildGreenery(parent: Instance, random: Random)
 		return across > 26 + margin or distance > 186 + margin
 	end
 
+	-- Nothing grows where the traveling merchant puts up the cart.
+	local cart = Config.WorldEvents.Merchant.Spot
+	local cartSpot = facingIn(cart.Angle, cart.Distance).Position
 	local function scatter(count: number, margin: number, spacing: number, place: (CFrame) -> ())
 		local tries = 0
 		while count > 0 and tries < 1500 do
@@ -877,7 +881,7 @@ local function buildGreenery(parent: Instance, random: Random)
 				continue
 			end
 			local at = facingIn(degrees, distance)
-			local free = true
+			local free = (cartSpot - at.Position).Magnitude > 13 + margin
 			for _, other in placed do
 				if (other - at.Position).Magnitude < spacing then
 					free = false

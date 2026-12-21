@@ -235,7 +235,26 @@ local function setText(gui: Instance?, name: string, text: string, color: Color3
 	end
 end
 
-local function refreshSigns(launchSite: Instance)
+-- The parts of the site that show something. Looked up only when the site changes,
+-- because the signs are written again every time the player earns Coins.
+local function findSigns(launchSite: Instance): { BasePart }
+	local list: { BasePart } = {}
+	for _, thing in launchSite:GetDescendants() do
+		if
+			thing:IsA("BasePart")
+			and (
+				thing:GetAttribute("RocketGate")
+				or thing:GetAttribute("RocketPiece")
+				or thing:GetAttribute("RocketSign")
+			)
+		then
+			table.insert(list, thing)
+		end
+	end
+	return list
+end
+
+local function refreshSigns(signs: { BasePart })
 	local owned = Rocket.unpack(player:GetAttribute("RocketOwned"))
 	local open = Rocket.unpack(player:GetAttribute("RocketOpen"))
 	local rebirths = player:GetAttribute("RocketRebirths")
@@ -243,10 +262,7 @@ local function refreshSigns(launchSite: Instance)
 	local free = player:GetAttribute("RocketFree") == true
 	local coins = player:GetAttribute("Coins")
 	local purse = if typeof(coins) == "number" then coins else 0
-	for _, thing in launchSite:GetDescendants() do
-		if not thing:IsA("BasePart") then
-			continue
-		end
+	for _, thing in signs do
 		if thing:GetAttribute("RocketGate") then
 			local done = Rocket.count(owned)
 			local text = if Rocket.isComplete(owned)
@@ -367,8 +383,9 @@ local function start()
 	folder.Parent = Workspace
 	animate()
 
+	local found = findSigns(launchSite)
 	local function signs()
-		refreshSigns(launchSite)
+		refreshSigns(found)
 	end
 	for _, name in { "RocketOwned", "RocketOpen", "RocketRebirths", "RocketFree", "Coins" } do
 		player:GetAttributeChangedSignal(name):Connect(signs)
@@ -385,6 +402,7 @@ local function start()
 			waiting = true
 			task.delay(0.5, function()
 				waiting = false
+				found = findSigns(launchSite)
 				signs()
 			end)
 		end

@@ -212,6 +212,12 @@ function AuroraController.init()
 	RunService.RenderStepped:Connect(function(dt)
 		local on = WorldEvents.isOn("Aurora")
 		if shown == 0 and not on then
+			-- Built again next time, for the graphics setting of that moment.
+			if anchor then
+				anchor:Destroy()
+				anchor = nil
+				table.clear(strips)
+			end
 			return
 		end
 		local target = if on then DayCycle.darkness(DayCycle.hour()) else 0

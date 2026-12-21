@@ -38,7 +38,7 @@ type Crystal = { Model: Model, Ground: Vector3 }
 local folder: Folder? = nil
 local middle = Vector3.zero
 local crystals: { Crystal } = {}
-local gathered: { [Player]: number } = {}
+local gathered: { [number]: number } = {} -- by user id, so joining again doesn't reset it
 local growAt: { number } = {} -- os.clock() at which the next crystals are due
 
 -- Flat ground nothing stands on, and where no crater was dug.
@@ -99,13 +99,13 @@ local function gather(player: Player, crystal: Crystal)
 	if (root.Position - crystal.Ground).Magnitude > settings.Range + 8 then
 		return
 	end
-	local count = gathered[player] or 0
+	local count = gathered[player.UserId] or 0
 	if count >= settings.MaxEach then
 		Remotes.get().Notify:FireClient(player, "Your pockets are full of crystals. Leave some for the others!", "info")
 		return
 	end
 	count += 1
-	gathered[player] = count
+	gathered[player.UserId] = count
 	crystal.Model:SetAttribute("Gathered", true)
 	remove(crystal)
 	table.insert(growAt, os.clock() + settings.RegrowTime)

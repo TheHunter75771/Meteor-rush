@@ -347,24 +347,8 @@ function MerchantCart.build(at: CFrame): (Model, BasePart)
 
 	-- The charms are always on the counter: a whetstone and a pair of boots.
 	local top = at * CFrame.new(0, COUNTER + 0.3, -DEPTH / 2 - 0.4)
-	local stone = top * CFrame.new(-0.95, 0.2, 0) * CFrame.Angles(0, 0.4, 0)
-	deco(model, "Whetstone", Vector3.new(1.1, 0.35, 0.5), stone, Color3.fromRGB(120, 140, 170), M.Slate)
-	deco(
-		model,
-		"WhetstoneGlow",
-		Vector3.new(0.8, 0.06, 0.12),
-		stone * CFrame.new(0, 0.2, 0),
-		Color3.fromRGB(150, 220, 255),
-		M.Neon
-	)
-	for _, side in { -1, 1 } do
-		local boot = top * CFrame.new(0.95 + side * 0.28, 0, 0)
-		local leather = Color3.fromRGB(150, 96, 56)
-		pillar(model, "BootLeg", 0.8, 0.42, boot * CFrame.new(0, 0.5, 0.15), leather, M.Leather)
-		deco(model, "BootFoot", Vector3.new(0.4, 0.28, 0.8), boot * CFrame.new(0, 0.14, -0.05), leather, M.Leather)
-		local wing = boot * CFrame.new(side * 0.26, 0.55, 0.2) * CFrame.Angles(0.5, 0, 0)
-		deco(model, "BootWing", Vector3.new(0.08, 0.5, 0.36), wing, Color3.fromRGB(244, 244, 250), M.Fabric)
-	end
+	KeepsakeBuilder.item(model, "Whetstone", top * CFrame.new(-1.05, 0, 0) * CFrame.Angles(0, 0.3, 0), 0.7)
+	KeepsakeBuilder.item(model, "Boots", top * CFrame.new(1.05, 0, 0) * CFrame.Angles(0, -0.3, 0), 0.75)
 
 	local keeper = WorldParts.detail(
 		model,

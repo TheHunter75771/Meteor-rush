@@ -30,7 +30,9 @@ local CosmeticService = {}
 
 -- Star Shards ---------------------------------------------------------------------
 
-local fromShower: { [Player]: number } = {} -- shards from meteors since the last shower began
+-- Shards from meteors since the last shower began, by user id: joining again must not
+-- start a new count.
+local fromShower: { [number]: number } = {}
 
 -- The caller syncs the data afterwards. Returns how many were added.
 function CosmeticService.addShards(data: DataService.PlayerData, amount: number): number
@@ -57,12 +59,12 @@ function CosmeticService.meteorBroken(player: Player, data: DataService.PlayerDa
 		then Config.Cosmetics.GoldenMeteorShards
 		elseif kind == "Shower" then Config.Cosmetics.ShowerMeteorShards
 		else 0
-	local soFar = fromShower[player] or 0
+	local soFar = fromShower[player.UserId] or 0
 	local amount = math.min(worth, Config.Cosmetics.MaxShardsPerShower - soFar)
 	if amount <= 0 then
 		return
 	end
-	fromShower[player] = soFar + amount
+	fromShower[player.UserId] = soFar + amount
 	local added = CosmeticService.addShards(data, amount)
 	Remotes.get().Notify:FireClient(player, `+{added} Star Shards! Spend them at the Skin Stall.`, "good")
 end
@@ -298,7 +300,6 @@ function CosmeticService.init()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		fromShower[player] = nil
 		opening[player] = nil
 		buying[player] = nil
 	end)

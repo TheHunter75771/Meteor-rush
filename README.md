@@ -302,6 +302,9 @@ are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click
 `upload-meshes.cmd`, then **Push origin**. Until then the whole pickaxe gets one
 color, with bands on the handle.
 
+The stall itself is built in `SkinStall`. The ornaments on each skin (flames, icicles,
+planets and so on) are in `Shared/SkinDecor` and fit every pickaxe.
+
 A Star Crate costs 12 shards and has one random skin. Its odds are in
 `Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows
 them. A skin you already own gives some shards back. Keep crates away from Robux: if

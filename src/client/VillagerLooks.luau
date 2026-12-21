@@ -223,6 +223,14 @@ function VillagerLooks.forJob(job: string, random: Random): Look
 		look.Rolled = true
 		wearHat(look, if look.Torso == "Woman" then "Kerchief" else "Cap")
 		return look
+	elseif job == "Skins" then
+		local look = person(true, false, random)
+		look.Shirt = rgb(92, 58, 128)
+		look.Apron = rgb(188, 148, 76)
+		look.Accent = rgb(120, 200, 220)
+		look.Rolled = true
+		wearHat(look, "Kerchief")
+		return look
 	elseif job == "Seller" or job == "Serve" then
 		local look = person(chance(random, 0.5), false, random)
 		look.Apron = pick({ SHIRTS[1], rgb(128, 72, 60), rgb(84, 104, 88) }, random)

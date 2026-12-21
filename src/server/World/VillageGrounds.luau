@@ -35,7 +35,8 @@ function VillageGrounds.stall(
 	cloth: Color3,
 	goods: { Color3 },
 	bread: boolean?,
-	giver: string?
+	giver: string?,
+	skins: boolean? -- the Skin Stall, which brings its own things (see SkinStall)
 )
 	local modeled = Meshes.place(parent, "StallFrame", at, C.Timber, M.Wood) ~= nil
 	local dyed = Kit.faded(cloth, 0.25)
@@ -90,7 +91,16 @@ function VillageGrounds.stall(
 			)
 		end
 	end
-	-- A price board, spare stock and a lantern.
+	if skins then
+		for _, x in { -4.95, 4.95 } do
+			Kit.lantern(parent, at * CFrame.new(x, 7.9, -2.5))
+		end
+		-- Between two of the pickaxes on the counter, so customers see their face.
+		Kit.villagerSpot(parent, at * CFrame.new(-1.4, 0, 2.6), "Skins")
+		return
+	end
+	Kit.lantern(parent, at * CFrame.new(3.4, 8.55, -2.6))
+	-- A price board and spare stock.
 	deco(
 		parent,
 		"PriceBoard",
@@ -100,7 +110,6 @@ function VillageGrounds.stall(
 		M.Slate
 	)
 	Kit.crate(parent, at * CFrame.new(6.4, 0, 0.6) * CFrame.Angles(0, 0.4, 0), 2.2)
-	Kit.lantern(parent, at * CFrame.new(3.4, 8.55, -2.6))
 	-- A quest giver stands beside the stall, where the goods don't hide them.
 	local spot = if giver then CFrame.new(6.2, 0, -2.8) else CFrame.new(0, 0, 3)
 	Kit.villagerSpot(parent, at * spot, "Seller", giver)

@@ -92,15 +92,9 @@ local function addHeart(heart: Instance)
 	if not heart:IsA("BasePart") then
 		return
 	end
-	for _, shaft in
-		{
-			{ Width = 20, Glow = 0.03 },
-			{ Width = 14, Glow = 0.04 },
-			{ Width = 9, Glow = 0.05 },
-			{ Width = 4, Glow = 0.08 },
-		}
-	do
+	for _, shaft in { { Width = 5, Glow = 0.08 }, { Width = 2.4, Glow = 0.14 }, { Width = 0.8, Glow = 0.4 } } do
 		local foot, top = Instance.new("Attachment"), Instance.new("Attachment")
+		foot.Position = Vector3.new(0, 7, 0) -- out of the great cluster's tip
 		top.Position = Vector3.new(0, 150, 0)
 		foot.Parent = heart
 		top.Parent = heart
@@ -108,14 +102,15 @@ local function addHeart(heart: Instance)
 		beam.Attachment0 = foot
 		beam.Attachment1 = top
 		beam.Width0 = shaft.Width
-		beam.Width1 = shaft.Width * 1.8
+		beam.Width1 = shaft.Width * 0.5
 		beam.Segments = 1
 		beam.FaceCamera = true
 		beam.LightEmission = 1
 		beam.LightInfluence = 0
 		beam.Color = COLORS
 		beam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1 - shaft.Glow),
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.07, 1 - shaft.Glow),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		beam.Parent = heart

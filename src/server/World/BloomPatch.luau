@@ -24,8 +24,8 @@ local GLOWS = {
 	Color3.fromRGB(70, 255, 190),
 }
 local STEM = Color3.fromRGB(58, 96, 104)
-local VEINS, STEPS = 7, 6 -- veins, and pieces in each
-local FLOWERS, SPROUTS = 20, 44
+local VEINS, STEPS = 7, 11 -- veins, and pieces in each
+local FLOWERS, SPROUTS = 24, 26
 
 type Ground = (x: number, z: number) -> Vector3
 type IsFree = (x: number, z: number, room: number) -> boolean
@@ -45,7 +45,17 @@ local function vein(parent: Instance, from: Vector3, to: Vector3, width: number,
 		color,
 		M.Neon
 	)
-	strip.Transparency = 0.2
+	strip.Transparency = 0.1
+end
+
+-- A little crystal that pushes out of the ground at a slant.
+local function sprout(parent: Instance, random: Random, ground: Vector3, color: Color3, scale: number)
+	local at = CFrame.new(ground)
+		* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+		* CFrame.Angles(random:NextNumber(-0.3, 0.3), 0, random:NextNumber(-0.3, 0.3))
+	local shade = color:Lerp(Color3.new(), 0.1)
+	local look = if random:NextNumber() < 0.4 then M.Neon else M.Glass
+	NatureKit.place(parent, "Crystal" .. random:NextInteger(1, 2), at, Vector3.one * scale, shade, look)
 end
 
 function BloomPatch.build(parent: Instance, middle: Vector3, reach: number, groundAt: Ground, isFree: IsFree)
@@ -74,20 +84,24 @@ function BloomPatch.build(parent: Instance, middle: Vector3, reach: number, grou
 		local angle = (i + random:NextNumber(-0.25, 0.25)) / VEINS * math.pi * 2
 		local last = middle
 		for step = 1, STEPS do
-			angle += random:NextNumber(-0.22, 0.22)
-			local x, z = polar(middle, angle, 3 + step * 5)
+			-- Crooked, but not so much that far steps jump sideways.
+			angle += random:NextNumber(-0.2, 0.2) * 3 / (step + 2)
+			local x, z = polar(middle, angle, 3 + step * 2.9)
 			if not isFree(x, z, 1.5) then
 				break
 			end
 			local point = groundAt(x, z)
 			local color = GLOWS[i % #GLOWS + 1]
-			vein(parent, last, point, 0.4 - step * 0.055, color)
-			if step == 3 then
+			vein(parent, last, point, 0.3 - step * 0.02, color)
+			if step % 4 == 0 then
 				-- A side branch.
-				local bx, bz = polar(point, angle + (if i % 2 == 0 then 0.8 else -0.8), 5)
+				local bx, bz = polar(point, angle + (if (i + step // 4) % 2 == 0 then 0.8 else -0.8), 3.4)
 				if isFree(bx, bz, 1.5) then
-					vein(parent, point, groundAt(bx, bz), 0.13, color)
+					vein(parent, point, groundAt(bx, bz), 0.1, color)
 				end
+			end
+			if step > 1 then
+				sprout(parent, random, point, color, random:NextNumber(0.16, 0.34))
 			end
 			last = point
 		end
@@ -104,15 +118,12 @@ function BloomPatch.build(parent: Instance, middle: Vector3, reach: number, grou
 		local glow = GLOWS[random:NextInteger(1, #GLOWS)]
 		if i <= FLOWERS then
 			local kind = if i % 2 == 0 then "Daisy" else "Poppy"
-			local size = Vector3.new(0.75, 0.85, 0.75) * random:NextNumber(0.9, 1.3)
+			local size = Vector3.new(1.05, 0.8, 1.05) * random:NextNumber(0.9, 1.3)
 			NatureKit.place(parent, kind .. "Stems", at, size, STEM, M.Grass)
 			NatureKit.place(parent, kind .. "Petals", at, size, glow, M.Neon)
 			NatureKit.place(parent, kind .. "Hearts", at, size, Color3.new(1, 1, 1), M.Neon)
 		else
-			local size = Vector3.one * random:NextNumber(0.2, 0.42)
-			local lean = CFrame.Angles(random:NextNumber(-0.3, 0.3), 0, random:NextNumber(-0.3, 0.3))
-			local kind = "Crystal" .. random:NextInteger(1, 2)
-			NatureKit.place(parent, kind, at * lean, size, glow:Lerp(Color3.new(), 0.1), M.Neon)
+			sprout(parent, random, at.Position, glow, random:NextNumber(0.2, 0.42))
 		end
 	end
 end

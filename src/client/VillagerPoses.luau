@@ -296,6 +296,7 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 }
 
 JOBS.GazeChild = JOBS.Gaze
+JOBS.Skins = JOBS.Seller
 
 function VillagerPoses.forJob(job: string, time: number): Pose
 	local pose = JOBS[job]
