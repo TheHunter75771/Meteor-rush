@@ -2116,6 +2116,132 @@ def SnackBag(m):  # puffed bag with crimped ends, 0.7 tall, foot at the origin
 
 
 @piece
+def WasherBody(m):  # ore washer, 16 wide, 10 long, 13 tall: spray tunnel with a turning drum housing on top
+    for s in (-1, 1):
+        x = s * 6.2
+        m.box((x, 4.3, 0), (3.4, 7.4, 9), 0.25)
+        m.box((x, 0.35, 0), (4.2, 0.7, 9.8), 0.08)
+        for z in (-3.6, 0, 3.6):  # ribs and bolted panels
+            m.box((x + s * 1.75, 4.3, z), (0.3, 7, 0.35), 0.05)
+        for z in (-1.8, 1.8):
+            m.box((x + s * 1.72, 5.2, z), (0.14, 3.2, 2.6), 0.05)
+            plate_bolts(m, x + s * 1.78, 3.9, 6.5, z - 1.05, z + 1.05, 0.7, s)
+            for i in range(4):
+                m.box((x + s * 1.78, 1.6 + i * 0.3, z), (0.16, 0.12, 2.2))
+    # The drum housing lies across the belt.
+    m.box((0, 8.3, 0), (15.6, 0.7, 9.2), 0.12)
+    m.revolve([(0, -6.6), (2.9, -6.6), (3.3, -6.2), (3.3, 6.2), (2.9, 6.6), (0, 6.6)], (0, 10.3, 0), 28, X)
+    for x in (-6.0, -3.0, 0, 3.0, 6.0):
+        m.revolve([(3.3, -0.16), (3.55, -0.16), (3.55, 0.16), (3.3, 0.16)], (x, 10.3, 0), 28, X)
+    for s in (-1, 1):  # round end caps with bolts
+        m.revolve([(0, 0), (1.5, 0), (1.5, 0.25), (0.5, 0.35), (0.5, 0.8), (0, 0.8)], (s * 6.6, 10.3, 0), 20, X * s)
+        for k in range(12):
+            a = k / 12 * math.tau
+            m.bolt((s * 6.62, 10.3 + math.cos(a) * 2.35, math.sin(a) * 2.35), X * s, 0.14, 0.16)
+        for z in (-2.6, 2.6):  # saddles
+            m.beam((s * 5, 8.5, z * 1.3), (s * 5, 10.2, z * 1.08), 0.6, 0.5)
+    for z in (-4.6, 4.6):  # splash strips over the belt
+        m.box((0, 7.7, z), (8.8, 0.4, 0.4), 0.05)
+        for i in range(11):
+            m.box((-4 + i * 0.8, 6.3, z), (0.7, 2.4, 0.06))
+
+
+@piece
+def WasherPipes(m):  # spray pipes of a WasherBody: a header on each side, with risers and nozzles
+    for s in (-1, 1):
+        m.cyl((s * 8.5, 7.6, -4.2), (s * 8.5, 7.6, 4.2), 0.3, 14)
+        for z in (-4.2, 4.2):
+            m.revolve([(0, -0.1), (0.5, -0.1), (0.5, 0.1), (0, 0.1)], (s * 8.5, 7.6, z), 14, Z)
+        for z in (-3, 0, 3):
+            m.pipe([(s * 8.5, 7.6, z), (s * 8.5, 9.4, z), (s * 6.4, 13.2, z), (s * 1.5, 14.2, z)], 0.17, 10, 1.2, 5)
+            m.cyl((s * 8.5, 8.1, z), (s * 8.5, 8.6, z), 0.3, 10)
+        m.pipe([(s * 8.5, 7.6, 3.4), (s * 9.4, 7.6, 3.4), (s * 9.4, 0.3, 3.4)], 0.24, 10, 0.6, 5)
+        m.revolve([(0.12, -0.05), (0.62, -0.05), (0.62, 0.05), (0.12, 0.05), (0.12, -0.05)], (s * 9.75, 4.2, 3.4), 16, X)
+        m.cyl((s * 9.4, 4.2, 3.4), (s * 9.85, 4.2, 3.4), 0.13, 8)
+    for z in (-3, 0, 3):
+        m.cyl((-1.5, 14.2, z), (1.5, 14.2, z), 0.17, 10)
+
+
+@piece
+def PressBody(m):  # four-post hydraulic press over the belt, 15 wide, 10 long, 18 tall
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x, z = sx * 5.8, sz * 3.3
+            m.box((x, 0.5, z), (2.6, 1.0, 2.6), 0.12)
+            m.cyl((x, 1, z), (x, 14.4, z), 0.75, 20)
+            for y in (1.1, 13.0):
+                m.revolve([(0, 0), (1.15, 0), (1.15, 0.7), (0.75, 0.9), (0, 0.9)], (x, y, z), 6)
+            m.revolve([(0, 0), (1.0, 0), (1.0, 0.7), (0, 0.7)], (x, 17.1, z), 6)
+            for dx in (-0.95, 0.95):
+                for dz in (-0.95, 0.95):
+                    m.bolt((x + dx, 1, z + dz), Y, 0.14, 0.16)
+        m.box((sx * 5.8, 1.7, 0), (1.6, 2.2, 4.4), 0.1)
+        for k in range(4):
+            m.box((sx * 6.62, 1.1 + k * 0.4, 0), (0.12, 0.14, 3.4))
+    # The heavy crown that holds the cylinder.
+    m.box((0, 15.5, 0), (14.6, 3.2, 9.2), 0.3)
+    m.box((0, 17.2, 0), (9, 0.5, 6), 0.1)
+    for z in (-4.65, 4.65):
+        for x in (-6, -3, 3, 6):
+            m.box((x, 15.5, z), (0.4, 2.8, 0.3), 0.05)
+    m.revolve([(0, 0), (2.1, 0), (2.1, 2.0), (1.8, 2.3), (0.7, 2.3), (0.7, 2.9), (0, 2.9)], (0, 17.4, 0), 24)
+    for k in range(10):
+        a = k / 10 * math.tau
+        m.bolt((math.cos(a) * 1.75, 19.6, math.sin(a) * 1.75), Y, 0.14, 0.2)
+    for s in (-1, 1):  # hoses from the cylinder down the back posts
+        m.pipe([(s * 0.5, 20.1, 0), (s * 0.5, 21, 0), (s * 4.4, 20.4, 2), (s * 7.2, 18.2, 3.3), (s * 7.2, 3, 3.3)],
+               0.18, 8, 1.2, 5)
+    m.box((0, 1.0, 0), (6.6, 0.5, 6.4), 0.08)  # anvil under the belt
+
+
+@piece
+def PressHead(m):  # moving block of a PressBody. The origin is the middle of its stamping face
+    m.box((0, 1.5, 0), (13.4, 1.6, 8.6), 0.2)
+    m.box((0, 0.35, 0), (5.6, 0.7, 5.6), 0.1)
+    m.cyl((0, 2.2, 0), (0, 6.4, 0), 1.2, 22)
+    m.revolve([(0, 0), (1.7, 0), (1.7, 0.5), (1.2, 0.7), (0, 0.7)], (0, 2.3, 0), 22)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.revolve([(0.78, -1.1), (1.2, -1.1), (1.2, 1.1), (0.78, 1.1), (0.78, -1.1)], (sx * 5.8, 1.5, sz * 3.3), 20)
+        for z in (-3.5, 0, 3.5):
+            m.beam((sx * 1.6, 2.6, z * 0.4), (sx * 4.6, 2.3, z * 0.6), 0.4, 0.6)
+
+
+@piece
+def LevelBoard(m):  # frame for a display 8 x 5, on two posts. Its face looks toward -Z, foot at the origin
+    for s in (-1, 1):
+        m.box((s * 3.6, 0.1, 0.35), (1.1, 0.2, 1.5), 0.05)
+        for z in (-0.15, 0.85):
+            m.bolt((s * 3.6, 0.2, z), Y, 0.1, 0.12)
+        m.box((s * 3.6, 4.4, 0.4), (0.4, 8.6, 0.36), 0.06)
+        m.beam((s * 3.6, 0.2, 0.95), (s * 3.6, 2.4, 0.5), 0.14, 0.24)
+        m.box((s * 4.12, 6.2, 0), (0.3, 5.4, 0.7), 0.08)
+        for y in (3.65, 8.75):
+            m.box((s * 3.9, y, -0.05), (0.9, 0.42, 0.75), 0.08)
+            m.bolt((s * 4.0, y, -0.42), Z * -1, 0.11, 0.1)
+    for y in (3.62, 8.78):
+        m.box((0, y, 0), (8.3, 0.3, 0.7), 0.08)
+    m.box((0, 6.2, 0.18), (8.2, 5.0, 0.16), 0.03)
+    for y in (4.6, 7.8):
+        m.box((0, y, 0.36), (7.6, 0.3, 0.22), 0.04)
+    for x in (-2.4, 2.4):  # small lamps that light the face
+        m.pipe([(x, 8.9, 0.1), (x, 9.5, 0), (x, 9.6, -1.0)], 0.07, 6, 0.3, 4)
+        m.revolve([(0.08, 0.1), (0.2, 0.05), (0.42, -0.28), (0.36, -0.28), (0.08, 0)], (x, 9.55, -1.0), 14)
+
+
+@piece
+def ButtonPad(m):  # step-on button housing, 5.4 square, 0.35 tall, with a hole for the plate
+    for s in (-1, 1):
+        m.box((s * 2.45, 0.17, 0), (0.5, 0.34, 5.4), 0.1)
+        m.box((0, 0.17, s * 2.45), (4.6, 0.34, 0.5), 0.1)
+        for z in (-2.45, -0.8, 0.8, 2.45):
+            m.bolt((s * 2.45, 0.32, z), Y, 0.13, 0.08)
+        for x in (-0.8, 0.8):
+            m.bolt((x, 0.32, s * 2.45), Y, 0.13, 0.08)
+    m.box((0, 0.05, 0), (4.6, 0.1, 4.6))
+
+
+@piece
 def Crystal(m):  # cut gem, 2.6 tall, points up, middle at the origin
     m.revolve([(0, -1.3), (0.62, -0.35), (0.72, 0.25), (0.4, 0.95), (0, 1.3)], (0, 0, 0), 6)
 

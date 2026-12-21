@@ -31,9 +31,11 @@ export type PlayerData = {
 	Coins: number,
 	Ore: number, -- carried in the backpack
 	RefineryQueue: number, -- ore waiting in the player's refinery
+	OnBelt: number, -- ore on the way to the vault that isn't paid yet
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
+	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
@@ -45,16 +47,20 @@ local TEMPLATE: PlayerData = {
 	Coins = Config.Player.StartingCoins,
 	Ore = 0,
 	RefineryQueue = 0,
+	OnBelt = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
 	EquippedPickaxe = Config.StarterPickaxe,
 	Upgrades = {
 		Backpack = 1,
 		RefinerySpeed = 1,
 		RefineryStorage = 1,
+		Washer = 1,
 		Smelter = 1,
 		Polisher = 1,
+		Press = 1,
 		Beacons = 1,
 	},
+	Building = {},
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
@@ -149,7 +155,7 @@ function DataService.sync(player: Player)
 	for id in Config.Upgrades do
 		player:SetAttribute("Upgrade" .. id, Upgrades.levelOf(data.Upgrades, id))
 	end
-	player:SetAttribute("RefineryQueue", data.RefineryQueue)
+	player:SetAttribute("RefineryQueue", data.RefineryQueue + data.OnBelt)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
 	player:SetAttribute("OwnedPickaxes", ownedList(data))
 	player:SetAttribute("DataLoaded", true)
@@ -169,7 +175,9 @@ local function sanitize(data: PlayerData)
 	end
 	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
-	data.RefineryQueue = math.max(0, data.RefineryQueue)
+	-- Ore that was on the belt when the last session ended goes through again.
+	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
+	data.OnBelt = 0
 end
 
 local function onPlayerAdded(player: Player)

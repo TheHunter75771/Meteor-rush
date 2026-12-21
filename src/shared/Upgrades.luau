@@ -37,12 +37,35 @@ function Upgrades.value(levels: Levels, id: string): number
 	return upgrade.Levels[Upgrades.levelOf(levels, id)].Value
 end
 
--- Coins paid for one refined ore, with the Smelter and Polisher counted in.
+-- Coins paid for one refined ore, with every machine and the building counted in.
+-- `buildingBonus` is a percentage (see Shared.Building).
 -- This can be a fraction; RefineryService carries the leftovers over.
-function Upgrades.coinsPerOre(levels: Levels): number
+function Upgrades.coinsPerOre(levels: Levels, buildingBonus: number): number
+	local bonus = 0
+	for _, id in { "Washer", "Polisher", "Press" } do
+		bonus += Upgrades.value(levels, id)
+	end
 	return Config.Refinery.CoinsPerOre
 		* Upgrades.value(levels, "Smelter")
-		* (1 + Upgrades.value(levels, "Polisher") / 100)
+		* (1 + bonus / 100)
+		* (1 + buildingBonus / 100)
+end
+
+-- Machines are built in belt order. One that already has levels stays usable.
+function Upgrades.isUnlocked(levels: Levels, id: string): boolean
+	local upgrade = Config.Upgrades[id]
+	if upgrade == nil then
+		return false
+	end
+	return upgrade.After == nil or Upgrades.levelOf(levels, id) > 1 or Upgrades.levelOf(levels, upgrade.After) > 1
+end
+
+-- What a level gives, in words, such as "x1.3 value".
+function Upgrades.describe(id: string, level: number): string
+	local upgrade = Config.Upgrades[id]
+	assert(upgrade, `Unknown upgrade {id}`)
+	local value = upgrade.Levels[level].Value
+	return if upgrade.Format then string.format(upgrade.Format, value) else `{value} {upgrade.Unit}`
 end
 
 -- Beacons unlock nearest-first from the player's own plot. Returns true if

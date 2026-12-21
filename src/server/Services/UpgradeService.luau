@@ -7,8 +7,8 @@
 	  can afford the next level. The client never sets Coins or levels.
 	- A backpack model on every character that grows and glows as the
 	  Backpack upgrade goes up, so other players can see your progress.
-	- Machine consoles in the refinery: the owner buys that machine's upgrade by
-	  tapping its prompt. RefineryBuilder shows the levels.
+	- The machines on the refinery belt are sold by step-on buttons instead.
+	  TycoonService runs those and calls UpgradeService.buy.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,11 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DataService = require(script.Parent.DataService)
-local PlotService = require(script.Parent.PlotService)
-local RefineryService = require(script.Parent.RefineryService)
-local MapService = require(script.Parent.MapService)
 local MeshAssets = require(script.Parent.MeshAssets)
-local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 local StationService = require(script.Parent.StationService)
 
 local UpgradeService = {}
@@ -237,29 +233,14 @@ local function refreshBackpack(player: Player)
 	end
 end
 
--- Refinery machines --------------------------------------------------------------
-
-local function refreshRefinery(player: Player)
-	local plot = PlotService.getPlot(player)
-	local data = DataService.getData(player)
-	if plot and data then
-		RefineryBuilder.setLevels(plot, data.Upgrades)
-	end
-end
-
 -- Buying --------------------------------------------------------------------------
 
-local function onBuy(player: Player, rawId: unknown): (boolean, string)
-	if typeof(rawId) ~= "string" then
-		return false, "That upgrade does not exist."
-	end
-	local id = rawId :: string
+-- Sells the next level of an upgrade. The caller has already checked that the
+-- player is in the right place.
+function UpgradeService.buy(player: Player, id: string): (boolean, string)
 	local upgrade = Config.Upgrades[id]
 	if upgrade == nil then
 		return false, "That upgrade does not exist."
-	end
-	if upgrade.Station and not StationService.isNear(player, upgrade.Station) then
-		return false, `Walk up to where {upgrade.DisplayName} is sold to buy it.`
 	end
 	local data = DataService.getData(player)
 	if data == nil then
@@ -272,7 +253,7 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	end
 	local nextLevel = upgrade.Levels[level + 1]
 	if data.Coins < nextLevel.Price then
-		return false, `You need {nextLevel.Price - data.Coins} more Coins.`
+		return false, `{upgrade.DisplayName}: you need {nextLevel.Price - data.Coins} more Coins.`
 	end
 
 	data.Coins -= nextLevel.Price
@@ -280,68 +261,28 @@ local function onBuy(player: Player, rawId: unknown): (boolean, string)
 	DataService.sync(player)
 	if id == "Backpack" then
 		refreshBackpack(player)
-	else
-		refreshRefinery(player)
-		RefineryService.refresh(player)
 	end
 	return true, `{upgrade.DisplayName} upgraded to level {level + 1}!`
 end
 
--- Buying at a machine: the prompt runs on the server, which then makes the
--- same checks as any other purchase (owner, distance, level, Coins).
-local lastMachineBuy: { [Player]: number } = {}
-
-local function connectMachines(plot: Model)
-	local factory = plot:FindFirstChild("Factory")
-	if factory == nil then
-		return
+local function onBuy(player: Player, rawId: unknown): (boolean, string)
+	local upgrade = if typeof(rawId) == "string" then Config.Upgrades[rawId] else nil
+	if upgrade == nil then
+		return false, "That upgrade does not exist."
 	end
-	local function isOwner(player: Player): boolean
-		return PlotService.getOwner(plot) == player
+	if upgrade.InRefinery then
+		return false, `Step on the {upgrade.DisplayName} button at your refinery to buy it.`
 	end
-	for _, console in factory:GetChildren() do
-		local prompt = console:FindFirstChild("MachinePrompt")
-		local id = console:GetAttribute("UpgradeId")
-		if not console:IsA("BasePart") or prompt == nil or not prompt:IsA("ProximityPrompt") then
-			continue
-		end
-		local upgrade = if typeof(id) == "string" then Config.Upgrades[id] else nil
-		if upgrade == nil then
-			continue
-		end
-		if upgrade.Station then
-			StationService.register(upgrade.Station, console, isOwner)
-		end
-		prompt.Triggered:Connect(function(player)
-			local now = os.clock()
-			if now - (lastMachineBuy[player] or 0) < Config.Refinery.BuyCooldown then
-				return
-			end
-			lastMachineBuy[player] = now
-			if not isOwner(player) then
-				Remotes.get().Notify
-					:FireClient(player, "This refinery isn't yours. Upgrade the one on your plot!", "bad")
-				return
-			end
-			local ok, message = onBuy(player, upgrade.Id)
-			Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
-		end)
+	if upgrade.Station and not StationService.isNear(player, upgrade.Station) then
+		return false, `Walk up to where {upgrade.DisplayName} is sold to buy it.`
 	end
+	return UpgradeService.buy(player, upgrade.Id)
 end
 
 function UpgradeService.init()
 	Remotes.get().BuyUpgrade.OnServerInvoke = onBuy
 
-	-- Before onLoaded, so an early player's levels aren't wiped by the empty look.
-	for _, plot in MapService.getPlots() do
-		RefineryBuilder.setLevels(plot, nil)
-		connectMachines(plot)
-	end
-
-	DataService.onLoaded(function(player)
-		refreshBackpack(player)
-		refreshRefinery(player)
-	end)
+	DataService.onLoaded(refreshBackpack)
 
 	local function onPlayerAdded(player: Player)
 		player.CharacterAdded:Connect(function(character)
@@ -354,18 +295,6 @@ function UpgradeService.init()
 		onPlayerAdded(player)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(player)
-		lastMachineBuy[player] = nil
-	end)
-
-	-- Clear a plot's machinery when its owner leaves.
-	for _, plot in MapService.getPlots() do
-		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
-			if plot:GetAttribute("OwnerUserId") == 0 then
-				RefineryBuilder.setLevels(plot, nil)
-			end
-		end)
-	end
 end
 
 return UpgradeService

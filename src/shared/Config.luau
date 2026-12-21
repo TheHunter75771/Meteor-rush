@@ -68,23 +68,63 @@ Config.Mining = {
 Config.Refinery = {
 	CoinsPerOre = 2, -- Coins paid out per refined ore, before the Smelter and Polisher
 	-- Speed (ore per second) and storage come from Config.Upgrades.
-	BeltSpeed = 8, -- studs per second the belt moves (ore and players standing on it)
-	BuyCooldown = 0.3, -- seconds between purchases at a machine, so a double tap buys once
+	BeltSpeed = 10, -- studs per second the belt moves (ore and players standing on it).
+	-- Coins are paid when ore reaches the vault, so a slower belt also pays later.
+	BuyCooldown = 0.4, -- shortest time between two purchases on step-on buttons
 	-- The ore on the belt is only for show. Lower these if phones lag.
 	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
-	InteriorViewDistance = 280, -- studs: racks, office and other indoor detail aren't drawn past this
-	BeltViewDistance = 170, -- studs: refineries farther away than this don't animate
+	InteriorViewDistance = 300, -- studs: racks, office and other indoor detail aren't drawn past this
+	BeltViewDistance = 210, -- studs: refineries farther away than this don't animate
 	-- Roblox turns uploaded pieces half way around, so the builders turn them back.
 	-- The village and nature pieces use this too.
 	MeshTurn = 180, -- degrees
 	-- The overhead crane: how far it rolls each way (studs), and seconds for a round trip.
-	Crane = { Along = 25, AlongTime = 74, Across = 8, AcrossTime = 41 },
+	Crane = { Along = 55, AlongTime = 160, Across = 8, AcrossTime = 41 },
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
 	HumVolume = 0.22, -- loudness of the machines while they work
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
 	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
+}
+
+-- Building --------------------------------------------------------------------
+-- The warehouse itself, bought piece by piece with step-on buttons. The next
+-- few pieces in this order get a button (see ButtonsShown). `Needs` lists
+-- pieces that must stand first. Never rename an Id: saves remember them.
+export type BuildingPiece = {
+	Id: string,
+	DisplayName: string,
+	Price: number,
+	Needs: { string }?,
+}
+
+Config.Building = {
+	BonusPerPiece = 2, -- % more Coins for each piece, for good
+	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
+	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
+	-- and the highest parts start DropSpread seconds after the lowest.
+	DropHeight = 14,
+	DropTime = 0.7,
+	DropSpread = 0.6,
+	Pieces = {
+		{ Id = "Fence", DisplayName = "Fence and gate", Price = 100 },
+		{ Id = "Frame", DisplayName = "Steel frame", Price = 250 },
+		{ Id = "Walls", DisplayName = "Walls", Price = 500, Needs = { "Frame" } },
+		{ Id = "Doors", DisplayName = "Big doors", Price = 800, Needs = { "Walls" } },
+		{ Id = "Roof", DisplayName = "Roof and skylights", Price = 1200, Needs = { "Walls" } },
+		{ Id = "Lights", DisplayName = "Lights", Price = 1500, Needs = { "Roof" } },
+		{ Id = "Racks", DisplayName = "Storage racks", Price = 2000 },
+		{ Id = "Stock", DisplayName = "Forklift and stock", Price = 3000 },
+		{ Id = "Pipes", DisplayName = "Pipes and power", Price = 5000, Needs = { "Walls" } },
+		{ Id = "Workshop", DisplayName = "Workshop", Price = 7500 },
+		{ Id = "Crane", DisplayName = "Overhead crane", Price = 12000, Needs = { "Frame" } },
+		{ Id = "Office", DisplayName = "Control office", Price = 18000 },
+		{ Id = "BreakRoom", DisplayName = "Break room", Price = 28000, Needs = { "Office" } },
+		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 40000, Needs = { "Office" } },
+		{ Id = "Loading", DisplayName = "Loading hall", Price = 48000 },
+		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 55000, Needs = { "Roof" } },
+	} :: { BuildingPiece },
 }
 
 -- Stations ---------------------------------------------------------------------
@@ -106,8 +146,10 @@ export type UpgradeConfig = {
 	Unit: string, -- shown after the value, e.g. "ore"
 	Order: number,
 	Color: Color3,
-	InRefinery: boolean?, -- sold at a machine on your own belt, so the Upgrades panel skips it
-	Station: string?, -- the shop or machine you must stand at to buy it (nil = anywhere)
+	InRefinery: boolean?, -- sold by a button at a machine on your own belt, so the Upgrades panel skips it
+	After: string?, -- the machine that must be built before this one's button appears
+	Format: string?, -- how the machine's display writes a value, e.g. "+%g%% Coins"
+	Station: string?, -- the shop you must stand at to buy it (nil = anywhere)
 	Levels: { UpgradeLevel },
 }
 
@@ -134,13 +176,13 @@ Config.Upgrades = {
 	},
 	RefinerySpeed = {
 		Id = "RefinerySpeed",
-		DisplayName = "Refinery Speed",
+		DisplayName = "Crusher",
 		Description = "Turn ore into Coins faster",
 		Unit = "ore/s",
 		Order = 2,
 		Color = Color3.fromRGB(255, 160, 60),
 		InRefinery = true,
-		Station = "Crusher", -- the machine on the belt that sells it
+		Format = "%g ore/s",
 		Levels = {
 			{ Value = 1, Price = 0 },
 			{ Value = 1.5, Price = 150 },
@@ -155,13 +197,13 @@ Config.Upgrades = {
 	},
 	RefineryStorage = {
 		Id = "RefineryStorage",
-		DisplayName = "Refinery Storage",
+		DisplayName = "Ore Silos",
 		Description = "Store more ore so your base earns longer",
 		Unit = "ore",
 		Order = 3,
 		Color = Color3.fromRGB(90, 200, 255),
 		InRefinery = true,
-		Station = "Hopper", -- the machine on the belt that sells it
+		Format = "holds %g ore",
 		Levels = {
 			{ Value = 500, Price = 0 },
 			{ Value = 800, Price = 300 },
@@ -171,8 +213,46 @@ Config.Upgrades = {
 			{ Value = 4500, Price = 22000 },
 		},
 	},
-	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the Polisher's bonus.
-	-- With both maxed, ore is worth 3 times as much as with neither.
+	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
+	-- Washer, Polisher and Press, plus the building bonus (Config.Building).
+	Washer = {
+		Id = "Washer",
+		DisplayName = "Washer",
+		Description = "Wash the dirt off crushed ore for bonus Coins",
+		Unit = "% bonus",
+		Order = 7,
+		Color = Color3.fromRGB(80, 170, 235),
+		InRefinery = true,
+		After = "RefinerySpeed",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 5, Price = 200 },
+			{ Value = 10, Price = 700 },
+			{ Value = 15, Price = 2200 },
+			{ Value = 20, Price = 6500 },
+			{ Value = 25, Price = 16000 },
+		},
+	},
+	Press = {
+		Id = "Press",
+		DisplayName = "Press",
+		Description = "Stamp gems into heavy bars for bonus Coins",
+		Unit = "% bonus",
+		Order = 8,
+		Color = Color3.fromRGB(245, 200, 80),
+		InRefinery = true,
+		After = "Polisher",
+		Format = "+%g%% Coins",
+		Levels = {
+			{ Value = 0, Price = 0 },
+			{ Value = 10, Price = 4000 },
+			{ Value = 20, Price = 12000 },
+			{ Value = 30, Price = 28000 },
+			{ Value = 40, Price = 60000 },
+			{ Value = 50, Price = 110000 },
+		},
+	},
 	Smelter = {
 		Id = "Smelter",
 		DisplayName = "Smelter",
@@ -181,7 +261,8 @@ Config.Upgrades = {
 		Order = 5,
 		Color = Color3.fromRGB(255, 95, 70),
 		InRefinery = true,
-		Station = "Smelter", -- the machine on the belt that sells it
+		After = "Washer",
+		Format = "x%g value",
 		Levels = {
 			{ Value = 1, Price = 0 },
 			{ Value = 1.15, Price = 250 },
@@ -200,7 +281,8 @@ Config.Upgrades = {
 		Order = 6,
 		Color = Color3.fromRGB(110, 235, 220),
 		InRefinery = true,
-		Station = "Polisher", -- the machine on the belt that sells it
+		After = "Smelter",
+		Format = "+%g%% Coins",
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 1500 },
@@ -379,12 +461,12 @@ Config.StarterPickaxe = "Starter"
 -- center. Every plot faces the village. The land flattens itself and a trail is
 -- laid from the village to each one. Keep them clear of water and the beacons.
 local plotSpots: { { Angle: number, Distance: number } } = {
-	{ Angle = 0, Distance = 385 },
-	{ Angle = 60, Distance = 385 },
-	{ Angle = 120, Distance = 340 }, -- closer in, because of the river behind it
-	{ Angle = 180, Distance = 385 },
-	{ Angle = 240, Distance = 385 },
-	{ Angle = 303, Distance = 385 }, -- turned a little, because of the pond beside it
+	{ Angle = 0, Distance = 355 },
+	{ Angle = 60, Distance = 355 },
+	{ Angle = 120, Distance = 310 }, -- closer in, because of the river behind it
+	{ Angle = 180, Distance = 355 },
+	{ Angle = 240, Distance = 355 },
+	{ Angle = 303, Distance = 355 }, -- turned a little, because of the pond beside it
 }
 
 Config.Map = {
@@ -395,7 +477,8 @@ Config.Map = {
 	ArenaRadius = 800, -- studs from the center to the edge of the world
 	PlotSpots = plotSpots,
 	PlotCount = #plotSpots, -- also set Max Players to this in Game Settings
-	PlotSize = 120, -- studs (square); the refinery in Shared.RefineryLayout is sized to fit this
+	PlotSize = 120, -- studs a plot is wide; the refinery in Shared.RefineryLayout is sized to fit this
+	PlotLength = 180, -- studs from a plot's front (the village side) to its back gate
 	HubRadius = 210, -- no meteors, hills or rocks inside this circle
 	VillageRadius = 200, -- the village is built up to here, and the trails start here
 	BeaconCount = 4, -- deposit beacons spread around the wilds
@@ -696,6 +779,8 @@ Config.Sounds = {
 	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
+	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
+	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	RefineryHum = "rbxasset://sounds/action_falling.ogg", -- slowed down to a rumble
 	Swing = "rbxasset://sounds/action_falling.ogg",

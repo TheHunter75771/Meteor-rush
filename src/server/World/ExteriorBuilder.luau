@@ -32,7 +32,7 @@ local SHADOW: MeshKit.Options = { Shadow = true }
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
 local HALF = Layout.Width / 2
-local YARD = 60 -- from the middle of the plot to its edge
+local YARD = -Layout.YardFrontZ -- from the layout's zero point to the front edge
 
 local function turned(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
@@ -91,10 +91,9 @@ local function canopy(parent: Instance, at: CFrame, width: number)
 	end
 end
 
-local function buildDoors(parent: Instance, base: CFrame)
+-- Ramps from the village side up to the yard. They are there from the start.
+function ExteriorBuilder.ramps(parent: Instance, base: CFrame)
 	for _, x in { -Layout.FrontDoorX, Layout.FrontDoorX } do
-		canopy(parent, base * CFrame.new(x, 21.6, Layout.FrontZ - 0.5), Layout.FrontDoorWidth + 2.4)
-		-- Ramp from the village side up to the yard.
 		local ramp = Instance.new("WedgePart")
 		ramp.Name = "FrontRamp"
 		ramp.Anchored = true
@@ -117,10 +116,16 @@ local function buildDoors(parent: Instance, base: CFrame)
 			)
 		end
 	end
+end
+
+function ExteriorBuilder.canopies(parent: Instance, base: CFrame)
+	for _, x in { -Layout.FrontDoorX, Layout.FrontDoorX } do
+		canopy(parent, base * CFrame.new(x, 21.6, Layout.FrontZ - 0.5), Layout.FrontDoorWidth + 2.4)
+	end
 	canopy(parent, base * CFrame.new(0, 21.6, Layout.BackZ + 0.5) * turned(180), Layout.BackDoorWidth + 2.6)
 end
 
-local function buildYardPaint(parent: Instance, base: CFrame)
+function ExteriorBuilder.yardPaint(parent: Instance, base: CFrame)
 	local y = 0.03
 	-- Striped box between the doors that must stay clear.
 	local left, right, near, far = -11, 11, Layout.FrontZ - 5, -YARD + 2.4
@@ -164,7 +169,8 @@ local function buildYardPaint(parent: Instance, base: CFrame)
 	end
 end
 
-local function buildWalls(parent: Instance, base: CFrame, number: string)
+-- Words painted on the walls.
+function ExteriorBuilder.wallPaint(parent: Instance, base: CFrame, number: string)
 	-- Hall numbers beside the front doors, and big words on both long walls.
 	for _, x in { -43.6, 43.6 } do
 		painted(parent, base * CFrame.new(x, 13.4, Layout.FrontZ - 0.42), 8, 9, Enum.NormalId.Front, number, WHITE)
@@ -172,7 +178,7 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 	for _, side in { -1, 1 } do
 		painted(
 			parent,
-			base * CFrame.new(side * (HALF + 0.42), 13, if side > 0 then -6 else 28) * turned(side * -90),
+			base * CFrame.new(side * (HALF + 0.42), 13, if side > 0 then -66 else 28) * turned(side * -90),
 			30,
 			7,
 			Enum.NormalId.Front,
@@ -180,7 +186,10 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 			WHITE
 		)
 	end
+end
 
+-- Air units, vents and pipes on the outside walls.
+function ExteriorBuilder.wallUnits(parent: Instance, base: CFrame)
 	local right = base * CFrame.new(HALF + 0.3, 0, 0) * turned(-90)
 	for _, z in { 34.8, 41.4 } do
 		place(parent, "WallUnit", right * CFrame.new(z, 11.5, 0), PALE, METAL, SHADOW)
@@ -189,7 +198,7 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 	place(parent, "ExhaustFan", right * CFrame.new(46.6, 13, 0), PALE, METAL)
 
 	local left = base * CFrame.new(-HALF - 0.3, 0, 0) * turned(90)
-	for _, z in { -30, -23 } do
+	for _, z in { -70, -63, -92 } do
 		place(parent, "WallUnit", left * CFrame.new(-z, 11.5, 0), PALE, METAL, SHADOW)
 	end
 	-- Two pipes run along the left wall to the furnace.
@@ -212,7 +221,10 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 			{ Scale = Vector3.new(1, (3.2 + i * 1.7) / 11.2, 0.5 + i * 0.35) }
 		)
 	end
+end
 
+-- Paint and a light for the furnace stack.
+function ExteriorBuilder.stackBands(parent: Instance, base: CFrame)
 	-- Red and white bands and a warning light at the top of the stack.
 	local stack = base * CFrame.new(-HALF - 5, 0, Layout.SmelterZ)
 	for i = 0, 3 do
@@ -238,11 +250,20 @@ local function buildWalls(parent: Instance, base: CFrame, number: string)
 	WorldParts.light(beacon, Color3.fromRGB(255, 60, 50), 14, 1)
 end
 
-local function buildRoof(parent: Instance, base: CFrame)
+function ExteriorBuilder.roof(parent: Instance, base: CFrame)
 	local function roofY(x: number): number
 		return Layout.RidgeHeight + 0.9 - math.abs(x) / HALF * (Layout.RidgeHeight - Layout.WallHeight)
 	end
-	for i, spot in { Vector3.new(38, 0, 4), Vector3.new(-38, 0, 4), Vector3.new(13, 0, 24), Vector3.new(-13, 0, -16) } do
+	for i, spot in
+		{
+			Vector3.new(38, 0, 4),
+			Vector3.new(-38, 0, 4),
+			Vector3.new(13, 0, 24),
+			Vector3.new(-13, 0, -16),
+			Vector3.new(38, 0, -56),
+			Vector3.new(-13, 0, -76),
+		}
+	do
 		place(
 			parent,
 			"RoofUnit",
@@ -253,7 +274,7 @@ local function buildRoof(parent: Instance, base: CFrame)
 		)
 	end
 	-- Radio mast on the ridge by the front.
-	local mast = base * CFrame.new(0, Layout.RidgeHeight + 1, -32)
+	local mast = base * CFrame.new(0, Layout.RidgeHeight + 1, Layout.FrontZ + 14)
 	add(parent, "Mast", Vector3.new(16, 0.35, 0.35), mast * CFrame.new(0, 8, 0) * UPRIGHT, PALE, METAL, CYLINDER)
 	for k = 0, 3 do
 		add(
@@ -274,16 +295,6 @@ local function buildRoof(parent: Instance, base: CFrame)
 		NEON,
 		{ Shape = Enum.PartType.Ball }
 	)
-end
-
-function ExteriorBuilder.build(factory: Instance, base: CFrame, number: string)
-	local parent = Instance.new("Folder")
-	parent.Name = "Exterior"
-	parent.Parent = factory
-	buildDoors(parent, base)
-	buildYardPaint(parent, base)
-	buildWalls(parent, base, number)
-	buildRoof(parent, base)
 end
 
 return ExteriorBuilder

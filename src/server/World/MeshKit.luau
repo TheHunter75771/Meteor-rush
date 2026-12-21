@@ -93,6 +93,11 @@ local STAND_INS: { [string]: Box } = {
 	BrushRoller = { Times = Vector3.new(0.9, 0.7, 0.7) },
 	VaultDoor = { Size = Vector3.new(0.9, 7, 7), Middle = Vector3.new(0.45, 0, 0) },
 	VendingBody = { Size = Vector3.new(4, 7.4, 1.2), Middle = Vector3.new(0, 3.7, 0.65) },
+	WasherBody = { Size = Vector3.new(15.6, 6, 9.2), Middle = Vector3.new(0, 10.6, 0) },
+	PressBody = { Size = Vector3.new(14.6, 3.2, 9.2), Middle = Vector3.new(0, 15.5, 0) },
+	PressHead = { Size = Vector3.new(13.4, 2, 8.6), Middle = Vector3.new(0, 1.2, 0) },
+	LevelBoard = { Size = Vector3.new(8.3, 5.4, 0.3), Middle = Vector3.new(0, 6.2, 0.3) },
+	ButtonPad = { Size = Vector3.new(5.4, 0.2, 5.4), Middle = Vector3.new(0, 0.1, 0) },
 	SodaCan = { Times = Vector3.new(0.9, 1, 0.9) },
 	SnackBag = FULL,
 	FencePanel = { Size = Vector3.new(10, 0.2, 0.2), Middle = Vector3.new(0, 6.85, 0) },
@@ -159,6 +164,11 @@ function MeshKit.glide(part: BasePart, base: CFrame, reach: Vector3, time: Vecto
 	part:SetAttribute("GlideReach", reach)
 	part:SetAttribute("GlideTime", time)
 	CollectionService:AddTag(part, "RefineryGlide")
+end
+
+-- Makes a gliding part move only while the refinery is running.
+function MeshKit.glideWhileWorking(part: BasePart)
+	part:SetAttribute("GlideWorking", true)
 end
 
 -- Whether the real mesh for this piece has been uploaded and loaded.
