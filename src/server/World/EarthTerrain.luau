@@ -51,6 +51,16 @@ local function setColors()
 	terrain.WaterWaveSpeed = 9
 end
 
+-- Canyon cliffs are built up in bands of lighter and darker stone, like real ones.
+-- The bands dip and wander a little, so they never look like ruled lines.
+local function cliffLayer(cx: number, cz: number, y: number): Enum.Material
+	if y < 4 then
+		return Enum.Material.Sandstone
+	end
+	local wander = math.noise(cx / 22, cz / 22, 4.7) * 9
+	return if (y + wander) % 17 < 5 then Enum.Material.Limestone else Enum.Material.Sandstone
+end
+
 -- Writes one square of the map, x0..x1 by z0..z1 in cells.
 local function writeChunk(x0: number, x1: number, z0: number, z1: number)
 	local cell = EarthShape.CELL
@@ -84,7 +94,7 @@ local function writeChunk(x0: number, x1: number, z0: number, z1: number)
 				local floor = BOTTOM + (y - 1) * cell
 				local solid = math.clamp((height - floor) / cell, 0, 1)
 				if solid > 0 then
-					matsX[y][z] = material
+					matsX[y][z] = if code == G.Sandstone then cliffLayer(cx, cz, floor) else material
 					solidX[y][z] = solid
 				end
 				if wet and solid < 1 then
