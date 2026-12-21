@@ -53,10 +53,11 @@ local function fade(sound: Sound?, volume: number, dt: number)
 	if sound == nil then
 		return
 	end
+	volume *= Config.AmbientVolume.Master
 	sound.Volume += (volume - sound.Volume) * math.min(1, dt * 1.2)
-	if sound.Volume > 0.003 and not sound.IsPlaying then
+	if sound.Volume > 0.001 and not sound.IsPlaying then
 		sound:Play()
-	elseif sound.Volume <= 0.003 and volume == 0 and sound.IsPlaying then
+	elseif sound.Volume <= 0.001 and volume == 0 and sound.IsPlaying then
 		sound:Stop()
 	end
 end
