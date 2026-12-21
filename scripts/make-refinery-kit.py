@@ -45,17 +45,46 @@ class Mesh:
         bmesh.ops.recalc_face_normals(self.bm, faces=faces)
 
     def box(self, center, size, bevel=0.0, rot=None):
-        made = bmesh.ops.create_cube(self.bm, size=1)["verts"]
-        bmesh.ops.scale(self.bm, vec=size, verts=made)
-        if bevel > 0:
-            # dict.fromkeys drops repeats but keeps the order, so a rerun writes the
-            # same file and unchanged pieces aren't uploaded again.
-            edges = list(dict.fromkeys(e for v in made for e in v.link_edges))
-            new = bmesh.ops.bevel(
-                self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5)["verts"]
-            made = list(dict.fromkeys([*new, *(v for v in made if v.is_valid)]))
-        at = Matrix.Translation(center) @ (rot.to_4x4() if rot else Matrix.Identity(4))
-        bmesh.ops.transform(self.bm, matrix=at, verts=made)
+        rot = rot or Matrix.Identity(3)
+        half = [n / 2 for n in size]
+        bevel = min(bevel, min(half) * 0.8)
+        signs = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        if bevel <= 0:
+            number = {corner: i for i, corner in enumerate(signs)}
+            points = [[c * h for c, h in zip(corner, half)] for corner in signs]
+            faces = []
+            for axis in range(3):
+                for s in (-1, 1):
+                    faces.append([number[c] for c in self.around(axis, s)])
+        else:
+            # Three points per corner, one on each side it touches.
+            number, points = {}, []
+            for corner in signs:
+                for axis in range(3):
+                    number[corner, axis] = len(points)
+                    points.append([c * (h if k == axis else h - bevel)
+                                   for k, (c, h) in enumerate(zip(corner, half))])
+            faces = [[number[corner, axis] for axis in range(3)] for corner in signs]
+            for axis in range(3):
+                for s in (-1, 1):
+                    faces.append([number[c, axis] for c in self.around(axis, s)])
+                a, b = [k for k in range(3) if k != axis]
+                for corner in signs:
+                    if corner[axis] < 0:
+                        far = tuple(-c if k == axis else c for k, c in enumerate(corner))
+                        faces.append([number[corner, a], number[far, a], number[far, b], number[corner, b]])
+        center = Vector(center)
+        self.faces([center + rot @ Vector(p) for p in points], faces, True)
+
+    @staticmethod
+    def around(axis, sign):
+        """The four corners of one side of a cube, in order."""
+        corners = []
+        for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            corner = [u, v]
+            corner.insert(axis, sign)
+            corners.append(tuple(corner))
+        return corners
 
     def beam(self, a, b, width, height, up=Y):
         """A square bar from a to b. `height` is measured along `up`."""
