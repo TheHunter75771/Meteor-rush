@@ -896,12 +896,14 @@ function VillageKit.weathervane(parent: Instance, at: CFrame, turn: number)
 end
 
 -- An invisible spot where the client puts a villager at work (see
--- VillageController for the jobs). -Z is the way they face.
-function VillageKit.villagerSpot(parent: Instance, at: CFrame, job: string)
+-- VillageController for the jobs). -Z is the way they face. `giver` is an Id from
+-- Shared/Quests, for the villagers who give quests.
+function VillageKit.villagerSpot(parent: Instance, at: CFrame, job: string, giver: string?)
 	local p = deco(parent, "VillagerSpot", Vector3.one, at, C.Plank, M.SmoothPlastic)
 	p.Transparency = 1
 	p.CastShadow = false
 	p:SetAttribute("Job", job)
+	p:SetAttribute("Giver", giver)
 	CollectionService:AddTag(p, "VillagerSpot")
 end
 

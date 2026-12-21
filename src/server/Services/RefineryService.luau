@@ -8,7 +8,7 @@
 	2. All ore in their backpack moves into their refinery queue.
 	3. The refinery keeps putting ore on the belt, even while the player is
 	   away mining. When it reaches the vault at the other end, it turns into
-	   Coins (Upgrades.coinsPerOre each).
+	   Coins (Quests.coinsPerOre each).
 	The queue and the ore on the belt are both saved. Ore still on the belt
 	when a player leaves goes back into the queue the next time they join.
 ]]
@@ -17,13 +17,14 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local Quests = require(ReplicatedStorage.Shared.Quests)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
+local QuestService = require(script.Parent.QuestService)
 local MapService = require(script.Parent.MapService)
 local RefineryBuilder = require(script.Parent.Parent.World.RefineryBuilder)
 
@@ -69,7 +70,7 @@ local function updateScreen(
 	queue: number,
 	onBelt: number,
 	levels: Upgrades.Levels,
-	buildingBonus: number
+	coinsPerOre: number
 )
 	local rate = Upgrades.value(levels, "RefinerySpeed")
 	local maxQueue = Upgrades.value(levels, "RefineryStorage")
@@ -83,7 +84,7 @@ local function updateScreen(
 		elseif queue > 0 then `Refining {queue} ore  (~{math.ceil(queue / rate + BELT_TIME)}s left)`
 		elseif onBelt > 0 then `{onBelt} ore on the way to the vault`
 		else "Idle: bring ore to the pad"
-	local coinsPerSecond = math.round(rate * Upgrades.coinsPerOre(levels, buildingBonus) * 10) / 10
+	local coinsPerSecond = math.round(rate * coinsPerOre * 10) / 10
 	for _, display in getDisplays(plot) do
 		setScreenText(display, "Owner", if ownerName then ownerName else "Free plot")
 		setScreenText(display, "Status", status)
@@ -102,7 +103,8 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, Building.bonus(data.Building))
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, each)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
 end
 
@@ -130,6 +132,7 @@ local function deposit(player: Player, viaBeacon: boolean)
 	local amount = math.min(data.Ore, space)
 	data.Ore -= amount
 	data.RefineryQueue += amount
+	QuestService.count(data, "Drop", amount)
 	DataService.sync(player)
 	updateRefineryLabel(player)
 	-- Everyone nearby sees the ore fly in. DepositCount goes last: clients react to it.
@@ -224,7 +227,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	if arrived <= 0 then
 		return false
 	end
-	local each = Upgrades.coinsPerOre(data.Upgrades, Building.bonus(data.Building))
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
 	local owed = arrived * each + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
@@ -232,6 +235,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	data.OnBelt -= arrived
 	data.Coins += coins
 	data.Stats.CoinsEarned += coins
+	QuestService.count(data, "Earn", coins)
 	return true
 end
 
@@ -278,11 +282,11 @@ function RefineryService.init()
 		table.insert(beaconPositions, pad.Position)
 	end
 	for _, plot in plots do
-		updateScreen(plot, nil, 0, 0, {}, 0)
+		updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0, 0, {}, 0)
+				updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
 				RefineryBuilder.setWorking(plot, false)
 			end
 		end)

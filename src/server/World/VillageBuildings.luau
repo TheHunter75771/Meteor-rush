@@ -485,7 +485,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 			Color3.fromRGB(255, 130, 50),
 			M.Neon
 		)
-		Kit.villagerSpot(parent, at * CFrame.new(1, 0, -2.4), "Smith")
+		Kit.villagerSpot(parent, at * CFrame.new(1, 0, -2.4), "Smith", "Smith")
 		for i, lump in { { 4.6, 0.8, 0.4, 2 }, { 6, 0.7, 1.8, 1.7 }, { 4.8, 0.7, 2.6, 1.8 }, { 5.2, 2, 1.5, 1.5 } } do
 			Kit.rock(
 				parent,

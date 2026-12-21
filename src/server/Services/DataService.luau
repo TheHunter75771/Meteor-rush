@@ -36,6 +36,11 @@ export type PlayerData = {
 	EquippedPickaxe: string,
 	Upgrades: { [string]: number }, -- upgrade id -> level (1 = starting level)
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
+	Quests: {
+		Done: { [string]: boolean }, -- quests handed in (ids from Shared/Quests)
+		Active: { [string]: number }, -- quests being worked on -> how much has been counted
+		Title: string, -- shown over the player's name ("" = none)
+	},
 	Stats: {
 		OreMined: number,
 		MeteorsBroken: number,
@@ -61,6 +66,7 @@ local TEMPLATE: PlayerData = {
 		Beacons = 1,
 	},
 	Building = {},
+	Quests = { Done = {}, Active = {}, Title = "" },
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
@@ -83,6 +89,7 @@ local PlayerStore = ProfileStore.New(Config.Data.StoreName, TEMPLATE :: any)
 
 local profiles: { [Player]: Profile } = {}
 local loadedCallbacks: { (Player) -> () } = {}
+local syncCallbacks: { (Player, PlayerData) -> () } = {}
 local leavingCallbacks: { (Player, PlayerData) -> () } = {}
 
 local DataService = {}
@@ -107,6 +114,12 @@ end
 -- closed. It must not wait for anything: the save closes right after.
 function DataService.onLeaving(callback: (Player, PlayerData) -> ())
 	table.insert(leavingCallbacks, callback)
+end
+
+-- Runs `callback(player, data)` every time a player's data has changed. It must
+-- not call sync() itself.
+function DataService.onSync(callback: (Player, PlayerData) -> ())
+	table.insert(syncCallbacks, callback)
 end
 
 local function getLeaderstatsCoins(player: Player): IntValue
@@ -158,6 +171,9 @@ function DataService.sync(player: Player)
 	player:SetAttribute("RefineryQueue", data.RefineryQueue + data.OnBelt)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
 	player:SetAttribute("OwnedPickaxes", ownedList(data))
+	for _, callback in syncCallbacks do
+		task.spawn(callback, player, data) -- an error here can't stop whatever changed the data
+	end
 	player:SetAttribute("DataLoaded", true)
 
 	getLeaderstatsCoins(player).Value = data.Coins

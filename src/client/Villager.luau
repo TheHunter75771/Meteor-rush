@@ -33,9 +33,13 @@ export type Villager = {
 	blink: number, -- when the next blink starts
 	line: number?, -- where the fishing line is in `parts`. The float comes after it
 	waterY: number?, -- how high the water is, so the float sits on it
+	last: { CFrame }, -- where each part was drawn last
+	easeFrom: { CFrame }?, -- moving smoothly from here into a new pose
+	easeStart: number,
 }
 
 local BLINK_TIME = 0.13 -- seconds the eyes stay shut
+local EASE_TIME = 0.4 -- seconds to change from one pose to a very different one
 local FISHING_LINE = 4.6 -- studs from the tip of the rod to the float while waterY isn't known
 local ROD_TIP = Vector3.new(0, -0.14, -6.2)
 
@@ -57,6 +61,9 @@ function Villager.new(look: Look, parent: Instance): Villager
 		blink = 0,
 		line = nil,
 		waterY = nil,
+		last = {},
+		easeFrom = nil,
+		easeStart = 0,
 	}
 
 	local function addPart(limb: string, part: BasePart, offset: CFrame, detail: boolean?)
@@ -140,6 +147,15 @@ function Villager.blinkEyes(villager: Villager, now: number)
 	if lids.Transparency ~= see then
 		lids.Transparency = see
 		shine.Transparency = 1 - see
+	end
+end
+
+-- Call this when switching to a very different pose, such as from working to
+-- talking. The body then moves over smoothly instead of jumping.
+function Villager.ease(villager: Villager)
+	if #villager.last > 0 then
+		villager.easeFrom = villager.last
+		villager.easeStart = os.clock()
 	end
 end
 
@@ -275,6 +291,19 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 	for i, limb in villager.limbs do
 		cframes[i] = joints[limb] * villager.offsets[i]
 	end
+	local from = villager.easeFrom
+	if from then
+		local t = (os.clock() - villager.easeStart) / EASE_TIME
+		if t < 1 then
+			local share = t * t * (3 - 2 * t)
+			for i, cframe in cframes do
+				cframes[i] = from[i]:Lerp(cframe, share)
+			end
+		else
+			villager.easeFrom = nil
+		end
+	end
+	villager.last = cframes
 	Workspace:BulkMoveTo(villager.parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 end
 

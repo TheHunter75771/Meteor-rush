@@ -1,0 +1,199 @@
+--!strict
+--[[
+	QuestService: the villagers' quests.
+
+	- Other services report what players do with QuestService.count(). Only the
+	  server counts, so a client can't claim progress it didn't make.
+	- Quest (RemoteFunction): the client asks to accept or hand in. The server
+	  works out which quest that villager is on, and checks the player is standing
+	  there and the goal is met. The client never names a quest or a reward.
+	- Copies quest progress to the "Quests" attribute for the player's screen, and
+	  shows titles over players' heads.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Quests = require(ReplicatedStorage.Shared.Quests)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local DataService = require(script.Parent.DataService)
+local StationService = require(script.Parent.StationService)
+
+local QuestService = {}
+
+local TITLE_NAME = "QuestTitle"
+
+-- Quests a player has been told are finished, so they're told once.
+local told: { [Player]: { [string]: boolean } } = {}
+
+local function stationOf(giverId: string): string
+	return "Giver" .. giverId
+end
+
+-- Adds to every quest the player is on that counts this. Call it before
+-- DataService.sync, which sends the new numbers to the player.
+function QuestService.count(data: DataService.PlayerData, goal: Quests.Goal, amount: number)
+	local active = data.Quests.Active
+	for id, counted in active do
+		local quest = Quests.get(id)
+		if quest and quest.Goal == goal then
+			active[id] = math.min(counted + amount, Quests.target(quest))
+		end
+	end
+end
+
+local function isReady(quest: Quests.Quest, data: DataService.PlayerData): boolean
+	local counted = data.Quests.Active[quest.Id]
+	return counted ~= nil and Quests.progress(quest, counted, data.OwnedPickaxes) >= Quests.target(quest)
+end
+
+-- Copies progress to the player's screen, and says so when a quest is finished.
+local function publish(player: Player, data: DataService.PlayerData)
+	local active: Quests.Active = {}
+	local known = told[player] or {}
+	told[player] = known
+	for id, counted in data.Quests.Active do
+		local quest = Quests.get(id)
+		if quest == nil then
+			continue -- taken out of the game for now. The save keeps it.
+		end
+		active[id] = Quests.progress(quest, counted, data.OwnedPickaxes)
+		if not known[id] and isReady(quest, data) then
+			known[id] = true
+			Remotes.get().Notify:FireClient(player, `Quest done: {quest.Title}! Go back for your reward.`, "good")
+		end
+	end
+	player:SetAttribute("Quests", HttpService:JSONEncode({ Done = data.Quests.Done, Active = active }))
+end
+
+-- Titles ------------------------------------------------------------------------
+
+local function showTitle(player: Player)
+	local data = DataService.getData(player)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if data == nil or head == nil then
+		return
+	end
+	local old = head:FindFirstChild(TITLE_NAME)
+	if old then
+		old:Destroy()
+	end
+	if data.Quests.Title == "" then
+		return
+	end
+	local board = Instance.new("BillboardGui")
+	board.Name = TITLE_NAME
+	board.Size = UDim2.fromScale(6, 0.8) -- in studs, so it shrinks with distance
+	board.StudsOffsetWorldSpace = Vector3.new(0, 2.9, 0) -- above Roblox's own name tag
+	board.MaxDistance = Config.Quests.TitleDistance
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 208, 110)
+	label.TextStrokeTransparency = 0.4
+	label.Text = data.Quests.Title
+	label.Parent = board
+	board.Parent = head
+end
+
+-- Accepting and handing in ---------------------------------------------------------
+
+local function accept(data: DataService.PlayerData, giver: Quests.Giver, quest: Quests.Quest): (boolean, string)
+	if data.Quests.Active[quest.Id] then
+		return false, "You're already on this quest."
+	end
+	if not Quests.isOpen(giver, data.Quests.Done) then
+		return false, `{giver.Name} has nothing for you yet.`
+	end
+	if Quests.countActive(data.Quests.Active) >= Config.Quests.MaxActive then
+		return false, `You can only do {Config.Quests.MaxActive} quests at once. Finish one first.`
+	end
+	data.Quests.Active[quest.Id] = 0
+	return true, `New quest: {quest.Title}`
+end
+
+local function handIn(player: Player, data: DataService.PlayerData, quest: Quests.Quest): (boolean, string)
+	if not isReady(quest, data) then
+		return false, "That quest isn't finished yet."
+	end
+	local numbers = Quests.numbers(quest)
+	data.Quests.Active[quest.Id] = nil
+	data.Quests.Done[quest.Id] = true
+	data.Coins += numbers.Coins
+	data.Stats.CoinsEarned += numbers.Coins
+	if numbers.Title then
+		data.Quests.Title = numbers.Title
+		showTitle(player)
+	end
+	return true, `You got {Quests.describeReward(quest)}!`
+end
+
+local function onQuest(player: Player, action: unknown, giverId: unknown): (boolean, string)
+	local giver = if typeof(giverId) == "string" then Quests.giver(giverId) else nil
+	if giver == nil or (action ~= "Accept" and action ~= "HandIn") then
+		return false, "That can't be done."
+	end
+	local data = DataService.getData(player)
+	if data == nil then
+		return false, "Your data is still loading."
+	end
+	if not StationService.isNear(player, stationOf(giver.Id)) then
+		return false, `Walk up to {giver.Name} first.`
+	end
+	local quest = Quests.current(giver, data.Quests.Done)
+	if quest == nil then
+		return false, `{giver.Name} has no more quests for now.`
+	end
+	local ok, message
+	if action == "Accept" then
+		ok, message = accept(data, giver, quest)
+	else
+		ok, message = handIn(player, data, quest)
+	end
+	if ok then
+		DataService.sync(player)
+	end
+	return ok, message
+end
+
+-- ----------------------------------------------------------------------------------
+
+function QuestService.init()
+	for _, marker in CollectionService:GetTagged("VillagerSpot") do
+		local id = marker:GetAttribute("Giver")
+		local giver = if typeof(id) == "string" then Quests.giver(id) else nil
+		if giver and marker:IsA("BasePart") then
+			-- The Talk button itself is made on each device (see TalkController).
+			StationService.register(stationOf(giver.Id), marker)
+		end
+	end
+
+	Remotes.get().Quest.OnServerInvoke = onQuest
+
+	DataService.onSync(publish)
+	DataService.onLoaded(function(player)
+		DataService.sync(player) -- in case they loaded before this service started
+		showTitle(player)
+	end)
+
+	local function onPlayerAdded(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			character:WaitForChild("Head", 5)
+			showTitle(player)
+		end)
+	end
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		told[player] = nil
+	end)
+end
+
+return QuestService

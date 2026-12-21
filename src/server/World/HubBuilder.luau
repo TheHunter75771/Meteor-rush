@@ -703,6 +703,9 @@ local function buildSquare(parent: Instance)
 		Kit.villagerSpot(parent, at * CFrame.new(-1.7, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), "Talk")
 		Kit.villagerSpot(parent, at * CFrame.new(1.7, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), "Listen")
 	end
+	-- The elder stands by the monument, looking out along a street.
+	local elder = facingIn(0, 25) * CFrame.new(0, Layout.SquareTop + 0.1, 0) * CFrame.Angles(0, math.pi, 0)
+	Kit.villagerSpot(parent, elder, "Elder", "Elder")
 	Kit.villagerSpot(parent, facingIn(345, 46) * CFrame.new(0, Layout.SquareTop, 0), "Sweep")
 end
 

@@ -21,6 +21,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
+local QuestService = require(script.Parent.QuestService)
 
 local MiningService = {}
 
@@ -119,7 +120,9 @@ local function onMine(player: Player, meteorId: unknown)
 	data.Stats.OreMined += ore
 	if broken then
 		data.Stats.MeteorsBroken += 1
+		QuestService.count(data, "Break", 1)
 	end
+	QuestService.count(data, "Mine", ore)
 	DataService.sync(player)
 
 	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)

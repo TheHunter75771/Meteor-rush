@@ -82,6 +82,30 @@ function VillagerPoses.wave(time: number, amount: number): Pose
 	return pose
 end
 
+-- Facing someone who has come up to them. A tool stays in the right hand, held
+-- still and out of the way. `talking` moves the free hand along with the words.
+function VillagerPoses.attend(time: number, tool: string?, talking: boolean): Pose
+	local pose = VillagerPoses.stand(time)
+	pose.HeadTurn, pose.Turn = 0, 0
+	if tool == "Hoe" then
+		pose.Tool = CFrame.lookAt(Vector3.new(1, 2.75, -0.35), Vector3.new(1.35, 0.3, -2.4))
+	elseif tool == "Broom" then
+		pose.Tool = CFrame.lookAt(Vector3.new(1, 3.3, -0.4), Vector3.new(1.45, 0.12, -2.8))
+	elseif tool == "Hammer" then
+		pose.Tool = CFrame.lookAt(Vector3.new(1.05, 2.05, -0.2), Vector3.new(1.2, 0.6, -0.75))
+	elseif tool == "Mug" then
+		pose.RightArm = 0.35
+		pose.RightElbow = 1.2
+	end
+	if talking then
+		local beat = 0.5 + 0.5 * sin(time * 2.4)
+		pose.LeftHand = Vector3.new(-0.5 - beat * 0.3, 0.5 + beat * 0.45, -0.88)
+		pose.HeadNod = sin(time * 3.3) * 0.06
+		pose.HeadTip = sin(time * 1.3) * 0.06
+	end
+	return pose
+end
+
 local JOBS: { [string]: (time: number) -> Pose } = {
 	-- Chatting with both hands.
 	Talk = function(t)

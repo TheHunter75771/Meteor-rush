@@ -1,0 +1,419 @@
+--!strict
+--[[
+	QuestController: quests on this player's screen.
+
+	- A "?" floats over villagers with a new quest, and a "!" over those waiting
+	  to give you a reward.
+	- The tracker on the left lists your quests, with an arrow that points where
+	  to go. With no quest, it points to the next villager who has one.
+
+	The server keeps the real progress (QuestService) and copies it to the player's
+	"Quests" attribute. TalkController is where quests are taken and handed in.
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Quests = require(ReplicatedStorage.Shared.Quests)
+local MiningController = require(script.Parent.MiningController)
+local Ui = require(script.Parent.Parent.Ui)
+
+local player = Players.LocalPlayer
+
+local QuestController = {}
+
+export type Status =
+	"Offer" -- has a new quest for you
+	| "Ready" -- waiting to give you a reward
+	| "Working" -- you're on their quest
+	| "Locked" -- won't have one until another villager's quests are done
+	| "Finished" -- no more quests
+
+local NEW_COLOR = Color3.fromRGB(255, 204, 60)
+local READY_COLOR = Color3.fromRGB(110, 230, 120)
+local ROW_HEIGHT = 62
+local MARKER_HEIGHT = 2.5 -- studs above the middle of the head
+local LOOK_EVERY = 0.4 -- seconds between looking again for the nearest meteor and so on
+
+local done: Quests.Done = {}
+local active: Quests.Active = {}
+local changed: { () -> () } = {}
+
+-- What the player's quests look like -----------------------------------------------
+
+local function read()
+	local raw = player:GetAttribute("Quests")
+	if typeof(raw) ~= "string" then
+		return
+	end
+	local ok, state = pcall(HttpService.JSONDecode, HttpService, raw)
+	if ok and typeof(state) == "table" then
+		done = state.Done or {}
+		active = state.Active or {}
+	end
+end
+
+local function isReady(quest: Quests.Quest): boolean
+	return (active[quest.Id] or 0) >= Quests.target(quest)
+end
+
+-- What a villager has for you, and the quest it is about.
+function QuestController.status(giver: Quests.Giver): (Status, Quests.Quest?)
+	local quest = Quests.current(giver, done)
+	if quest == nil then
+		return "Finished", nil
+	elseif not Quests.isOpen(giver, done) then
+		return "Locked", nil
+	elseif active[quest.Id] == nil then
+		return "Offer", quest
+	end
+	return if isReady(quest) then "Ready" else "Working", quest
+end
+
+-- "3 / 15", or nothing for goals that are only done or not done.
+function QuestController.progressText(quest: Quests.Quest): string
+	local target = Quests.target(quest)
+	if target <= 1 then
+		return ""
+	end
+	return `{Ui.formatNumber(active[quest.Id] or 0)} / {Ui.formatNumber(target)}`
+end
+
+-- Runs `callback` whenever quest progress changes.
+function QuestController.onChanged(callback: () -> ())
+	table.insert(changed, callback)
+end
+
+-- Where to go ----------------------------------------------------------------------
+
+local function findTagged(tag: string, attribute: string, value: string): Vector3?
+	for _, part in CollectionService:GetTagged(tag) do
+		if part:IsA("BasePart") and part:GetAttribute(attribute) == value then
+			return part.Position
+		end
+	end
+	return nil
+end
+
+local function myPlotPart(name: string): Vector3?
+	local index = player:GetAttribute("PlotIndex")
+	local map = Workspace:FindFirstChild("Map")
+	local plots = map and map:FindFirstChild("Plots")
+	local plot = plots and typeof(index) == "number" and plots:FindFirstChild("Plot" .. index)
+	local part = plot and plot:FindFirstChild(name)
+	return if part and part:IsA("BasePart") then part.Position else nil
+end
+
+local function placeFor(giver: Quests.Giver, quest: Quests.Quest?, from: Vector3): Vector3?
+	if quest == nil or active[quest.Id] == nil or isReady(quest) then
+		return findTagged("VillagerSpot", "Giver", giver.Id)
+	elseif quest.Goal == "Pickaxe" then
+		return findTagged("ShopStation", "Station", "PickaxeShop")
+	end
+	local ore, capacity = player:GetAttribute("Ore"), player:GetAttribute("Capacity")
+	local carried = if typeof(ore) == "number" then ore else 0
+	local full = typeof(capacity) == "number" and carried >= capacity
+	local delivering = quest.Goal == "Drop" or quest.Goal == "Earn"
+	-- With a full backpack, or enough ore for a delivery, it's time to go home.
+	if full or (delivering and carried >= Quests.target(quest) - (active[quest.Id] or 0)) then
+		return myPlotPart("DepositPad")
+	end
+	return MiningController.nearestMeteor(from)
+end
+
+-- Markers over villagers -------------------------------------------------------------
+
+local markers: { [Instance]: { board: BillboardGui, label: TextLabel, giver: Quests.Giver } } = {}
+local hiddenMarker: Instance? = nil
+
+local function refreshMarkers()
+	for model, marker in markers do
+		local status = QuestController.status(marker.giver)
+		marker.board.Enabled = (status == "Offer" or status == "Ready") and model ~= hiddenMarker
+		marker.label.Text = if status == "Ready" then "!" else "?"
+		marker.label.TextColor3 = if status == "Ready" then READY_COLOR else NEW_COLOR
+	end
+end
+
+-- Hides one villager's marker while their name card is up.
+function QuestController.hideMarker(model: Instance?)
+	hiddenMarker = model
+	refreshMarkers()
+end
+
+local function addMarker(model: Instance)
+	local id = model:GetAttribute("Giver")
+	local giver = if typeof(id) == "string" then Quests.giver(id) else nil
+	local head = if model:IsA("Model") then model.PrimaryPart else nil
+	if giver == nil or head == nil or markers[model] then
+		return
+	end
+	local board = Instance.new("BillboardGui")
+	board.Name = "QuestMarker"
+	board.Size = UDim2.fromScale(2.1, 2.1) -- in studs
+	board.StudsOffsetWorldSpace = Vector3.new(0, MARKER_HEIGHT, 0)
+	board.MaxDistance = Config.Quests.MarkerDistance
+	board.LightInfluence = 0
+	board.ResetOnSpawn = false
+	board.Adornee = head
+	board.Parent = player:WaitForChild("PlayerGui")
+	local label = Ui.label({
+		Name = "Mark",
+		Text = "?",
+		Size = UDim2.fromScale(1, 1),
+		Color = NEW_COLOR,
+		Parent = board,
+	})
+	label.TextStrokeColor3 = Color3.fromRGB(70, 40, 10)
+	label.TextStrokeTransparency = 0
+	markers[model] = { board = board, label = label, giver = giver }
+	refreshMarkers()
+end
+
+local function removeMarker(model: Instance)
+	local marker = markers[model]
+	if marker then
+		marker.board:Destroy()
+		markers[model] = nil
+	end
+end
+
+-- The tracker -------------------------------------------------------------------------
+
+type Row = {
+	frame: Frame,
+	title: TextLabel,
+	task: TextLabel,
+	arrow: TextLabel,
+	distance: TextLabel,
+	bar: Frame,
+	count: TextLabel,
+	giver: Quests.Giver?,
+	quest: Quests.Quest?,
+	place: Vector3?,
+}
+
+local rows: { Row } = {}
+
+local function makeRow(parent: Instance, order: number): Row
+	local frame = Instance.new("Frame")
+	frame.Name = "Quest" .. order
+	frame.LayoutOrder = order
+	frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+	frame.BackgroundColor3 = Ui.Colors.Panel
+	frame.BackgroundTransparency = 0.2
+	frame.Visible = false
+	frame.Parent = parent
+	Ui.corner(frame, 10)
+
+	local title = Ui.label({
+		Name = "Title",
+		Text = "",
+		Size = UDim2.new(1, -66, 0, 20),
+		Position = UDim2.fromOffset(10, 6),
+		Color = NEW_COLOR,
+		Parent = frame,
+	})
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local task_ = Ui.label({
+		Name = "Task",
+		Text = "",
+		Size = UDim2.new(1, -66, 0, 17),
+		Position = UDim2.fromOffset(10, 26),
+		Parent = frame,
+	})
+	task_.TextXAlignment = Enum.TextXAlignment.Left
+
+	local back = Instance.new("Frame")
+	back.Name = "BarBack"
+	back.Size = UDim2.new(1, -156, 0, 5)
+	back.Position = UDim2.fromOffset(10, 50)
+	back.BackgroundColor3 = Ui.Colors.PanelLight
+	back.BorderSizePixel = 0
+	back.Parent = frame
+	local bar = Instance.new("Frame")
+	bar.Name = "Bar"
+	bar.Size = UDim2.fromScale(0, 1)
+	bar.BackgroundColor3 = READY_COLOR
+	bar.BorderSizePixel = 0
+	bar.Parent = back
+	local count = Ui.label({
+		Name = "Count",
+		Text = "",
+		Size = UDim2.fromOffset(84, 14),
+		Position = UDim2.new(1, -60, 0, 45),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Muted,
+		Parent = frame,
+	})
+
+	local arrow = Ui.label({
+		Name = "Arrow",
+		Text = "▲",
+		Size = UDim2.fromOffset(28, 28),
+		Position = UDim2.new(1, -28, 0, 20),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Color = NEW_COLOR,
+		Parent = frame,
+	})
+	local distance = Ui.label({
+		Name = "Distance",
+		Text = "",
+		Size = UDim2.fromOffset(48, 14),
+		Position = UDim2.new(1, -28, 0, 46),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Color = Ui.Colors.Muted,
+		Parent = frame,
+	})
+	return {
+		frame = frame,
+		title = title,
+		task = task_,
+		arrow = arrow,
+		distance = distance,
+		bar = bar,
+		count = count,
+	}
+end
+
+local function refreshTracker()
+	local index = 0
+	local function show(giver: Quests.Giver, quest: Quests.Quest?, title: string, text: string, share: number)
+		index += 1
+		local row = rows[index]
+		if row == nil then
+			return
+		end
+		row.giver, row.quest = giver, quest
+		row.place = nil -- looked up again in a moment
+		row.title.Text = title
+		row.task.Text = text
+		row.count.Text = if quest then QuestController.progressText(quest) else ""
+		row.bar.Size = UDim2.fromScale(share, 1)
+		row.title.TextColor3 = if share >= 1 then READY_COLOR else NEW_COLOR
+		row.frame.Visible = true
+	end
+
+	for _, giver in Quests.Givers do
+		local status, quest = QuestController.status(giver)
+		if quest and status == "Ready" then
+			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
+		elseif quest and status == "Working" then
+			local share = (active[quest.Id] or 0) / Quests.target(quest)
+			show(giver, quest, quest.Title, quest.Task, share)
+		end
+	end
+	if index == 0 then
+		-- Nothing to do: point to the next villager with a quest.
+		for _, giver in Quests.Givers do
+			if QuestController.status(giver) == "Offer" then
+				show(giver, nil, "New quest", `Talk to {giver.Name} in the village`, 0)
+				break
+			end
+		end
+	end
+	for i = index + 1, #rows do
+		rows[i].frame.Visible = false
+		rows[i].giver, rows[i].quest, rows[i].place = nil, nil, nil
+	end
+end
+
+-- Turns each arrow toward its place, as seen from the camera.
+local function pointArrows()
+	local camera = Workspace.CurrentCamera
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	for _, row in rows do
+		local place = row.place
+		local pointing = camera ~= nil and place ~= nil and root ~= nil and root:IsA("BasePart")
+		row.arrow.Visible = pointing
+		row.distance.Visible = pointing
+		if pointing and camera and place and root and root:IsA("BasePart") then
+			local away = (place - root.Position) * Vector3.new(1, 0, 1)
+			local right = camera.CFrame.RightVector
+			local x = away:Dot(right)
+			-- Level with the ground, so it also works when looking straight down.
+			local ahead = -right:Cross(Vector3.yAxis)
+			row.arrow.Rotation = math.deg(math.atan2(x, away:Dot(ahead)))
+			row.distance.Text = `{math.floor(away.Magnitude / 5 + 0.5) * 5} m`
+		end
+	end
+end
+
+local function findPlaces()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	for _, row in rows do
+		local giver = row.giver
+		if giver and root and root:IsA("BasePart") then
+			row.place = placeFor(giver, row.quest, root.Position)
+		end
+	end
+end
+
+local function buildTracker()
+	local list = Instance.new("Frame")
+	list.Name = "QuestTracker"
+	-- On phones it sits high, clear of the thumb stick. On computers it sits lower,
+	-- clear of the chat window.
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	list.Position = if phone then UDim2.fromOffset(16, 118) else UDim2.new(0, 16, 0.45, 0)
+	list.Size = UDim2.fromOffset(310, ROW_HEIGHT * Config.Quests.MaxActive + 12)
+	list.BackgroundTransparency = 1
+	list.Parent = Ui.getScreen()
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+	for i = 1, Config.Quests.MaxActive do
+		table.insert(rows, makeRow(list, i))
+	end
+end
+
+function QuestController.init()
+	read()
+	buildTracker()
+
+	local function refresh()
+		read()
+		refreshTracker()
+		refreshMarkers()
+		findPlaces()
+		for _, callback in changed do
+			callback()
+		end
+	end
+	player:GetAttributeChangedSignal("Quests"):Connect(refresh)
+	refresh()
+
+	CollectionService:GetInstanceAddedSignal("Villager"):Connect(addMarker)
+	CollectionService:GetInstanceRemovedSignal("Villager"):Connect(removeMarker)
+	for _, model in CollectionService:GetTagged("Villager") do
+		addMarker(model)
+	end
+
+	local sinceLook = 0
+	RunService.Heartbeat:Connect(function(dt)
+		sinceLook += dt
+		if sinceLook >= LOOK_EVERY then
+			sinceLook = 0
+			findPlaces()
+		end
+		pointArrows()
+		-- Markers bob gently.
+		local bob = MARKER_HEIGHT + math.sin(os.clock() * 2.4) * 0.18
+		for _, marker in markers do
+			if marker.board.Enabled then
+				marker.board.StudsOffsetWorldSpace = Vector3.new(0, bob, 0)
+			end
+		end
+	end)
+end
+
+return QuestController
