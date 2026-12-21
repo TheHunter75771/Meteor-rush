@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local ButtonBuilder = require(script.Parent.ButtonBuilder)
 local DetailBuilder = require(script.Parent.DetailBuilder)
@@ -390,7 +391,7 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame, level: number) -> (
 
 -- Public ---------------------------------------------------------------------------
 
-export type State = { Levels: Upgrades.Levels, Owned: Building.Owned }
+export type State = { Levels: Upgrades.Levels, Owned: Building.Owned, Rebirths: number }
 
 -- The bare plot that everyone starts with.
 function RefineryBuilder.build(plot: Model, floor: BasePart, trim: Color3)
@@ -435,7 +436,9 @@ local function refreshButtons(plot: Model, state: State?)
 			end
 			local level = Upgrades.levelOf(state.Levels, id)
 			local nextLevel = upgrade.Levels[level + 1]
-			wanted[`{id}_{level}`] = function(parent)
+			local times = if id == "RefinerySpeed" then Rebirths.speed(state.Rebirths) else 1
+			-- The name changes with anything written on the button, so it is made again.
+			wanted[`{id}_{level}_{state.Rebirths}`] = function(parent)
 				parent:SetAttribute("UpgradeId", id)
 				for _, side in { -1, 1 } do
 					-- Faces away from the belt, toward whoever is on the walkway.
@@ -447,20 +450,21 @@ local function refreshButtons(plot: Model, state: State?)
 						Color = upgrade.Color,
 						Level = level,
 						MaxLevel = #upgrade.Levels,
-						Now = Upgrades.describe(id, level),
-						Next = if nextLevel then Upgrades.describe(id, level + 1) else nil,
-						Price = if nextLevel then nextLevel.Price else nil,
+						Now = Upgrades.describe(id, level, times),
+						Next = if nextLevel then Upgrades.describe(id, level + 1, times) else nil,
+						Price = if nextLevel then Rebirths.price(nextLevel.Price, state.Rebirths) else nil,
 					})
 				end
 			end
 		end
 		for _, piece in Building.available(state.Owned) do
 			local spot = Layout.PieceButtons[piece.Id]
-			wanted[piece.Id] = function(parent)
+			wanted[`{piece.Id}_{state.Rebirths}`] = function(parent)
 				parent:SetAttribute("PieceId", piece.Id)
 				-- Reads right for someone who comes in from the ore drop.
 				local at = base * CFrame.new(spot.X, 0.15, spot.Y) * CFrame.Angles(0, math.pi, 0)
-				ButtonBuilder.piece(parent, at, piece.DisplayName, piece.Price, Config.Building.BonusPerPiece)
+				local price = Rebirths.price(piece.Price, state.Rebirths)
+				ButtonBuilder.piece(parent, at, piece.DisplayName, price, Config.Building.BonusPerPiece)
 			end
 		end
 	end

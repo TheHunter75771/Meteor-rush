@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -80,7 +81,8 @@ local function onMine(player: Player, meteorId: unknown)
 	-- 2. Swing cooldown from the equipped pickaxe.
 	local pickaxe = Config.Pickaxes[data.EquippedPickaxe] or Config.Pickaxes[Config.StarterPickaxe]
 	local now = os.clock()
-	if now - (lastSwing[player] or 0) < pickaxe.SwingCooldown - Config.Mining.CooldownTolerance then
+	local cooldown = Rebirths.cooldown(pickaxe.SwingCooldown, data.Rebirths)
+	if now - (lastSwing[player] or 0) < cooldown - Config.Mining.CooldownTolerance then
 		return
 	end
 

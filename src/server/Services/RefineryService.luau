@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Quests = require(ReplicatedStorage.Shared.Quests)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -70,9 +71,10 @@ local function updateScreen(
 	queue: number,
 	onBelt: number,
 	levels: Upgrades.Levels,
-	coinsPerOre: number
+	coinsPerOre: number,
+	rebirths: number
 )
-	local rate = Upgrades.value(levels, "RefinerySpeed")
+	local rate = Rebirths.refineryRate(levels, rebirths)
 	local maxQueue = Upgrades.value(levels, "RefineryStorage")
 	-- Clients read these to move ore along the belt and fill the hopper.
 	plot:SetAttribute("Queue", queue)
@@ -103,8 +105,8 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
-	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, each)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
+	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, each, data.Rebirths)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
 end
 
@@ -227,7 +229,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	if arrived <= 0 then
 		return false
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local owed = arrived * each + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)
@@ -248,7 +250,7 @@ local function refineStep(dt: number)
 		end
 		local changed = payArrivals(player, data, now)
 		if data.RefineryQueue > 0 then
-			local progress = (refineProgress[player] or 0) + Upgrades.value(data.Upgrades, "RefinerySpeed") * dt
+			local progress = (refineProgress[player] or 0) + Rebirths.refineryRate(data.Upgrades, data.Rebirths) * dt
 			local whole = math.min(math.floor(progress), data.RefineryQueue)
 			refineProgress[player] = progress - whole
 			if whole > 0 then
@@ -274,6 +276,13 @@ function RefineryService.refresh(player: Player)
 	updateRefineryLabel(player)
 end
 
+-- Forgets the ore on a player's belt and the change owed to them, for a rebirth.
+function RefineryService.clear(player: Player)
+	batches[player] = nil
+	refineProgress[player] = nil
+	coinRemainder[player] = nil
+end
+
 function RefineryService.init()
 	local plots = MapService.getPlots()
 	local beaconPads = MapService.getBeaconPads()
@@ -282,11 +291,11 @@ function RefineryService.init()
 		table.insert(beaconPositions, pad.Position)
 	end
 	for _, plot in plots do
-		updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
+		updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre, 0)
 		-- Reset the screen and smoke when the owner leaves.
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre)
+				updateScreen(plot, nil, 0, 0, {}, Config.Refinery.CoinsPerOre, 0)
 				RefineryBuilder.setWorking(plot, false)
 			end
 		end)

@@ -79,6 +79,8 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
+| Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
+| Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
@@ -117,11 +119,12 @@ src/
   shared/        Code both sides can read (ReplicatedStorage.Shared)
     Config.luau    every tunable number
     RefineryLayout.luau   where each machine and button stands inside a refinery
+    Rebirths.luau  what rebirths cost and give
     Building.luau  which warehouse pieces a player can buy next, and their bonus
     Remotes.luau   the list of client <-> server messages
   server/        Runs on Roblox's server (ServerScriptService.Server)
     World/         builds the map in code: village (HubBuilder, VillageBuildings, VillageGrounds; the layout is in Shared/VillageLayout), plots, refineries (RefineryBuilder, buttons in ButtonBuilder, small props in DetailBuilder), plot grounds (YardBuilder)
-    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
+    Services/      Map, Data (saves), Plots, Meteors, Shower, Mining, Refinery, Tycoon (step-on buttons), Rebirth, Shop, Pickaxe, Upgrades, Station (shop range checks), Village, Leaderboards
   client/        Runs on each player's device (StarterPlayerScripts.Client)
     Controllers/   HUD, Mining input, Sprint, Shower timer, shop screens, Village life, refinery Belt, Tycoon (button colors, pieces dropping in), Effects
 ```

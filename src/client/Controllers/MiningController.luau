@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 local BeaconController = require(script.Parent.BeaconController)
@@ -44,7 +45,7 @@ end
 local function cooldown(): number
 	local equipped = player:GetAttribute("EquippedPickaxe")
 	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
-	return if pickaxe then pickaxe.SwingCooldown else 0.6
+	return Rebirths.cooldown(if pickaxe then pickaxe.SwingCooldown else 0.6, Rebirths.of(player))
 end
 
 local function isFull(): boolean
