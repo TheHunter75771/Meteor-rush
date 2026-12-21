@@ -179,7 +179,7 @@ function ButtonBuilder.piece(parent: Instance, at: CFrame, title: string, price:
 		local out = if face == Enum.NormalId.Front then -0.1 else 0.1
 		local gui = screen(parent, post * CFrame.new(0, 4.3, out), Vector3.new(5.3, 2.6, 0.08), GOLD, face)
 		text(gui, "Title", title:upper(), 0.04, 0.08, 0.92, 0.36, WHITE, Enum.Font.FredokaOne)
-		text(gui, "Bonus", `+{bonus}% Coins for good`, 0.04, 0.47, 0.92, 0.17, GREEN)
+		text(gui, "Bonus", `+{bonus}% Coins`, 0.04, 0.47, 0.92, 0.17, GREEN)
 		text(gui, "Price", `{commas(price)} COINS`, 0.04, 0.68, 0.92, 0.24, GOLD, Enum.Font.FredokaOne)
 	end
 end

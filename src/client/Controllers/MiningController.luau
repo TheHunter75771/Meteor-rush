@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 local BeaconController = require(script.Parent.BeaconController)
@@ -43,7 +44,7 @@ end
 local function cooldown(): number
 	local equipped = player:GetAttribute("EquippedPickaxe")
 	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
-	return if pickaxe then pickaxe.SwingCooldown else 0.6
+	return Rebirths.cooldown(if pickaxe then pickaxe.SwingCooldown else 0.6, Rebirths.of(player))
 end
 
 local function isFull(): boolean
@@ -191,14 +192,14 @@ local function buildMineButton()
 	local button = Ui.button({
 		Name = "MineButton",
 		Text = "MINE",
-		Size = UDim2.fromOffset(130, 130),
+		Size = UDim2.fromOffset(108, 108),
 		Position = UDim2.new(1, -24, 1, -190),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = Color3.fromRGB(255, 134, 40),
 		Parent = screen,
 	})
-	Ui.corner(button, 65)
-	Ui.stroke(button, Ui.Colors.Outline, 5)
+	Ui.corner(button, 54)
+	Ui.stroke(button, Ui.Colors.Outline, 4)
 	-- A pickaxe above the word. Places inside a button count from its padding.
 	local padding = button:FindFirstChildOfClass("UIPadding")
 	if padding then
@@ -206,7 +207,7 @@ local function buildMineButton()
 		padding.PaddingBottom = UDim.new(0.2, 0)
 	end
 	Ui.pickIcon({
-		Size = 58,
+		Size = 48,
 		Position = UDim2.fromScale(0.5, -0.62),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,

@@ -51,9 +51,7 @@ local function droneCount(data: DataService.PlayerData): number
 	if RunService:IsStudio() and Config.Drones.StudioCount > 0 then
 		return math.min(Config.Drones.StudioCount, Config.Drones.MaxCount)
 	end
-	-- Read this way because saves have no Rebirths number until rebirths are in the game.
-	local rebirths = (data :: any).Rebirths
-	return Drones.count(if typeof(rebirths) == "number" then rebirths else 0)
+	return Drones.count(data.Rebirths)
 end
 
 -- Drones wait in a row above the back door, where their owner spawns.

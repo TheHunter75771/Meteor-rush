@@ -60,11 +60,12 @@ function Upgrades.isUnlocked(levels: Levels, id: string): boolean
 	return upgrade.After == nil or Upgrades.levelOf(levels, id) > 1 or Upgrades.levelOf(levels, upgrade.After) > 1
 end
 
--- What a level gives, in words, such as "x1.3 value".
-function Upgrades.describe(id: string, level: number): string
+-- What a level gives, in words, such as "x1.3 value". `times` is for buffs that
+-- raise it.
+function Upgrades.describe(id: string, level: number, times: number?): string
 	local upgrade = Config.Upgrades[id]
 	assert(upgrade, `Unknown upgrade {id}`)
-	local value = upgrade.Levels[level].Value
+	local value = math.round(upgrade.Levels[level].Value * (times or 1) * 100) / 100
 	return if upgrade.Format then string.format(upgrade.Format, value) else `{value} {upgrade.Unit}`
 end
 

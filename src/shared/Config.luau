@@ -101,7 +101,7 @@ export type BuildingPiece = {
 }
 
 Config.Building = {
-	BonusPerPiece = 3, -- % more Coins for each piece, for good
+	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
 	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
 	-- and the highest parts start DropSpread seconds after the lowest.
@@ -133,6 +133,13 @@ Config.Building = {
 
 Config.Stations = {
 	Range = 16, -- studs from the counter or machine; past this the server refuses the sale
+}
+
+-- How big the screens and buttons are. Raise FullSizeAt to make everything smaller.
+Config.Ui = {
+	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
+	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
+	MaxScale = 1.1,
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -543,7 +550,7 @@ Config.Drones = {
 	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
 	MaxCount = 4, -- drones a player can have
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
-	StudioCount = 4, -- in Studio everyone has this many, to test them (0 = same rules as the live game)
+	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 3, -- seconds, even for a meteor right by the base
 	CruiseHeight = 55, -- studs they climb above the lower end of a flight (the refinery roof is about 45 high)
@@ -626,6 +633,24 @@ Config.Quests = {
 	} :: { [string]: QuestNumbers },
 }
 
+-- Rebirths ----------------------------------------------------------------------
+-- Starting over in exchange for buffs that stay for good. Coins, ore, pickaxes,
+-- the backpack, beacons, machines and the warehouse reset. Quests, titles, the
+-- rocket, leaderboard totals and anything else bought with Robux stay.
+
+Config.Rebirth = {
+	FirstCost = 50000, -- Coins for the first rebirth
+	CostGrowth = 3, -- each one costs this many times the one before
+	Max = 10, -- most rebirths a player can have (the gate on the plot has a light for each)
+	-- Buffs per rebirth, all in percent. They add up: 3 rebirths = 3 times these.
+	CoinBonus = 50, -- more Coins from refined ore
+	SpeedBonus = 10, -- faster mining and a faster refinery
+	Discount = 5, -- cheaper pickaxes, backpacks, beacons, machines and building pieces (not the rocket)
+	-- In Studio a rebirth is free, and the save goes back to how it was the next
+	-- time the player joins. false = same rules as the live game.
+	StudioTest = true,
+}
+
 -- Rocket ------------------------------------------------------------------------
 -- The launch site in the meadow. Finishing a villager's quest line unlocks one
 -- piece, and the player then pays its price on a step-on button at the site.
@@ -643,7 +668,7 @@ Config.Rocket = {
 	-- In Studio every piece is unlocked and free, starts unbuilt and is never
 	-- saved, so the whole site can be looked at. false = same rules as the live game.
 	StudioTest = true,
-	RebirthsNeeded = 0, -- rebirths a player needs before they can build any piece (0 = none)
+	RebirthsNeeded = 3, -- rebirths a player needs before they can build any piece (0 = none)
 	ViewDistance = 700, -- studs: lamps stop blinking and the dish stops turning farther away than this
 	-- A new piece comes down from this high up (studs), taking LowerTime seconds.
 	-- When several move at once, each starts LowerGap seconds after the one below it.

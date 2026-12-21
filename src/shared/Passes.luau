@@ -9,6 +9,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local Rebirths = require(script.Parent.Rebirths)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Passes = {}
@@ -51,9 +52,9 @@ function Passes.oreMultiplier(player: Player): number
 	return if Passes.has(player, "DoubleOre") then Config.PassPerks.OreMultiplier else 1
 end
 
--- Ore per second the player's refinery handles.
+-- Ore per second the player's refinery handles, with rebirths and passes counted in.
 function Passes.refinerySpeed(player: Player, levels: Upgrades.Levels): number
-	local speed = Upgrades.value(levels, "RefinerySpeed")
+	local speed = Rebirths.refineryRate(levels, Rebirths.of(player))
 	return if Passes.has(player, "DoubleOre") then speed * Config.PassPerks.RefineryMultiplier else speed
 end
 

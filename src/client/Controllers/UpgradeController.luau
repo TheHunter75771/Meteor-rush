@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Ui = require(script.Parent.Parent.Ui)
@@ -132,8 +133,9 @@ function UpgradeController.init()
 				local nextLevel = upgrade.Levels[level + 1]
 				row.change.Text =
 					`{formatValue(current, upgrade.Unit)}  ->  {formatValue(nextLevel.Value, upgrade.Unit)}`
-				row.button.Text = `{Ui.formatNumber(nextLevel.Price)} Coins`
-				row.button.BackgroundColor3 = if coinCount >= nextLevel.Price then Ui.Colors.Good else Ui.Colors.Bad
+				local price = Rebirths.price(nextLevel.Price, Rebirths.of(player))
+				row.button.Text = `{Ui.formatNumber(price)} Coins`
+				row.button.BackgroundColor3 = if coinCount >= price then Ui.Colors.Good else Ui.Colors.Bad
 			end
 		end
 	end

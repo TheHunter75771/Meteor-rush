@@ -104,7 +104,7 @@ local function updateRefineryLabel(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local rate = Passes.refinerySpeed(player, data.Upgrades)
 	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, rate, each)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
@@ -231,7 +231,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	if arrived <= 0 then
 		return false
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 	local boost = if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
 	local owed = arrived * each * boost + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
@@ -277,7 +277,7 @@ end
 -- What a player's refinery earns per second at full speed, before the Coin boost.
 function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
 	return Passes.refinerySpeed(player, data.Upgrades)
-		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
 end
 
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
@@ -288,6 +288,13 @@ end
 -- Called after an upgrade so the screen shows the new speed and storage.
 function RefineryService.refresh(player: Player)
 	updateRefineryLabel(player)
+end
+
+-- Forgets the ore on a player's belt and the change owed to them, for a rebirth.
+function RefineryService.clear(player: Player)
+	batches[player] = nil
+	refineProgress[player] = nil
+	coinRemainder[player] = nil
 end
 
 function RefineryService.init()

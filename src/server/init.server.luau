@@ -30,6 +30,7 @@ local function startServices(): any
 	require(Services.PickaxeService).init()
 	require(Services.UpgradeService).init()
 	require(Services.TycoonService).init()
+	require(Services.RebirthService).init()
 	require(Services.VillageService).init()
 	require(Services.QuestService).init()
 	require(Services.RocketService).init()

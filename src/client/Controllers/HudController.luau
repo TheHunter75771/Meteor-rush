@@ -28,18 +28,18 @@ function HudController.notify(text: string, kind: string?)
 	local color = if kind == "good" then Ui.Colors.Good elseif kind == "bad" then Ui.Colors.Bad else Ui.Colors.Info
 
 	local toast = Instance.new("TextLabel")
-	toast.Size = UDim2.new(1, 0, 0, 42)
+	toast.Size = UDim2.new(1, 0, 0, 34)
 	toast.BackgroundColor3 = color
 	toast.TextColor3 = Ui.Colors.Text
 	toast.Font = Ui.Font
 	toast.TextScaled = true
 	toast.Text = text
 	toast.Parent = toastFrame
-	Ui.chunky(toast, 21, 3)
+	Ui.chunky(toast, 17, 3)
 	Ui.outline(toast)
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 8)
-	padding.PaddingBottom = UDim.new(0, 8)
+	padding.PaddingTop = UDim.new(0, 7)
+	padding.PaddingBottom = UDim.new(0, 7)
 	padding.PaddingLeft = UDim.new(0, 16)
 	padding.PaddingRight = UDim.new(0, 16)
 	padding.Parent = toast
@@ -81,7 +81,7 @@ function HudController.init()
 	top.Name = "TopBar"
 	top.AnchorPoint = Vector2.new(0.5, 0)
 	top.Position = UDim2.new(0.5, 0, 0, 10)
-	top.Size = UDim2.fromOffset(460, 54)
+	top.Size = UDim2.fromOffset(350, 42)
 	top.BackgroundTransparency = 1
 	top.Parent = screen
 
@@ -90,9 +90,9 @@ function HudController.init()
 	coinsBox.Size = UDim2.fromScale(0.44, 1)
 	coinsBox.BackgroundColor3 = Ui.Colors.Well
 	coinsBox.Parent = top
-	Ui.chunky(coinsBox, 27)
+	Ui.chunky(coinsBox, 21, 3)
 	Ui.coin({
-		Size = 46,
+		Size = 34,
 		Position = UDim2.new(0, 4, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = coinsBox,
@@ -100,8 +100,8 @@ function HudController.init()
 	local coinsLabel = Ui.label({
 		Name = "Value",
 		Text = "0",
-		Size = UDim2.new(1, -74, 0, 36),
-		Position = UDim2.new(0, 58, 0.5, 0),
+		Size = UDim2.new(1, -58, 0, 28),
+		Position = UDim2.new(0, 46, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Color = Ui.Colors.Gold,
 		Parent = coinsBox,
@@ -115,26 +115,26 @@ function HudController.init()
 	bagBox.Size = UDim2.fromScale(0.53, 1)
 	bagBox.BackgroundColor3 = Ui.Colors.Well
 	bagBox.Parent = top
-	Ui.chunky(bagBox, 27)
+	Ui.chunky(bagBox, 21, 3)
 	-- The bar inside, which fills up as you mine.
 	local bagBar = Instance.new("Frame")
 	bagBar.Name = "Bar"
 	bagBar.AnchorPoint = Vector2.new(0, 0.5)
-	bagBar.Position = UDim2.new(0, 58, 0.5, 0)
-	bagBar.Size = UDim2.new(1, -72, 0, 30)
+	bagBar.Position = UDim2.new(0, 46, 0.5, 0)
+	bagBar.Size = UDim2.new(1, -56, 0, 24)
 	bagBar.BackgroundColor3 = Ui.Colors.Outline
 	bagBar.BorderSizePixel = 0
 	bagBar.Parent = bagBox
-	Ui.corner(bagBar, 15)
+	Ui.corner(bagBar, 12)
 	local bagFill = Instance.new("Frame")
 	bagFill.Name = "Fill"
 	bagFill.Size = UDim2.fromScale(0, 1)
 	bagFill.BorderSizePixel = 0
 	bagFill.Parent = bagBar
-	Ui.corner(bagFill, 15)
+	Ui.corner(bagFill, 12)
 	Ui.shade(bagFill)
 	Ui.bagIcon({
-		Size = 44,
+		Size = 33,
 		Position = UDim2.new(0, 8, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = bagBox,
@@ -142,7 +142,7 @@ function HudController.init()
 	local bagLabel = Ui.label({
 		Name = "Value",
 		Text = "0 / 0",
-		Size = UDim2.new(1, -12, 0, 26),
+		Size = UDim2.new(1, -12, 0, 21),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = bagBar,
@@ -151,7 +151,7 @@ function HudController.init()
 	local refineryLabel = Ui.label({
 		Name = "Refinery",
 		Text = "",
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 18),
 		Position = UDim2.new(0, 0, 1, 8),
 		Color = Ui.Colors.Soft,
 		Parent = top,
@@ -161,8 +161,8 @@ function HudController.init()
 	toastFrame = Instance.new("Frame")
 	toastFrame.Name = "Toasts"
 	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
-	toastFrame.Position = UDim2.new(0.5, 0, 0, 102)
-	toastFrame.Size = UDim2.fromOffset(440, 146)
+	toastFrame.Position = UDim2.new(0.5, 0, 0, 82)
+	toastFrame.Size = UDim2.fromOffset(360, 118)
 	toastFrame.BackgroundTransparency = 1
 	toastFrame.Parent = Ui.getMessageScreen()
 	local list = Instance.new("UIListLayout")

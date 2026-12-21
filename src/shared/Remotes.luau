@@ -11,6 +11,7 @@
 		BuyPickaxe (RemoteFunction) (pickaxeId: string) -> (ok: boolean, message: string)
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
+		Rebirth (RemoteFunction)    (count: number) -> (ok: boolean, message: string) -- count = rebirths the player has now
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
@@ -34,6 +35,7 @@ export type Remotes = {
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
+	Rebirth: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	BuyPass: RemoteEvent,
 	BeamHome: RemoteEvent,
@@ -55,7 +57,7 @@ local EVENTS = {
 	"MeteorLanded",
 	"LightningStrike",
 }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Rebirth" }
 
 local cached: Remotes? = nil
 
@@ -65,6 +67,7 @@ local function build(folder: Instance): Remotes
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
+		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,
 		BeamHome = folder:WaitForChild("BeamHome") :: RemoteEvent,

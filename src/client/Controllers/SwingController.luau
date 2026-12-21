@@ -32,6 +32,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 
 local player = Players.LocalPlayer
 
@@ -196,7 +197,7 @@ local active: { [Model]: Swing } = {}
 local function durationFor(who: Player?): number
 	local equipped = who and who:GetAttribute("EquippedPickaxe")
 	local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
-	local cooldown = if pickaxe then pickaxe.SwingCooldown else 0.6
+	local cooldown = Rebirths.cooldown(if pickaxe then pickaxe.SwingCooldown else 0.6, Rebirths.of(who))
 	return math.clamp(cooldown * Config.Swing.CooldownFraction, Config.Swing.MinDuration, Config.Swing.MaxDuration)
 end
 

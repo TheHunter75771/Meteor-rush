@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DataService = require(script.Parent.DataService)
@@ -38,10 +39,17 @@ local function refreshPlot(player: Player, bought: string?)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
 	if plot and data then
-		RefineryBuilder.refresh(plot, { Levels = data.Upgrades, Owned = data.Building }, bought)
+		RefineryBuilder.refresh(
+			plot,
+			{ Levels = data.Upgrades, Owned = data.Building, Rebirths = data.Rebirths },
+			bought
+		)
 		RefineryService.refresh(player)
 	end
 end
+
+-- Makes the plot match the save after a rebirth.
+TycoonService.refresh = refreshPlot
 
 local function buyPiece(player: Player, id: string): (boolean, string)
 	local piece = Building.get(id)
@@ -53,13 +61,14 @@ local function buyPiece(player: Player, id: string): (boolean, string)
 	if table.find(Building.available(data.Building), piece) == nil then
 		return false, `{piece.DisplayName} can't be built yet.`
 	end
-	if data.Coins < piece.Price then
-		return false, `{piece.DisplayName}: you need {piece.Price - data.Coins} more Coins.`
+	local price = Rebirths.price(piece.Price, data.Rebirths)
+	if data.Coins < price then
+		return false, `{piece.DisplayName}: you need {price - data.Coins} more Coins.`
 	end
-	data.Coins -= piece.Price
+	data.Coins -= price
 	data.Building[id] = true
 	DataService.sync(player)
-	return true, `{piece.DisplayName} built! +{Config.Building.BonusPerPiece}% Coins for good.`
+	return true, `{piece.DisplayName} built! +{Config.Building.BonusPerPiece}% Coins.`
 end
 
 local function buyMachine(player: Player, id: string): (boolean, string)
