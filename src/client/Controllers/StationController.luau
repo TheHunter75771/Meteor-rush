@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Shops = require(ReplicatedStorage.Shared.Shops)
+local CosmeticsController = require(script.Parent.CosmeticsController)
 local HudController = require(script.Parent.HudController)
 local PassController = require(script.Parent.PassController)
 local ShopController = require(script.Parent.ShopController)
@@ -38,10 +39,17 @@ local function closeAll()
 	ShopController.close()
 	UpgradeController.close()
 	PassController.close()
+	CosmeticsController.close()
 end
 
 local function openShop(counter: BasePart)
 	local id = counter:GetAttribute("Station")
+	if id == "SkinStall" then
+		closeAll()
+		openCounter = counter
+		CosmeticsController.open()
+		return
+	end
 	for _, shop in Shops do
 		if shop.Id == id then
 			closeAll()

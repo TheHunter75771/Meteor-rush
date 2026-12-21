@@ -885,8 +885,9 @@ function Quests.boost(done: Done): number
 end
 
 -- Coins paid for one refined ore, with everything a player has counted in.
-function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done): number
-	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done))
+-- `extraPercent` is any other bonus, such as the worn skin's.
+function Quests.coinsPerOre(levels: Upgrades.Levels, owned: Building.Owned, done: Done, extraPercent: number?): number
+	return Upgrades.coinsPerOre(levels, Building.bonus(owned) + Quests.boost(done) + (extraPercent or 0))
 end
 
 -- Coins for a daily quest. It grows with the player's refinery, so it stays worth doing.
@@ -899,6 +900,9 @@ end
 function Quests.describeReward(quest: Quest, dailyCoins: number): string
 	local numbers = Quests.numbers(quest)
 	local parts = { `{if Quests.isDaily(quest) then dailyCoins else numbers.Coins or 0} Coins` }
+	if Quests.isDaily(quest) then
+		table.insert(parts, `{Config.Cosmetics.DailyQuestShards} Star Shards`)
+	end
 	if numbers.Boost then
 		table.insert(parts, `+{numbers.Boost}% Coins for good`)
 	end

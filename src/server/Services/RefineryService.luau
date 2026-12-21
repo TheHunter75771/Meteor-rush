@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -97,13 +98,19 @@ local function updateScreen(
 	end
 end
 
+-- With every bonus the player has, the worn skin's included.
+local function coinsPerOre(data: DataService.PlayerData): number
+	local skinBonus = Cosmetics.coinBonus(data.Cosmetics.Worn.Skin)
+	return Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, skinBonus)
+end
+
 local function updateRefineryLabel(player: Player)
 	local plot = PlotService.getPlot(player)
 	local data = DataService.getData(player)
 	if plot == nil or data == nil then
 		return
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	local each = coinsPerOre(data)
 	updateScreen(plot, `@{player.Name}`, data.RefineryQueue, data.OnBelt, data.Upgrades, each)
 	RefineryBuilder.setWorking(plot, data.RefineryQueue + data.OnBelt > 0)
 end
@@ -227,7 +234,7 @@ local function payArrivals(player: Player, data: DataService.PlayerData, now: nu
 	if arrived <= 0 then
 		return false
 	end
-	local each = Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+	local each = coinsPerOre(data)
 	local owed = arrived * each + (coinRemainder[player] or 0)
 	-- The tiny extra stops rounding errors like 2.9999999 from paying 2.
 	local coins = math.floor(owed + 1e-6)

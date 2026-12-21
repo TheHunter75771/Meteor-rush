@@ -590,11 +590,19 @@ local function buildMonument(parent: Instance)
 	WorldParts.light(core, Color3.fromRGB(255, 140, 50), 40, 1.6)
 end
 
+local SKIN_STALL = Color3.fromRGB(190, 78, 200)
+
 local function shopArrows(): { Grounds.Arrow }
 	local arrows: { Grounds.Arrow } = {}
 	for i, lot in Layout.InnerLots do
 		local shop = shopById(lot)
-		if shop then
+		if lot == "Market" then
+			table.insert(arrows, {
+				Text = "Skin Stall",
+				Color = SKIN_STALL,
+				Target = polar(math.rad(Layout.innerAngle(i)), Layout.InnerLotRadius - 12),
+			})
+		elseif shop then
 			table.insert(arrows, {
 				Text = shop.DisplayName,
 				Color = shop.Color,
@@ -800,18 +808,21 @@ local function buildMarket(parent: Instance, degrees: number)
 		Color3.fromRGB(196, 72, 66),
 		Color3.fromRGB(70, 130, 180),
 		Color3.fromRGB(88, 150, 84),
-		Color3.fromRGB(214, 150, 60),
 	}
 	local goods = {
 		{ Color3.fromRGB(214, 60, 50), Color3.fromRGB(240, 160, 50), Color3.fromRGB(120, 180, 70) },
 		{ Color3.fromRGB(110, 200, 255), Color3.fromRGB(255, 140, 60), Color3.fromRGB(190, 120, 255) },
 		{ Color3.fromRGB(225, 180, 110), Color3.fromRGB(170, 110, 60), Color3.fromRGB(245, 225, 160) },
-		{ Color3.fromRGB(240, 150, 180), Color3.fromRGB(250, 240, 220), Color3.fromRGB(150, 120, 220) },
 	}
 	for i, spot in { { -17, 3, -60 }, { -14.5, -12, -115 }, { 14.5, -12, 115 }, { 17, 3, 60 } } do
 		-- Each stall's counter (-Z) faces the middle of the market.
 		local at = middle * CFrame.new(spot[1], Layout.RoadTop, spot[2])
 		local facing = CFrame.lookAt(at.Position, (middle * CFrame.new(0, Layout.RoadTop, -4)).Position)
+		if i == 4 then
+			Grounds.stall(parent, facing, SKIN_STALL, {})
+			Buildings.skinStall(parent, facing, SKIN_STALL)
+			continue
+		end
 		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3, if i == 1 then "Seller" else nil)
 	end
 	Grounds.cart(

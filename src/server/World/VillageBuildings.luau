@@ -770,6 +770,44 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	model.Parent = folder
 end
 
+-- The Skin Stall -------------------------------------------------------------------------
+
+-- What a market stall needs to become the Skin Stall: a counter to use, a sign and
+-- pickaxes to look at. `at` is the stall's own spot (see VillageGrounds.stall).
+function VillageBuildings.skinStall(parent: Instance, at: CFrame, color: Color3)
+	local counter = marker(parent, "SkinCounter", "ShopStation", at * CFrame.new(0, 1.6, -0.6))
+	counter.Size = Vector3.new(9, 3.2, 4)
+	counter:SetAttribute("Station", "SkinStall")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ShopPrompt"
+	prompt.ActionText = "Skins"
+	prompt.ObjectText = "Skin Stall"
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.MaxActivationDistance = Config.Village.PromptDistance
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = counter
+
+	for i, show in { { "SkinRose", "Crystal" }, { "SkinGalaxy", "Starforged" }, { "SkinEmber", "Iron" } } do
+		local top = at * CFrame.new((i - 2) * 2.9, 3.3, -0.7)
+		pillar(parent, "SkinStand", 0.4, 1.7, top * CFrame.new(0, 0.2, 0), C.DarkTimber, M.Wood)
+		pillar(parent, "SkinStandRim", 0.14, 1.9, top * CFrame.new(0, 0.42, 0), GOLD, M.Metal)
+		local spot = marker(
+			parent,
+			"SkinDisplay",
+			"DisplaySpot",
+			top * CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.rad(65), 0)
+		)
+		spot:SetAttribute("Kind", "Skin")
+		spot:SetAttribute("Id", show[1])
+		spot:SetAttribute("Pickaxe", show[2])
+	end
+
+	for _, x in { -3, 3 } do
+		deco(parent, "SkinSignPost", Vector3.new(0.4, 3, 0.4), at * CFrame.new(x, 10.2, -0.9), C.DarkTimber, M.Wood)
+	end
+	Kit.sign(parent, at * CFrame.new(0, 11.4, -1.2), 8, 2.2, "SKIN STALL", color)
+end
+
 -- Homes ----------------------------------------------------------------------------------
 
 export type CottageLook = {

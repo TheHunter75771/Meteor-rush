@@ -31,6 +31,7 @@ local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 
 local player = Players.LocalPlayer
@@ -111,9 +112,23 @@ local function getTrail(character: Model): Trail?
 	if pickaxe == nil or head == nil or not head:IsA("BasePart") then
 		return nil
 	end
+	local owner = Players:GetPlayerFromCharacter(character)
+	local worn = owner and owner:GetAttribute("WornTrail")
+	local look = if typeof(worn) == "string" then Cosmetics.trail(worn) else nil
+	local lookId = if look then look.Id else ""
 	local existing = head:FindFirstChild("SwingTrail")
 	if existing and existing:IsA("Trail") then
-		return existing
+		if existing:GetAttribute("Look") == lookId then
+			return existing
+		end
+		-- They put on a different trail since the last swing.
+		existing:Destroy()
+		for _, name in { "TrailTipA", "TrailTipB" } do
+			local tip = head:FindFirstChild(name)
+			if tip then
+				tip:Destroy()
+			end
+		end
 	end
 
 	-- The head's long side runs along Z: the trail spans tip to tip.
@@ -135,12 +150,13 @@ local function getTrail(character: Model): Trail?
 	trail.Name = "SwingTrail"
 	trail.Attachment0 = tipA
 	trail.Attachment1 = tipB
-	trail.Color = ColorSequence.new(brighten(color, 0.7), color)
+	trail:SetAttribute("Look", lookId)
+	trail.Color = if look then Cosmetics.trailColor(look) else ColorSequence.new(brighten(color, 0.7), color)
 	trail.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, Config.Swing.TrailTransparency),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	trail.Lifetime = Config.Swing.TrailLifetime
+	trail.Lifetime = Config.Swing.TrailLifetime * (if look then look.Length else 1)
 	trail.LightEmission = 0.7
 	trail.LightInfluence = 0.3
 	trail.MinLength = 0.05

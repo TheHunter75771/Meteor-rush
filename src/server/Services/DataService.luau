@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 export type PlayerData = {
@@ -42,6 +43,11 @@ export type PlayerData = {
 		Active: { [string]: number }, -- quests being worked on -> how much has been counted
 		Daily: { [string]: number }, -- villager id -> the day their last daily quest was handed in
 		Title: string, -- shown over the player's name ("" = none)
+	},
+	Cosmetics: { -- ids from Shared/Cosmetics
+		Shards: number, -- Star Shards, the currency for looks
+		Owned: { [string]: boolean },
+		Worn: { [string]: string }, -- "Skin" | "Trail" | "Paint" -> what is on ("" = nothing)
 	},
 	Stats: {
 		OreMined: number,
@@ -70,6 +76,7 @@ local TEMPLATE: PlayerData = {
 	Building = {},
 	Rocket = {},
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
+	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "" } },
 	Stats = {
 		OreMined = 0,
 		MeteorsBroken = 0,
@@ -145,9 +152,9 @@ local function getLeaderstatsCoins(player: Player): IntValue
 	return coins :: IntValue
 end
 
-local function ownedList(data: PlayerData): string
+local function ownedList(owns: { [string]: boolean }): string
 	local ids = {}
-	for id, owned in data.OwnedPickaxes do
+	for id, owned in owns do
 		if owned then
 			table.insert(ids, id)
 		end
@@ -173,7 +180,12 @@ function DataService.sync(player: Player)
 	end
 	player:SetAttribute("RefineryQueue", data.RefineryQueue + data.OnBelt)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
-	player:SetAttribute("OwnedPickaxes", ownedList(data))
+	player:SetAttribute("OwnedPickaxes", ownedList(data.OwnedPickaxes))
+	player:SetAttribute("Shards", data.Cosmetics.Shards)
+	player:SetAttribute("OwnedCosmetics", ownedList(data.Cosmetics.Owned))
+	for _, kind in Cosmetics.Kinds do
+		player:SetAttribute("Worn" .. kind, data.Cosmetics.Worn[kind])
+	end
 	for _, callback in syncCallbacks do
 		task.spawn(callback, player, data) -- an error here can't stop whatever changed the data
 	end
@@ -194,6 +206,14 @@ local function sanitize(data: PlayerData)
 	end
 	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
+	data.Cosmetics.Shards = math.max(0, data.Cosmetics.Shards)
+	for _, kind in Cosmetics.Kinds do
+		local id = data.Cosmetics.Worn[kind] or ""
+		local item = Cosmetics.get(id)
+		if item == nil or item.Kind ~= kind or not data.Cosmetics.Owned[id] then
+			data.Cosmetics.Worn[kind] = ""
+		end
+	end
 	-- Ore that was on the belt when the last session ended goes through again.
 	data.RefineryQueue = math.max(0, data.RefineryQueue) + math.max(0, data.OnBelt)
 	data.OnBelt = 0

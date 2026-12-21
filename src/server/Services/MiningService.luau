@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
 local QuestService = require(script.Parent.QuestService)
@@ -123,6 +124,7 @@ local function onMine(player: Player, meteorId: unknown)
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
+		CosmeticService.meteorBroken(player, data, meteor.Kind)
 		if meteor.Kind ~= "Normal" then
 			QuestService.count(data, "Shower", 1)
 		end

@@ -28,6 +28,7 @@ local function startServices(): any
 	require(Services.MiningService).init()
 	require(Services.ShopService).init()
 	require(Services.PickaxeService).init()
+	require(Services.CosmeticService).init()
 	require(Services.UpgradeService).init()
 	require(Services.TycoonService).init()
 	require(Services.VillageService).init()

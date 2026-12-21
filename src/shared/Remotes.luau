@@ -12,6 +12,7 @@
 		EquipPickaxe (RemoteEvent)  (pickaxeId: string)
 		BuyUpgrade (RemoteFunction) (upgradeId: string) -> (ok: boolean, message: string)
 		Quest (RemoteFunction)      (action: "Accept" | "HandIn", giverId: string) -> (ok: boolean, message: string)
+		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
@@ -32,6 +33,7 @@ export type Remotes = {
 	BuyPickaxe: RemoteFunction,
 	BuyUpgrade: RemoteFunction,
 	Quest: RemoteFunction,
+	Cosmetic: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	Notify: RemoteEvent,
 	MeteorHit: RemoteEvent,
@@ -41,7 +43,7 @@ export type Remotes = {
 }
 
 local EVENTS = { "Mine", "EquipPickaxe", "Notify", "MeteorHit", "MeteorFalling", "MeteorLanded", "LightningStrike" }
-local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest" }
+local FUNCTIONS = { "BuyPickaxe", "BuyUpgrade", "Quest", "Cosmetic" }
 
 local cached: Remotes? = nil
 
@@ -51,6 +53,7 @@ local function build(folder: Instance): Remotes
 		BuyPickaxe = folder:WaitForChild("BuyPickaxe") :: RemoteFunction,
 		BuyUpgrade = folder:WaitForChild("BuyUpgrade") :: RemoteFunction,
 		Quest = folder:WaitForChild("Quest") :: RemoteFunction,
+		Cosmetic = folder:WaitForChild("Cosmetic") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		Notify = folder:WaitForChild("Notify") :: RemoteEvent,
 		MeteorHit = folder:WaitForChild("MeteorHit") :: RemoteEvent,
