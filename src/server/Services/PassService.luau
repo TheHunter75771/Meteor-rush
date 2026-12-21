@@ -24,7 +24,6 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
-local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local PlotSigns = require(script.Parent.Parent.World.PlotSigns)
@@ -144,16 +143,11 @@ end
 
 -- Products ------------------------------------------------------------------------------
 
-local function coinsPerSecond(player: Player, data: DataService.PlayerData): number
-	return Passes.refinerySpeed(player, data.Upgrades)
-		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done, data.Rebirths)
-end
-
 -- Gives a Coin pack or a boost. Bought Coins don't count for quests or leaderboards.
 local function give(player: Player, data: DataService.PlayerData, product: Config.ProductConfig)
 	local message
 	if product.Kind == "Coins" then
-		local coins = Passes.packCoins(product, coinsPerSecond(player, data))
+		local coins = Passes.packCoins(product, RefineryService.coinsPerSecond(player, data))
 		data.Coins += coins
 		message = `You got {coins} Coins. Thank you!`
 	else
@@ -343,7 +337,7 @@ function PassService.init()
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	DataService.onSync(function(player, data)
-		player:SetAttribute("RefineryIncome", coinsPerSecond(player, data))
+		player:SetAttribute("RefineryIncome", RefineryService.coinsPerSecond(player, data))
 		player:SetAttribute("BoostLeft", math.ceil(data.BoostLeft))
 	end)
 	DataService.onLoaded(function(player)

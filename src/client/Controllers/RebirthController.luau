@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Drones = require(ReplicatedStorage.Shared.Drones)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
@@ -74,6 +75,10 @@ local function refresh()
 	view.gains[2].Text = change(`x{speedNow}`, `x{speedNext}`, "mining speed")
 	view.gains[3].Text = change(`x{speedNow}`, `x{speedNext}`, "refinery speed")
 	view.gains[4].Text = change(`{Rebirths.discount(count)}%`, `{Rebirths.discount(after)}%`, "off prices")
+	local dronesNow, dronesNext = Drones.count(count), Drones.count(after)
+	view.gains[5].Text = if dronesNext == 0
+		then `First mining drone at rebirth {Config.Drones.FirstRebirth}`
+		else change(`{dronesNow}`, `{dronesNext}`, if dronesNext == 1 then "mining drone" else "mining drones")
 
 	view.losses[1].Text = `All your Coins ({Ui.formatNumber(coins())})`
 
@@ -202,7 +207,7 @@ local function box(parent: Instance, x: number, heading: string, color: Color3, 
 				Name = "Line" .. i,
 				Text = text,
 				Size = UDim2.new(1, -28, 0, 28),
-				Position = UDim2.fromOffset(14, 50 + (i - 1) * 37),
+				Position = UDim2.fromOffset(14, 46 + (i - 1) * 31),
 				Parent = frame,
 			})
 		)
@@ -248,7 +253,7 @@ local function build(): Window
 	}).Activated
 		:Connect(RebirthController.close)
 
-	local gains = box(frame, 16, "You get, for good", Ui.Colors.Good, { "", "", "", "" })
+	local gains = box(frame, 16, "You get, for good", Ui.Colors.Good, { "", "", "", "", "" })
 	local losses = box(frame, 348, "You lose", Color3.fromRGB(255, 128, 118), {
 		"All your Coins",
 		"Pickaxes and backpack",

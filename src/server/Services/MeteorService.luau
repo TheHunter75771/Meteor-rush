@@ -940,6 +940,17 @@ function MeteorService.get(id: string): Meteor?
 	return nil
 end
 
+-- Landed meteors that mining drones may visit. Giants are left to the players.
+function MeteorService.forDrones(): { Meteor }
+	local list: { Meteor } = {}
+	for _, meteor in meteors do
+		if meteor.Landed and meteor.Health > 0 and (meteor.Kind :: string) ~= "Giant" then
+			table.insert(list, meteor)
+		end
+	end
+	return list
+end
+
 -- Distance from a point to the meteor's surface (0 if inside).
 function MeteorService.distanceTo(meteor: Meteor, position: Vector3): number
 	return math.max(0, (meteor.Part.Position - position).Magnitude - meteor.Radius)
