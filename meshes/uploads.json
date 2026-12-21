@@ -1,0 +1,61 @@
+{
+    "note":  "Written by upload-meshes.cmd. Remove an entry to take that mesh out of the game.",
+    "uploads":  [
+                    {
+                        "kind":  "meteor",
+                        "name":  "meteor_chunky",
+                        "file":  "meteors/meteor_chunky.glb",
+                        "hash":  "fca52949eafcec2a6910c746cfc954d09c3fac9561dfbd2f1d985646bfa4211f",
+                        "modelId":  "88565511479881"
+                    },
+                    {
+                        "kind":  "meteor",
+                        "name":  "meteor_long",
+                        "file":  "meteors/meteor_long.glb",
+                        "hash":  "55a9dcb6e3351f20988ea1c1fe5e152e860ab84a075bdd5f958c02a468ace30c",
+                        "modelId":  "93180221980115"
+                    },
+                    {
+                        "kind":  "meteor",
+                        "name":  "meteor_round",
+                        "file":  "meteors/meteor_round.glb",
+                        "hash":  "9397a272e0089af42fa0b307c23448d76a84668fb28a69987b9a96c23db761e9",
+                        "modelId":  "116922032158796"
+                    },
+                    {
+                        "kind":  "meteor",
+                        "name":  "meteor_spiky",
+                        "file":  "meteors/meteor_spiky.glb",
+                        "hash":  "d33df2998a3bd2af2e09f1b5afe420517c57518af782b4fd8a96061a1d2d9255",
+                        "modelId":  "126422197083358"
+                    },
+                    {
+                        "kind":  "pickaxe",
+                        "name":  "Crystal",
+                        "file":  "pickaxes/Crystal.glb",
+                        "hash":  "6ca1723272fa6bb07a713ee25fc7b77237e100dfa3da99c0ad0ab8865fd7d9c0",
+                        "modelId":  "130041073437093"
+                    },
+                    {
+                        "kind":  "pickaxe",
+                        "name":  "Iron",
+                        "file":  "pickaxes/Iron.glb",
+                        "hash":  "1a568d94cac2755554af2be95a07730534bbdba1280618c3a9d3e1632fef0b44",
+                        "modelId":  "76291285645646"
+                    },
+                    {
+                        "kind":  "pickaxe",
+                        "name":  "Plasma",
+                        "file":  "pickaxes/Plasma.glb",
+                        "hash":  "56ccf539a033dcdb362eb995a639c7d7975092d5ff157f0e7d950e96d94bf5b2",
+                        "modelId":  "112167878964871"
+                    },
+                    {
+                        "kind":  "pickaxe",
+                        "name":  "Starter",
+                        "file":  "pickaxes/Starter.glb",
+                        "hash":  "90d07dfbfafa6a78e3c259e5dfc6c95436742c82727b65100a472e6225c9dc3e",
+                        "modelId":  "88098437510062"
+                    }
+                ]
+}
