@@ -1149,7 +1149,7 @@ Config.Community = {
 	-- .github/workflows/community-counts.yml reads both ids from here.
 	UniverseId = 0,
 	GroupId = 0, -- the Roblox group, 0 = no group yet
-	PerStep = 0.01, -- how much each step adds (0.01 = 1% of a new player's Coins)
+	PerStep = 0.0025, -- how much each step adds (0.0025 = 0.25% of the Coins without a boost)
 	FirstStep = 10, -- how many likes the first steps take
 	StepsPerSize = 100, -- a step gets 10 times bigger at this many of the current size (10 x 100 = 1,000)
 	-- Written twice an hour by the workflow above. Roblox doesn't let a game read its own likes.
