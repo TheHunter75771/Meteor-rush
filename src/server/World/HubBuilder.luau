@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.VillageLayout)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local Buildings = require(script.Parent.VillageBuildings)
+local SkinStall = require(script.Parent.SkinStall)
 local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
@@ -821,8 +822,8 @@ local function buildMarket(parent: Instance, degrees: number)
 		local at = middle * CFrame.new(spot[1], Layout.RoadTop, spot[2])
 		local facing = CFrame.lookAt(at.Position, (middle * CFrame.new(0, Layout.RoadTop, -4)).Position)
 		if i == 4 then
-			Grounds.stall(parent, facing, SKIN_STALL, {})
-			Buildings.skinStall(parent, facing, SKIN_STALL)
+			Grounds.stall(parent, facing, SKIN_STALL, {}, false, nil, true)
+			SkinStall.build(parent, facing, SKIN_STALL)
 			continue
 		end
 		Grounds.stall(parent, facing, cloths[i], goods[i], i == 3, if i == 1 then "Seller" else nil)

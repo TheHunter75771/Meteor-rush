@@ -1160,6 +1160,12 @@ Config.Cosmetics = {
 		SkinSupernova = 0,
 		SkinGalaxy = 0,
 	} :: { [string]: number },
+	-- Skins have many small ornaments, so each device only draws them on its own player's
+	-- pickaxe and the nearest others. Slow devices and low graphics get fewer.
+	Ornaments = {
+		Distance = 60, -- studs
+		Others = 8, -- pickaxes, the ones on show at the Skin Stall included
+	},
 	CrateShards = 12, -- price of a Star Crate: one random skin
 	CrateOpenTime = 2.6, -- seconds the opening takes on screen
 	TrailShards = 60, -- price of any swing trail
