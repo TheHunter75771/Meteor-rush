@@ -934,15 +934,47 @@ export type RarityConfig = {
 	Color: Color3,
 	CoinBonus: number, -- % more Coins while a skin of this rarity is worn
 	Shards: number, -- price of one exact skin
+	CrateOdds: number, -- % of Star Crates with a skin of this rarity. All rarities together must be 100
+	Duplicate: number, -- Star Shards back when a crate has a skin you already own
 }
 
 Config.Cosmetics = {
 	Rarities = {
-		Common = { Order = 1, Color = Color3.fromRGB(150, 214, 130), CoinBonus = 0, Shards = 40 },
-		Rare = { Order = 2, Color = Color3.fromRGB(74, 172, 255), CoinBonus = 2, Shards = 80 },
-		Epic = { Order = 3, Color = Color3.fromRGB(198, 108, 255), CoinBonus = 4, Shards = 160 },
-		Legendary = { Order = 4, Color = Color3.fromRGB(255, 190, 50), CoinBonus = 6, Shards = 320 },
+		Common = {
+			Order = 1,
+			Color = Color3.fromRGB(150, 214, 130),
+			CoinBonus = 0,
+			Shards = 40,
+			CrateOdds = 55,
+			Duplicate = 4,
+		},
+		Rare = {
+			Order = 2,
+			Color = Color3.fromRGB(74, 172, 255),
+			CoinBonus = 2,
+			Shards = 80,
+			CrateOdds = 28,
+			Duplicate = 6,
+		},
+		Epic = {
+			Order = 3,
+			Color = Color3.fromRGB(198, 108, 255),
+			CoinBonus = 4,
+			Shards = 160,
+			CrateOdds = 13,
+			Duplicate = 9,
+		},
+		Legendary = {
+			Order = 4,
+			Color = Color3.fromRGB(255, 190, 50),
+			CoinBonus = 6,
+			Shards = 320,
+			CrateOdds = 4,
+			Duplicate = 12,
+		},
 	} :: { [string]: RarityConfig },
+	CrateShards = 12, -- price of a Star Crate: one random skin
+	CrateOpenTime = 2.6, -- seconds the opening takes on screen
 	TrailShards = 60, -- price of any swing trail
 	PaintShards = 80, -- price of any warehouse paint
 
