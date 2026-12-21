@@ -104,9 +104,13 @@ local function onMine(player: Player, meteorId: unknown)
 	local pickaxe = Config.Pickaxes[data.EquippedPickaxe] or Config.Pickaxes[Config.StarterPickaxe]
 	local now = os.clock()
 	local cooldown = Rebirths.cooldown(pickaxe.SwingCooldown, data.Rebirths)
-	if now - (lastSwing[player] or 0) < cooldown - Config.Mining.CooldownTolerance then
+	local due = (lastSwing[player] or 0) + cooldown
+	if now < due - Config.Mining.CooldownTolerance then
 		return
 	end
+	-- A swing that comes a little early counts from when it was due. Otherwise the
+	-- tolerance would let a cheater swing faster all the time.
+	local swungAt = math.max(now, due)
 
 	-- 3. Find the meteor and check range.
 	local meteor
@@ -119,7 +123,7 @@ local function onMine(player: Player, meteorId: unknown)
 		end
 	end
 	if meteor and meteor.Kind == "Giant" then
-		lastSwing[player] = now
+		lastSwing[player] = swungAt
 		GiantService.hit(player, meteor)
 		showSwing(player)
 		return
@@ -140,7 +144,7 @@ local function onMine(player: Player, meteorId: unknown)
 		return
 	end
 
-	lastSwing[player] = now
+	lastSwing[player] = swungAt
 
 	-- 5. Apply: ore gained is capped by backpack space.
 	-- Better pickaxes, and Shower and Golden meteors, give extra ore per point of damage.
