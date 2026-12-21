@@ -180,14 +180,6 @@ function MeshAssets.backpack(level: number): Config.MeshEntry?
 	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
 end
 
--- One of the villagers' things, such as the Anvil or the Broom, or nil if it
--- hasn't been uploaded. The table is missing until the first upload.
-function MeshAssets.item(name: string): Config.MeshEntry?
-	local uploads: { [string]: string } = (MeshUploads :: any).Items or {}
-	local modelId = uploads[name]
-	return if modelId then { MeshId = "", TextureId = "", ModelId = modelId } else nil
-end
-
 -- A new copy of the mesh, scaled evenly so its longest side is `longest`
 -- studs. Returns nil if the mesh is not set or failed to load. With
 -- `preciseCollision`, raycasts hit the mesh's real shape (used for meteors).
@@ -231,6 +223,7 @@ local KITS: { [string]: { [string]: string } } = {
 	Village = kit("Village"),
 	Nature = kit("Nature"),
 	Villagers = kit("Villagers"),
+	Items = kit("Items"), -- painted, see Shared/VillagerItems
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
