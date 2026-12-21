@@ -581,6 +581,7 @@ Config.Drones = {
 	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
 	MaxCount = 4, -- drones a player can have
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
+	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 3, -- seconds, even for a meteor right by the base
