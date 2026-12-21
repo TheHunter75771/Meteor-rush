@@ -150,7 +150,7 @@ local function onMine(player: Player, meteorId: unknown)
 	if broken then
 		data.Stats.MeteorsBroken += 1
 		QuestService.count(data, "Break", 1)
-		if meteor.Kind ~= "Normal" then
+		if meteor.Kind == "Shower" or meteor.Kind == "Golden" then
 			QuestService.count(data, "Shower", 1)
 		end
 		if meteor.Kind == "Golden" then
