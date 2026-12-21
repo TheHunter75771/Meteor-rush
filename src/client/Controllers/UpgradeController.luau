@@ -127,6 +127,9 @@ function UpgradeController.init()
 	end
 
 	for index, upgrade in Upgrades.sorted() do
+		if upgrade.InRefinery then
+			continue -- bought at the machines in your refinery
+		end
 		local frame = Instance.new("Frame")
 		frame.Name = upgrade.Id
 		frame.LayoutOrder = index

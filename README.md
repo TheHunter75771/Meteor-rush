@@ -74,7 +74,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | --- | --- |
 | Make meteors fall more often | `Config.Meteor.SpawnInterval` |
 | Make meteors bigger or tougher | `MinHealth` / `MaxHealth` |
-| Change backpack, refinery speed or storage upgrades (levels and prices) | `Config.Upgrades` |
+| Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Keep more meteors close to the hub | `Config.Meteor.NearMinimum` / `NearZoneWidth` |

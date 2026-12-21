@@ -37,6 +37,14 @@ function Upgrades.value(levels: Levels, id: string): number
 	return upgrade.Levels[Upgrades.levelOf(levels, id)].Value
 end
 
+-- Coins paid for one refined ore, with the Smelter and Polisher counted in.
+-- This can be a fraction; RefineryService carries the leftovers over.
+function Upgrades.coinsPerOre(levels: Levels): number
+	return Config.Refinery.CoinsPerOre
+		* Upgrades.value(levels, "Smelter")
+		* (1 + Upgrades.value(levels, "Polisher") / 100)
+end
+
 -- Beacons unlock nearest-first from the player's own plot. Returns true if
 -- the beacon at `beaconPosition` is one of the `unlocked` closest to `plotPosition`.
 function Upgrades.isBeaconUnlocked(
