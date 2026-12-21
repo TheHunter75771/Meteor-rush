@@ -11,7 +11,8 @@ export type PickaxeConfig = {
 	Id: string,
 	DisplayName: string,
 	Price: number, -- Coins
-	Damage: number, -- meteor HP removed per swing (also ore gained per swing)
+	Damage: number, -- meteor HP removed per swing
+	OreYield: number, -- ore gained per HP removed: better pickaxes get more out of the same meteor
 	SwingCooldown: number, -- seconds between swings
 	Color: Color3,
 	Order: number, -- position in the shop list
@@ -33,7 +34,7 @@ Config.Meteor = {
 	SpawnInterval = 30, -- seconds between meteor spawns
 	FirstSpawnDelay = 3, -- seconds after the server starts before the first meteor
 	PerWave = 3, -- meteors in each spawn wave
-	ExtraPerPlayers = 2, -- one extra meteor per wave for every this many players
+	ExtraPerPlayers = 1, -- one extra meteor per wave for every this many players
 	MaxActive = 18, -- no new meteors spawn while this many are on the map (outside showers)
 	MinHealth = 40, -- weakest meteor (also the smallest)
 	MaxHealth = 120, -- toughest meteor (also the biggest)
@@ -100,7 +101,7 @@ export type BuildingPiece = {
 }
 
 Config.Building = {
-	BonusPerPiece = 2, -- % more Coins for each piece, for good
+	BonusPerPiece = 3, -- % more Coins for each piece, for good
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
 	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
 	-- and the highest parts start DropSpread seconds after the lowest.
@@ -117,13 +118,13 @@ Config.Building = {
 		{ Id = "Racks", DisplayName = "Storage racks", Price = 2000 },
 		{ Id = "Stock", DisplayName = "Forklift and stock", Price = 3000 },
 		{ Id = "Pipes", DisplayName = "Pipes and power", Price = 5000, Needs = { "Walls" } },
-		{ Id = "Workshop", DisplayName = "Workshop", Price = 7500 },
-		{ Id = "Crane", DisplayName = "Overhead crane", Price = 12000, Needs = { "Frame" } },
-		{ Id = "Office", DisplayName = "Control office", Price = 18000 },
-		{ Id = "BreakRoom", DisplayName = "Break room", Price = 28000, Needs = { "Office" } },
-		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 40000, Needs = { "Office" } },
-		{ Id = "Loading", DisplayName = "Loading hall", Price = 48000 },
-		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 55000, Needs = { "Roof" } },
+		{ Id = "Workshop", DisplayName = "Workshop", Price = 8000 },
+		{ Id = "Crane", DisplayName = "Overhead crane", Price = 14000, Needs = { "Frame" } },
+		{ Id = "Office", DisplayName = "Control office", Price = 25000 },
+		{ Id = "BreakRoom", DisplayName = "Break room", Price = 45000, Needs = { "Office" } },
+		{ Id = "Walkways", DisplayName = "Upper walkways", Price = 70000, Needs = { "Office" } },
+		{ Id = "Loading", DisplayName = "Loading hall", Price = 100000 },
+		{ Id = "Rooftop", DisplayName = "Rooftop units", Price = 130000, Needs = { "Roof" } },
 	} :: { BuildingPiece },
 }
 
@@ -168,10 +169,10 @@ Config.Upgrades = {
 			{ Value = 60, Price = 350 },
 			{ Value = 90, Price = 900 },
 			{ Value = 130, Price = 2200 },
-			{ Value = 180, Price = 5000 },
-			{ Value = 250, Price = 11000 },
-			{ Value = 320, Price = 24000 },
-			{ Value = 400, Price = 50000 },
+			{ Value = 200, Price = 6000 },
+			{ Value = 320, Price = 18000 },
+			{ Value = 500, Price = 60000 },
+			{ Value = 800, Price = 150000 },
 		},
 	},
 	RefinerySpeed = {
@@ -184,15 +185,15 @@ Config.Upgrades = {
 		InRefinery = true,
 		Format = "%g ore/s",
 		Levels = {
-			{ Value = 1, Price = 0 },
-			{ Value = 1.5, Price = 150 },
-			{ Value = 2, Price = 450 },
-			{ Value = 3, Price = 1200 },
-			{ Value = 4, Price = 3000 },
-			{ Value = 5.5, Price = 7000 },
-			{ Value = 7, Price = 15000 },
-			{ Value = 9.5, Price = 32000 },
-			{ Value = 12, Price = 65000 },
+			{ Value = 1.5, Price = 0 },
+			{ Value = 2.5, Price = 150 },
+			{ Value = 4, Price = 450 },
+			{ Value = 6, Price = 1200 },
+			{ Value = 8, Price = 3000 },
+			{ Value = 11, Price = 8000 },
+			{ Value = 16, Price = 30000 },
+			{ Value = 23, Price = 110000 },
+			{ Value = 32, Price = 320000 },
 		},
 	},
 	RefineryStorage = {
@@ -205,12 +206,12 @@ Config.Upgrades = {
 		InRefinery = true,
 		Format = "holds %g ore",
 		Levels = {
-			{ Value = 500, Price = 0 },
-			{ Value = 800, Price = 300 },
-			{ Value = 1300, Price = 1000 },
-			{ Value = 2000, Price = 3500 },
-			{ Value = 3000, Price = 9000 },
-			{ Value = 4500, Price = 22000 },
+			{ Value = 600, Price = 0 },
+			{ Value = 1000, Price = 300 },
+			{ Value = 1600, Price = 1000 },
+			{ Value = 3000, Price = 4000 },
+			{ Value = 6000, Price = 15000 },
+			{ Value = 12000, Price = 50000 },
 		},
 	},
 	-- Coins per ore = CoinsPerOre x the Smelter's value, plus the bonuses of the
@@ -230,8 +231,8 @@ Config.Upgrades = {
 			{ Value = 5, Price = 200 },
 			{ Value = 10, Price = 700 },
 			{ Value = 15, Price = 2200 },
-			{ Value = 20, Price = 6500 },
-			{ Value = 25, Price = 16000 },
+			{ Value = 20, Price = 10000 },
+			{ Value = 25, Price = 35000 },
 		},
 	},
 	Press = {
@@ -247,10 +248,10 @@ Config.Upgrades = {
 		Levels = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 4000 },
-			{ Value = 20, Price = 12000 },
-			{ Value = 30, Price = 28000 },
-			{ Value = 40, Price = 60000 },
-			{ Value = 50, Price = 110000 },
+			{ Value = 20, Price = 15000 },
+			{ Value = 30, Price = 45000 },
+			{ Value = 40, Price = 120000 },
+			{ Value = 50, Price = 260000 },
 		},
 	},
 	Smelter = {
@@ -268,9 +269,9 @@ Config.Upgrades = {
 			{ Value = 1.15, Price = 250 },
 			{ Value = 1.3, Price = 800 },
 			{ Value = 1.45, Price = 2500 },
-			{ Value = 1.6, Price = 7000 },
-			{ Value = 1.8, Price = 18000 },
-			{ Value = 2, Price = 45000 },
+			{ Value = 1.6, Price = 10000 },
+			{ Value = 1.8, Price = 40000 },
+			{ Value = 2, Price = 140000 },
 		},
 	},
 	Polisher = {
@@ -287,9 +288,9 @@ Config.Upgrades = {
 			{ Value = 0, Price = 0 },
 			{ Value = 10, Price = 1500 },
 			{ Value = 20, Price = 5000 },
-			{ Value = 30, Price = 14000 },
-			{ Value = 40, Price = 32000 },
-			{ Value = 50, Price = 70000 },
+			{ Value = 30, Price = 20000 },
+			{ Value = 40, Price = 60000 },
+			{ Value = 50, Price = 170000 },
 		},
 	},
 	Beacons = {
@@ -366,6 +367,7 @@ Config.Pickaxes = {
 		DisplayName = "Rusty Pick",
 		Price = 0,
 		Damage = 1,
+		OreYield = 1,
 		SwingCooldown = 0.6,
 		Color = Color3.fromRGB(150, 110, 80),
 		Order = 1,
@@ -375,6 +377,7 @@ Config.Pickaxes = {
 		DisplayName = "Iron Pick",
 		Price = 150,
 		Damage = 2,
+		OreYield = 1,
 		SwingCooldown = 0.5,
 		Color = Color3.fromRGB(190, 190, 200),
 		Order = 2,
@@ -384,6 +387,7 @@ Config.Pickaxes = {
 		DisplayName = "Steel Pick",
 		Price = 400,
 		Damage = 3,
+		OreYield = 1,
 		SwingCooldown = 0.5,
 		Color = Color3.fromRGB(120, 150, 185),
 		Order = 3,
@@ -393,6 +397,7 @@ Config.Pickaxes = {
 		DisplayName = "Crystal Pick",
 		Price = 900,
 		Damage = 4,
+		OreYield = 1,
 		SwingCooldown = 0.45,
 		Color = Color3.fromRGB(110, 200, 255),
 		Order = 4,
@@ -402,6 +407,7 @@ Config.Pickaxes = {
 		DisplayName = "Obsidian Pick",
 		Price = 2000,
 		Damage = 6,
+		OreYield = 1,
 		SwingCooldown = 0.45,
 		Color = Color3.fromRGB(150, 90, 235),
 		Order = 5,
@@ -411,6 +417,7 @@ Config.Pickaxes = {
 		DisplayName = "Plasma Pick",
 		Price = 4500,
 		Damage = 8,
+		OreYield = 1.25,
 		SwingCooldown = 0.4,
 		Color = Color3.fromRGB(255, 90, 200),
 		Order = 6,
@@ -418,8 +425,9 @@ Config.Pickaxes = {
 	Magma = {
 		Id = "Magma",
 		DisplayName = "Magma Pick",
-		Price = 12000,
+		Price = 18000,
 		Damage = 10,
+		OreYield = 1.5,
 		SwingCooldown = 0.4,
 		Color = Color3.fromRGB(255, 110, 40),
 		Order = 7,
@@ -427,8 +435,9 @@ Config.Pickaxes = {
 	Frost = {
 		Id = "Frost",
 		DisplayName = "Frost Pick",
-		Price = 30000,
+		Price = 75000,
 		Damage = 12,
+		OreYield = 2,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(170, 230, 255),
 		Order = 8,
@@ -436,8 +445,9 @@ Config.Pickaxes = {
 	Void = {
 		Id = "Void",
 		DisplayName = "Void Pick",
-		Price = 75000,
+		Price = 240000,
 		Damage = 16,
+		OreYield = 2.5,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(125, 70, 255),
 		Order = 9,
@@ -445,8 +455,9 @@ Config.Pickaxes = {
 	Starforged = {
 		Id = "Starforged",
 		DisplayName = "Starforged Pick",
-		Price = 180000,
+		Price = 650000,
 		Damage = 22,
+		OreYield = 3,
 		SwingCooldown = 0.38,
 		Color = Color3.fromRGB(255, 205, 90),
 		Order = 10,

@@ -145,7 +145,7 @@ function ShopController.init()
 		local swingsPerSecond = math.floor(10 / pickaxe.SwingCooldown) / 10
 		Ui.label({
 			Name = "Stats",
-			Text = `{pickaxe.Damage} ore per hit, {swingsPerSecond} hits/sec`,
+			Text = `{math.round(pickaxe.Damage * pickaxe.OreYield)} ore per hit, {swingsPerSecond} hits/sec`,
 			Size = UDim2.new(0.55, -70, 0, 24),
 			Position = UDim2.fromOffset(70, 42),
 			Color = Ui.Colors.Muted,

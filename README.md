@@ -80,7 +80,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
-| Change pickaxe prices or power | `Config.Pickaxes` |
+| Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
 | Change shower and Golden rewards | `ShowerOreMultiplier` / `GoldenChance` / `GoldenOreMultiplier` |
