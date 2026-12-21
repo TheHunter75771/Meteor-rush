@@ -34,6 +34,7 @@ local function startServices(): any
 	require(Services.QuestService).init()
 	require(Services.RocketService).init()
 	require(Services.PassService).init()
+	require(Services.DroneService).init()
 	require(Services.LeaderboardService).init()
 	return nil
 end

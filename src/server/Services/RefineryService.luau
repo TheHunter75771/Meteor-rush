@@ -274,6 +274,12 @@ local function refineStep(dt: number)
 	end
 end
 
+-- What a player's refinery earns per second at full speed, before the Coin boost.
+function RefineryService.coinsPerSecond(player: Player, data: DataService.PlayerData): number
+	return Passes.refinerySpeed(player, data.Upgrades)
+		* Quests.coinsPerOre(data.Upgrades, data.Building, data.Quests.Done)
+end
+
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
 function RefineryService.beamHome(player: Player): boolean
 	return deposit(player, true)
