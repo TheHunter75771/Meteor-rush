@@ -615,6 +615,16 @@ Config.Offline = {
 	StudioSpeed = 60, -- in Studio, time away counts this many times faster (60 = a minute away is an hour)
 }
 
+-- Daily streak --------------------------------------------------------------------
+-- A reward for each day a player comes back. After the last day it starts over.
+
+Config.Streak = {
+	Minutes = { 2, 3, 4, 5, 6, 8, 12 }, -- minutes of refinery income paid on each day
+	MissedDays = 1, -- days in a row a player can miss without starting over
+	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
+	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
+}
+
 -- Quests -------------------------------------------------------------------------
 -- What each quest asks for and pays. The story, and what each one counts, is in
 -- Shared/Quests. Never rename a quest: saves remember them.

@@ -78,6 +78,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
 | Change what players earn while away | `Config.Offline` |
+| Change the daily rewards | `Config.Streak` |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
