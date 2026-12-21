@@ -300,7 +300,8 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 		return
 	end
 	local rock = state.rock
-	local size = extent(rock) * Config.Cracks.ChunkSize * random:NextNumber(0.7, 1.3)
+	local size = math.min(extent(rock) * Config.Cracks.ChunkSize, Config.Cracks.MaxChunkSize)
+		* random:NextNumber(0.7, 1.3)
 	local chunk = Instance.new("Part")
 	chunk.Name = "BrokenChunk"
 	chunk.Size = Vector3.new(size, size * random:NextNumber(0.6, 0.9), size * random:NextNumber(0.7, 1.1))
@@ -337,6 +338,17 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 end
 
 -- Public -----------------------------------------------------------------------
+
+-- Takes off every mark and crack made here, for when a giant loses a layer.
+function MeteorDamage.clear(meteor: BasePart)
+	states[meteor] = nil
+	for _, child in meteor:GetChildren() do
+		-- The server's own cracks are welded on, not anchored.
+		if child:IsA("BasePart") and child.Anchored and (child.Name == "Crack" or child.Name == "Vein") then
+			child:Destroy()
+		end
+	end
+end
 
 -- Called for every hit, once the pickaxe lands. `point` and `normal` come
 -- from surfacePoint().
