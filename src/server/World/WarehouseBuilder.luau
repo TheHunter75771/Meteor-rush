@@ -141,7 +141,7 @@ local function buildFloor(parent: Instance, base: CFrame)
 	end
 	-- Painted walkways on both sides of the belt, and one along each wall.
 	for _, side in { -1, 1 } do
-		for _, x in { 8.6, 19, 41 } do
+		for _, x in { 18.4, 41 } do
 			add(
 				parent,
 				"WalkLine",
@@ -499,9 +499,9 @@ local function buildOutside(parent: Instance, base: CFrame)
 	end
 
 	-- The furnace stack stands outside the left wall. A duct joins it to the hall.
-	local stack = base * CFrame.new(-HALF - 5, 0, 20)
+	local stack = base * CFrame.new(-HALF - 5, 0, Layout.SmelterZ)
 	place(parent, "Chimney", stack, Color3.fromRGB(120, 112, 106), RUST, { Solid = true, Shadow = true })
-	add(parent, "ChimneyDuct", Vector3.new(6, 2.6, 2.6), stack * CFrame.new(2.6, 29.5, 0), GALVANIZED, METAL, CYLINDER)
+	add(parent, "ChimneyDuct", Vector3.new(6, 2.6, 2.6), stack * CFrame.new(2.6, 29.4, 0), GALVANIZED, METAL, CYLINDER)
 	local top = add(
 		parent,
 		"ChimneyTop",

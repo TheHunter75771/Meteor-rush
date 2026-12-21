@@ -49,6 +49,22 @@ local STAND_INS: { [string]: Box } = {
 	HighBay = { Times = Vector3.new(0.5, 1, 0.5) },
 	BeltFrame = { Size = Vector3.new(7.4, 1.2, 11), Middle = Vector3.new(0, 1.9, 0) },
 	GateLeaf = { Size = Vector3.new(15, 0.3, 0.3), Middle = Vector3.new(0, 3.5, 0) },
+	Console = { Size = Vector3.new(5, 7.6, 1), Middle = Vector3.new(0, 3.8, 1.25) },
+	HopperShell = { Size = Vector3.new(9, 5, 9), Middle = Vector3.new(0, 9.8, 0) },
+	HopperFrame = { Size = Vector3.new(12.8, 0.6, 11.4), Middle = Vector3.new(0, 6.8, 0) },
+	OreChute = { Times = Vector3.new(0.4, 1, 0.4) },
+	Silo = { Times = Vector3.new(0.8, 1, 0.8) },
+	CrusherBody = { Size = Vector3.new(16.8, 5, 10.6), Middle = Vector3.new(0, 10.4, 0) },
+	CrusherRoller = { Times = Vector3.new(1, 0.6, 0.6) },
+	Flywheel = { Times = Vector3.new(0.5, 0.8, 0.8) },
+	MotorUnit = { Times = Vector3.new(0.8, 0.8, 1) },
+	SmelterBody = { Size = Vector3.new(15.6, 4.6, 10.6), Middle = Vector3.new(0, 10.3, 0) },
+	Crucible = { Size = Vector3.new(5, 3.6, 5), Middle = Vector3.new(0, 2.3, 0) },
+	FumeHood = { Size = Vector3.new(11, 1.4, 8.8), Middle = Vector3.new(0, 0.7, 0) },
+	DuctStraight = { Times = Vector3.new(0.8, 0.8, 1) },
+	PolisherBody = { Size = Vector3.new(16.2, 2.8, 10.2), Middle = Vector3.new(0, 8.8, 0) },
+	BrushRoller = { Times = Vector3.new(0.9, 0.7, 0.7) },
+	VaultDoor = { Size = Vector3.new(0.9, 7, 7), Middle = Vector3.new(0.45, 0, 0) },
 	FencePanel = { Size = Vector3.new(10, 0.2, 0.2), Middle = Vector3.new(0, 6.85, 0) },
 }
 
@@ -104,6 +120,11 @@ function MeshKit.spin(part: BasePart, pivot: CFrame, speed: number)
 	part:SetAttribute("SpinPivot", pivot)
 	part:SetAttribute("SpinSpeed", speed)
 	CollectionService:AddTag(part, "RefinerySpin")
+end
+
+-- Whether the real mesh for this piece has been uploaded and loaded.
+function MeshKit.has(piece: string): boolean
+	return MeshAssets.kitPiece(piece) ~= nil
 end
 
 return MeshKit
