@@ -40,6 +40,7 @@ local function startServices(): any
 	require(Services.LaunchService).init()
 	require(Services.PassService).init()
 	require(Services.FriendService).init()
+	require(Services.CommunityService).init()
 	require(Services.DroneService).init()
 	require(Services.OfflineService).init()
 	require(Services.StreakService).init()

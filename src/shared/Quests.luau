@@ -27,6 +27,7 @@
 local Workspace = game:GetService("Workspace")
 
 local Building = require(script.Parent.Building)
+local Community = require(script.Parent.Community)
 local Config = require(script.Parent.Config)
 local Rebirths = require(script.Parent.Rebirths)
 local Book = require(script.Parent.Book)
@@ -896,7 +897,7 @@ function Quests.coinsPerOre(
 	pages: { [string]: boolean }
 ): number
 	local bonus = Building.bonus(owned) + Quests.boost(done) + Book.bonus(pages)
-	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths)
+	return Upgrades.coinsPerOre(levels, bonus) * Rebirths.coins(rebirths) * Community.multiplier()
 end
 
 -- Coins the player's refinery makes in this many minutes, to the nearest 10.

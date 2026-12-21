@@ -680,6 +680,8 @@ local function buildSquare(parent: Instance)
 	for _, degrees in { 14, 134, 254 } do
 		Grounds.signpost(parent, facingIn(degrees, SQUARE - 4) * CFrame.new(0, Layout.SquareTop, 0), shopArrows())
 	end
+	-- Beside the way into the market, across from the leaderboards.
+	Buildings.communityBoard(parent, facingIn(285, SQUARE - 4) * CFrame.new(0, Layout.SquareTop, 0))
 
 	-- Lamps on both sides of each street, with lights strung between them.
 	local tops: { Vector3 } = {}

@@ -7,6 +7,7 @@
 	  can be used again. Computers can also press B.
 	- 2x Coins: a timer on the right while the boost runs.
 	- Friends on the server: a line under it with the extra Coins they give.
+	- Community boost: a line under that, once likes and so on have earned one.
 	The server checks the pass and the wait (PassService); these only ask.
 ]]
 
@@ -15,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Community = require(ReplicatedStorage.Shared.Community)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -29,6 +31,7 @@ local OFF_COLOR = Color3.fromRGB(90, 84, 120)
 local AUTO_COLOR = Color3.fromRGB(80, 210, 120)
 local BEAM_COLOR = Color3.fromRGB(40, 170, 150)
 local FRIEND_COLOR = Color3.fromRGB(120, 210, 255)
+local COMMUNITY_COLOR = Color3.fromRGB(255, 205, 60)
 
 local autoOn = false
 
@@ -131,6 +134,7 @@ end
 local function buildBoosts()
 	local label = boostLabel("BoostTimer", BOOST_HEIGHT, AUTO_COLOR)
 	local friends = boostLabel("FriendBoost", 26, FRIEND_COLOR)
+	local community = boostLabel("CommunityBoost", 26, COMMUNITY_COLOR)
 	local function update()
 		local left = player:GetAttribute("BoostLeft")
 		local seconds = if typeof(left) == "number" then left else 0
@@ -140,11 +144,19 @@ local function buildBoosts()
 		local percent = Friends.percent(player)
 		friends.Visible = percent > 0
 		friends.Text = `Friends +{percent}% Coins`
-		-- Moves up when there is no timer above it.
-		friends.Position = UDim2.new(1, -16, 0, BOOST_TOP + (if seconds > 0 then BOOST_HEIGHT + 4 else 0))
+
+		local boost = Community.multiplier()
+		community.Visible = boost > 1
+		community.Text = `Community {Community.format(boost)} Coins`
+
+		-- Lines move up when there is nothing above them.
+		local top = BOOST_TOP + (if seconds > 0 then BOOST_HEIGHT + 4 else 0)
+		friends.Position = UDim2.new(1, -16, 0, top)
+		community.Position = UDim2.new(1, -16, 0, top + (if percent > 0 then 30 else 0))
 	end
 	player:GetAttributeChangedSignal("BoostLeft"):Connect(update)
 	player:GetAttributeChangedSignal(Friends.Attribute):Connect(update)
+	Community.changed(update)
 	update()
 end
 
