@@ -227,6 +227,7 @@ local function buildMineButton()
 	local screen = Ui.getScreen()
 	-- Sits above the mobile jump button, in easy reach of the right thumb.
 	local button = Ui.button({
+		Quiet = true,
 		Name = "MineButton",
 		Text = "MINE",
 		Size = UDim2.fromOffset(108, 108),

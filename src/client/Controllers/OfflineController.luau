@@ -61,8 +61,7 @@ function OfflineController.init()
 	card.Parent = Ui.getScreen()
 	shown = card
 	Ui.chunky(card, 22, 4)
-	local pop = Instance.new("UIScale")
-	pop.Parent = card
+	Ui.fit(card)
 
 	Ui.label({
 		Name = "Title",
@@ -150,12 +149,7 @@ function OfflineController.init()
 			else `{makers} made this while you were away:`
 		collect.Text = if busy then "..." else "Collect"
 		collect.BackgroundColor3 = if busy then GRAY else Ui.Colors.Good
-		if show and not card.Visible then
-			pop.Scale = 0.6
-			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-				:Play()
-		end
-		card.Visible = show
+		Ui.setOpen(card, show)
 	end
 
 	close.Activated:Connect(function()

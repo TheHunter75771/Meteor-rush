@@ -90,7 +90,7 @@ local ABOUT: { [string]: string } = {
 function DroneBayController.close()
 	bay = nil
 	if frame then
-		frame.Visible = false
+		Ui.setOpen(frame, false)
 	end
 	PromptLock.set("DroneBay", false)
 end
@@ -98,7 +98,7 @@ end
 local function open(part: BasePart)
 	if frame then
 		bay = part
-		frame.Visible = true
+		Ui.setOpen(frame, true)
 		PromptLock.set("DroneBay", true)
 		onOpen()
 	end

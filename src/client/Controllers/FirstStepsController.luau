@@ -111,7 +111,7 @@ end
 local function show(page: Page?)
 	showing = page
 	shownFor = 0
-	card.Visible = page ~= nil
+	Ui.setOpen(card, page ~= nil)
 	if page then
 		fromLabel.Text = page.from
 		speech.Text = page.text

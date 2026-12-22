@@ -246,11 +246,11 @@ function UpgradeController.init()
 		titleLabel.Text = title
 		header.BackgroundColor3 = color
 		panel.Size = UDim2.fromOffset(560, 82 + count * (ROW_HEIGHT + ROW_GAP) + 6)
-		panel.Visible = true
+		Ui.setOpen(panel, true)
 		refresh()
 	end
 	closePanel = function()
-		panel.Visible = false
+		Ui.setOpen(panel, false)
 	end
 	closeButton.Activated:Connect(closePanel)
 

@@ -120,6 +120,7 @@ local function buildButton()
 	local screen = Ui.getScreen()
 	-- Left of the MINE button, so the right thumb can reach both.
 	local b = Ui.button({
+		Quiet = true,
 		Name = "SprintButton",
 		Text = "SPRINT",
 		Size = UDim2.fromOffset(72, 72),
