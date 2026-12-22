@@ -974,11 +974,13 @@ Config.Rocket = {
 		-- planet to land on. In Studio launching always works while StudioTest is on.
 		Open = false,
 		StudioKey = Enum.KeyCode.L, -- in Studio, this key plays the launch from anywhere, with or without a rocket
-		BoardTime = 3.4, -- the bridge swings away
+		WalkTime = 3.2, -- the pilot walks over the bridge to the capsule
+		BoardTime = 5.8, -- until the countdown starts
 		CountTime = 5, -- countdown
 		FireLead = 1.6, -- the engines light this long before liftoff
-		FlightTime = 10, -- from liftoff until the view cuts to space
-		SpaceTime = 7.6,
+		FlightTime = 9.8, -- from liftoff until the view cuts to space
+		SpaceTime = 12.4,
+		LandTime = 13.7, -- from Vesper's sky until the player takes over
 		Rest = 8, -- after a launch, before the next one can start
 		Shake = 1, -- 0 = the camera never shakes
 		ShakeRange = 420, -- studs from the pad where other players still feel it

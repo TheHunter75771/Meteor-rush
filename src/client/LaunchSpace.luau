@@ -1,10 +1,10 @@
 --!strict
 --[[
-	LaunchSpace: the end of a launch, which only the pilot sees.
+	LaunchSpace: the flight from Earth to Vesper, which only the pilot sees.
 
-	A little stage high above the map: a black box with stars, Earth, the first
-	planet and a small copy of the rocket. Shared/Launch says where everything is
-	at each moment.
+	A stage high above the map: a black room with stars, Earth, Vesper with the
+	ringed giant behind it, and small copies of the rocket and the lander.
+	Shared/Launch says where everything is at each moment.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -12,42 +12,51 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Launch = require(ReplicatedStorage.Shared.Launch)
+local LaunchParts = require(script.Parent.LaunchParts)
 
 local LaunchSpace = {}
 
-local MIDDLE = Vector3.new(0, 4000, 0)
-local ROOM = 420 -- studs from the middle to each black wall
-local STARS = 260
-local EARTH = Vector3.new(46, -214, 118)
+local MIDDLE = Vector3.new(0, 5000, 0)
+local ROOM = 1000 -- studs from the middle to each black wall
+local STARS = 600
+local LINES = 90 -- stars that turn into lines during the crossing
+local TURN = CFrame.Angles(0, math.rad(180), 0)
+
+type Unfolding = { Part: BasePart, Size: Vector3, Offset: CFrame }
+type Line = { Angle: number, Away: number, Start: number, Length: number }
 
 export type Space = {
 	Folder: Folder,
 	At: CFrame,
 	Booster: Model,
 	Capsule: Model,
+	Lander: Model?,
+	Unfolding: { Unfolding }, -- the lander's legs and ladder
+	Earth: Model?,
 	Planet: Model?,
+	Giant: Folder,
+	Flames: { LaunchParts.Flame },
+	Glow: PointLight,
 	Puff: ParticleEmitter,
+	Bits: ParticleEmitter,
+	Lines: Folder,
+	LineParts: { BasePart },
+	LineSpots: { Line },
+	LineFrames: { CFrame },
+	Hidden: { Instance }, -- everything that is at times out of the folder
 	Split: boolean,
 }
 
 local function plain(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.CFrame = cframe
+	local part = LaunchParts.hidden(parent, name, size, cframe)
+	part.Transparency = 0
 	part.Color = color
 	part.Material = Enum.Material.Neon -- the same color from every side, whatever the light
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Parent = parent
 	return part
 end
 
 -- Turns the stage so the sun shines from the side, a little from behind the
--- camera of the last shot.
+-- camera. The shadows on the painted worlds count on this.
 local function facingSun(): CFrame
 	local sun = Lighting:GetSunDirection() * Vector3.new(1, 0, 1)
 	if sun.Magnitude < 0.01 then
@@ -56,10 +65,10 @@ local function facingSun(): CFrame
 	return CFrame.lookAt(MIDDLE, MIDDLE - sun) * CFrame.Angles(0, math.rad(55), 0)
 end
 
--- Copies some of the rocket's parts as one small model that turns around `foot`.
-local function shrink(parent: Instance, site: Instance, groups: { string }, foot: CFrame): Model
+-- Copies some of the models as one small model that turns around `foot`.
+local function shrink(parent: Instance, site: Instance, groups: { string }, foot: CFrame, scale: number): Model
 	local model = Instance.new("Model")
-	model.Name = "SmallRocket"
+	model.Name = "SmallShip"
 	for _, name in groups do
 		local original = site:FindFirstChild(name)
 		if original then
@@ -73,24 +82,73 @@ local function shrink(parent: Instance, site: Instance, groups: { string }, foot
 		end
 	end
 	model.WorldPivot = foot
-	model:ScaleTo(Launch.SpaceScale)
+	model:ScaleTo(scale)
 	model.Parent = parent
 	return model
 end
 
-local function gas(parent: Instance): ParticleEmitter
-	local puff = Instance.new("ParticleEmitter")
-	puff.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	puff.Color = ColorSequence.new(Color3.fromRGB(236, 242, 250))
-	puff.LightEmission = 0.5
-	puff.Size = NumberSequence.new(0.5, 3)
-	puff.Transparency = NumberSequence.new(0.5, 1)
-	puff.Lifetime = NumberRange.new(0.6, 1.3)
-	puff.Speed = NumberRange.new(3, 8)
-	puff.SpreadAngle = Vector2.new(85, 85)
-	puff.Enabled = false
-	puff.Parent = parent
-	return puff
+-- Air around a world. The halo is a ball turned inside out, so only its rim shows.
+-- A few of them, each a bit bigger, fade out into space.
+local function air(parent: Instance, halo: BasePart?, radius: number, color: Color3, shells: number, thick: number)
+	for i = 1, if halo then shells else 0 do
+		local shell = (halo :: BasePart):Clone()
+		shell.Name = "Air"
+		shell.Size = Vector3.one * radius * 2 * (1 + thick * (i / shells) ^ 1.8)
+		shell.CFrame = CFrame.identity
+		shell.Color = color
+		shell.Transparency = 0.86 + 0.08 * i / shells
+		shell.Parent = parent
+	end
+end
+
+local function resize(model: Model, radius: number)
+	local now = model:GetAttribute("Radius")
+	model.WorldPivot = CFrame.identity
+	model:ScaleTo(radius / (if typeof(now) == "number" then now else radius))
+end
+
+-- A soft band of far light across the sky: big faint clouds that never move.
+local function milkyWay(folder: Instance, at: CFrame, random: Random)
+	local tilt = at * CFrame.Angles(math.rad(24), math.rad(20), math.rad(28))
+	for i = 1, 120 do
+		local angle = math.rad(-200 + i * 1.95)
+		local spot = tilt * CFrame.Angles(0, angle, 0) * CFrame.new(0, random:NextNumber(-1, 1) ^ 3 * 130, -ROOM + 60)
+		local holder = LaunchParts.hidden(folder, "FarLight", Vector3.one, spot)
+		local cloud = LaunchParts.emitter(holder, {
+			Texture = LaunchParts.SMOKE,
+			From = Color3.fromRGB(150, 160, 220):Lerp(Color3.fromRGB(220, 170, 190), random:NextNumber()),
+			To = Color3.fromRGB(140, 150, 214),
+			Small = random:NextNumber(140, 380),
+			Big = 300,
+			Clear = 0.9,
+			Life = NumberRange.new(60),
+			Speed = NumberRange.new(0),
+			Spread = 0,
+			Rate = 0,
+			Side = Enum.NormalId.Front,
+			Glow = 1,
+		})
+		cloud.Transparency = NumberSequence.new(0.975)
+		cloud.RotSpeed = NumberRange.new(0)
+		cloud:Emit(1)
+	end
+end
+
+local function makeLander(folder: Instance, site: Instance): (Model?, { Unfolding })
+	local unfolding: { Unfolding } = {}
+	if site:FindFirstChild("Lander") == nil then
+		return nil, unfolding
+	end
+	local lander = shrink(folder, site, { "Lander" }, CFrame.identity, Launch.LanderScale)
+	for _, part in lander:GetChildren() do
+		if part:IsA("BasePart") and (part.Name == "LanderLegs" or part.Name == "LanderTrim") then
+			table.insert(unfolding, { Part = part, Size = part.Size, Offset = part.CFrame })
+		end
+	end
+	for _, item in unfolding do
+		item.Part.Parent = folder -- moved by hand, because it stretches
+	end
+	return lander, unfolding
 end
 
 -- Call after the sky has changed to space, because it looks where the sun is.
@@ -111,65 +169,229 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 	end
 	local random = Random.new(11)
 	for _ = 1, STARS do
-		local size = 0.7 + 1.7 * random:NextNumber() ^ 3
+		local size = 1.7 + 4.2 * random:NextNumber() ^ 4
 		local star = plain(
 			folder,
 			"Star",
 			Vector3.one * size,
-			at * CFrame.new(random:NextUnitVector() * (ROOM - 12)),
-			Color3.fromRGB(190, 214, 255):Lerp(Color3.fromRGB(255, 240, 214), random:NextNumber())
+			at * CFrame.new(random:NextUnitVector() * (ROOM - 20)),
+			Color3.fromRGB(176, 204, 255):Lerp(Color3.fromRGB(255, 232, 200), random:NextNumber())
 		)
 		star.Shape = Enum.PartType.Ball
 	end
 
+	local earth: Model? = nil
 	local planet: Model? = nil
 	local globes = site:FindFirstChild("Space")
 	if globes then
+		local halo = globes:FindFirstChildWhichIsA("BasePart")
 		for _, original in globes:GetChildren() do
-			local copy = original:Clone() :: Model
-			copy.Parent = folder
+			if not original:IsA("Model") then
+				continue
+			end
+			local copy = original:Clone()
 			if copy.Name == "Earth" then
-				copy:PivotTo(at * CFrame.new(EARTH) * CFrame.Angles(math.rad(-14), math.rad(30), math.rad(8)))
+				earth = copy
+				resize(copy, Launch.EarthRadius)
+				air(copy, halo, Launch.EarthRadius, Color3.fromRGB(112, 180, 255), 9, 0.05)
 			else
 				planet = copy
+				resize(copy, Launch.PlanetRadius)
+				air(copy, halo, Launch.PlanetRadius, Color3.fromRGB(150, 150, 236), 6, 0.05)
+			end
+			copy.Parent = folder
+		end
+	end
+	if earth then
+		earth:PivotTo(at * CFrame.new(Launch.Earth))
+	end
+
+	-- The ringed giant, from the same pieces as in Vesper's sky.
+	local giant = Instance.new("Folder")
+	giant.Name = "Giant"
+	local sky = ReplicatedStorage:FindFirstChild("PlanetSky")
+	if sky then
+		local spot = at * CFrame.new(330, 190, -860) * CFrame.Angles(math.rad(16), 0, math.rad(-22))
+		for _, piece in sky:GetChildren() do
+			if piece:IsA("BasePart") and piece.Name ~= "Moon" then
+				local copy = piece:Clone()
+				copy.Size *= 1.25
+				copy.CFrame = spot * (piece.CFrame.Rotation + piece.Position * 1.25)
+				copy.Parent = giant
 			end
 		end
 	end
 
-	local booster = shrink(folder, site, { "EnginePad", "HullPad" }, rocketAt)
-	local capsule = shrink(folder, site, { "CapsulePad" }, capsuleAt)
-	local joint = plain(folder, "Joint", Vector3.new(3, 0.4, 3), at, Color3.new())
-	joint.Transparency = 1
+	local lines = Instance.new("Folder")
+	lines.Name = "Lines"
+	local lineParts: { BasePart }, lineSpots: { Line }, lineFrames: { CFrame } = {}, {}, {}
+	for i = 1, LINES do
+		local tone = Color3.fromRGB(130, 176, 255):Lerp(Color3.new(1, 1, 1), random:NextNumber())
+		lineParts[i] = plain(lines, "Line", Vector3.one, at, tone)
+		lineSpots[i] = {
+			Angle = random:NextNumber(0, math.pi * 2),
+			Away = 16 + 150 * random:NextNumber() ^ 1.7,
+			Start = random:NextNumber(0, 900),
+			Length = random:NextNumber(50, 170),
+		}
+		lineFrames[i] = at
+	end
+
+	local small = Launch.SpaceScale
+	local booster = shrink(folder, site, { "EnginePad", "HullPad" }, rocketAt, small)
+	local capsule = shrink(folder, site, { "CapsulePad" }, capsuleAt, small)
+	local lander, unfolding = makeLander(folder, site)
+	local joint = LaunchParts.hidden(folder, "Joint", Vector3.new(3, 0.4, 3), at)
+	local puff = LaunchParts.emitter(joint, {
+		Texture = LaunchParts.SMOKE,
+		From = Color3.fromRGB(236, 242, 250),
+		To = Color3.fromRGB(236, 242, 250),
+		Small = 2,
+		Big = 9,
+		Clear = 0.45,
+		Life = NumberRange.new(0.6, 1.5),
+		Speed = NumberRange.new(4, 10),
+		Spread = 88,
+		Rate = 0,
+		Side = Enum.NormalId.Bottom,
+		Glow = 0.5,
+	})
+	local bits = LaunchParts.emitter(joint, {
+		Texture = LaunchParts.SPARKS,
+		From = Color3.fromRGB(255, 244, 220),
+		To = Color3.fromRGB(210, 220, 240),
+		Small = 0.3,
+		Big = 0.16,
+		Clear = 0,
+		Life = NumberRange.new(1.5, 3),
+		Speed = NumberRange.new(2, 7),
+		Spread = 180,
+		Rate = 0,
+		Side = Enum.NormalId.Bottom,
+		Glow = 0.8,
+	})
+	local flames = {
+		LaunchParts.flame(folder, Color3.fromRGB(110, 170, 255), 0.55, 1.25, 9),
+		LaunchParts.flame(folder, Color3.fromRGB(220, 236, 255), 0.1, 0.7, 4.5),
+	}
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(150, 196, 255)
+	glow.Range = 14
+	glow.Brightness = 0
+	glow.Parent = joint
+	local hides: { Instance } = { booster, capsule, giant, lines }
+	for _, item in { earth or lines, planet or lines, lander or lines } do
+		table.insert(hides, item)
+	end
+	for _, item in unfolding do
+		table.insert(hides, item.Part)
+	end
 	folder.Parent = Workspace
+	milkyWay(folder, at, random)
 	return {
 		Folder = folder,
 		At = at,
 		Booster = booster,
 		Capsule = capsule,
+		Lander = lander,
+		Unfolding = unfolding,
+		Earth = earth,
 		Planet = planet,
-		Puff = gas(joint),
+		Giant = giant,
+		Flames = flames,
+		Glow = glow,
+		Puff = puff,
+		Bits = bits,
+		Lines = lines,
+		LineParts = lineParts,
+		LineSpots = lineSpots,
+		LineFrames = lineFrames,
+		Hidden = hides,
 		Split = false,
 	}
 end
 
+-- Where the cabin has to be, so the pilot looks out along the flight.
+function LaunchSpace.cabinAt(space: Space): CFrame
+	return space.At * CFrame.new(0, 0, -20)
+end
+
+local function show(item: Instance?, parent: Instance, shown: boolean)
+	local want = if shown then parent else nil
+	if item and item.Parent ~= want then
+		item.Parent = want
+	end
+end
+
 function LaunchSpace.update(space: Space, s: number)
-	local at = space.At
+	local at, folder = space.At, space.Folder
+	local inside = Launch.shot(Launch.Space + s).Place == "Cabin"
+	local early = s < Launch.Jump
+	local arrived = s >= Launch.Arrive
+
+	show(space.Booster, folder, s < Launch.Burn + 1 and not inside)
+	show(space.Capsule, folder, not inside)
+	show(space.Earth, folder, early)
+	show(space.Planet, folder, arrived)
+	show(space.Giant, folder, arrived)
 	space.Booster:PivotTo(at * Launch.booster(s))
 	space.Capsule:PivotTo(at * Launch.capsule(s))
-	local joint = space.Puff.Parent :: BasePart
-	joint.CFrame = at * Launch.capsule(s)
-	if space.Planet then
-		-- The mesh shows its -Z side, so it is turned to face the rocket.
-		space.Planet:PivotTo(at * CFrame.new(Launch.planet(s)) * CFrame.Angles(0, math.rad(180 + 1.5 * s), 0))
+
+	-- The lander comes out of the lower part and stretches its legs.
+	local lander = space.Lander
+	local foot = at * Launch.lander(s)
+	local out = s > Launch.Split and not inside
+	show(lander, folder, out)
+	if lander then
+		lander:PivotTo(foot)
 	end
+	local wide = 0.5 + 0.5 * Launch.legs(s)
+	for _, item in space.Unfolding do
+		show(item.Part, folder, out)
+		item.Part.Size = item.Size * Vector3.new(wide, 1, wide)
+		local offset = item.Offset.Position * Vector3.new(wide, 1, wide)
+		item.Part.CFrame = foot * CFrame.new(offset) * item.Offset.Rotation
+	end
+
+	local burn = if inside then 0 else Launch.burn(s)
+	LaunchParts.burn(space.Flames, foot * CFrame.new(0, 0.7, 0), burn, 1, s)
+	space.Glow.Brightness = 5 * burn
+	local joint = space.Puff.Parent :: BasePart
+	joint.CFrame = if s < Launch.Split + 1 then at * Launch.capsule(s) else foot
+
+	if space.Planet then
+		-- Its painted side faces the ship, and it turns very slowly.
+		local painted = space.Planet:GetAttribute("Painted") == true
+		local face = CFrame.Angles(0, math.rad(2 * (s - Launch.Arrive)), 0)
+		space.Planet:PivotTo(at * CFrame.new(Launch.planet(s)) * face * (if painted then CFrame.identity else TURN))
+	end
+
+	local rush = Launch.rush(s)
+	show(space.Lines, folder, rush > 0)
+	if rush > 0 then
+		for i, line in space.LineSpots do
+			local long = line.Length * rush
+			local z = (line.Start + 620 * s * (0.25 + 0.75 * rush)) % 900 - 700
+			local spot = Vector3.new(math.cos(line.Angle) * line.Away, math.sin(line.Angle) * line.Away, z)
+			local thick = 0.1 + line.Away * 0.003
+			space.LineParts[i].Size = Vector3.new(thick, thick, math.max(thick, long))
+			space.LineFrames[i] = at * CFrame.new(spot)
+		end
+		Workspace:BulkMoveTo(space.LineParts, space.LineFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
 	if not space.Split and s >= Launch.Split then
 		space.Split = true
-		space.Puff:Emit(34)
+		space.Puff:Emit(80)
+		space.Bits:Emit(60)
 	end
 end
 
 function LaunchSpace.destroy(space: Space)
 	space.Folder:Destroy()
+	for _, item in space.Hidden do
+		item:Destroy()
+	end
 end
 
 return LaunchSpace

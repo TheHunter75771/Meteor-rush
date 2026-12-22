@@ -252,6 +252,116 @@ def bells(length, notes):
     return out
 
 
+def rush(rng, length):
+    """The stars turn into lines: a rising roar with a glassy whistle, cut off at the end."""
+    t = seconds(length)
+    k = t / length
+    noise = rng.normal(0, 1, len(t))
+    air = sum(even(band(noise, 90 * 2**n, 200 * 2**n)) * np.clip(1.2 - np.abs(k * 5 - n) * 0.6, 0, 1) for n in range(6))
+    pitch = 90 * 2 ** (k * 2.4)
+    tone = sum(np.sin(2 * np.pi * np.cumsum(pitch * m) / RATE) / m for m in (1, 1.5, 2, 3))
+    return (0.6 * air + 0.5 * tone) * k**1.3 * np.clip((length - t) / 0.12, 0, 1)
+
+
+def entry(rng, length):
+    """Falling through the air of a planet: a deep, shaking roar with hissing on top."""
+    t = seconds(length)
+    shake = 0.7 + 0.3 * even(band(rng.normal(0, 1, len(t)), 5, 16))
+    low = even(band(rng.normal(0, 1, len(t)), 40, 170))
+    mid = even(band(rng.normal(0, 1, len(t)), 170, 900))
+    hiss = even(band(rng.normal(0, 1, len(t)), 2200, 7000))
+    swell = np.clip(t / 0.5, 0, 1) * np.clip((length - t) / 0.9, 0, 1)
+    return (low + 0.6 * mid * shake + 0.12 * hiss) * np.clip(shake, 0, 2) * swell
+
+
+def touchdown(rng, length):
+    """Four heavy feet on a metal deck, the springs give in, and a last sigh of gas."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for start, loud in ((0.01, 1), (0.05, 0.7), (0.09, 0.8), (0.16, 0.5)):
+        out += loud * even(thump(t, start, 62, 0.16))
+        out += 0.3 * loud * even(ring(rng, t, start, [(118, 1, 0.3), (203, 0.6, 0.22), (347, 0.4, 0.14), (611, 0.2, 0.08)]))
+    out += 0.3 * even(swish(rng, t, 0.25, 0.1, 0.5, 900, 5000))
+    return out
+
+
+def journey(moments, length):
+    """The music of the trip to Vesper. `moments` are the film's, from Shared/Launch."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+
+    def note(midi):
+        return 440 * 2 ** ((midi - 69) / 12)
+
+    def add(sound, start, loud):
+        i = int(start * RATE)
+        n = min(len(sound), len(out) - i)
+        out[i : i + n] += sound[:n] * loud
+
+    def pad(chord, start, long, loud, bright=1.0):  # soft strings: a few voices, each a bit out of tune
+        x = seconds(long + 1.6)
+        shape = np.clip(x / 0.9, 0, 1) ** 1.5 * np.clip((long + 1.6 - x) / 1.6, 0, 1)
+        sound = np.zeros(len(x))
+        for midi in chord:
+            for off in (-0.09, 0.0, 0.08):
+                for m in range(1, 7):
+                    tune = note(midi + off) * m
+                    sound += np.sin(2 * np.pi * tune * x + m + off * 40) / m ** (2.2 - 0.6 * bright)
+        add(sound * shape / len(chord) / 3, start, loud)
+
+    def pluck(midi, start, loud, fall=0.35):
+        x = seconds(fall * 5)
+        sound = sum(np.sin(2 * np.pi * note(midi) * m * x) * np.exp(-x * (1 + m * 0.6) / fall) / m for m in (1, 2, 3, 4))
+        add(sound * np.clip(x / 0.004, 0, 1), start, loud)
+
+    def drum(start, loud):
+        x = seconds(1.1)
+        sound = np.sin(2 * np.pi * np.cumsum(48 * (1 + 1.6 * np.exp(-x / 0.03))) / RATE) * np.exp(-x / 0.24)
+        add(sound, start, loud)
+
+    lift, top, land, touch = moments
+    d, b, g, a, high = (50, 57, 62, 66), (47, 54, 62, 66), (43, 55, 62, 67), (45, 57, 61, 64), (50, 62, 66, 69, 74)
+    # Walking in and the countdown: quiet, then a pulse that grows.
+    pad(b, 0.2, 3.8, 0.5, 0.4)
+    pad(g, 3.9, 3.4, 0.55, 0.5)
+    pad(a, 7.2, lift - 7.4, 0.7, 0.8)
+    for k in range(int((lift - 3.3) / 0.25)):
+        start = 3.3 + k * 0.25
+        pluck((47, 59, 54, 59)[k % 4] + (0 if start < 7.2 else -2), start, 0.12 + 0.02 * k**0.75, 0.16)
+    # The climb: big chords, drums and a running figure.
+    beat = (top - lift) / 16
+    for k, chord in enumerate((d, a, b, g)):
+        pad((chord[0] - 12, *chord, chord[-1] + 5 if k != 1 else 69), lift + k * 4 * beat, 4 * beat - 0.3, 1.1, 1.2)
+        for n in range(16):
+            tune = (chord[1], chord[2], chord[3], chord[2] + 12)[n % 4] + 12
+            pluck(tune, lift + (k * 4 + n / 4) * beat, 0.3 if n % 4 else 0.42, 0.2)
+        for n in (0, 1.5, 2, 3, 3.5):
+            drum(lift + (k * 4 + n) * beat, 1.1 if n == 0 else 0.6)
+    # Space: hardly anything, and small bells.
+    pad((38, 57, 64, 69), top + 0.2, 5.2, 0.6, 0.3)
+    for k, midi in enumerate((81, 78, 76, 85, 83, 78)):
+        pluck(midi, top + 0.8 + k * 0.82, 0.2, 0.9)
+    pad((45, 57, 62, 64, 69), top + 5.6, 3, 0.8, 1)  # the crossing
+    pad((43, 55, 62, 66, 71), top + 9, 3.2, 1.0, 0.9)  # there it is
+    for k, midi in enumerate((74, 78, 83, 81, 86)):
+        pluck(midi, top + 9.1 + k * 0.36, 0.26, 0.9)
+    # Down through the fire, braking, and home on the last chord.
+    pad((35, 47, 54, 59), land, 3, 1.1, 1.2)
+    for k in range(14):
+        drum(land + 0.1 + k * 0.58, 0.5 + 0.03 * k)
+    pad((43, 55, 59, 62), land + 3.3, 2.2, 0.9, 1)
+    pad((45, 57, 61, 64, 69), land + 5.7, 2.4, 1.0, 1.1)
+    pad((38, *high), touch, length - touch - 2.4, 1.1, 1)
+    drum(touch, 1.2)
+    for k, midi in enumerate((74, 78, 81, 86, 81, 85, 90)):
+        pluck(midi, touch + 0.7 + k * 0.42, 0.28, 0.9)
+    # A little room around it all.
+    for late, loud in ((0.089, 0.28), (0.163, 0.22), (0.271, 0.16), (0.397, 0.1)):
+        n = int(late * RATE)
+        out[n:] += loud * out[:-n]
+    return out * np.clip((length - t) / 1.8, 0, 1)
+
+
 def finish(sound, level):
     """Fades the ends and brings every sound to the same loudness."""
     fade = int(0.004 * RATE)
@@ -302,6 +412,14 @@ def main():
     put("Win", finish(bells(2.0, win), 0.15))
     find = [(0.004 + 0.07 * k, pitch, 1 - 0.1 * k, 0.2) for k, pitch in enumerate((1046.5, 1318.5, 1568.0, 2093.0))]
     put("Find", finish(bells(1.2, find), 0.12))
+
+    # The trip to Vesper (LaunchController). The music follows Config.Rocket.Launch:
+    # lift-off, space, Vesper's sky, touchdown and the end, in seconds.
+    rng = np.random.default_rng(110)
+    put("Rush", finish(rush(rng, 3.6), 0.2))
+    put("Entry", finish(entry(rng, 4.2), 0.26))
+    put("Touchdown", finish(touchdown(rng, 2.2), 0.26))
+    put("Journey", finish(journey((10.8, 20.6, 33.0, 41.2), 47.0), 0.16))
 
     data = np.clip(np.concatenate(pieces), -0.98, 0.98)
     with tempfile.TemporaryDirectory() as folder:
