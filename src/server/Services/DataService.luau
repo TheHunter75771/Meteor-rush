@@ -298,6 +298,7 @@ function DataService.sync(player: Player)
 	player:SetAttribute("RefineryQueue", data.RefineryQueue + data.OnBelt)
 	player:SetAttribute("EquippedPickaxe", data.EquippedPickaxe)
 	player:SetAttribute("OwnedPickaxes", ownedList(data.OwnedPickaxes))
+	player:SetAttribute("OwnedPieces", ownedList(data.Building)) -- of the warehouse
 	player:SetAttribute("Shards", data.Cosmetics.Shards)
 	player:SetAttribute("OwnedCosmetics", ownedList(data.Cosmetics.Owned))
 	for _, kind in Cosmetics.Kinds do
