@@ -1154,7 +1154,7 @@ def puddle(name, stretch):
     lower at the edge so it runs into the ground."""
     rng = seeded(name)
     mesh = Mesh()
-    waves = [(k, rng.uniform(0.05, 0.34) / k**0.6, rng.uniform(0, 6.28)) for k in range(2, 7)]
+    waves = [(k, rng.uniform(0.1, 0.4) / k**0.6, rng.uniform(0, 6.28)) for k in range(2, 7)]
     corners = 40
     middle = mesh.vertex((0, 0.05, 0), (0, 1, 0))
     rings = []
@@ -1162,7 +1162,7 @@ def puddle(name, stretch):
         ring = []
         for i in range(corners):
             a = 2 * math.pi * i / corners
-            r = 2.6 * share * (1 + sum(size * math.sin(k * a + turn) for k, size, turn in waves))
+            r = 2.6 * share * max(0.3, 1 + sum(size * math.sin(k * a + turn) for k, size, turn in waves))
             ring.append(mesh.vertex((math.cos(a) * r * stretch, height, math.sin(a) * r / stretch), (0, 1, 0)))
         rings.append(ring)
     for i in range(corners):
@@ -1170,6 +1170,33 @@ def puddle(name, stretch):
         mesh.triangles.append((middle, rings[0][j], rings[0][i]))
         mesh.triangles.append((rings[0][i], rings[0][j], rings[1][j]))
         mesh.triangles.append((rings[0][i], rings[1][j], rings[1][i]))
+    save(name, mesh)
+
+
+def drift_leaf(name, size, halves):
+    """A loose leaf, dry and curled up, with its stalk along -Z. The origin is in its
+    middle. `halves` is half its width from the stalk to the tip."""
+    rng = seeded(name)
+    mesh = Mesh()
+    last = len(halves) - 1
+    rows = []
+    for i, half in enumerate(halves):
+        t = i / last
+        bow = size * 0.34 * (t - 0.45) ** 2 * 2.4
+        twist = (t - 0.5) * 0.5
+        row = []
+        for side in (-1, 0, 1):
+            x = side * half * rng.uniform(0.9, 1.1)
+            cup = abs(side) * half * 0.5
+            point = (x, bow + cup + x * twist, (t - 0.5) * size)
+            row.append((point, (-side * 0.5, 1, (0.45 - t) * 1.2)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(2):
+            corners = [a[k], b[k], b[k + 1], a[k + 1]]
+            mesh.leaf([c[0] for c in corners], [c[1] for c in corners])
+    stalk = [(0, rows[0][1][0][1], -size / 2), (0, rows[0][1][0][1] - 0.02, -size / 2 - size * 0.25)]
+    mesh.tube(stalk, [0.012, 0.009], 4)
     save(name, mesh)
 
 
@@ -1329,7 +1356,10 @@ def main():
         stream_foam(f"FoamStream{k}")
     churn("FoamChurn", 10)
     for k in range(1, 4):
-        puddle(f"Puddle{k}", 0.95 + 0.13 * k)
+        puddle(f"Puddle{k}", 1.05 + 0.12 * k)
+    drift_leaf("DriftLeaf1", 0.56, [0.03, 0.12, 0.1, 0.2, 0.15, 0.21, 0.13, 0.12, 0.05, 0])
+    drift_leaf("DriftLeaf2", 0.5, [0.02, 0.09, 0.13, 0.15, 0.15, 0.13, 0.1, 0.06, 0.03, 0])
+    drift_leaf("DriftPetal", 0.3, [0.02, 0.05, 0.08, 0.11, 0.12, 0.12, 0.11, 0.08, 0.05, 0.01])
     for k in range(1, 3):
         sandbag(f"Sandbag{k}")
         board(f"Board{k}")

@@ -36,6 +36,7 @@ local NatureKit = require(World.NatureKit)
 local RebirthCave = require(World.RebirthCave)
 local RocketBuilder = require(World.RocketBuilder)
 local VillagerKit = require(World.VillagerKit)
+local WildlifeKit = require(World.WildlifeKit)
 local PlotBuilder = require(World.PlotBuilder)
 local WorldParts = require(World.WorldParts)
 local MeshAssets = require(script.Parent.MeshAssets)
@@ -500,14 +501,14 @@ local function buildLighting()
 	bloom.Parent = Lighting
 	if world == "Earth" then
 		local rays = Instance.new("SunRaysEffect")
-		rays.Intensity = 0.05
-		rays.Spread = 0.6
+		rays.Intensity = 0.07
+		rays.Spread = 0.7
 		rays.Parent = Lighting
 		-- Natural colors: a touch more contrast and warmth.
 		local grade = Instance.new("ColorCorrectionEffect")
-		grade.Saturation = -0.03
-		grade.Contrast = 0.07
-		grade.TintColor = Color3.fromRGB(255, 250, 242)
+		grade.Saturation = 0.02
+		grade.Contrast = 0.1
+		grade.TintColor = Color3.fromRGB(255, 249, 238)
 		grade.Parent = Lighting
 	end
 
@@ -568,6 +569,7 @@ function MapService.init()
 		HubBuilder.build(map)
 	end)
 	stage("villager pieces", VillagerKit.share)
+	stage("animal pieces", WildlifeKit.share)
 	local plots = Instance.new("Folder")
 	plots.Name = "Plots"
 	plots.Parent = map

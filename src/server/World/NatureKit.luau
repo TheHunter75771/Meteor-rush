@@ -140,6 +140,7 @@ function NatureKit.share()
 			"Hawk",
 			"FoamStream",
 			"Puddle",
+			"Drift",
 			"Sandbag",
 			"Board",
 		}

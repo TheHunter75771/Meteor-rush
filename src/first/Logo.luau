@@ -8,7 +8,8 @@ local Pictures = require(script.Parent.Pictures)
 local Logo = {}
 
 Logo.Font = Enum.Font.FredokaOne
-Logo.Outline = Color3.fromRGB(26, 20, 58)
+Logo.Outline = Color3.fromRGB(12, 13, 20)
+Logo.Face = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- as Ui.Face
 
 local WIDTH, HEIGHT = 460, 220
 

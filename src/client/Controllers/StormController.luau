@@ -207,7 +207,7 @@ local function makeVeils()
 		local mist = Instance.new("ParticleEmitter")
 		mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		mist.LightInfluence = 1
-		mist.Color = ColorSequence.new(Color3.fromRGB(178, 188, 200))
+		mist.Color = ColorSequence.new(Color3.fromRGB(184, 187, 190))
 		mist.Size = NumberSequence.new(34, 46)
 		mist.Squash = NumberSequence.new(0.7)
 		mist.Transparency = NumberSequence.new({

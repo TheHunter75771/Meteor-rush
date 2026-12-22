@@ -50,12 +50,13 @@ local SPAWN_TIMEOUT = 20 -- seconds to wait for the character before showing the
 local GIVE_UP = 15 -- seconds after which the game shows, even if something in it broke while starting
 local SETTLE_TIME = 0.5 -- seconds for the camera and the plot to fall into place
 local ROW_HEIGHT, ROW_GAP = 176, 14
-local ROWS_TOP = 92
+local ROWS_TOP = 76
 local WINDOW_WIDTH = 860
 local PICTURE_ROOM = 180 -- how much narrower a save is without its picture
 local COLUMN_WIDTH, COLUMN_HEIGHT = 460, 344
 local LOGO_HEIGHT = 250
-local PLAY_GREEN = Color3.fromRGB(80, 210, 120)
+local PLAY_GREEN = Ui.Colors.Good
+local SHADE = Color3.fromRGB(8, 10, 16)
 
 local slots: { SlotInfo } = {}
 local cameraStep: RBXScriptConnection? = nil
@@ -138,24 +139,29 @@ local box, leftLabel, chip = Look.box, Look.leftLabel, Look.chip
 
 -- A triangle pointing right: half of a square standing on its corner. The group
 -- cuts off the other half.
-local function playIcon(props: Ui.IconProps): CanvasGroup
+local function drawPlay(props: Ui.IconProps): Frame
+	local holder = box("PlayIcon", UDim2.fromOffset(props.Size, props.Size), props.Position, nil, props.Parent)
+	holder.AnchorPoint = props.AnchorPoint or Vector2.zero
 	local icon = Instance.new("CanvasGroup")
-	icon.Name = "PlayIcon"
-	icon.Size = UDim2.fromOffset(props.Size / 2, props.Size)
-	icon.Position = props.Position
-	icon.AnchorPoint = props.AnchorPoint or Vector2.zero
+	icon.Name = "Half"
+	icon.Size = UDim2.fromScale(0.5, 1)
+	icon.Position = UDim2.fromScale(0.25, 0)
 	icon.BackgroundTransparency = 1
-	icon.Parent = props.Parent
+	icon.Parent = holder
 	local side = props.Size / math.sqrt(2)
 	local square = box("Square", UDim2.fromOffset(side, side), UDim2.fromScale(0, 0.5), Ui.Colors.Text, icon)
 	square.AnchorPoint = Vector2.new(0.5, 0.5)
 	square.Rotation = 45
 	Ui.corner(square, 4)
-	return icon
+	return holder
+end
+
+local function playIcon(props: Ui.IconProps): Frame
+	return Ui.picture("Play", props, drawPlay)
 end
 
 -- Three stacked cards.
-local function savesIcon(props: Ui.IconProps): Frame
+local function drawSaves(props: Ui.IconProps): Frame
 	local icon = box("SavesIcon", UDim2.fromOffset(props.Size, props.Size), props.Position, nil, props.Parent)
 	icon.AnchorPoint = props.AnchorPoint or Vector2.zero
 	for i, color in { Color3.fromRGB(150, 226, 255), Color3.fromRGB(255, 205, 60), Color3.fromRGB(110, 230, 150) } do
@@ -166,6 +172,10 @@ local function savesIcon(props: Ui.IconProps): Frame
 		Ui.corner(dot, 6)
 	end
 	return icon
+end
+
+local function savesIcon(props: Ui.IconProps): Frame
+	return Ui.picture("Saves", props, drawSaves)
 end
 
 local pictures: { Gear.Picture } = {}
@@ -236,7 +246,14 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 	)
 	Ui.chunky(row, 22, 4)
 
-	local showGear, picture = gearPanel(row, Vector2.new(214, ROW_HEIGHT - 24), Vector2.new(12, 12))
+	local showGear, picture = gearPanel(row, Vector2.new(214, ROW_HEIGHT - 28), Vector2.new(14, 14))
+	-- The save that PLAY continues lies in a gold light.
+	local bestGlow = box("Best", UDim2.fromScale(1, 1), UDim2.new(), nil, row)
+	bestGlow.ZIndex = 0
+	bestGlow.Visible = false
+	Ui.stroke(bestGlow, Ui.Colors.Gold, 3)
+	Ui.corner(bestGlow, 9)
+	Ui.glow(bestGlow, Ui.Colors.Gold)
 	local badge = Look.badge(row, tostring(index), 48, Vector2.new(2, 2), Ui.Colors.Accent)
 
 	local words = box("Words", UDim2.fromScale(1, 1), UDim2.new(), nil, row)
@@ -268,7 +285,7 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 		Size = UDim2.fromOffset(160, 48),
 		Position = UDim2.new(1, -16, 1, -16),
 		AnchorPoint = Vector2.new(1, 1),
-		Color = Ui.Colors.CardDeep,
+		Color = Color3.fromRGB(104, 112, 130),
 		Parent = row,
 	})
 	playButton.Activated:Connect(function()
@@ -296,9 +313,8 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 			keeps.Visible = not info.Used
 			side.Visible = info.Used or info.CanRestore
 			badge.BackgroundColor3 = if info.Used then Ui.Colors.Accent else Ui.Colors.CardDeep
-			-- The save that PLAY continues has a gold edge.
 			local isBest = info.Used and best ~= nil and best.Slot == index
-			Ui.stroke(row, if isBest then Ui.Colors.Gold else Ui.Colors.Outline, if isBest then 5 else 4)
+			bestGlow.Visible = isBest
 			showGear(info)
 			if info.Used then
 				local pickaxe = Config.Pickaxes[info.Pickaxe]
@@ -328,7 +344,7 @@ local function buildConfirm(parent: Instance): (number) -> ()
 	cover.ZIndex = 5
 	cover.Visible = false
 	cover.Active = true
-	Ui.corner(cover, 22)
+	Ui.chunky(cover, 24, 4)
 	local function line(name: string, height: number, y: number, color: Color3?): TextLabel
 		return Ui.label({
 			Name = name,
@@ -383,7 +399,7 @@ local function buildSaves(screen: ScreenGui): Frame
 	local count = Config.SaveSlots.Count
 	local window = box(
 		"Saves",
-		UDim2.fromOffset(WINDOW_WIDTH, ROWS_TOP + count * (ROW_HEIGHT + ROW_GAP) + 34),
+		UDim2.fromOffset(WINDOW_WIDTH, ROWS_TOP + count * (ROW_HEIGHT + ROW_GAP) + 42),
 		UDim2.fromScale(0.5, 0.5),
 		Ui.Colors.Card,
 		screen
@@ -393,19 +409,12 @@ local function buildSaves(screen: ScreenGui): Frame
 	window.Active = true
 	Ui.chunky(window, 24, 5)
 	Ui.fit(window)
-	Ui.label({
-		Name = "Heading",
-		Text = "Your saves",
-		Size = UDim2.new(1, -170, 0, 50),
-		Position = UDim2.new(0.5, 0, 0, 20),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Parent = window,
-	})
+	Look.header(window, "Your saves", Ui.Colors.Info, savesIcon)
 	local close = Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(60, 60),
-		Position = UDim2.new(1, -16, 0, 16),
+		Size = UDim2.fromOffset(50, 50),
+		Position = UDim2.new(1, -12, 0, 10),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
 		Parent = window,
@@ -436,7 +445,7 @@ local function buildSaves(screen: ScreenGui): Frame
 	local function place()
 		local narrow = screen.AbsoluteSize.X < screen.AbsoluteSize.Y
 		local width = WINDOW_WIDTH - (if narrow then PICTURE_ROOM else 0)
-		window.Size = UDim2.fromOffset(width, ROWS_TOP + count * (ROW_HEIGHT + ROW_GAP) + 34)
+		window.Size = UDim2.fromOffset(width, ROWS_TOP + count * (ROW_HEIGHT + ROW_GAP) + 42)
 		for _, row in rows do
 			row.narrow(narrow)
 		end
@@ -466,10 +475,10 @@ end
 
 local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> ()
 	-- Soft shadows behind the buttons and along the bottom, so they stand out from any sky.
-	local shadow = box("Shadow", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(18, 14, 52), screen)
+	local shadow = box("Shadow", UDim2.fromScale(1, 1), UDim2.new(), SHADE, screen)
 	local fade = Instance.new("UIGradient")
 	fade.Parent = shadow
-	local floor = box("Floor", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0.7), Color3.fromRGB(18, 14, 52), screen)
+	local floor = box("Floor", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0.7), SHADE, screen)
 	local rise = Instance.new("UIGradient")
 	rise.Rotation = 90
 	rise.Transparency = NumberSequence.new(1, 0.35)
