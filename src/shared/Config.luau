@@ -1603,12 +1603,12 @@ Config.Worlds = {
 	Earth = {
 		ClockTime = 14.5,
 		Brightness = 3,
-		OutdoorAmbient = Color3.fromRGB(104, 108, 118),
-		AtmosphereDensity = 0.36,
-		AtmosphereHaze = 1.7,
-		AtmosphereGlare = 0.25,
-		AtmosphereColor = Color3.fromRGB(199, 215, 235),
-		AtmosphereDecay = Color3.fromRGB(106, 140, 180),
+		OutdoorAmbient = Color3.fromRGB(112, 111, 112),
+		AtmosphereDensity = 0.3,
+		AtmosphereHaze = 1.3,
+		AtmosphereGlare = 0.3,
+		AtmosphereColor = Color3.fromRGB(208, 214, 220),
+		AtmosphereDecay = Color3.fromRGB(128, 144, 162),
 		Clouds = 0.55,
 	},
 	Moon = {
@@ -1685,17 +1685,17 @@ Config.DayCycle = {
 	-- The sky at sunrise and sunset, and in the middle of the night.
 	Sunset = {
 		Brightness = 2.4,
-		OutdoorAmbient = Color3.fromRGB(140, 112, 118),
-		AtmosphereDensity = 0.34,
-		AtmosphereHaze = 1.8,
+		OutdoorAmbient = Color3.fromRGB(136, 114, 108),
+		AtmosphereDensity = 0.31,
+		AtmosphereHaze = 1.7,
 		AtmosphereGlare = 0.6,
-		AtmosphereColor = Color3.fromRGB(255, 190, 150),
-		AtmosphereDecay = Color3.fromRGB(190, 96, 90),
+		AtmosphereColor = Color3.fromRGB(255, 200, 158),
+		AtmosphereDecay = Color3.fromRGB(188, 112, 88),
 		Clouds = 0.5,
 	},
 	Night = {
 		Brightness = 1.7,
-		OutdoorAmbient = Color3.fromRGB(84, 94, 138), -- raise this if nights are too dark
+		OutdoorAmbient = Color3.fromRGB(88, 96, 122), -- raise this if nights are too dark
 		AtmosphereDensity = 0.2,
 		AtmosphereHaze = 0.4,
 		AtmosphereGlare = 0,
@@ -1733,7 +1733,7 @@ Config.Weather = {
 	MinTime = 70, -- seconds a kind of weather lasts
 	MaxTime = 170,
 	StudioSpeed = 2, -- weather goes this many times faster when testing in Studio
-	StudioFirst = { "Storm", "Snow" }, -- the first weathers when testing in Studio ({} = start clear)
+	StudioFirst = { "Clear", "Breezy", "Storm", "Snow" }, -- the first weathers when testing in Studio ({} = start clear)
 	CloudTime = 45, -- seconds for a clear sky to cloud over completely
 	RainTime = 22, -- seconds for rain to grow from nothing to a downpour
 	FogTime = 45, -- seconds for thick fog to form
@@ -1778,9 +1778,9 @@ Config.Weather = {
 		},
 		Fog = { Clouds = 0.3, Rain = 0, Fog = 1, Wind = 1, Next = { Clear = 3, Cloudy = 1 } },
 	} :: { [string]: WeatherKind },
-	RainRate = 300, -- raindrops per second around you in a downpour
+	RainRate = 420, -- raindrops per second around you in a downpour
 	Splashes = 70, -- splashes per second on the ground near you
-	WetGround = 0.3, -- how much darker soaked ground gets (0 = not at all)
+	WetGround = 0.22, -- how much darker soaked ground gets (0 = not at all)
 	LightningEvery = 14, -- seconds between lightning strikes in a storm, on average
 	LightningFlash = 0.12, -- how bright the screen flashes (0 = never)
 	ThunderVolume = 0.8,
@@ -1844,7 +1844,7 @@ Config.Weather = {
 
 -- Small things that tie the weather to the place you are in.
 Config.Atmosphere = {
-	PuddleChance = 0.45, -- how many of the possible spots get a puddle (0 = none)
+	PuddleChance = 0.4, -- how many of the possible spots get a puddle (0 = none)
 	PuddleRange = 80, -- studs around you
 	Dust = 9, -- clouds of dust per second in a strong wind in the canyon
 	-- How sounds echo in each place. Other choices are in Enum.ReverbType.
@@ -1886,6 +1886,7 @@ Config.Life = {
 	Tumbleweeds = 3, -- canyon, when it's windy
 	FleeDistance = 26, -- animals run when you get this close
 	FishJumpEvery = 5, -- seconds between jumping fish at a lake near you
+	Leaves = 34, -- most loose leaves drifting around you
 	Balloons = 4, -- hot-air balloons drifting over the map
 	BalloonSpeed = 5, -- studs per second
 	SwayRange = 95, -- studs: trees closer than this move in the wind

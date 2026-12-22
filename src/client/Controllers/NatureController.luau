@@ -5,7 +5,7 @@
 
 	- Trees near you sway in the wind (harder when it's breezy).
 	- The windmill turns, faster in strong wind.
-	- Leaves drift past in the forest and by the lake; dust blows in the canyon.
+	- Leaves drift down in the wind (see Leaves).
 	- Fireflies come out at night.
 
 	It also measures how fast the device runs. NatureController.quality() drops
@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
+local Leaves = require(script.Parent.Parent.Leaves)
 local Options = require(script.Parent.Parent.Options)
 local WeatherController = require(script.Parent.WeatherController)
 
@@ -190,37 +191,10 @@ local function airEmitter(name: string, size: Vector3): (Part, ParticleEmitter)
 	return p, emitter
 end
 
-local FADE = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.15, 0.1),
-	NumberSequenceKeypoint.new(0.8, 0.1),
-	NumberSequenceKeypoint.new(1, 1),
-})
-local LEAF_COLORS: { [string]: Color3 } = {
-	Forest = Color3.fromRGB(150, 160, 70),
-	Lake = Color3.fromRGB(240, 175, 200),
-	Meadow = Color3.fromRGB(236, 232, 214),
-	Canyon = Color3.fromRGB(222, 186, 138),
-}
-
 function NatureController.init()
 	if Config.Map.World ~= "Earth" then
 		return
 	end
-	local leafPart, leaves = airEmitter("DriftingLeaves", Vector3.new(80, 14, 80))
-	leaves.Texture = "rbxasset://textures/particles/SquareParticle.png"
-	leaves.Size = NumberSequence.new(0.32)
-	leaves.Squash = NumberSequence.new(-0.6)
-	leaves.Transparency = FADE
-	leaves.Lifetime = NumberRange.new(5, 8)
-	leaves.Speed = NumberRange.new(0.5, 2)
-	leaves.SpreadAngle = Vector2.new(180, 180)
-	leaves.Acceleration = Vector3.new(0, -0.9, 0)
-	leaves.RotSpeed = NumberRange.new(-160, 160)
-	leaves.Rotation = NumberRange.new(0, 360)
-	leaves.WindAffectsDrag = true
-	leaves.Drag = 0.6
-
 	local flyPart, flies = airEmitter("Fireflies", Vector3.new(90, 9, 90))
 	flies.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	flies.Color = ColorSequence.new(Color3.fromRGB(214, 255, 110))
@@ -249,7 +223,9 @@ function NatureController.init()
 		end
 		local eye = camera.CFrame.Position
 		local away = Planet.isAt(eye)
+		local gust = WeatherController.gust()
 		turnWindmills(eye, dt)
+		Leaves.step(eye, gust, WeatherController.windDirection(), dt)
 
 		-- 20 times a second is smooth enough for leaves.
 		swayTime += dt
@@ -271,12 +247,8 @@ function NatureController.init()
 		local night = Workspace:GetAttribute("IsNight") == true
 		local weather = Workspace:GetAttribute("Weather")
 		local cold = weather == "Rain" or weather == "Snow" or WeatherController.snowCover() > 0.2
-		local gust = WeatherController.gust()
-		leafPart.CFrame = CFrame.new(eye + Vector3.yAxis * 6)
-		leaves.Color = ColorSequence.new(LEAF_COLORS[region] or LEAF_COLORS.Meadow)
-		leaves.Rate = if region == "Hub" or away
-			then 0
-			else (2 + gust * 14) * (1 - WeatherController.snowCover()) * NatureController.quality()
+		local share = if away then 0 else (0.4 + gust * 0.6) * (1 - WeatherController.snowCover())
+		Leaves.setPlace(region, share * NatureController.quality())
 		flyPart.CFrame = CFrame.new(eye - Vector3.yAxis * 4)
 		local flyPlace = region ~= "Canyon" and region ~= "Hub" and not away
 		flies.Rate = if night and flyPlace and not cold then 9 * NatureController.quality() else 0
