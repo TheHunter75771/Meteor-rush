@@ -2028,7 +2028,7 @@ def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, in la
 
 
 def plaster(m, r):  # weathered plaster, 20 wide, 10 tall, up from the origin, wall at z = 0 (all its detail is painted)
-    across, up = 52, 18
+    across, up = 72, 32
     points = [((i / across - 0.5) * 20, j / up * 10, -0.04) for j in range(up + 1) for i in range(across + 1)]
     row = across + 1
     m.faces(points, [(j * row + i, (j + 1) * row + i, (j + 1) * row + i + 1, j * row + i + 1)
@@ -2092,18 +2092,18 @@ def weathered(low):
         turn = x / 20 * math.tau
         ring = np.stack([np.sin(turn) * 3.2, y, np.cos(turn) * 3.2], axis=1)
         seed = 3 if low else 8
-        light = 1 - 0.3 * np.clip(paint.mix(ring, 2.6, seed) * 2.2 - 0.75, 0, 1)
-        light *= 0.94 + 0.12 * paint.blotches(ring, 0.8, seed + 4)
+        light = 1 - 0.15 * np.clip(paint.mix(ring, 2.6, seed) * 2.2 - 0.75, 0, 1)
+        light *= 0.95 + 0.06 * paint.blotches(ring, 0.8, seed + 4) + 0.04 * paint.blotches(ring, 0.33, seed + 5)
         # Rain runs down from the beam above, in narrow lines of different lengths.
-        run = paint.blotches(ring * (2.6, 0.12, 2.6), 1.0, seed + 7)
-        light *= 1 - 0.34 * np.clip(run * 2.4 - 1.1, 0, 1) * np.clip((y - 2.5) / 7, 0, 1)
-        light *= 1 - 0.26 * np.clip((y - 9) / 1, 0, 1)  # soot and shade under the beam
-        warm = 0.1 * paint.blotches(ring, 3.4, seed + 11)
+        run = paint.blotches(ring * (3.6, 0.12, 3.6), 1.0, seed + 7)
+        light *= 1 - 0.19 * np.clip(run * 3 - 1.6, 0, 1) * np.clip((y - 2.5) / 7, 0, 1)
+        light *= 1 - 0.15 * np.clip((y - 9) / 1, 0, 1)  # soot and shade under the beam
+        warm = 0.07 * paint.blotches(ring, 3.4, seed + 11)
         if low:
             edge = 1.0 + 2.6 * paint.mix(ring, 1.9, seed + 13)
-            wet = np.clip((edge - y) / 1.5, 0, 1)
-            light *= 1 - 0.42 * wet
-            warm += 0.12 * wet
+            wet = np.clip((edge - y) / 1.1, 0, 1) * (0.75 + 0.5 * paint.blotches(ring, 0.6, seed + 17))
+            light *= 1 - 0.2 * wet
+            warm += 0.08 * wet
         return light[:, None] * np.stack([1 + 0 * warm, 1 - warm * 0.4, 1 - warm], axis=1)
     return stains
 
