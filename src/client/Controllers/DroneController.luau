@@ -292,6 +292,17 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 	setDrilling(view, drilling)
 end
 
+-- Where your own drones are right now and what they do, for the trailer mode.
+function DroneController.mine(): { { At: Vector3, Aim: Vector3, Trip: Drones.Trip } }
+	local list = {}
+	for marker, view in views do
+		if marker:GetAttribute("Owner") == Players.LocalPlayer.UserId then
+			table.insert(list, { At = view.At, Aim = view.Aim, Trip = view.Trip })
+		end
+	end
+	return list
+end
+
 function DroneController.init()
 	holder = Instance.new("Folder")
 	holder.Name = "DroneModels"

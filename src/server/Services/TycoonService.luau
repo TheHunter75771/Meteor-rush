@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local Building = require(ReplicatedStorage.Shared.Building)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -98,6 +99,9 @@ local function findButton(plot: Model, position: Vector3): Instance?
 end
 
 local function checkPlayer(player: Player)
+	if Film.isOn() then
+		return -- the trailer mode moves players around; that must not buy anything
+	end
 	local plot = PlotService.getPlot(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")

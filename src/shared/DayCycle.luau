@@ -29,8 +29,19 @@ local function secondsAt(hour: number): number
 	return day + (sinceSunrise - 12) / 12 * night
 end
 
+local held: number? = nil
+
+-- Stops the clock at this hour on this side (server or device); nil lets it run
+-- again. For the trailer mode.
+function DayCycle.hold(hour: number?)
+	held = hour
+end
+
 -- The hour of the day right now, 0 to 24.
 function DayCycle.hour(): number
+	if held then
+		return held
+	end
 	if not DayCycle.enabled() then
 		return Config.Worlds[Config.Map.World].ClockTime
 	end

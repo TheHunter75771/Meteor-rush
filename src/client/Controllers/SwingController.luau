@@ -349,6 +349,14 @@ function SwingController.playLocal(target: Vector3?)
 	end
 end
 
+-- Plays a swing for a character that isn't a player's, for the trailer mode.
+function SwingController.playFor(character: Model)
+	startSwing(character, false, nil)
+	if not usingTemporaryId() then
+		playAnimation(character, durationFor(nil))
+	end
+end
+
 local function watchCharacter(other: Player, character: Model)
 	character:GetAttributeChangedSignal("Swings"):Connect(function()
 		-- Your own swing already started when you pressed MINE.

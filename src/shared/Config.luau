@@ -1957,6 +1957,42 @@ Config.Footsteps = {
 	} :: { [string]: number },
 }
 
+-- Trailer mode ---------------------------------------------------------------
+-- Studio only: press Key and the game films itself, one shot after another, for a
+-- screen recording. Nothing it shows is saved. See "Filming the trailer" in README.md.
+
+export type TrailerShot = {
+	Id: string,
+	Hour: number, -- time of day, 0 to 24
+	Seconds: number, -- how long it films
+	Settle: number, -- seconds of black screen before it, for the sky, weather and models to be ready
+	Storm: boolean?,
+}
+
+Config.Trailer = {
+	Enabled = true, -- false = off in Studio too. It never works in the live game
+	Key = Enum.KeyCode.T, -- starts it; press again to stop
+	Only = "", -- film just this one, such as "Storm" ("" = all of them)
+	SwingEvery = 0.6, -- seconds between swings
+	Miners = 3, -- stand-ins who mine the giant with you, like other players would
+	Shots = {
+		{ Id = "Shower", Hour = 18.7, Seconds = 13, Settle = 9 },
+		{ Id = "Mine", Hour = 18.7, Seconds = 8, Settle = 4 },
+		{ Id = "Pickaxes", Hour = 17.2, Seconds = 9, Settle = 8 },
+		{ Id = "Crusher", Hour = 10, Seconds = 7, Settle = 10 },
+		{ Id = "Line", Hour = 10, Seconds = 9, Settle = 4 },
+		{ Id = "Drones", Hour = 10, Seconds = 9, Settle = 7 },
+		{ Id = "Flight", Hour = 10.5, Seconds = 7, Settle = 3 },
+		{ Id = "Drill", Hour = 10.5, Seconds = 8, Settle = 3 },
+		{ Id = "Storm", Hour = 14, Seconds = 9, Settle = 12, Storm = true },
+		{ Id = "Lights", Hour = 23, Seconds = 9, Settle = 14 },
+		{ Id = "Rocket", Hour = 18.1, Seconds = 8, Settle = 12 },
+		{ Id = "Sky", Hour = 18.8, Seconds = 9, Settle = 8 },
+		{ Id = "GiantFall", Hour = 18.8, Seconds = 9, Settle = 8 },
+		{ Id = "Giant", Hour = 18.8, Seconds = 10, Settle = 6 },
+	} :: { TrailerShot },
+}
+
 -- Data -----------------------------------------------------------------------
 
 Config.SaveSlots = {

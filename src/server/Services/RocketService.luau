@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
 local DataService = require(script.Parent.DataService)
@@ -110,6 +111,9 @@ local function buy(player: Player, id: string): (boolean, string)
 end
 
 local function checkPlayer(player: Player)
+	if Film.isOn() then
+		return -- the trailer mode moves players around; that must not buy anything
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

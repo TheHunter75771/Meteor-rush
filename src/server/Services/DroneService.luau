@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DroneShape = require(ReplicatedStorage.Shared.DroneShape)
 local Drones = require(ReplicatedStorage.Shared.Drones)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -175,6 +176,9 @@ local function pay(player: Player, data: DataService.PlayerData, drone: Drone)
 	local now = os.clock()
 	local seconds = now - drone.PaidAt
 	drone.PaidAt = now
+	if Film.isOn() then
+		return -- the trailer mode lends you drones; they don't pay
+	end
 	local boost = if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
 	local haul = if drone.StarHaul then Config.Drones.StarHaul else 1
 	drone.StarHaul = false

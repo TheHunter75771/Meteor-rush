@@ -52,6 +52,7 @@ local function startServices(): any
 	require(Services.CodeService).init()
 	require(Services.LeaderboardService).init()
 	require(Services.SpawnService).init()
+	require(Services.TrailerService).init() -- does nothing outside Studio
 	require(Services.SlotService).init() -- last: from here on players can start playing
 	return nil
 end

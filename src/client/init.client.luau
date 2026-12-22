@@ -62,5 +62,6 @@ require(Controllers.AtmosphereController).init()
 require(Controllers.WildlifeController).init()
 require(Controllers.GroundCoverController).init()
 require(Controllers.SkyLifeController).init()
+require(Controllers.TrailerController).init() -- does nothing outside Studio
 
 MainMenu.finish()

@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -801,18 +802,23 @@ end
 -- `giant` is only for a Giant: the ground point from reserveGiantSpot, and its health.
 -- `first` is only for a new player's first one: small, and right outside the back gate.
 -- `planet` is only for a Planet one: its ore, and what finds a spot for a rock this big.
+-- `aim` is only for the trailer mode: exactly where it lands, from which star, how tough.
 -- Returns the meteor, or nil when there is no free ground for it right now.
 function MeteorService.spawn(
 	kind: MeteorKind,
 	near: Vector3?,
 	giant: { Ground: Vector3, Health: number }?,
 	first: boolean?,
-	planet: { Ore: Config.PlanetOre, FindSpot: (radius: number) -> Vector3? }?
+	planet: { Ore: Config.PlanetOre, FindSpot: (radius: number) -> Vector3? }?,
+	aim: { Ground: Vector3, Star: number, Health: number }?
 ): Meteor?
 	local look = if planet then oreLook(planet.Ore) else KIND_LOOKS[kind]
 	local health = if first
 		then Config.FirstSteps.MeteorHealth
 		else random:NextInteger(Config.Meteor.MinHealth, Config.Meteor.MaxHealth)
+	if aim then
+		health = aim.Health
+	end
 	if kind == "Golden" then
 		health = math.floor(health * Config.Shower.GoldenHealthMultiplier)
 	end
@@ -847,6 +853,7 @@ function MeteorService.spawn(
 	local free = if giant
 		then giant.Ground
 		elseif planet then planet.FindSpot(radius)
+		elseif aim then (if MeteorService.isFree(aim.Ground, radius) then aim.Ground else nil)
 		else pickLandingSpot(radius, near, first)
 	if free == nil and first then
 		free = pickLandingSpot(radius, near)
@@ -865,7 +872,7 @@ function MeteorService.spawn(
 	-- Every meteor starts as one of the bright stars in the sky. Each player's
 	-- device draws the fall itself (MeteorFallController), so it is smooth and
 	-- really leaves the star they see. Here it only waits up there until it lands.
-	local star = random:NextInteger(1, Stars.count())
+	local star = if aim then aim.Star else random:NextInteger(1, Stars.count())
 	local start = landing + Stars.direction(star) * Config.Stars.Distance
 
 	local part = Instance.new("Part")
@@ -1031,6 +1038,15 @@ function MeteorService.shrinkGiant(meteor: Meteor, ground: Vector3, size: number
 	updateHealthBar(meteor)
 end
 
+-- Takes every meteor on Earth away, for the trailer mode.
+function MeteorService.clear()
+	for _, meteor in table.clone(meteors) do
+		if meteor.Kind ~= "Planet" then
+			removeMeteor(meteor, false)
+		end
+	end
+end
+
 function MeteorService.countActive(): number
 	return countActive()
 end
@@ -1107,7 +1123,7 @@ end
 
 local function spawnWave()
 	local playerCount = #Players:GetPlayers()
-	if playerCount == 0 or showerActive then
+	if playerCount == 0 or showerActive or Film.isOn() then
 		return
 	end
 	local count = Config.Meteor.PerWave + math.floor(playerCount / Config.Meteor.ExtraPerPlayers)

@@ -32,6 +32,7 @@ local Book = require(ReplicatedStorage.Shared.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Drones = require(ReplicatedStorage.Shared.Drones)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -268,7 +269,7 @@ end
 -- Copies saved values onto the player so the client UI can show them.
 function DataService.sync(player: Player)
 	local data = DataService.getData(player)
-	if data == nil then
+	if data == nil or Film.isOn() then -- the trailer mode shows other things, and syncs when it is done
 		return
 	end
 

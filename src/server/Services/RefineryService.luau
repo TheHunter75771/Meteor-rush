@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
@@ -329,6 +330,9 @@ local function payArrivals(player: Player, data: DataService.PlayerData): boolea
 end
 
 local function refineStep(dt: number)
+	if Film.isOn() then
+		return -- the ore waits until the trailer is filmed
+	end
 	for _, player in Players:GetPlayers() do
 		local data = DataService.getData(player)
 		if data == nil then

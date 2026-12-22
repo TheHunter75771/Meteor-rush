@@ -29,6 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Film = require(ReplicatedStorage.Shared.Film)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 
 local SkyService = {}
@@ -192,6 +193,9 @@ local function runWeather()
 
 	while true do
 		local dt = task.wait(1) * speed
+		if Film.isOn() then
+			continue -- TrailerService makes the weather
+		end
 		local passed = dt
 		local hour = DayCycle.hour()
 		-- Showers and northern lights get a clear sky, so they are easy to see.
