@@ -1,15 +1,18 @@
 --!strict
 --[[
-	WeatherController: wind, rain and background sounds on this device.
+	WeatherController: wind, rain, snowfall and background sounds on this device.
 
 	The server runs the weather (see SkyService) and publishes how much rain,
 	cloud, fog and wind there is. This follows those numbers smoothly and hands
-	them to the other controllers: rain(), clouds(), fog(), wet(), gust().
+	them to the other controllers: rain(), snow(), snowCover(), clouds(), fog(),
+	wet(), gust().
 
 	Rain falls in a grid of squares around the camera. Each square looks for a
 	roof, so it stays dry inside while you still see the rain through the door.
-	Drops end where they land and splash there. SkyController draws the clouds and
-	the fog, StormController the lightning and what the rain leaves behind.
+	Drops end where they land and splash there. Snowflakes use the same squares, but
+	fill the air in them, because they fall so slowly. SkyController draws the clouds and
+	the fog, StormController the lightning and what the rain leaves behind, and
+	SnowController the snow on the land.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -31,6 +34,7 @@ local rng = Random.new()
 -- The weather right now --------------------------------------------------------------
 
 local rainNow, cloudsNow, fogNow, wetNow = 0, 0, 0, 0
+local snowNow, coverNow = 0, 0
 local wind = 3 -- studs per second, before gusts
 local gustNow = 0.2
 local inside = 0
@@ -44,6 +48,16 @@ end
 -- How hard it rains, 0 to 1.
 function WeatherController.rain(): number
 	return rainNow
+end
+
+-- How hard it snows, 0 to 1.
+function WeatherController.snow(): number
+	return snowNow
+end
+
+-- How much snow lies on the land, 0 (none) to 1 (all white).
+function WeatherController.snowCover(): number
+	return coverNow
 end
 
 -- How far the clouds have closed, 0 (fair) to 1 (no blue left).
@@ -81,13 +95,15 @@ local onPlanet = false
 function WeatherController.setPaused(on: boolean)
 	paused = on
 	if on then
-		rainNow = 0
+		rainNow, snowNow = 0, 0
 	end
 end
 
 local function follow(step: number)
 	local ease = math.min(1, step * 0.8)
 	rainNow += (published("RainAmount", 0) - rainNow) * ease
+	snowNow += (published("SnowAmount", 0) - snowNow) * ease
+	coverNow += (published("SnowCover", 0) - coverNow) * ease
 	cloudsNow += (published("CloudAmount", 0) - cloudsNow) * ease
 	fogNow += (published("FogAmount", 0) - fogNow) * ease
 	wetNow += (published("GroundWet", 0) - wetNow) * ease
@@ -103,10 +119,10 @@ local function follow(step: number)
 	local turn = 0.64 + math.noise(now / 170, 3.1) * 2.2 + math.noise(now / 9, 5.5) * 0.35
 	windDirection = Vector3.new(math.cos(turn), 0, math.sin(turn))
 	if paused or onPlanet then
-		rainNow, gustNow = 0, 0
+		rainNow, snowNow, gustNow = 0, 0, 0
 	end
 	if onPlanet then
-		wetNow, fogNow = 0, 0
+		wetNow, fogNow, coverNow = 0, 0, 0
 	end
 	-- Moves the clouds, grass, smoke and particles.
 	Workspace.GlobalWind = windDirection * gustNow * 14
@@ -117,8 +133,19 @@ end
 local CELL = 26 -- studs across one square of rain
 local REACH = 2 -- squares on each side of the middle one
 local HEIGHT = 34 -- how far above the camera the drops start
+local SNOW_DEEP = 24 -- studs of air that is filled with snowflakes
+local SNOW_SPEED = 6.5 -- studs per second
+local SNOW_LIFE = 3.4 -- seconds
 
-type Cell = { X: number, Z: number, Part: Part, Drops: ParticleEmitter, Fall: number }
+type Cell = {
+	X: number,
+	Z: number,
+	Part: Part,
+	Drops: ParticleEmitter,
+	Air: Part, -- where the snowflakes appear
+	Flakes: ParticleEmitter,
+	Fall: number,
+}
 
 local cells: { Cell } = {}
 local rainFolder: Folder
@@ -157,7 +184,26 @@ local function makeRain()
 			drops.Rate = 0
 			drops.Enabled = false
 			drops.Parent = part
-			table.insert(cells, { X = x, Z = z, Part = part, Drops = drops, Fall = 0 })
+			local air = hidden("SnowCloud", Vector3.new(CELL, SNOW_DEEP, CELL))
+			local flakes = Instance.new("ParticleEmitter")
+			flakes.Texture = "rbxasset://textures/particles/smoke_main.dds" -- small, it is a soft white dot
+			flakes.Color = ColorSequence.new(Color3.fromRGB(250, 252, 255))
+			flakes.LightInfluence = 0.75
+			flakes.Rotation = NumberRange.new(0, 360)
+			flakes.RotSpeed = NumberRange.new(-60, 60)
+			flakes.EmissionDirection = Enum.NormalId.Bottom
+			flakes.SpreadAngle = Vector2.new(14, 14) -- they flutter down, each its own way
+			flakes.Lifetime = NumberRange.new(SNOW_LIFE * 0.8, SNOW_LIFE)
+			flakes.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.12, 0.15),
+				NumberSequenceKeypoint.new(0.85, 0.15),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			flakes.Rate = 0
+			flakes.Enabled = false
+			flakes.Parent = air
+			table.insert(cells, { X = x, Z = z, Part = part, Drops = drops, Air = air, Flakes = flakes, Fall = 0 })
 		end
 	end
 	-- The squares nearest to you come first, so they are looked at first.
@@ -196,6 +242,7 @@ local lastX, lastZ = math.huge, math.huge -- the middle square last time
 
 local function updateRain(eye: Vector3, look: Vector3)
 	local raining = rainNow > 0.02
+	local snowing = snowNow > 0.02
 	local power = rainNow ^ 0.8
 	-- Drizzle is fine and slow; in a downpour the drops are big and fast.
 	local speed = 52 + 40 * rainNow
@@ -210,11 +257,19 @@ local function updateRain(eye: Vector3, look: Vector3)
 	local moved = middleX ~= lastX or middleZ ~= lastZ
 	lastX, lastZ = middleX, middleZ
 	local top = eye.Y + HEIGHT
+	-- Snowflakes are light: the wind carries them further than it carries rain. While you
+	-- are indoors they fall straight down, or they would drift in through the walls.
+	local carried = windDirection * gustNow * 14 * (1 - inside)
+	local fall = Vector3.new(carried.X, -SNOW_SPEED, carried.Z)
+	local snowDown = -fall.Unit
+	local snowSlant = CFrame.fromMatrix(Vector3.zero, snowDown:Cross(Vector3.zAxis).Unit, snowDown)
+	local sink = SNOW_SPEED * SNOW_LIFE
 
 	for i, cell in cells do
 		local drops = cell.Drops
-		if not raining then
+		if not raining and not snowing then
 			drops.Enabled = false
+			cell.Flakes.Enabled = false
 			lastX = math.huge
 			continue
 		end
@@ -222,7 +277,20 @@ local function updateRain(eye: Vector3, look: Vector3)
 		if moved or i == 1 or (i - turnOf) % #cells < 8 then
 			cell.Fall = fallHeight(x, z, top)
 		end
-		drops.Enabled = cell.Fall > 2
+		local far = math.max(math.abs(cell.X), math.abs(cell.Z)) == REACH
+		local open = cell.Fall > 2
+		cell.Flakes.Enabled = snowing and open
+		if snowing and open then
+			local floor = top - cell.Fall
+			-- Flakes that sink into a hillside are out of sight, but none may come through a roof.
+			local lowest = if floor > eye.Y - 2 then floor + sink else math.max(floor, eye.Y - 12)
+			local middle = Vector3.new(x, lowest + SNOW_DEEP / 2, z)
+			cell.Air.CFrame = snowSlant + middle - carried * (SNOW_LIFE / 2)
+			cell.Flakes.Speed = NumberRange.new(fall.Magnitude * 0.8, fall.Magnitude * 1.15)
+			cell.Flakes.Size = NumberSequence.new(0.2 + 0.16 * snowNow)
+			cell.Flakes.Rate = Config.Weather.Snow.Flakes / 9 * snowNow ^ 0.8 * (if far then 0.6 else 1) * rainShare()
+		end
+		drops.Enabled = raining and open
 		if not drops.Enabled then
 			continue
 		end
@@ -234,7 +302,6 @@ local function updateRain(eye: Vector3, look: Vector3)
 		drops.Lifetime = NumberRange.new(life * 0.94, life)
 		drops.Size = NumberSequence.new(0.28 + 0.3 * rainNow)
 		drops.Transparency = NumberSequence.new(0.72 - 0.2 * rainNow)
-		local far = math.max(math.abs(cell.X), math.abs(cell.Z)) == REACH
 		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1) * rainShare()
 	end
 	turnOf = turnOf % #cells + 8
@@ -391,7 +458,7 @@ function WeatherController.init()
 
 		local night = Workspace:GetAttribute("IsNight") == true
 		local quiet = paused or onPlanet
-		local calm = if quiet then 0 else math.clamp(1 - rainNow * 2.5, 0, 1) -- animals go quiet early
+		local calm = if quiet then 0 else math.clamp(1 - rainNow * 2.5 - math.max(snowNow * 2.5, coverNow), 0, 1) -- animals go quiet early
 		local open = 1 - inside * 0.4
 		fade(windSound, volumes.Wind * gustNow * open, step)
 		fade(rainSound, volumes.Rain * rainNow ^ 0.7 * open, step)

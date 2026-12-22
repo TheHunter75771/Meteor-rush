@@ -56,8 +56,8 @@ Config.Meteor = {
 }
 
 -- Rare meteors that can fall in place of a normal one. When each can fall is in
--- MeteorService (pickKind): Moonlit at night, Frozen around sunrise or in thick
--- fog, Prism at any time.
+-- MeteorService (pickKind): Moonlit at night, Frozen around sunrise, in thick
+-- fog or in snow, Prism at any time.
 export type RareMeteor = {
 	Label: string, -- floats over it
 	Chance: number, -- how many of the normal meteors turn into this one, while it can fall (0 to 1)
@@ -75,6 +75,8 @@ Config.RareMeteorRules = {
 	FrozenFrom = 4, -- hours of the game's day between which Frozen meteors can fall
 	FrozenTo = 8,
 	FrozenFog = 0.5, -- or whenever the fog is at least this thick (0 to 1)
+	FrozenSnow = 0.3, -- or whenever it snows at least this hard (0 to 1)
+	SnowLuck = 2, -- in snow they fall this many times as often
 	StudioLuck = 5, -- rare meteors fall this many times as often when testing in Studio
 	PrismSpeed = 0.12, -- times per second a Prism meteor goes through every color
 }
@@ -1544,6 +1546,7 @@ Config.Stars = {
 export type WeatherKind = {
 	Clouds: number, -- 0 = the usual sky, 1 = no blue left
 	Rain: number, -- 0 to 1
+	Snow: number?, -- 0 to 1, never together with rain
 	Fog: number, -- 0 to 1
 	Wind: number, -- studs per second
 	Lightning: boolean?,
@@ -1555,7 +1558,7 @@ Config.Weather = {
 	MinTime = 70, -- seconds a kind of weather lasts
 	MaxTime = 170,
 	StudioSpeed = 2, -- weather goes this many times faster when testing in Studio
-	StudioFirst = "Storm", -- the first weather when testing in Studio ("" = start clear)
+	StudioFirst = { "Storm", "Snow" }, -- the first weathers when testing in Studio ({} = start clear)
 	CloudTime = 45, -- seconds for a clear sky to cloud over completely
 	RainTime = 22, -- seconds for rain to grow from nothing to a downpour
 	FogTime = 45, -- seconds for thick fog to form
@@ -1563,7 +1566,13 @@ Config.Weather = {
 	Kinds = {
 		Clear = { Clouds = 0, Rain = 0, Fog = 0, Wind = 3, Next = { Clear = 3, Breezy = 3, Cloudy = 3, Fog = 3 } },
 		Breezy = { Clouds = 0.25, Rain = 0, Fog = 0, Wind = 14, Next = { Clear = 3, Cloudy = 3 } },
-		Cloudy = { Clouds = 0.85, Rain = 0, Fog = 0, Wind = 6, Next = { Clear = 4, Breezy = 1, Drizzle = 2, Rain = 2 } },
+		Cloudy = {
+			Clouds = 0.85,
+			Rain = 0,
+			Fog = 0,
+			Wind = 6,
+			Next = { Clear = 4, Breezy = 1, Drizzle = 2, Rain = 2, Flurries = 2 },
+		},
 		Drizzle = { Clouds = 0.9, Rain = 0.3, Fog = 0.15, Wind = 4, Next = { Cloudy = 2, Rain = 1, Clear = 2 } },
 		Rain = { Clouds = 1, Rain = 0.7, Fog = 0, Wind = 8, Next = { Drizzle = 2, Storm = 4, Clear = 2 } },
 		Storm = {
@@ -1575,6 +1584,23 @@ Config.Weather = {
 			Lightning = true,
 			Next = { Rain = 1, Drizzle = 1, Clear = 3 },
 		},
+		Flurries = {
+			Clouds = 0.85,
+			Rain = 0,
+			Snow = 0.35,
+			Fog = 0.05,
+			Wind = 4,
+			Next = { Snow = 4, Cloudy = 1, Clear = 1 },
+		},
+		Snow = {
+			Clouds = 1,
+			Rain = 0,
+			Snow = 1,
+			Fog = 0.1,
+			Wind = 6,
+			Lasts = 1.8, -- long enough to turn the land white and enjoy it
+			Next = { Flurries = 1, Clear = 2 },
+		},
 		Fog = { Clouds = 0.3, Rain = 0, Fog = 1, Wind = 1, Next = { Clear = 3, Cloudy = 1 } },
 	} :: { [string]: WeatherKind },
 	RainRate = 300, -- raindrops per second around you in a downpour
@@ -1584,6 +1610,24 @@ Config.Weather = {
 	LightningFlash = 0.12, -- how bright the screen flashes (0 = never)
 	ThunderVolume = 0.8,
 	Rainbow = true, -- after rain, when the sun is low
+
+	-- Snow settles on the ground, roofs and trees, and melts slowly afterwards.
+	-- It never slows anyone down. What it brings is Frozen meteors.
+	Snow = {
+		StartTime = 18, -- seconds for snowfall to grow from nothing to its thickest
+		CoverTime = 75, -- seconds of thick snow until everything is white
+		MeltTime = 170, -- seconds for it all to melt in dry weather
+		RainMelts = 4, -- times as fast in heavy rain
+		NightChance = 2, -- clouds turn to snow this many times as easily at night
+		Flakes = 150, -- snowflakes per second around you in thick snow
+		Whiteness = 0.92, -- how white the land gets (0 = not at all)
+		RoofDepth = 0.9, -- studs of snow on a roof
+		Drifts = 34, -- heaps of snow near you (0 = none)
+		DriftRange = 80, -- studs around you
+		Footprints = 60, -- most footprints at once (0 = none)
+		FootprintTime = 28, -- seconds until fresh snow has filled one
+		Snowmen = true, -- in the village, while the snow is deep
+	},
 
 	-- Lightning that hits the land near players. It never strikes close to anyone.
 	Strikes = {

@@ -108,7 +108,8 @@ local function clearPuddles()
 end
 
 local function updatePuddles(eye: Vector3)
-	local wet = WeatherController.wet()
+	-- Snow lies over the puddles; they come back as it melts.
+	local wet = WeatherController.wet() * (1 - math.clamp(WeatherController.snowCover() * 2 - 0.5, 0, 1))
 	if wet < 0.15 or settings.PuddleChance <= 0 then
 		if next(puddles) then
 			clearPuddles()
@@ -183,8 +184,9 @@ local function makeEaves()
 end
 
 local function updateEaves(eye: Vector3)
-	-- A stream in heavy rain, slow drops once it has stopped.
-	local flow = math.max(WeatherController.rain(), WeatherController.wet() ^ 2 * 0.12)
+	-- A stream in heavy rain, slow drops once it has stopped or while snow melts on the roof.
+	local thaw = if WeatherController.snowCover() > 0.03 and WeatherController.snow() < 0.05 then 0.1 else 0
+	local flow = math.max(WeatherController.rain(), WeatherController.wet() ^ 2 * 0.12, thaw)
 	if flow < 0.04 then
 		for _, eave in eaves do
 			eave.Drops.Enabled = false
@@ -258,7 +260,8 @@ end
 
 local function updateDust(eye: Vector3, region: string)
 	local blow = math.clamp((WeatherController.gust() - 0.55) / 0.5, 0, 1)
-	local dry = 1 - math.clamp(WeatherController.wet() * 4, 0, 1) -- wet dust stays down
+	-- Wet or snowed-in dust stays down.
+	local dry = 1 - math.clamp((WeatherController.wet() + WeatherController.snowCover()) * 4, 0, 1)
 	local power = if region == "Canyon" then blow * dry * NatureController.quality() else 0
 	dust.Enabled = power > 0.02
 	if not dust.Enabled then

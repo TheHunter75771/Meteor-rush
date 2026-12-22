@@ -86,7 +86,7 @@ Book.Pages = {
 			{
 				Id = "Frozen",
 				Name = "Frozen Meteor",
-				Hint = "Falls around sunrise, or in thick fog",
+				Hint = "Falls in snow, thick fog or around sunrise",
 				Color = Color3.fromRGB(130, 222, 255),
 			},
 			{

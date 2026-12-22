@@ -12,6 +12,8 @@
 
 	A floor part whose look doesn't match its sound can say so with the
 	attribute FloorSound, for example "Stone" on the bed under a cobbled road.
+
+	Where snow lies, every floor crunches, and steps leave footprints in it.
 ]]
 
 local Players = game:GetService("Players")
@@ -22,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Flood = require(ReplicatedStorage.Shared.Flood)
 local WorldSound = require(script.Parent.Parent.WorldSound)
+local SnowController = require(script.Parent.SnowController)
 
 local FootstepController = {}
 
@@ -71,6 +74,7 @@ type Walker = {
 	Clock: number, -- seconds since the last step
 	Falling: number, -- fastest fall since leaving the ground
 	Floor: string,
+	Left: boolean, -- which foot is next
 	Tone: EqualizerSoundEffect?,
 }
 
@@ -100,6 +104,9 @@ local function floorUnder(walker: Walker): string?
 	if Flood.depth(hit.Position.Y) > 0.25 then
 		return "Water"
 	end
+	if SnowController.lies(hit) then
+		return "Snow"
+	end
 	local named = hit.Instance:GetAttribute("FloorSound")
 	if type(named) == "string" then
 		return named
@@ -111,6 +118,10 @@ local function step(player: Player, walker: Walker, floor: string, strength: num
 	walker.Travel = 0
 	walker.Clock = 0
 	walker.Floor = floor
+	if floor == "Snow" then
+		walker.Left = not walker.Left
+		SnowController.footprint(walker.Root, walker.Left)
+	end
 	local settings = Config.Footsteps
 	local volume = settings.Volume * (settings.Loudness[floor] or 1) * strength
 	if player ~= Players.LocalPlayer then
@@ -193,6 +204,7 @@ local function build(character: Model): Walker?
 		Clock = 0,
 		Falling = 0,
 		Floor = "Stone",
+		Left = false,
 		Tone = nil,
 	}
 end
