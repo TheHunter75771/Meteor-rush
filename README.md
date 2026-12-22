@@ -235,13 +235,15 @@ Never rename a quest: players' saves remember them by name.
 
 ## The mining drones
 
-The first drone comes with the third rebirth. Its painted model, one more for every drone
+The third rebirth puts the first drone up for sale, on a step-on button in front of the
+warehouse; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
+before that. A drone's painted model, one more for every drone
 skin, and its moving pieces are in `meshes/drones`: double-click `upload-meshes.cmd`, then
 **Push origin**. Until then a simpler drone stands in.
 
 | To change | Edit |
 |---|---|
-| Pay, speed, how many, which rebirth | `Config.Drones` |
+| Price, pay, speed, how many, which rebirth | `Config.Drones` |
 | The propeller and the cargo | `scripts/make-drone-kit.py`, then run it and upload again |
 | The paint of a skin | `scripts/paint-drones.py`, then run it and upload again |
 | Horns, wings and other ornaments of a skin | `src/client/DroneDecor.luau` |

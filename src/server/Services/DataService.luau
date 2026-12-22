@@ -68,6 +68,7 @@ export type PlayerData = {
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
 	Rebirths: number, -- times the player has started over (see Shared/Rebirths)
+	DronesOwned: number, -- drones bought, kept through rebirths (-1 = from before they were sold, see sanitize)
 	DroneLevels: { [string]: number }, -- drone upgrades, kept through rebirths (see Shared/Drones)
 	BeforeTest: any, -- the save as it was before a free rebirth in Studio (see startOver)
 	Quests: {
@@ -137,6 +138,7 @@ local TEMPLATE = {
 	Building = {},
 	Rocket = {},
 	Rebirths = 0,
+	DronesOwned = -1,
 	DroneLevels = {},
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Book = { Found = {}, Broken = {}, Pages = {} },
@@ -321,6 +323,11 @@ local function sanitize(data: PlayerData)
 		data.Upgrades[id] = Upgrades.levelOf(data.Upgrades, id)
 	end
 	data.Rebirths = math.max(0, math.floor(data.Rebirths))
+	-- Drones used to come free with rebirths. Whoever had them keeps them.
+	if data.DronesOwned < 0 then
+		data.DronesOwned = Drones.allowed(data.Rebirths)
+	end
+	data.DronesOwned = math.clamp(math.floor(data.DronesOwned), 0, Config.Drones.MaxCount)
 	for id in Config.Drones.Upgrades do
 		data.DroneLevels[id] = Drones.levelOf(data.DroneLevels, id)
 	end

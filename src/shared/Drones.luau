@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Drones: how many mining drones a player has, and how a drone flies.
+	Drones: how many mining drones a player can buy, and how a drone flies.
 
 	The server decides where each drone goes. It writes the trip on a small
 	Configuration in Workspace.Drones, and every device works out from that where
@@ -28,9 +28,25 @@ export type Trip = {
 	Duration: number, -- seconds
 }
 
--- Drones a player with this many rebirths has.
-function Drones.count(rebirths: number): number
+-- Drones a player with this many rebirths may own. How many they did buy is in the
+-- save, and in the Drones attribute on the player.
+function Drones.allowed(rebirths: number): number
 	return math.clamp(rebirths - Config.Drones.FirstRebirth + 1, 0, Config.Drones.MaxCount)
+end
+
+-- What the next drone costs, or nil when there is none for sale yet.
+function Drones.buyPrice(owned: number, rebirths: number): number?
+	if owned >= Drones.allowed(rebirths) then
+		return nil
+	end
+	return Rebirths.price(Config.Drones.Prices[owned + 1], rebirths)
+end
+
+-- For a player without a drone: how to get one.
+function Drones.howToStart(rebirths: number): string
+	return if Drones.allowed(rebirths) == 0
+		then `First drone at rebirth {Config.Drones.FirstRebirth}`
+		else "Buy your first drone on your plot"
 end
 
 -- Upgrades --------------------------------------------------------------------------

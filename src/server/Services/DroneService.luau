@@ -1,6 +1,6 @@
 --!strict
 --[[
-	DroneService: the mining drones players get from rebirths.
+	DroneService: the mining drones players buy once their rebirths unlock them.
 
 	Each drone flies to a landed meteor near its owner's base, drills it for a
 	while and flies home. It pays when it gets back: Config.Drones.Share of what
@@ -10,9 +10,11 @@
 	Drones never take Health from a meteor, because full servers already run short
 	of them. They pay Coins and not ore, because the refinery is usually busy.
 
-	How many drones a player has follows from data.Rebirths, so nothing about them
-	is saved. What is saved is their upgrades, data.DroneLevels.
+	Saved are how many a player bought (data.DronesOwned) and their upgrades
+	(data.DroneLevels). Both stay through rebirths.
 
+	- Drones are bought by standing on the button in front of your own warehouse. It is
+	  there when data.Rebirths allows one more drone (Drones.buyPrice). One step buys one.
 	- UpgradeDrones (RemoteFunction): the client asks for the next level of an upgrade
 	  and says which level it thinks the player has, so a double tap can't buy two. The
 	  server checks they stand at their own Drone Bay, have a drone and can pay.
@@ -38,14 +40,16 @@ local PlotService = require(script.Parent.PlotService)
 local QuestService = require(script.Parent.QuestService)
 local RefineryService = require(script.Parent.RefineryService)
 local StationService = require(script.Parent.StationService)
+local StepOn = require(script.Parent.StepOn)
 local DroneBay = require(script.Parent.Parent.World.DroneBay)
 local DroneKit = require(script.Parent.Parent.World.DroneKit)
 
 local DroneService = {}
 
 local STATION = "DroneBay"
-local TESTING = Config.Drones.StudioFreeUpgrades and RunService:IsStudio()
+local TESTING = Config.Drones.StudioFree and RunService:IsStudio()
 local STEP_TIME = 0.25 -- seconds between checks
+local BUY_TIME = 0.12 -- seconds between looks at who stands on a button
 
 type Drone = {
 	Marker: Configuration, -- what the players' devices read
@@ -61,14 +65,31 @@ type Drone = {
 local fleets: { [Player]: { Drone } } = {}
 local remainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
 local testLevels: { [Player]: Drones.Levels } = {} -- free upgrades in Studio; never saved
+local testOwned: { [Player]: number } = {} -- free drones in Studio; never saved
+local unlocked: { [Player]: number } = {} -- drones their rebirths allowed when last checked
+local standing: { [Player]: number } = {} -- the drone whose button they are on, so one step buys one
 local folder: Folder
 local random = Random.new()
 
-local function droneCount(data: DataService.PlayerData): number
-	if RunService:IsStudio() and Config.Drones.StudioCount > 0 then
+-- True while Config.Drones.StudioCount sets how many drones everyone has.
+local function isLent(): boolean
+	return RunService:IsStudio() and Config.Drones.StudioCount > 0
+end
+
+local function droneCount(player: Player, data: DataService.PlayerData): number
+	if isLent() then
 		return math.min(Config.Drones.StudioCount, Config.Drones.MaxCount)
 	end
-	return Drones.count(data.Rebirths)
+	return testOwned[player] or data.DronesOwned
+end
+
+-- What the player pays for the next drone, or nil when none is for sale to them.
+local function nextPrice(player: Player, data: DataService.PlayerData): number?
+	if isLent() then
+		return nil
+	end
+	local price = Drones.buyPrice(droneCount(player, data), data.Rebirths)
+	return if price and TESTING then 0 else price
 end
 
 local function levelsOf(player: Player, data: DataService.PlayerData): Drones.Levels
@@ -242,27 +263,28 @@ local function stepDrone(player: Player, data: DataService.PlayerData, fleet: { 
 	return true
 end
 
+local function showBay(player: Player, data: DataService.PlayerData, fresh: boolean?)
+	local plot = PlotService.getPlot(player)
+	if plot then
+		DroneBay.show(plot, droneCount(player, data), levelsOf(player, data), nextPrice(player, data), fresh)
+	end
+end
+
 local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Model)
 	local fleet = fleets[player]
-	local isNew = fleet == nil
+	local isNew = fleet == nil -- the plot has only just become theirs
 	if fleet == nil then
 		fleet = {}
 		fleets[player] = fleet
 	end
-	local wanted = droneCount(data)
-	if #fleet < wanted then
-		for index = #fleet + 1, wanted do
-			local dock = dockFrame(plot, index)
-			if dock then
-				table.insert(fleet, addDrone(player, data, index, dock))
-			end
-		end
-		-- Only when they were just earned, not every time a player joins.
-		if not isNew then
-			local text = if #fleet == 1
-				then "Your first mining drone! It lands in front of your warehouse. Upgrade it there too."
-				else `New mining drone! You now have {#fleet}.`
-			Remotes.get().Notify:FireClient(player, text, "good")
+	local wanted = droneCount(player, data)
+	if isNew or #fleet ~= wanted then
+		showBay(player, data) -- the landing pads come before the drones
+	end
+	for index = #fleet + 1, wanted do
+		local dock = dockFrame(plot, index)
+		if dock then
+			table.insert(fleet, addDrone(player, data, index, dock))
 		end
 	end
 	while #fleet > wanted do
@@ -278,10 +300,59 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 	end
 end
 
-local function showBay(player: Player, data: DataService.PlayerData)
-	local plot = PlotService.getPlot(player)
-	if plot then
-		DroneBay.show(plot, droneCount(data), levelsOf(player, data))
+-- Sells the next drone to a player who stands on its button.
+local function buyDrone(player: Player, data: DataService.PlayerData, price: number): (boolean, string)
+	if data.Coins < price then
+		return false, `You need {price - data.Coins} more Coins.`
+	end
+	local count = droneCount(player, data) + 1
+	if TESTING then
+		testOwned[player] = count
+	else
+		data.Coins -= price
+		data.DronesOwned = count
+	end
+	showBay(player, data, true)
+	DataService.sync(player)
+	return true,
+		if count == 1
+			then "Your first mining drone! Upgrade it at the board behind its landing pad."
+			else `New mining drone! You now have {count}.`
+end
+
+local function checkButton(player: Player, data: DataService.PlayerData, plot: Model)
+	local button = DroneBay.button(plot)
+	local price = nextPrice(player, data)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if
+		button == nil
+		or price == nil
+		or root == nil
+		or not root:IsA("BasePart")
+		or humanoid == nil
+		or humanoid.Health <= 0
+		or not StepOn.isOn(button, root.Position)
+	then
+		standing[player] = nil
+		return
+	end
+	local index = droneCount(player, data) + 1
+	if standing[player] ~= index then
+		standing[player] = index
+		local ok, message = buyDrone(player, data, price)
+		Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+	end
+end
+
+-- Tells a player when a rebirth has just put a drone up for sale, but not when they join.
+local function announce(player: Player, data: DataService.PlayerData)
+	local allowed = Drones.allowed(data.Rebirths)
+	local before = unlocked[player]
+	unlocked[player] = allowed
+	if before and allowed > before and nextPrice(player, data) then
+		Remotes.get().Notify:FireClient(player, "A mining drone is for sale in front of your warehouse!", "good")
 	end
 end
 
@@ -301,8 +372,8 @@ local function onUpgrade(player: Player, id: unknown, level: unknown): (boolean,
 	if not StationService.isNear(player, STATION) then
 		return false, "Walk up to the Drone Bay on your plot first."
 	end
-	if droneCount(data) == 0 then
-		return false, `Your first drone comes at rebirth {Config.Drones.FirstRebirth}.`
+	if droneCount(player, data) == 0 then
+		return false, `{Drones.howToStart(data.Rebirths)}.`
 	end
 	local price = Drones.price(levels, id, data.Rebirths)
 	if price == nil then
@@ -332,10 +403,10 @@ function DroneService.init()
 				return PlotService.getOwner(plot) == player
 			end)
 		end
-		DroneBay.show(plot, nil, nil)
+		DroneBay.show(plot, 0, {})
 		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
 			if plot:GetAttribute("OwnerUserId") == 0 then
-				DroneBay.show(plot, nil, nil)
+				DroneBay.show(plot, 0, {})
 			end
 		end)
 	end
@@ -345,11 +416,12 @@ function DroneService.init()
 		for _, id in Drones.UpgradeIds do
 			player:SetAttribute("Drone" .. id, Drones.levelOf(levels, id))
 		end
-		player:SetAttribute("Drones", droneCount(data))
+		player:SetAttribute("Drones", droneCount(player, data))
 		for _, drone in fleets[player] or {} do
 			dress(drone.Marker, data, levels)
 		end
 		showBay(player, data)
+		announce(player, data)
 	end)
 
 	DroneKit.share() -- before the folder below: devices build drones as soon as it exists
@@ -372,11 +444,25 @@ function DroneService.init()
 			fleets[player] = nil
 			remainder[player] = nil
 			testLevels[player] = nil
+			testOwned[player] = nil
+			unlocked[player] = nil
+			standing[player] = nil
 		end)
 	end)
 
-	local waited = 0
+	local waited, buyWaited = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
+		buyWaited += dt
+		if buyWaited >= BUY_TIME and not Film.isOn() then
+			buyWaited = 0
+			for _, player in Players:GetPlayers() do
+				local data = DataService.getData(player)
+				local plot = PlotService.getPlot(player)
+				if data and plot then
+					checkButton(player, data, plot)
+				end
+			end
+		end
 		waited += dt
 		if waited < STEP_TIME then
 			return

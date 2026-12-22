@@ -75,10 +75,11 @@ local function refresh()
 	view.gains[2].Text = change(`x{speedNow}`, `x{speedNext}`, "mining speed")
 	view.gains[3].Text = change(`x{speedNow}`, `x{speedNext}`, "refinery speed")
 	view.gains[4].Text = change(`{Rebirths.discount(count)}%`, `{Rebirths.discount(after)}%`, "off prices")
-	local dronesNow, dronesNext = Drones.count(count), Drones.count(after)
+	local dronesNow, dronesNext = Drones.allowed(count), Drones.allowed(after)
 	view.gains[5].Text = if dronesNext == 0
-		then `First mining drone at rebirth {Config.Drones.FirstRebirth}`
-		else change(`{dronesNow}`, `{dronesNext}`, if dronesNext == 1 then "mining drone" else "mining drones")
+		then `Mining drones from rebirth {Config.Drones.FirstRebirth}`
+		elseif dronesNext > dronesNow then `Mining drone {dronesNext} goes on sale`
+		else `Up to {dronesNow} mining drones`
 
 	view.losses[1].Text = `All your Coins ({Ui.formatNumber(coins())})`
 
