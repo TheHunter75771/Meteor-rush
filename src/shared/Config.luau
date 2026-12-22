@@ -89,6 +89,10 @@ Config.Mining = {
 	Range = 12,
 	-- Extra grace (seconds) on the swing cooldown to forgive network lag.
 	CooldownTolerance = 0.08,
+	-- Lucky hits: now and then a swing goes much deeper. A meteor still holds the
+	-- same amount of ore, so this makes mining livelier, not richer.
+	LuckyChance = 0.05, -- chance per swing (0 = off)
+	LuckyPower = 3, -- times the damage
 }
 
 -- Refinery -------------------------------------------------------------------
@@ -1997,6 +2001,8 @@ Config.Effects = {
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
 	MaxCracksPerMeteor = 8, -- glowing impact marks left on a meteor (cracks: Config.Cracks)
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
+	HitPitchRise = 0.45, -- how much higher a hit sounds on a meteor that is about to break (0 = always the same)
+	LuckyVolume = 0.5, -- loudness of the bell on a lucky hit
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
 }
 

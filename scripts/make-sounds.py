@@ -241,6 +241,17 @@ def place(rng, length):
     return out
 
 
+def bells(length, notes):
+    """Small bright bells: (start, pitch, loudness, fade)."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for start, pitch, loud, fall in notes:
+        x = np.clip(t - start, 0, None)
+        for times, part in ((1, 1), (2, 0.3), (2.76, 0.14), (5.4, 0.04)):
+            out += loud * part * np.sin(2 * np.pi * pitch * times * x) * bump(t, start, 0.002, fall / times**0.7)
+    return out
+
+
 def finish(sound, level):
     """Fades the ends and brings every sound to the same loudness."""
     fade = int(0.004 * RATE)
@@ -283,6 +294,14 @@ def main():
     put("Buy", finish(buy(0.8), 0.14))
     for k in range(3):
         put("Place", finish(place(np.random.default_rng(90 + k), 0.45), 0.16))
+
+    # A lucky hit, a finished quest and a new find for the book.
+    put("Lucky", finish(bells(0.7, [(0.004, 1318.5, 0.8, 0.09), (0.06, 1975.5, 1, 0.16)]), 0.13))
+    win = [(0.004, 523.3, 1, 0.16), (0.12, 659.3, 1, 0.16), (0.24, 784.0, 1, 0.16)]
+    win += [(0.38, pitch, 0.6, 0.42) for pitch in (523.3, 784.0, 1046.5, 1318.5)]
+    put("Win", finish(bells(2.0, win), 0.15))
+    find = [(0.004 + 0.07 * k, pitch, 1 - 0.1 * k, 0.2) for k, pitch in enumerate((1046.5, 1318.5, 1568.0, 2093.0))]
+    put("Find", finish(bells(1.2, find), 0.12))
 
     data = np.clip(np.concatenate(pieces), -0.98, 0.98)
     with tempfile.TemporaryDirectory() as folder:
