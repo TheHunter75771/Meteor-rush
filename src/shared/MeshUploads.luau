@@ -11,27 +11,27 @@ return {
 		"132309391985752", -- meteors/meteor_spiky.glb
 	} :: { string },
 	Pickaxes = {
-		Crystal = "78126669088558", -- pickaxes/Crystal.glb
-		Frost = "95089549481469", -- pickaxes/Frost.glb
-		Iron = "128031909095461", -- pickaxes/Iron.glb
-		Magma = "71290590828352", -- pickaxes/Magma.glb
-		Obsidian = "79411394778810", -- pickaxes/Obsidian.glb
-		Plasma = "138790803565591", -- pickaxes/Plasma.glb
-		Starforged = "81850375639219", -- pickaxes/Starforged.glb
-		Starter = "72831297156011", -- pickaxes/Starter.glb
-		Steel = "138865873310675", -- pickaxes/Steel.glb
-		Void = "74156217788843", -- pickaxes/Void.glb
+		Crystal = "127755170316464", -- pickaxes/Crystal.glb
+		Frost = "94099194701088", -- pickaxes/Frost.glb
+		Iron = "136371133549274", -- pickaxes/Iron.glb
+		Magma = "115819029076337", -- pickaxes/Magma.glb
+		Obsidian = "105911589862103", -- pickaxes/Obsidian.glb
+		Plasma = "133881595277691", -- pickaxes/Plasma.glb
+		Starforged = "75675751120712", -- pickaxes/Starforged.glb
+		Starter = "126404421771437", -- pickaxes/Starter.glb
+		Steel = "100642789291010", -- pickaxes/Steel.glb
+		Void = "83052451575266", -- pickaxes/Void.glb
 	} :: { [string]: string },
 	Backpacks = {
-		Level1 = "109884394308886", -- backpacks/Level1.glb
-		Level2 = "105279870755868", -- backpacks/Level2.glb
-		Level3 = "125244788336615", -- backpacks/Level3.glb
-		Level4 = "75078229760380", -- backpacks/Level4.glb
-		Level5 = "88378618085351", -- backpacks/Level5.glb
-		Level6 = "134432476160660", -- backpacks/Level6.glb
-		Level7 = "140132974532876", -- backpacks/Level7.glb
-		Level8 = "87882339889882", -- backpacks/Level8.glb
-		Level9 = "121404751739244", -- backpacks/Level9.glb
+		Level1 = "92686445734490", -- backpacks/Level1.glb
+		Level2 = "86789310519517", -- backpacks/Level2.glb
+		Level3 = "115505591970331", -- backpacks/Level3.glb
+		Level4 = "84837569414496", -- backpacks/Level4.glb
+		Level5 = "111852794546699", -- backpacks/Level5.glb
+		Level6 = "88970639789834", -- backpacks/Level6.glb
+		Level7 = "128654049882447", -- backpacks/Level7.glb
+		Level8 = "92026723720315", -- backpacks/Level8.glb
+		Level9 = "115233497879775", -- backpacks/Level9.glb
 	} :: { [string]: string },
 	Skin = {
 		CrystalGlow = "73464982786686", -- skins/CrystalGlow.glb
@@ -66,17 +66,17 @@ return {
 		VoidHead = "114285660976409", -- skins/VoidHead.glb
 	} :: { [string]: string },
 	Items = {
-		Anvil = "72150818236647", -- items/Anvil.glb
-		Broom = "136339206968263", -- items/Broom.glb
-		Forge = "72150818236647", -- items/Forge.glb
-		Grindstone = "95530450461291", -- items/Grindstone.glb
-		Hammer = "139561498149043", -- items/Hammer.glb
-		HideFrame = "85127543160737", -- items/HideFrame.glb
-		Hoe = "114775626139210", -- items/Hoe.glb
-		Mug = "88050313135189", -- items/Mug.glb
-		ShoppingBasket = "102807828544206", -- items/ShoppingBasket.glb
-		WoolBasket = "129355465764634", -- items/WoolBasket.glb
-		Workbench = "88050313135189", -- items/Workbench.glb
+		Anvil = "97922462686796", -- items/Anvil.glb
+		Broom = "97922462686796", -- items/Broom.glb
+		Forge = "97922462686796", -- items/Forge.glb
+		Grindstone = "97922462686796", -- items/Grindstone.glb
+		Hammer = "97922462686796", -- items/Hammer.glb
+		HideFrame = "97922462686796", -- items/HideFrame.glb
+		Hoe = "97922462686796", -- items/Hoe.glb
+		Mug = "97922462686796", -- items/Mug.glb
+		ShoppingBasket = "97922462686796", -- items/ShoppingBasket.glb
+		WoolBasket = "97922462686796", -- items/WoolBasket.glb
+		Workbench = "97922462686796", -- items/Workbench.glb
 	} :: { [string]: string },
 	Refinery = {
 		AirTank = "125696735452126", -- refinery/AirTank.glb
