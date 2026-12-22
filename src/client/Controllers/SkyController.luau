@@ -22,6 +22,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Stars = require(ReplicatedStorage.Shared.Stars)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local NatureController = require(script.Parent.NatureController)
 
 local SkyController = {}
 
@@ -61,6 +62,9 @@ local SHOWER_AIR: { [string]: { Color: Color3, Decay: Color3, Density: number } 
 -- Light that reaches places which can't see the sky (deep woods, rooms), as a share
 -- of the light outside. Without it they are pitch black.
 local SHADE_LIGHT = 0.9
+-- Deep in the woods your eyes open up, as they do in life: shade gets this much more light.
+local WOODS_SHADE = 0.45
+local WOODS_EXPOSURE = 0.3
 
 local function lightShade(outside: Color3, share: number?)
 	Lighting.OutdoorAmbient = outside
@@ -238,6 +242,7 @@ function SkyController.init()
 	local snow, cover = 0, 0 -- falling, and lying on the land
 	local aurora = 0 -- northern lights, 0..1
 	local shade = 0 -- a cloud in front of the sun, 0..1
+	local woods = 0 -- trees all around the camera, 0..1
 	local gloomy = false
 	local softness = Lighting.ShadowSoftness
 	local firstClouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
@@ -339,10 +344,12 @@ function SkyController.init()
 
 		Lighting.ClockTime = hour
 		Lighting.Brightness = look.Brightness
-		lightShade(look.OutdoorAmbient)
+		-- Nights in the woods are light enough already.
+		woods = approach(woods, NatureController.woods() * (1 - darkness), dt, 3)
+		lightShade(look.OutdoorAmbient, SHADE_LIGHT + WOODS_SHADE * woods)
 		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog, shade * 0.6)
 		-- Your eyes get used to the dark: gloomy days and nights are shown a little brighter.
-		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.6 * darkness
+		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.6 * darkness + WOODS_EXPOSURE * woods
 		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
 		tint.Contrast = -0.08 * darkness -- keeps shapes visible in the dark
 		if atmosphere and atmosphere:IsA("Atmosphere") then

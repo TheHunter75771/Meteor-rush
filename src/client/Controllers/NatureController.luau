@@ -28,6 +28,8 @@ local NatureController = {}
 
 export type Region = "Hub" | "Forest" | "Lake" | "Canyon" | "Meadow"
 
+local WOODS_RANGE = 45 -- studs: trees closer than this count as woods around you
+
 local quality = 1
 
 function NatureController.quality(): number
@@ -59,6 +61,13 @@ type Candidate = { Model: Instance, Trunk: BasePart, Distance: number }
 
 local swaying: { [Instance]: Tree } = {}
 
+-- How deep the camera is in the woods: 0 in the open, 1 with trees close all around.
+local woods = 0
+
+function NatureController.woods(): number
+	return woods
+end
+
 local function rest(tree: Tree)
 	for i, leaf in tree.Leaves do
 		if leaf.Parent then
@@ -69,15 +78,18 @@ end
 
 local function pickTrees(eye: Vector3)
 	local near: { Candidate } = {}
+	local close = 0
 	for _, model in CollectionService:GetTagged("SwayTree") do
 		local trunk = model:FindFirstChild("Trunk")
 		if trunk and trunk:IsA("BasePart") then
 			local distance = (trunk.Position - eye).Magnitude
+			close += math.max(0, 1 - distance / WOODS_RANGE)
 			if distance < Config.Life.SwayRange then
 				table.insert(near, { Model = model, Trunk = trunk, Distance = distance })
 			end
 		end
 	end
+	woods = math.clamp((close - 0.7) / 1.8, 0, 1)
 	table.sort(near, function(a: Candidate, b: Candidate)
 		return a.Distance < b.Distance
 	end)
