@@ -3,9 +3,9 @@
 	Moments: the short cards that celebrate something, such as a finished quest or
 	a new find for the book.
 
-	They share one spot on the screen, so they wait for each other:
+	They share one spot at the top of the screen with the messages (TopSpot):
 	- Moments.queue(show): runs `show` when it is its turn. It may wait; the next
-	  one starts when it returns.
+	  one starts when it returns. Build the card in TopSpot.getHolder().
 	- Moments.reward(kicker, title, reward): the card for a finished quest, with
 	  confetti and a fanfare.
 ]]
@@ -16,12 +16,13 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Look = require(script.Parent.Look)
+local TopSpot = require(script.Parent.TopSpot)
 local Ui = require(script.Parent.Ui)
 local UiSound = require(script.Parent.UiSound)
 
 local Moments = {}
 
-local WIDTH, HEIGHT = 440, 118
+local WIDTH, HEIGHT = 380, 88
 local CONFETTI_COLORS = {
 	Ui.Colors.Gold,
 	Ui.Colors.Good,
@@ -30,27 +31,7 @@ local CONFETTI_COLORS = {
 	Color3.fromRGB(255, 120, 150),
 }
 
-local waiting: { () -> () } = {}
-local busy = false
-
-function Moments.queue(show: () -> ())
-	table.insert(waiting, show)
-	if busy then
-		return
-	end
-	busy = true
-	task.spawn(function()
-		while #waiting > 0 do
-			local nextShow = table.remove(waiting, 1) :: () -> ()
-			-- One card that fails must not hold up all the ones after it.
-			local ok, problem = pcall(nextShow)
-			if not ok then
-				warn(`[Moments] {problem}`)
-			end
-		end
-		busy = false
-	end)
-end
+Moments.queue = TopSpot.card
 
 -- Little paper squares that burst out from behind a card and fall.
 local function confetti(center: UDim2, parent: Instance)
@@ -86,30 +67,28 @@ local function confetti(center: UDim2, parent: Instance)
 end
 
 local function showReward(kicker: string, title: string, reward: string)
-	local place = UDim2.fromScale(0.5, 0.34) -- the same spot as a new find for the book
-	local screen = Ui.getMessageScreen()
+	local holder = TopSpot.getHolder()
 	local card = Instance.new("Frame")
 	card.Name = "QuestDone"
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = place
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.fromScale(0.5, 0)
 	card.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 	card.BackgroundColor3 = Ui.Colors.Panel
-	card.Parent = screen
+	card.Parent = holder
 	Ui.chunky(card, 20, 4)
-	Ui.topper(card, 150)
-	Look.disc(card, Look.icon("Gift"), 84, Vector2.new(17, 17))
+	Look.disc(card, Look.icon("Gift"), 70, Vector2.new(9, 9))
 	for i, line in
 		{
-			{ Name = "Kicker", Text = kicker, Height = 24, Color = Ui.Colors.Good },
-			{ Name = "Title", Text = title, Height = 34, Color = Ui.Colors.Text },
-			{ Name = "Reward", Text = reward, Height = 24, Color = Ui.Colors.Gold },
+			{ Name = "Kicker", Text = kicker, Height = 19, Color = Ui.Colors.Good },
+			{ Name = "Title", Text = title, Height = 27, Color = Ui.Colors.Text },
+			{ Name = "Reward", Text = reward, Height = 21, Color = Ui.Colors.Gold },
 		}
 	do
 		Ui.label({
 			Name = line.Name,
 			Text = line.Text,
-			Size = UDim2.new(1, -134, 0, line.Height),
-			Position = UDim2.fromOffset(116, ({ 14, 41, 80 })[i]),
+			Size = UDim2.new(1, -100, 0, line.Height),
+			Position = UDim2.fromOffset(88, ({ 7, 28, 59 })[i]),
 			Color = line.Color,
 			Parent = card,
 		})
@@ -119,7 +98,7 @@ local function showReward(kicker: string, title: string, reward: string)
 	pop.Scale = 0.5
 	pop.Parent = card
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	confetti(place, screen)
+	confetti(UDim2.new(0.5, 0, 0, HEIGHT / 2), holder)
 	UiSound.play("Win")
 	task.wait(Config.Moments.RewardTime)
 	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
