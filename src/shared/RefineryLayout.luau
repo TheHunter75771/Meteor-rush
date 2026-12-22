@@ -107,9 +107,6 @@ RefineryLayout.PieceButtons = {
 	Rooftop = Vector2.new(24, -65),
 } :: { [string]: Vector2 }
 
--- The rebirth gate: in the corner of the front yard, beside the right-hand door.
-RefineryLayout.RebirthGate = Vector2.new(49, RefineryLayout.YardFrontZ + 6.6)
-
 -- The Drone Bay: on the hatched spot between the two front doors.
 RefineryLayout.DroneBay = Vector2.new(0, RefineryLayout.YardFrontZ + 7.6)
 
@@ -119,7 +116,7 @@ RefineryLayout.DronePadSpacing = 7.2
 RefineryLayout.DronePadZ = RefineryLayout.DroneBay.Y - 2.2
 RefineryLayout.DronePadTop = 0.6
 
--- Keepsakes from the traveling merchant stand on the other side of the front yard.
+-- Keepsakes from the traveling merchant stand in the corner of the front yard.
 RefineryLayout.KeepsakeStand = Vector2.new(-49, RefineryLayout.YardFrontZ + 6.4)
 
 -- The middle of a drone's landing pad, on the ground, from the zero point.

@@ -1,6 +1,8 @@
 --!strict
 --[[
-	RebirthController: the window at the rebirth gate.
+	RebirthController: the rebirth gate in the hidden cave, and its window.
+
+	The gate is asleep until this player has found it (Elder Maren's last quests).
 
 	Shows what a rebirth gives, what it takes away and what stays. It takes two
 	taps, because it can't be undone. The server (RebirthService) checks the
@@ -19,6 +21,7 @@ local Drones = require(ReplicatedStorage.Shared.Drones)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
+local QuestController = require(script.Parent.QuestController)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -27,6 +30,11 @@ local player = Players.LocalPlayer
 local RebirthController = {}
 
 local TAG = "RebirthPrompt"
+local GATE_TAG = "RebirthGate"
+local GLOW = Color3.fromRGB(176, 96, 255)
+local ASLEEP = Color3.fromRGB(58, 46, 78)
+local LIT = Color3.fromRGB(255, 214, 90)
+local UNLIT = Color3.fromRGB(44, 40, 58)
 local PURPLE = Color3.fromRGB(150, 84, 235)
 local GRAY = Color3.fromRGB(120, 122, 168)
 local SURE_FOR = 4 -- seconds the "are you sure" tap waits
@@ -49,6 +57,10 @@ local busy = false
 local function coins(): number
 	local value = player:GetAttribute("Coins")
 	return if typeof(value) == "number" then value else 0
+end
+
+local function isAwake(): boolean
+	return FREE or QuestController.isGateOpen()
 end
 
 local function canPay(cost: number): boolean
@@ -290,19 +302,70 @@ local function build(): Window
 	return { frame = frame, title = title, gains = gains, losses = losses, rocket = rocket, button = button }
 end
 
--- Only the gate on your own plot works for you.
-local function setUpPrompt(prompt: Instance)
-	if not prompt:IsA("ProximityPrompt") then
-		return
+-- Everyone shares the gate, but it looks the way it is for this player: asleep until
+-- they have found it, then with a light for each of their rebirths.
+local function paintGate(model: Instance)
+	local awake = isAwake()
+	local count = Rebirths.of(player)
+	local cost = Rebirths.cost(count)
+	for _, thing in model:GetDescendants() do
+		if thing:IsA("ProximityPrompt") or thing:IsA("PointLight") or thing:IsA("ParticleEmitter") then
+			thing.Enabled = awake
+		elseif thing:IsA("TextLabel") then
+			if thing.Name == "Count" then
+				thing.Text = if not awake
+					then "The ring is asleep"
+					elseif count == 0 then "Start over with better buffs"
+					else `{count} of {Config.Rebirth.Max} done: x{Rebirths.coins(count)} Coins`
+			elseif thing.Name == "Price" then
+				thing.Text = if not awake
+					then "Elder Maren knows its story"
+					elseif cost then `{Ui.formatNumber(cost)} COINS`
+					else "ALL DONE"
+			end
+		elseif thing:IsA("BasePart") then
+			local number = thing:GetAttribute("Number")
+			if thing.Name == "Portal" then
+				thing.Transparency = if awake then 0.55 else 1
+			elseif thing.Name == "PadEdge" or thing.Name == "RingGlow" then
+				thing.Color = if awake then GLOW else ASLEEP
+				thing.Material = if awake then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			elseif typeof(number) == "number" then
+				local lit = awake and number <= count
+				thing.Color = if lit then LIT else UNLIT
+				thing.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			end
+		end
 	end
-	local plot = prompt:FindFirstAncestorOfClass("Model")
-	prompt.Enabled = plot ~= nil and plot:GetAttribute("Index") == player:GetAttribute("PlotIndex")
 end
 
-local function setUpPrompts()
-	for _, prompt in CollectionService:GetTagged(TAG) do
-		setUpPrompt(prompt)
+local painted = "" -- how the gate looked last, so it is only painted again when that changes
+local function paintGates()
+	local look = `{isAwake()} {Rebirths.of(player)}`
+	if look == painted then
+		return
 	end
+	painted = look
+	for _, model in CollectionService:GetTagged(GATE_TAG) do
+		paintGate(model)
+	end
+end
+
+-- Says once per rebirth that there are enough Coins for the next one, and where to go.
+local toldFor = -1
+local function tellWhenReady()
+	local count = Rebirths.of(player)
+	local cost = Rebirths.cost(count)
+	if FREE or player:GetAttribute("Quests") == nil or cost == nil or toldFor == count or coins() < cost then
+		return
+	end
+	toldFor = count
+	HudController.notify(
+		if isAwake()
+			then "You can pay for a rebirth! The ring is behind the waterfall."
+			else "You can pay for a rebirth! Elder Maren knows where to find one.",
+		"good"
+	)
 end
 
 local function walkedAway(part: BasePart): boolean
@@ -313,11 +376,13 @@ end
 
 function RebirthController.init()
 	window = build()
-	CollectionService:GetInstanceAddedSignal(TAG):Connect(function(prompt)
-		setUpPrompt(prompt)
+	-- The gate comes and goes with the part of the map around the player.
+	CollectionService:GetInstanceAddedSignal(GATE_TAG):Connect(paintGate)
+	QuestController.onChanged(function()
+		paintGates()
+		task.defer(tellWhenReady)
 	end)
-	player:GetAttributeChangedSignal("PlotIndex"):Connect(setUpPrompts)
-	setUpPrompts()
+	paintGates()
 
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
 		local part = prompt.Parent
@@ -326,7 +391,11 @@ function RebirthController.init()
 		end
 	end)
 	for _, name in { "Coins", "Rebirths" } do
-		player:GetAttributeChangedSignal(name):Connect(refresh)
+		player:GetAttributeChangedSignal(name):Connect(function()
+			refresh()
+			paintGates()
+			task.defer(tellWhenReady) -- the rest of the save arrives with it
+		end)
 	end
 	task.spawn(function()
 		while true do
