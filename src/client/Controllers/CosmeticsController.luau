@@ -212,7 +212,6 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 	local size = Vector2.new(CARD_WIDTH - 16, height - 68)
 	local scene = Look.scene(button, size, Vector2.new(8, 8), {
 		Color = skyOf(item),
-		Rays = shines(item),
 		Stars = 9,
 		Seed = order,
 	})
@@ -288,7 +287,6 @@ local function buildOdds(parent: Instance): (Frame, { () -> () }, () -> ())
 			local left = 106 + (n - 1) * step
 			local scene = Look.scene(row, Vector2.new(step - 8, height - 32), Vector2.new(left, 8), {
 				Color = skyOf(skin),
-				Rays = shines(skin),
 				Stars = 6,
 				Seed = i * 10 + n,
 			})

@@ -241,7 +241,7 @@ local function refresh(animate: boolean)
 		chip.BackgroundColor3 = if selected
 			then Ui.Colors.Gold
 			elseif ShopItems.isOwned(other) then Ui.Colors.Good
-			else Ui.Colors.Card
+			else Ui.Colors.Tile
 		showItem(chip, other)
 		local size = if selected then CHIP + 8 else CHIP
 		chip.Size = UDim2.fromOffset(size, size)

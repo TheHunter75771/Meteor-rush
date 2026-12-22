@@ -70,12 +70,16 @@ local function buildTile(parent: Instance, day: number): Tile
 		Position = UDim2.fromOffset(5, 7),
 		Parent = frame,
 	})
+	local light = Ui.spot(frame, Look.Gold, 0.9)
+	if light then
+		light.ImageTransparency = 0.45
+	end
 	-- The coin grows through the week, and the last day is a present.
 	local place = { Position = UDim2.new(0.5, 0, 0, 57), AnchorPoint = Vector2.new(0.5, 0.5), Parent = frame }
 	local days = #Config.Streak.Minutes
 	local coin = if day == days
 		then CosmeticIcons.gift({
-			Size = 52,
+			Size = 48,
 			Position = place.Position,
 			AnchorPoint = place.AnchorPoint,
 			Parent = frame,
