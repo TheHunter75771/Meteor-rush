@@ -26,6 +26,11 @@
     any name. meshes\skins holds each pickaxe cut in three for the skins
     (made by scripts\make-skin-pieces.py).
 
+    Everything is uploaded to the Roblox group in $GroupId below, because a
+    group's game can only load models that the group owns. uploads.json notes
+    the owner of each upload, so files uploaded to another account are uploaded
+    again, after asking first.
+
     Run with -ResetKey to enter a new user id and API key.
 #>
 
@@ -44,6 +49,9 @@ $ConfigFile = Join-Path $Repo "src/shared/Config.luau"
 $ApiBase = if ($env:METEOR_RUSH_API_BASE) { $env:METEOR_RUSH_API_BASE } else { "https://apis.roblox.com/assets/v1" }
 $SettingsRoot = if ($env:APPDATA) { $env:APPDATA } else { $HOME }
 $SettingsFile = Join-Path $SettingsRoot "MeteorRush\open-cloud.json"
+# The Roblox group that owns the game: Hunter Game Productions.
+$GroupId = "351078463"
+$Owner = "group:$GroupId"
 $MaxBytes = 20MB
 $ContentTypes = @{ ".fbx" = "model/fbx"; ".glb" = "model/gltf-binary" }
 $SoundTypes = @{ ".ogg" = "audio/ogg" }
@@ -93,7 +101,7 @@ function Get-FriendlyError($status, $body) {
     switch ($status) {
         400 { return "Roblox rejected the file or request: $body" }
         401 { return "The API key was not accepted. Check it was copied fully, or run upload-meshes.cmd -ResetKey." }
-        403 { return "The API key isn't allowed to do this. Check it has the 'assets' API with Read and Write, and that 'Restrict IP addresses' is off or lists your IP. ($body)" }
+        403 { return "The API key isn't allowed to do this. Check it has the 'assets' API with Read and Write, and that 'Restrict IP addresses' is off or lists your IP. The key must come from the Roblox account that owns the group. ($body)" }
         429 { return "Roblox says too many uploads. Wait a minute and run it again." }
         default { return "Roblox returned error $status`: $body" }
     }
@@ -128,7 +136,7 @@ function New-UploadRequest($settings, $path, $displayName, $madeWith) {
         assetType       = $assetType
         displayName     = $displayName
         description     = $about
-        creationContext = @{ creator = @{ userId = $settings.UserId } }
+        creationContext = @{ creator = @{ groupId = $GroupId } }
     } | ConvertTo-Json -Depth 5 -Compress
 
     $form = [System.Net.Http.MultipartFormDataContent]::new()
@@ -183,7 +191,7 @@ function Write-Manifest($entries) {
     $json = [ordered]@{
         note    = "Written by upload-meshes.cmd. Remove an entry to take that mesh out of the game."
         uploads = @($sorted | ForEach-Object {
-                [ordered]@{ kind = $_.kind; name = $_.name; file = $_.file; hash = $_.hash; modelId = $_.modelId }
+                [ordered]@{ kind = $_.kind; name = $_.name; file = $_.file; hash = $_.hash; modelId = $_.modelId; owner = "$($_.owner)" }
             })
     } | ConvertTo-Json -Depth 5
     Write-Utf8 $ManifestFile (($json -replace "`r`n", "`n") + "`n")
@@ -382,12 +390,16 @@ foreach ($entry in $entries) { $byKey["$($entry.kind)|$($entry.name)"] = $entry 
 
 $pending = [System.Collections.ArrayList]::new()
 $skipped = 0
+$moving = 0 # files that didn't change but belong to another account
 foreach ($item in $found) {
     $hash = Get-CachedHash $item.path
     $existing = $byKey["$($item.kind)|$($item.name)"]
     if ($existing -and $existing.hash -eq $hash) {
-        $skipped++
-        continue
+        if ($existing.owner -eq $Owner) {
+            $skipped++
+            continue
+        }
+        $moving++
     }
     [void]$pending.Add([pscustomobject]@{
             Item = $item; Hash = $hash; Tries = 0; NotBefore = [DateTime]::MinValue
@@ -433,6 +445,16 @@ function Retry-Later($job, $problem, $maxTries, $active) {
         Write-Host "  $($job.Item.file): failed." -ForegroundColor Red
         Write-Host "    $problem" -ForegroundColor Red
         $script:failed++
+    }
+}
+
+if ($moving -gt 0) {
+    Step "Moving models to the group"
+    Write-Host "$moving file(s) belong to another Roblox account and need to be uploaded again for the group."
+    Write-Host "Until the game itself is moved to the group, it can't load the new copies and shows plain shapes instead." -ForegroundColor Yellow
+    if (-not (Confirm-Yes "Upload them to the group now?")) {
+        Write-Host "Nothing was uploaded."
+        exit 0
     }
 }
 
@@ -514,7 +536,7 @@ if ($pending.Count -gt 0) {
                 $key = "$($item.kind)|$($item.name)"
                 $existing = $byKey[$key]
                 if ($existing) { $entries.Remove($existing) }
-                $entry = [pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $job.Hash; modelId = $modelId }
+                $entry = [pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $job.Hash; modelId = $modelId; owner = $Owner }
                 [void]$entries.Add($entry)
                 $byKey[$key] = $entry
                 $changes += "$($item.kind) $($item.name)"
@@ -548,6 +570,13 @@ foreach ($entry in @($entries)) {
             $changes += "removed $($entry.kind) $($entry.name)"
         }
     }
+}
+
+# Anything the group doesn't own by now either failed or has no file on this PC.
+$left = @($entries | Where-Object { $_.owner -ne $Owner })
+if ($left.Count -gt 0) {
+    Write-Host "`n$($left.Count) model(s) in the game don't belong to the group yet:" -ForegroundColor Yellow
+    foreach ($entry in $left) { Write-Host "  $($entry.file)" -ForegroundColor Yellow }
 }
 
 if ($changes.Count -eq 0) {

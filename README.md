@@ -384,7 +384,7 @@ never breaks the game.
 
    The mesh files stay on your PC. Git ignores them.
 3. **Double-click `upload-meshes.cmd`.** It uploads every new or changed file
-   to your Roblox account, writes the ids into the game, and commits them.
+   to the Roblox group, Hunter Game Productions, writes the ids into the game, and commits them.
    Then click **Push origin** in GitHub Desktop. Running it again skips files
    it already uploaded. If you delete a file from `meshes`, it asks whether to
    take that mesh out of the game.
@@ -397,8 +397,10 @@ never breaks the game.
 
 ### One-time setup: an Open Cloud API key
 
-`upload-meshes.cmd` needs a key that lets it upload to your account. You make
-it once.
+`upload-meshes.cmd` needs a key that lets it upload to the group. Make it on the
+Roblox account that owns the group. You make it once, and a key you already use
+for this should keep working. The group's id is `$GroupId` in
+`scripts/upload-meshes.ps1`.
 
 1. Open the [Creator Dashboard](https://create.roblox.com/dashboard/credentials),
    go to **Open Cloud > API Keys**, and click **Create API Key**.
