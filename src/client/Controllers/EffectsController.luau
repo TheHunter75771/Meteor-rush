@@ -257,10 +257,22 @@ end
 
 -- Meteor hits ------------------------------------------------------------------
 
+-- Fades out a floating number together with its outline.
+local function fadeOut(label: TextLabel, seconds: number)
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(label, info, { TextTransparency = 1 }):Play()
+	local outline = label:FindFirstChild("TextOutline")
+	if outline then
+		TweenService:Create(outline, info, { Transparency = 1 }):Play()
+	end
+end
+
 local function showOrePopup(meteor: BasePart, amount: number)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(90, 40)
-	gui.StudsOffset = Vector3.new(math.random(-2, 2), meteor.Size.X / 2 + 3, 0)
+	gui.Size = UDim2.fromOffset(150 * Ui.getScale(), 46 * Ui.getScale())
+	-- To one side and low, clear of the health bar and the messages at the top.
+	local side = if math.random() < 0.5 then -1 else 1
+	gui.StudsOffset = Vector3.new(side * (meteor.Size.X / 2 + 1.5), math.random(), 0)
 	gui.AlwaysOnTop = true
 	gui.Adornee = meteor
 	gui.Parent = player:WaitForChild("PlayerGui")
@@ -271,9 +283,8 @@ local function showOrePopup(meteor: BasePart, amount: number)
 		Color = Color3.fromRGB(220, 170, 255),
 		Parent = gui,
 	})
-	label.TextStrokeTransparency = 0.2
-	TweenService:Create(gui, TweenInfo.new(0.8), { StudsOffset = gui.StudsOffset + Vector3.new(0, 4, 0) }):Play()
-	TweenService:Create(label, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TweenService:Create(gui, TweenInfo.new(0.8), { StudsOffset = gui.StudsOffset + Vector3.new(0, 2.5, 0) }):Play()
+	fadeOut(label, 0.8)
 	Debris:AddItem(gui, 0.85)
 end
 
@@ -479,7 +490,7 @@ local function coinPop(amount: number)
 		return
 	end
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(120, 44)
+	gui.Size = UDim2.fromOffset(180 * Ui.getScale(), 50 * Ui.getScale())
 	-- 6 studs toward the camera, so the status screen above the vault can't hide it.
 	gui.StudsOffset = Vector3.new(math.random(-2, 2), 6, 6)
 	gui.MaxDistance = 120
@@ -492,9 +503,8 @@ local function coinPop(amount: number)
 		Color = Ui.Colors.Accent,
 		Parent = gui,
 	})
-	label.TextStrokeTransparency = 0.2
 	TweenService:Create(gui, TweenInfo.new(1), { StudsOffset = gui.StudsOffset + Vector3.new(0, 5, 0) }):Play()
-	TweenService:Create(label, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	fadeOut(label, 1)
 	Debris:AddItem(gui, 1.05)
 end
 

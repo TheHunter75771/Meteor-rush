@@ -191,9 +191,9 @@ Config.Stations = {
 
 -- How big the screens and buttons are. Raise FullSizeAt to make everything smaller.
 Config.Ui = {
-	FullSizeAt = 1200, -- pixels of screen height at which the UI is drawn at its full size
-	MinScale = 0.6, -- phones stop here, so text stays readable and buttons easy to tap
-	MaxScale = 1.1,
+	FullSizeAt = 760, -- pixels of screen height at which the UI is drawn at its full size
+	MinScale = 0.68, -- phones stop here, so text stays readable and buttons easy to tap
+	MaxScale = 1.3,
 }
 
 -- The settings menu. What each choice does, and what a new player starts with.
@@ -2018,6 +2018,7 @@ Config.Sounds = {
 	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
+	Click = "rbxasset://sounds/volume_slider.ogg", -- any button in the UI
 	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.

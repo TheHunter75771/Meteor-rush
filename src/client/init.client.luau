@@ -18,6 +18,7 @@ require(Controllers.VillageController).init()
 MainMenu.run() -- waits until the player has picked a save and stands in the world
 
 require(Controllers.HudController).init()
+require(Controllers.PlayerListController).init()
 require(Controllers.BeaconController).init()
 require(Controllers.SwingController).init()
 require(Controllers.MiningController).init()

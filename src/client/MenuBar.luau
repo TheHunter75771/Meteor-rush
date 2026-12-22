@@ -15,7 +15,7 @@ export type Entry = {
 	setBadge: (on: boolean) -> (), -- a red dot: there is something new inside
 }
 
-local SIZE = 46
+local SIZE = 50
 local GAP = 8
 
 local row: Frame? = nil
@@ -26,7 +26,7 @@ local function getRow(): Frame
 	end
 	local frame = Instance.new("Frame")
 	frame.Name = "MenuBar"
-	frame.Position = UDim2.fromOffset(198, 58)
+	frame.Position = UDim2.fromOffset(214, 2)
 	frame.Size = UDim2.fromOffset(0, SIZE)
 	frame.AutomaticSize = Enum.AutomaticSize.X
 	frame.BackgroundTransparency = 1
@@ -62,7 +62,7 @@ function MenuBar.add(props: {
 		padding:Destroy()
 	end
 	props.Icon({
-		Size = 32,
+		Size = 35,
 		Position = UDim2.new(0.5, 0, 0.5, -2),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,

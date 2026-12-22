@@ -67,7 +67,7 @@ local function close()
 		model:SetAttribute("Talking", nil)
 	end
 	talkingTo = nil
-	panel.Visible = false
+	Ui.setOpen(panel, false)
 	PromptLock.set("Talk", false)
 end
 
@@ -184,7 +184,7 @@ local function open(model: Model)
 	model:SetAttribute("Talking", true)
 	nameLabel.Text = text(model, "DisplayName")
 	jobLabel.Text = text(model, "JobTitle")
-	panel.Visible = true
+	Ui.setOpen(panel, true)
 	PromptLock.set("Talk", true) -- no other buttons while talking
 	local giver = giverOf(model)
 	if giver then

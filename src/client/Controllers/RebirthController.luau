@@ -110,7 +110,7 @@ function RebirthController.close()
 	gate = nil
 	sureUntil = 0
 	if window then
-		window.frame.Visible = false
+		Ui.setOpen(window.frame, false)
 	end
 	PromptLock.set("Rebirth", false)
 end
@@ -122,7 +122,7 @@ local function open(part: BasePart)
 	end
 	gate = part
 	sureUntil = 0
-	view.frame.Visible = true
+	Ui.setOpen(view.frame, true)
 	PromptLock.set("Rebirth", true)
 	refresh()
 end

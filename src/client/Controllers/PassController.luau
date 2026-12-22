@@ -41,14 +41,14 @@ end
 
 function PassController.open()
 	if panel then
-		panel.Visible = true
+		Ui.setOpen(panel, true)
 		refreshAll()
 	end
 end
 
 function PassController.close()
 	if panel then
-		panel.Visible = false
+		Ui.setOpen(panel, false)
 	end
 end
 

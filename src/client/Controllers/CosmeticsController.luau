@@ -65,14 +65,14 @@ local onOpen: () -> () = function() end
 
 function CosmeticsController.open()
 	if panel then
-		panel.Visible = true
+		Ui.setOpen(panel, true)
 		onOpen()
 	end
 end
 
 function CosmeticsController.close()
 	if panel then
-		panel.Visible = false
+		Ui.setOpen(panel, false)
 	end
 end
 

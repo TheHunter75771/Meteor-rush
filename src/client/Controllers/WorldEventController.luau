@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 local ShowerController = require(script.Parent.ShowerController)
@@ -21,7 +22,7 @@ local WorldEventController = {}
 
 local player = Players.LocalPlayer
 
-local HEIGHT = 48
+local HEIGHT = 58
 local NEAR = 45 -- studs: close enough to need no arrow
 
 local LOOKS: { [WorldEvents.Event]: { Title: string, Note: string, Color: Color3 } } = {
@@ -52,8 +53,10 @@ function WorldEventController.init()
 	local frame = Instance.new("Frame")
 	frame.Name = "WorldEventPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.new(0.5, 0, 0, 82)
-	frame.Size = UDim2.fromOffset(300, HEIGHT)
+	TopBar.onPlaced(function(below)
+		frame.Position = UDim2.new(0.5, 0, 0, below)
+	end)
+	frame.Size = UDim2.fromOffset(360, HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Visible = false
 	frame.Parent = Ui.getScreen()
@@ -61,7 +64,7 @@ function WorldEventController.init()
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.fromOffset(200, 19),
+		Size = UDim2.fromOffset(250, 23),
 		Position = UDim2.fromOffset(13, 5),
 		Parent = frame,
 	})
@@ -69,7 +72,7 @@ function WorldEventController.init()
 	local timeLabel = Ui.label({
 		Name = "Time",
 		Text = "",
-		Size = UDim2.fromOffset(60, 19),
+		Size = UDim2.fromOffset(76, 23),
 		Position = UDim2.new(1, -13, 0, 5),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Gold,
@@ -79,8 +82,8 @@ function WorldEventController.init()
 	local note = Ui.label({
 		Name = "Note",
 		Text = "",
-		Size = UDim2.fromOffset(246, 15),
-		Position = UDim2.fromOffset(13, 27),
+		Size = UDim2.fromOffset(300, 20),
+		Position = UDim2.fromOffset(13, 31),
 		Color = Ui.Colors.Soft,
 		Parent = frame,
 	})
@@ -88,8 +91,8 @@ function WorldEventController.init()
 	local arrow = Ui.label({
 		Name = "Arrow",
 		Text = "▲",
-		Size = UDim2.fromOffset(16, 16),
-		Position = UDim2.new(1, -21, 0, 35),
+		Size = UDim2.fromOffset(20, 20),
+		Position = UDim2.new(1, -22, 0, 41),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = frame,
 	})
@@ -138,9 +141,10 @@ function WorldEventController.init()
 		local from = rootPosition()
 		local away = from ~= nil and Planet.isAt(from) -- too far to take part
 		giantHere = giantHere and not away
-		frame.Visible = WorldEvents.current() ~= nil and not giantHere and not away
+		local on = WorldEvents.current() ~= nil and not giantHere and not away
+		Ui.setOpen(frame, on)
 		if not giantHere then -- GiantController moves these for its own bar
-			local drop = if frame.Visible then HEIGHT + 10 else 0
+			local drop = if on then HEIGHT + 10 else 0
 			HudController.setMessageDrop(drop)
 			ShowerController.setBannerDrop(drop)
 		end

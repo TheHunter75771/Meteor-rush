@@ -4,6 +4,8 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local SoundService = game:GetService("SoundService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
@@ -222,15 +224,74 @@ function Ui.label(props: {
 	return l
 end
 
-function Ui.button(props: {
-	Name: string,
-	Text: string,
-	Size: UDim2,
-	Position: UDim2?,
-	AnchorPoint: Vector2?,
-	Color: Color3?,
-	Parent: Instance,
-}): TextButton
+local HOVER = 1.06
+local PRESSED = 0.88
+local HOVER_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS_INFO = TweenInfo.new(0.06)
+local RELEASE_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+local clickSound: Sound? = nil
+local function click()
+	local sound = clickSound
+	if sound == nil then
+		local new = Instance.new("Sound")
+		new.Name = "Click"
+		new.SoundId = Config.Sounds.Click
+		new.Volume = 0.3
+		new.PlaybackSpeed = 1.7
+		new.Parent = SoundService
+		clickSound = new
+		sound = new
+	end
+	(sound :: Sound):Play()
+end
+
+-- Buttons grow a little under the mouse, squash when pressed and spring back.
+local function animateButton(b: TextButton, quiet: boolean?)
+	local scale = Instance.new("UIScale")
+	scale.Parent = b
+	local hovered = false
+	local function go(size: number, info: TweenInfo)
+		TweenService:Create(scale, info, { Scale = size }):Play()
+	end
+	local function isPress(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.KeyCode == Enum.KeyCode.ButtonA
+	end
+	b.InputBegan:Connect(function(input)
+		if isPress(input) then
+			go(PRESSED, PRESS_INFO)
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+			hovered = true
+			go(HOVER, HOVER_INFO)
+		end
+	end)
+	b.InputEnded:Connect(function(input)
+		if isPress(input) then
+			go(if hovered then HOVER else 1, RELEASE_INFO)
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+			hovered = false
+			go(1, HOVER_INFO)
+		end
+	end)
+	if not quiet then
+		b.Activated:Connect(click)
+	end
+end
+
+function Ui.button(
+	props: {
+		Name: string,
+		Text: string,
+		Size: UDim2,
+		Position: UDim2?,
+		AnchorPoint: Vector2?,
+		Color: Color3?,
+		Quiet: boolean?, -- no click sound, for buttons that are held down
+		Parent: Instance,
+	}
+): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = props.Name
 	b.Text = props.Text
@@ -264,42 +325,57 @@ function Ui.button(props: {
 	padding.PaddingRight = UDim.new(0.08, 0)
 	padding.Parent = b
 
-	-- Squish a little when pressed, so taps feel responsive on touch screens.
-	local scale = Instance.new("UIScale")
-	scale.Parent = b
-	local pressInfo = TweenInfo.new(0.07)
-	local releaseInfo = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	b.InputBegan:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			TweenService:Create(scale, pressInfo, { Scale = 0.9 }):Play()
-		end
-	end)
-	b.InputEnded:Connect(function(input)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			TweenService:Create(scale, releaseInfo, { Scale = 1 }):Play()
-		end
-	end)
+	animateButton(b, props.Quiet)
 	return b
 end
 
 local screens: { [string]: ScreenGui } = {}
 local scales: { UIScale } = {}
 local chosenSize = 1 -- from the settings menu
-local fitted: { [Frame]: UIScale } = {}
+local scaledListeners: { () -> () } = {}
+
+-- Windows and cards that open and close with a pop.
+type Pop = {
+	Scale: UIScale,
+	Fits: boolean, -- shrinks when the screen is too small for it
+	Full: number, -- its scale when it is all the way open
+	Open: boolean,
+	Tween: Tween?,
+	Turn: number, -- goes up with every opening and closing
+}
+local pops: { [GuiObject]: Pop } = setmetatable({}, { __mode = "k" }) :: any
+
+local OPEN_FROM, CLOSE_TO = 0.7, 0.8
+local OPEN_INFO = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local CLOSE_TIME = 0.12
+local CLOSE_INFO = TweenInfo.new(CLOSE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 -- Shrinks a window that is too big for a small screen.
-local function fitWindow(frame: Frame, scale: UIScale)
+local function fitWindow(frame: GuiObject, pop: Pop)
 	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
-	if gui and gui.AbsoluteSize.Y > 0 then
+	if pop.Fits and gui and gui.AbsoluteSize.Y > 0 then
 		local room = gui.AbsoluteSize / currentScale - Vector2.new(16, 16)
-		scale.Scale = math.min(1, room.X / frame.Size.X.Offset, room.Y / frame.Size.Y.Offset)
+		local full = math.min(1, room.X / frame.Size.X.Offset, room.Y / frame.Size.Y.Offset)
+		if full ~= pop.Full then
+			pop.Full = full
+			if pop.Tween then
+				pop.Tween:Cancel()
+			end
+			pop.Scale.Scale = full
+		end
 	end
+end
+
+local function getPop(frame: GuiObject): Pop
+	local known = pops[frame]
+	if known then
+		return known
+	end
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	local pop: Pop = { Scale = scale, Fits = false, Full = 1, Open = frame.Visible, Tween = nil, Turn = 0 }
+	pops[frame] = pop
+	return pop
 end
 
 local function rescale()
@@ -314,8 +390,11 @@ local function rescale()
 		for stroke, thickness in strokes do
 			setThickness(stroke, thickness)
 		end
-		for frame, scale in fitted do
-			fitWindow(frame, scale)
+		for frame, pop in pops do
+			fitWindow(frame, pop)
+		end
+		for _, listener in scaledListeners do
+			task.spawn(listener)
 		end
 	end
 end
@@ -350,6 +429,13 @@ function Ui.getScreen(): ScreenGui
 	return makeScreen("MeteorRushHUD", 0)
 end
 
+-- For what stands level with Roblox's own buttons (see TopBar). Windows open over it.
+function Ui.getTopScreen(): ScreenGui
+	local gui = makeScreen("MeteorRushTop", -1)
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	return gui
+end
+
 -- For full-screen views such as the shops. Stays up while the HUD is hidden.
 function Ui.getStageScreen(): ScreenGui
 	return makeScreen("MeteorRushStage", 5)
@@ -378,25 +464,69 @@ function Ui.setSize(size: number)
 	end
 end
 
+-- Runs `listener` whenever the size of the UI has changed.
+function Ui.onScaled(listener: () -> ())
+	table.insert(scaledListeners, listener)
+end
+
 -- Keeps a window with a fixed size inside the screen, however small that is.
 function Ui.fit(frame: Frame)
 	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
 	assert(gui, "a window must be on a screen before Ui.fit")
-	local scale = Instance.new("UIScale")
-	scale.Parent = frame
-	fitted[frame] = scale
+	local pop = getPop(frame)
+	pop.Fits = true
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		fitWindow(frame, scale)
+		fitWindow(frame, pop)
 	end)
-	fitWindow(frame, scale)
+	fitWindow(frame, pop)
 end
 
 -- Call this after changing the size of a window that uses Ui.fit.
 function Ui.refit(frame: Frame)
-	local scale = fitted[frame]
-	if scale then
-		fitWindow(frame, scale)
+	local pop = pops[frame]
+	if pop then
+		fitWindow(frame, pop)
 	end
+end
+
+-- Opens or closes a window or card with a little pop. Use this instead of setting
+-- Visible. It may be called again and again with the same value.
+function Ui.setOpen(frame: GuiObject, on: boolean)
+	local pop = getPop(frame)
+	if pop.Open == on then
+		return
+	end
+	pop.Open = on
+	pop.Turn += 1
+	local turn = pop.Turn
+	if pop.Tween then
+		pop.Tween:Cancel()
+	end
+	if on then
+		if not frame.Visible then
+			pop.Scale.Scale = pop.Full * OPEN_FROM
+			frame.Visible = true
+		end
+	else
+		task.delay(CLOSE_TIME, function()
+			if pop.Turn == turn then
+				frame.Visible = false
+			end
+		end)
+	end
+	local tween = TweenService:Create(
+		pop.Scale,
+		if on then OPEN_INFO else CLOSE_INFO,
+		{ Scale = if on then pop.Full else pop.Full * CLOSE_TO }
+	)
+	pop.Tween = tween
+	tween:Play()
+end
+
+-- False as soon as a window starts to close, while Visible is still true.
+function Ui.isOpen(frame: GuiObject): boolean
+	local pop = pops[frame]
+	return if pop then pop.Open else frame.Visible
 end
 
 -- How many pixels one UI unit is on this screen.
@@ -414,9 +544,37 @@ function Ui.setFocused(on: boolean)
 	end
 	focused = on
 	Ui.getScreen().Enabled = not on
+	Ui.getTopScreen().Enabled = not on
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
 	end
+end
+
+-- Runs now and whenever the player starts or stops using the touch screen. The round
+-- thumb buttons are only there for touch: a computer has keys and a mouse for them.
+local touching: boolean? = nil
+local touchListeners: { (boolean) -> () } = {}
+function Ui.onTouch(listener: (touching: boolean) -> ())
+	if touching == nil then
+		touching = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		UserInputService.LastInputTypeChanged:Connect(function(last)
+			local now = touching
+			if last == Enum.UserInputType.Touch then
+				now = true
+			elseif last == Enum.UserInputType.Keyboard or last == Enum.UserInputType.MouseButton1 then
+				-- A phone without a keyboard always keeps its buttons.
+				now = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			end
+			if now ~= touching then
+				touching = now
+				for _, each in touchListeners do
+					task.spawn(each, now == true)
+				end
+			end
+		end)
+	end
+	table.insert(touchListeners, listener)
+	listener(touching == true)
 end
 
 function Ui.isFocused(): boolean
@@ -425,6 +583,17 @@ end
 
 function Ui.onFocus(listener: (boolean) -> ())
 	table.insert(focusListeners, listener)
+end
+
+-- 950, 12.5K, 3.4M: for places where a long number has no room.
+function Ui.shortNumber(n: number): string
+	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } :: { { any } } do
+		if n >= step[1] then
+			local value = math.floor(n / step[1] * 10) / 10
+			return if value >= 100 then `{math.floor(value)}{step[2]}` else `{value}{step[2]}`
+		end
+	end
+	return tostring(math.floor(n))
 end
 
 function Ui.formatNumber(n: number): string

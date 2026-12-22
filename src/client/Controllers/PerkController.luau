@@ -2,7 +2,7 @@
 --[[
 	PerkController: what some game passes, products and friends add to the screen.
 
-	- Auto Mine: an AUTO switch above the MINE button.
+	- Auto Mine: an AUTO switch above the MINE button, or in the corner on computers.
 	- Pocket Beacon: a BEAM button above the SPRINT button. It counts down until it
 	  can be used again. Computers can also press B.
 	- 2x Coins: a timer on the right while the boost runs.
@@ -20,6 +20,8 @@ local Community = require(ReplicatedStorage.Shared.Community)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Look = require(script.Parent.Parent.Look)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local MiningController = require(script.Parent.MiningController)
 
@@ -48,7 +50,6 @@ local function buildAuto()
 		Name = "AutoButton",
 		Text = "AUTO OFF",
 		Size = UDim2.fromOffset(76, 48),
-		Position = UDim2.new(1, -40, 1, -308),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
 		Parent = Ui.getScreen(),
@@ -57,6 +58,9 @@ local function buildAuto()
 		autoOn = not autoOn
 		button.Text = if autoOn then "AUTO ON" else "AUTO OFF"
 		button.BackgroundColor3 = if autoOn then AUTO_COLOR else OFF_COLOR
+	end)
+	Ui.onTouch(function(touching)
+		button.Position = if touching then UDim2.new(1, -40, 1, -308) else UDim2.new(1, -24, 1, -36)
 	end)
 	showWhileOwned(button, "AutoMine")
 
@@ -90,13 +94,15 @@ local function buildBeam()
 		Name = "BeamButton",
 		Text = "BEAM",
 		Size = UDim2.fromOffset(72, 72),
-		Position = UDim2.new(1, -146, 1, -258),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = BEAM_COLOR,
 		Parent = Ui.getScreen(),
 	})
 	Ui.corner(button, 36)
 	button.Activated:Connect(beam)
+	Ui.onTouch(function(touching)
+		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -24)
+	end)
 	showWhileOwned(button, "PocketBeacon")
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.B then
@@ -114,45 +120,40 @@ local function buildBeam()
 	end)
 end
 
-local BOOST_TOP, BOOST_HEIGHT = 84, 32
-
-local function boostLabel(name: string, height: number, color: Color3): TextLabel
-	local label = Ui.label({
-		Name = name,
-		Text = "",
-		Size = UDim2.fromOffset(190, height),
-		Position = UDim2.new(1, -16, 0, BOOST_TOP),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = color,
-		Parent = Ui.getScreen(),
-	})
-	label.TextXAlignment = Enum.TextXAlignment.Right
-	Ui.outline(label)
-	return label
+-- The Coin boosts, on dark pills under the player list so they read on any sky.
+local function boostLabel(name: string, order: number, color: Color3): (Frame, TextLabel)
+	local pill = Look.box(name, UDim2.fromOffset(250, 34), UDim2.new(), Ui.Colors.Well, TopBar.getColumn())
+	pill.LayoutOrder = order
+	Ui.chunky(pill, 17, 2)
+	return pill,
+		Ui.label({
+			Name = "Value",
+			Text = "",
+			Size = UDim2.new(1, -24, 0, 22),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Color = color,
+			Parent = pill,
+		})
 end
 
 local function buildBoosts()
-	local label = boostLabel("BoostTimer", BOOST_HEIGHT, AUTO_COLOR)
-	local friends = boostLabel("FriendBoost", 26, FRIEND_COLOR)
-	local community = boostLabel("CommunityBoost", 26, COMMUNITY_COLOR)
+	local timer, timerText = boostLabel("BoostTimer", 10, AUTO_COLOR)
+	local friends, friendsText = boostLabel("FriendBoost", 11, FRIEND_COLOR)
+	local community, communityText = boostLabel("CommunityBoost", 12, COMMUNITY_COLOR)
 	local function update()
 		local left = player:GetAttribute("BoostLeft")
 		local seconds = if typeof(left) == "number" then left else 0
-		label.Visible = seconds > 0
-		label.Text = string.format("2x Coins %d:%02d", seconds // 60, seconds % 60)
+		timer.Visible = seconds > 0
+		timerText.Text = string.format("2x Coins %d:%02d", seconds // 60, seconds % 60)
 
 		local percent = Friends.percent(player)
 		friends.Visible = percent > 0
-		friends.Text = `Friends +{percent}% Coins`
+		friendsText.Text = `Friends +{percent}% Coins`
 
 		local boost = Community.multiplier()
 		community.Visible = boost > 1
-		community.Text = `Community {Community.format(boost)} Coins`
-
-		-- Lines move up when there is nothing above them.
-		local top = BOOST_TOP + (if seconds > 0 then BOOST_HEIGHT + 4 else 0)
-		friends.Position = UDim2.new(1, -16, 0, top)
-		community.Position = UDim2.new(1, -16, 0, top + (if percent > 0 then 30 else 0))
+		communityText.Text = `Community {Community.format(boost)} Coins`
 	end
 	player:GetAttributeChangedSignal("BoostLeft"):Connect(update)
 	player:GetAttributeChangedSignal(Friends.Attribute):Connect(update)

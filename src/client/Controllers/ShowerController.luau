@@ -102,13 +102,13 @@ function ShowerController.init()
 	-- Countdown pill ------------------------------------------------------
 	local pill = Instance.new("Frame")
 	pill.Name = "ShowerTimer"
-	pill.Position = UDim2.fromOffset(16, 64)
-	pill.Size = UDim2.fromOffset(172, 34)
+	pill.Position = UDim2.fromOffset(12, 7)
+	pill.Size = UDim2.fromOffset(192, 40)
 	pill.BackgroundColor3 = IDLE_COLOR
 	pill.Parent = screen
-	Ui.chunky(pill, 17, 3)
+	Ui.chunky(pill, 20, 3)
 	Ui.meteorIcon({
-		Size = 28,
+		Size = 32,
 		Position = UDim2.new(0, 6, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
@@ -116,8 +116,8 @@ function ShowerController.init()
 	local pillLabel = Ui.label({
 		Name = "Value",
 		Text = "Shower in --:--",
-		Size = UDim2.new(1, -50, 0, 21),
-		Position = UDim2.new(0, 39, 0.5, 0),
+		Size = UDim2.new(1, -56, 0, 25),
+		Position = UDim2.new(0, 44, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
 	})

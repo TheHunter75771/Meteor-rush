@@ -120,6 +120,7 @@ local function buildButton()
 	local screen = Ui.getScreen()
 	-- Left of the MINE button, so the right thumb can reach both.
 	local b = Ui.button({
+		Quiet = true,
 		Name = "SprintButton",
 		Text = "SPRINT",
 		Size = UDim2.fromOffset(72, 72),
@@ -134,11 +135,8 @@ local function buildButton()
 		apply()
 	end)
 	-- Keyboard players have Shift; only show the button on touch screens.
-	b.Visible = UserInputService.TouchEnabled
-	UserInputService.LastInputTypeChanged:Connect(function(inputType)
-		if inputType == Enum.UserInputType.Touch then
-			b.Visible = true
-		end
+	Ui.onTouch(function(touching)
+		b.Visible = touching
 	end)
 	button = b
 end

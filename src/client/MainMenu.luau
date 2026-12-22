@@ -411,7 +411,7 @@ local function buildSaves(screen: ScreenGui): Frame
 		Parent = window,
 	})
 	close.Activated:Connect(function()
-		window.Visible = false
+		Ui.setOpen(window, false)
 	end)
 	local message = Ui.label({
 		Name = "Message",
@@ -458,7 +458,7 @@ local function buildSaves(screen: ScreenGui): Frame
 	say = function(what)
 		message.Text = what
 		if what ~= "" then
-			window.Visible = true
+			Ui.setOpen(window, true)
 		end
 	end
 	return window
@@ -641,6 +641,7 @@ end
 local function setRobloxUi(on: boolean)
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, on)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- PlayerListController has our own
 	end)
 	pcall(function()
 		GuiService.TouchControlsEnabled = on
@@ -698,7 +699,7 @@ function MainMenu.run()
 		local saves: Frame
 		local setTitle = buildTitle(screen, function()
 			say("")
-			saves.Visible = true
+			Ui.setOpen(saves, true)
 		end)
 		saves = buildSaves(screen)
 		saves:GetPropertyChangedSignal("Visible"):Connect(function()

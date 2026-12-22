@@ -329,6 +329,7 @@ local function setScreen(on: boolean)
 	local playerGui = player:WaitForChild("PlayerGui")
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, on)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	end)
 	UserInputService.MouseIconEnabled = on
 	PromptLock.set("Trailer", not on)
