@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
+local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local DroneController = require(script.Parent.DroneController)
@@ -198,9 +199,8 @@ local SHOTS: { [string]: Shot } = {
 				local left = leftAt or (if findDrone("Out", 1) then t else math.huge)
 				leftAt = if left < math.huge then left else nil
 				local k = ease((t - left) / 1.6)
-				return stage.From * Vector3.new(-15, 4.6, -179),
-					stage.From * Vector3.new(1, lerp(4, 13, k), -154),
-					lerp(42, 60, k)
+				local bay = stage.From * Layout.DroneBay
+				return bay * Vector3.new(-15, 5.6, -26.6), bay * Vector3.new(1, lerp(4.3, 13, k), -1.6), lerp(42, 60, k)
 			end
 		end,
 	},

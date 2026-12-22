@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DroneShape = require(ReplicatedStorage.Shared.DroneShape)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 
 local DroneModel = require(script.Parent.Parent.DroneModel)
@@ -23,6 +24,11 @@ local DroneController = {}
 local SPARK = Color3.fromRGB(255, 150, 60)
 local DUST = Color3.fromRGB(150, 132, 118)
 local COIN = Color3.fromRGB(255, 214, 90)
+
+local ORE = Color3.fromRGB(150, 90, 215)
+local STAR_ORE = Color3.fromRGB(255, 205, 80)
+local ORE_COUNT = 7 -- pieces that fall into the hopper
+local ORE_GRAVITY = 40
 
 local REST_SPEED = 0.12 -- how fast the rotors turn on the landing pad, as a share of that
 local FOLLOW_SPEED = 12 -- how quickly it slides over when its trip changes in mid-air
@@ -50,6 +56,10 @@ type View = {
 	Changed: RBXScriptConnection?,
 }
 
+-- A piece of ore on its way down into the hopper.
+type Falling = { Part: Part, From: Vector3, To: Vector3, StartsAt: number, Time: number, Turn: CFrame }
+
+local falling: { Falling } = {}
 local views: { [Instance]: View } = {}
 local holder: Folder
 local anchor: BasePart -- carries the far ends of the beams
@@ -64,21 +74,72 @@ local function vectorOf(marker: Instance, name: string): Vector3
 	return if typeof(value) == "Vector3" then value else Vector3.zero
 end
 
+-- The drone lets go of its ore, which falls into the hopper below it.
+local function dropOre(view: View, target: Vector3, isStar: boolean)
+	local from = view.At + Vector3.new(0, DroneShape.Cargo.Y * Config.Drones.Size, 0)
+	for i = 1, ORE_COUNT do
+		local start = from + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 1.6
+		local stop = target + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 3
+		local piece = Instance.new("Part")
+		piece.Name = "DroneOrePiece"
+		piece.Anchored = true
+		piece.CanCollide = false
+		piece.CanQuery = false
+		piece.CanTouch = false
+		piece.CastShadow = false
+		piece.Size = Vector3.new(1, 0.85, 0.95) * (0.7 + math.random() * 0.4)
+		piece.Color = if isStar then STAR_ORE else ORE
+		piece.Material = Enum.Material.Slate
+		piece.CFrame = CFrame.new(start)
+		piece.Parent = holder
+		table.insert(falling, {
+			Part = piece,
+			From = start,
+			To = stop,
+			StartsAt = os.clock() + 0.4 + i * 0.09, -- once it hangs still
+			Time = math.sqrt(2 * math.max(start.Y - stop.Y, 0.1) / ORE_GRAVITY),
+			Turn = CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+		})
+	end
+end
+
+local function stepOre(clock: number)
+	for i = #falling, 1, -1 do
+		local ore = falling[i]
+		local t = math.max(clock - ore.StartsAt, 0) / ore.Time
+		if t >= 1 then
+			ore.Part:Destroy()
+			table.remove(falling, i)
+		else
+			local flat = ore.From:Lerp(ore.To, t)
+			local y = ore.From.Y + (ore.To.Y - ore.From.Y) * t * t
+			ore.Part.CFrame = CFrame.new(flat.X, y, flat.Z) * ore.Turn * CFrame.Angles(t * 3, 0, t * 2)
+		end
+	end
+end
+
 local function readTrip(view: View)
 	local marker = view.Marker
 	local phase = marker:GetAttribute("Phase")
-	if view.Trip.Phase == "Back" and phase == "Dock" and view.Shown then
-		view.Coins:Emit(16)
+	local before = view.Trip.Phase
+	if before ~= phase and view.Shown then
+		if phase == "Drop" then
+			dropOre(view, vectorOf(marker, "Aim"), marker:GetAttribute("StarHaul") == true)
+		elseif before == "Drop" then
+			view.Coins:Emit(16)
+		end
 	end
+	local via = marker:GetAttribute("Via")
 	view.Trip = {
 		Phase = (if typeof(phase) == "string" then phase else "Dock") :: Drones.Phase,
 		From = vectorOf(marker, "From"),
 		To = vectorOf(marker, "To"),
 		StartedAt = numberOf(marker, "StartedAt"),
 		Duration = numberOf(marker, "Duration"),
+		Via = if typeof(via) == "Vector3" then via else nil,
 	}
 	view.Aim = vectorOf(marker, "Aim")
-	DroneModel.setCargo(view.Drone, phase == "Back", marker:GetAttribute("StarHaul") == true)
+	DroneModel.setCargo(view.Drone, Drones.isCarrying(view.Trip.Phase), marker:GetAttribute("StarHaul") == true)
 end
 
 local function lookOf(marker: Instance): DroneModel.Look
@@ -241,11 +302,14 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 		return
 	end
 
-	-- Face the way it flies, the meteor while it drills, and the front of the plot
-	-- from just before it lands.
-	local landing = trip.Phase == "Back" and now > trip.StartedAt + trip.Duration * 0.7
-	local aims = landing or trip.Phase == "Drill" or trip.Phase == "Dock"
-	local toward = if aims then view.Aim - position else trip.To - trip.From
+	-- Face the way it flies, the meteor while it drills, the hopper from the back door on,
+	-- and away from the warehouse from just before it lands.
+	local phase = trip.Phase
+	local ahead = Drones.position(trip, now + 0.1) - Drones.position(trip, now)
+	local arriving = (phase == "Back" or phase == "Home" or phase == "Return")
+		and now > trip.StartedAt + trip.Duration * 0.7
+	local aims = arriving or phase == "Drill" or phase == "Dock" or phase == "In" or phase == "Drop"
+	local toward = if aims then view.Aim - position elseif phase == "Home" then ahead else trip.To - trip.From
 	if Vector2.new(toward.X, toward.Z).Magnitude > 0.5 then
 		local wanted = math.atan2(-toward.X, -toward.Z)
 		local turn = (wanted - view.Yaw + math.pi) % (math.pi * 2) - math.pi
@@ -255,7 +319,6 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 	local power = if trip.Phase == "Dock" then 0 else 1
 	view.Power += (power - view.Power) * math.min(1, dt * 2)
 	view.Turned += dt * (REST_SPEED + (1 - REST_SPEED) * view.Power)
-	local ahead = Drones.position(trip, now + 0.1) - Drones.position(trip, now)
 	local lean = -math.clamp(Vector2.new(ahead.X, ahead.Z).Magnitude / 0.1 / Config.Drones.Speed, 0, 1) * 0.35
 	local bob = math.sin((clock + view.Phase0) * 2.2) * 0.25 * Drones.lift(trip, now)
 	view.Drone.Root.CFrame = CFrame.new(position + Vector3.new(0, bob, 0))
@@ -329,6 +392,7 @@ function DroneController.init()
 
 	RunService.Heartbeat:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
+		stepOre(os.clock())
 		if camera == nil or next(views) == nil then
 			return
 		end
