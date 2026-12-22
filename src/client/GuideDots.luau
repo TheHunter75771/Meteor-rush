@@ -4,7 +4,8 @@
 
 	A single row of small glowing dots drifts from you toward the target, just above
 	the grass. It fades in a few steps ahead of you, so it never sticks to your
-	character, and fades out again farther on. MiningController decides the target
+	character, and fades out again farther on. Dots are measured in pixels on the
+	screen and fade away close to the camera, so one can never fill the view. MiningController decides the target
 	and the color; everything that points somewhere (meteors, your base, ore
 	beacons, quests) goes through here, so it always looks the same.
 
@@ -22,8 +23,9 @@ local Ui = require(script.Parent.Ui)
 local GuideDots = {}
 
 type Dot = {
-	Core: BasePart,
-	Halo: BasePart,
+	Spot: BasePart, -- invisible, carries the glow
+	Glow: BillboardGui,
+	Rings: { Frame }, -- see-through circles on top of each other, widest first
 	Along: number, -- studs from the player
 	Ground: number?, -- height of the ground below it, nil until it has been looked up
 	Height: number, -- where it floats now; follows Ground smoothly
@@ -40,19 +42,44 @@ local lastFrom = Vector3.zero
 local nextLookup = 1
 local rayParams = RaycastParams.new()
 
-local function newBall(name: string, parent: Instance): BasePart
-	local ball = Instance.new("Part")
-	ball.Name = name
-	ball.Shape = Enum.PartType.Ball
-	ball.Material = Enum.Material.Neon
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanTouch = false
-	ball.CanQuery = false
-	ball.CastShadow = false
-	ball.Transparency = 1
-	ball.Parent = parent
-	return ball
+-- A glow without a hard edge. Neon parts looked like flat discs up close, and a
+-- soft picture would need an upload, so it is a few circles that add up.
+local function newDot(parent: Instance, along: number): Dot
+	local spot = Instance.new("Part")
+	spot.Name = "Dot"
+	spot.Size = Vector3.one * 0.1
+	spot.Anchored = true
+	spot.CanCollide = false
+	spot.CanTouch = false
+	spot.CanQuery = false
+	spot.CastShadow = false
+	spot.Transparency = 1
+	spot.Parent = parent
+
+	local glow = Instance.new("BillboardGui")
+	glow.Name = "Glow"
+	glow.LightInfluence = 0 -- as bright at night as by day
+	glow.Active = false
+	glow.Enabled = false
+	glow.Adornee = spot
+	glow.Parent = spot
+
+	local rings: { Frame } = {}
+	for index, ring in Config.Guide.Rings do
+		local frame = Instance.new("Frame")
+		frame.Name = "Ring"
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Size = UDim2.fromScale(ring.Size, ring.Size)
+		frame.BorderSizePixel = 0
+		frame.ZIndex = index
+		frame.Parent = glow
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = frame
+		table.insert(rings, frame)
+	end
+	return { Spot = spot, Glow = glow, Rings = rings, Along = along, Ground = nil, Height = 0 }
 end
 
 -- 0 at `from`, 1 at `to`, without a hard edge.
@@ -67,6 +94,13 @@ function GuideDots.strength(along: number, distance: number): number
 	return smooth(along, guide.FadeInFrom, guide.FadeInTo)
 		* (1 - smooth(along, guide.FadeOutFrom, guide.Length))
 		* (1 - smooth(along, distance - guide.EndGap - guide.EndFade, distance - guide.EndGap))
+end
+
+-- How wide a dot is on the screen, in pixels, this far from the camera.
+function GuideDots.pixels(away: number): number
+	local guide = Config.Guide
+	local far = math.clamp((away - guide.CameraFadeTo) / (guide.Length - guide.CameraFadeTo), 0, 1)
+	return guide.NearPixels + (guide.FarPixels - guide.NearPixels) * far
 end
 
 -- Finds the ground below a point. Starting only a little above the last known
@@ -94,8 +128,7 @@ end
 
 local function hide()
 	for _, dot in dots do
-		dot.Core.Transparency = 1
-		dot.Halo.Transparency = 1
+		dot.Glow.Enabled = false
 	end
 	forgetGround()
 end
@@ -156,16 +189,19 @@ local function step(dt: number)
 		local spot = from + direction * dot.Along
 		local bob = math.sin(os.clock() * guide.BobSpeed + index) * guide.Bob
 		local position = Vector3.new(spot.X, dot.Height + guide.Hover + bob, spot.Z)
-		-- Far dots grow a little, so they stay readable on a phone.
-		local size = math.clamp((position - eye).Magnitude * guide.SizePerStud, guide.MinSize, guide.MaxSize)
-		local strength = GuideDots.strength(dot.Along, distance) * shown
-		local place = CFrame.new(position)
-		dot.Core.Size = Vector3.one * size
-		dot.Core.CFrame = place
-		dot.Core.Transparency = 1 - strength * guide.CoreStrength
-		dot.Halo.Size = Vector3.one * size * guide.HaloSize
-		dot.Halo.CFrame = place
-		dot.Halo.Transparency = 1 - strength * guide.HaloStrength
+		local away = (position - eye).Magnitude
+		local strength = GuideDots.strength(dot.Along, distance)
+			* smooth(away, guide.CameraFadeFrom, guide.CameraFadeTo)
+			* shown
+		dot.Glow.Enabled = strength > 0.01
+		if dot.Glow.Enabled then
+			local pixels = GuideDots.pixels(away)
+			dot.Spot.CFrame = CFrame.new(position)
+			dot.Glow.Size = UDim2.fromOffset(pixels, pixels)
+			for ringIndex, ring in dot.Rings do
+				ring.BackgroundTransparency = 1 - strength * guide.Rings[ringIndex].Strength
+			end
+		end
 	end
 end
 
@@ -176,8 +212,9 @@ function GuideDots.set(place: Vector3?, color: Color3)
 		return -- keeps its color while it fades out
 	end
 	for _, dot in dots do
-		dot.Core.Color = color
-		dot.Halo.Color = color
+		for index, ring in dot.Rings do
+			ring.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), Config.Guide.Rings[index].White)
+		end
 	end
 end
 
@@ -193,13 +230,7 @@ function GuideDots.init()
 	rayParams.RespectCanCollide = true -- leaves and grass don't count as ground
 	local count = math.max(1, math.floor(Config.Guide.Length / Config.Guide.Spacing))
 	for index = 1, count do
-		table.insert(dots, {
-			Core = newBall("Dot", made),
-			Halo = newBall("Glow", made),
-			Along = (index - 1) * Config.Guide.Length / count,
-			Ground = nil,
-			Height = 0,
-		})
+		table.insert(dots, newDot(made, (index - 1) * Config.Guide.Length / count))
 	end
 	RunService.RenderStepped:Connect(step)
 end

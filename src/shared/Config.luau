@@ -105,7 +105,7 @@ Config.Guide = {
 	Spacing = 3, -- between two dots
 	Speed = 5, -- studs per second the dots drift toward the target
 	FadeInFrom = 3, -- invisible this close to you...
-	FadeInTo = 9, -- ...and fully visible from here
+	FadeInTo = 7, -- ...and fully visible from here
 	FadeOutFrom = 26, -- starts to fade away again, gone at Length
 	EndGap = 3, -- the last dot stops this far before the target
 	EndFade = 5,
@@ -113,12 +113,19 @@ Config.Guide = {
 	Hover = 2.2, -- above the ground, so tall grass doesn't hide it
 	Bob = 0.12, -- how far the dots float up and down
 	BobSpeed = 2,
-	SizePerStud = 0.017, -- dot size per stud from the camera
-	MinSize = 0.34,
-	MaxSize = 0.9,
-	CoreStrength = 0.9, -- 1 = solid
-	HaloSize = 2.1, -- the soft glow around a dot, times the dot's size
-	HaloStrength = 0.3,
+	NearPixels = 20, -- how wide a dot's glow is on the screen, near the camera...
+	FarPixels = 13, -- ...and at the far end. The bright middle is about half of it.
+	CameraFadeFrom = 5, -- invisible this close to the camera...
+	CameraFadeTo = 11, -- ...and fully visible from here
+	-- The glow: circles on top of each other, as shares of its width.
+	Rings = {
+		{ Size = 1, Strength = 0.07, White = 0 },
+		{ Size = 0.84, Strength = 0.1, White = 0 },
+		{ Size = 0.69, Strength = 0.16, White = 0 },
+		{ Size = 0.55, Strength = 0.28, White = 0.05 },
+		{ Size = 0.42, Strength = 0.45, White = 0.15 },
+		{ Size = 0.28, Strength = 0.7, White = 0.35 },
+	},
 	RootHeight = 3, -- from the middle of a character down to its feet
 	LookUp = 5, -- looks for ground from this far above the last known height
 	LookDown = 40,
