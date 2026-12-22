@@ -10,6 +10,7 @@ meets the ground, and the lander's ramp points to -Z. A piece is one mesh with n
 texture: the game gives it a Roblox material and color.
 """
 
+import copy
 import importlib.util
 import math
 from pathlib import Path
@@ -378,18 +379,26 @@ def lander():
         strip = ring_point(a, 4.75)
         across = ring_point(a + math.pi / 2, 1)
         glow.leaf([add(add(strip, across, s * 0.7), (0, 1, 0), y) for s, y in ((-1, 5.6), (1, 5.6), (1, 5.95), (-1, 5.95))], ring_point(a, 1))
-    # The door faces -Z, with a ramp down to the ground.
+    # The door faces -Z, with a ramp down to the ground. The film of the trip folds the
+    # ramp up, so there it is a piece of its own, and Struts and Bands do without it.
     door = [(-1.3, 4.6), (1.3, 4.6), (1.3, 7.0), (0.8, 7.7), (-0.8, 7.7), (-1.3, 7.0)]
     glow.leaf([(x, y, -4.86) for x, y in door], (0, 0, -1))
     for (x0, y0), (x1, y1) in zip(door, door[1:] + door[:1]):
         beam(trim, (x0, y0, -4.9), (x1, y1, -4.9), 0.3, 0.45)
-    for side in (-1, 1):
-        beam(legs, (side * 1.35, 4.55, -4.8), (side * 1.35, 0.15, -11.0), 0.25, 0.4)
-    beam(legs, (0, 4.45, -4.8), (0, 0.08, -11.0), 2.6, 0.12)
-    for k in range(9):
-        t = (k + 0.7) / 9.6
-        y, z = 4.45 - 4.37 * t, -4.8 - 6.2 * t
-        beam(trim, (-1.2, y + 0.12, z), (1.2, y + 0.12, z), 0.16, 0.14)
+    save("LanderStruts", copy.deepcopy(legs))
+    save("LanderBands", copy.deepcopy(trim))
+    ramp, treads = Mesh(), Mesh()
+    for mesh in (legs, ramp):
+        for side in (-1, 1):
+            beam(mesh, (side * 1.35, 4.55, -4.8), (side * 1.35, 0.15, -11.0), 0.25, 0.4)
+        beam(mesh, (0, 4.45, -4.8), (0, 0.08, -11.0), 2.6, 0.12)
+    for mesh in (trim, treads):
+        for k in range(9):
+            t = (k + 0.7) / 9.6
+            y, z = 4.45 - 4.37 * t, -4.8 - 6.2 * t
+            beam(mesh, (-1.2, y + 0.12, z), (1.2, y + 0.12, z), 0.16, 0.14)
+    save("LanderRamp", ramp)
+    save("LanderTreads", treads)
     for name, mesh in (("Hull", hull), ("Trim", trim), ("Legs", legs), ("Glass", glass), ("Glow", glow)):
         save("Lander" + name, mesh)
 

@@ -33,11 +33,18 @@ export type Double = {
 	Height: number, -- of the body's middle above its feet
 	Tracks: { [string]: AnimationTrack },
 	Pose: string,
-	Bulky: { BasePart }, -- what doesn't fit into the seat: wings, big hats, the pickaxe
+	Bulky: { BasePart }, -- what doesn't fit into the seat: wings, giant hats, the pickaxe
 }
 
 -- Whatever sticks out from the body would fill the whole cabin, so it stays outside.
-local ROOMY = 2.4 -- studs; hair and normal hats are smaller
+local ROOMY = 2.4 -- studs
+local ROOMY_HEAD = 4.4 -- hair, hats and hoods may be bigger, or the pilot looks bald
+local ON_HEAD = {
+	[Enum.AccessoryType.Hat] = true,
+	[Enum.AccessoryType.Hair] = true,
+	[Enum.AccessoryType.Face] = true,
+	[Enum.AccessoryType.Neck] = true,
+}
 local WORN_OUTSIDE = {
 	[Enum.AccessoryType.Back] = true,
 	[Enum.AccessoryType.Shoulder] = true,
@@ -55,7 +62,8 @@ local function findBulky(model: Model): { BasePart }
 		end
 		local worn = item:FindFirstAncestorOfClass("Accessory")
 		local size = math.max(item.Size.X, item.Size.Y, item.Size.Z)
-		if worn == nil or size > ROOMY or WORN_OUTSIDE[worn.AccessoryType] then
+		local room = if worn and ON_HEAD[worn.AccessoryType] then ROOMY_HEAD else ROOMY
+		if worn == nil or size > room or WORN_OUTSIDE[worn.AccessoryType] then
 			table.insert(bulky, item)
 		end
 	end

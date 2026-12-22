@@ -12,6 +12,7 @@ local NatureController = require(script.Parent.Controllers.NatureController)
 
 local LaunchLook = {}
 
+local HIGH_AIR = Color3.fromRGB(255, 226, 238)
 local BLUR_QUALITY = 0.6 -- devices slower than this get no blur
 
 export type Look = { Grade: ColorCorrectionEffect, Bloom: BloomEffect?, Blur: DepthOfFieldEffect? }
@@ -44,6 +45,8 @@ function LaunchLook.update(look: Look, shot: Launch.Shot)
 	local night = shot.Place == "Land"
 	look.Grade.Contrast = if night then -0.04 else 0.08
 	look.Grade.Brightness = if night then 0.07 else 0
+	-- High up, Vesper's air turns a plain bright blue. This keeps it violet.
+	look.Grade.TintColor = if night and shot.Eye.Y > 60 then HIGH_AIR else Color3.new(1, 1, 1)
 	local blur = look.Blur
 	if blur then
 		local far = (shot.Look - shot.Eye).Magnitude

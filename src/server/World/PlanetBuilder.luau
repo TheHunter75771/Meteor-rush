@@ -831,7 +831,7 @@ local function buildOutpost(folder: Instance)
 	solid(folder, Vector3.new(3.8, 1.4, 3), rover * CFrame.new(0, 3.3, 2.1))
 	local mast = at * CFrame.new(-17, 0, -6)
 	place(folder, "CommsMast", mast, ONE, METAL, M.Metal)
-	place(folder, "CommsDish", mast, ONE, white, M.SmoothPlastic)
+	place(folder, "CommsDish", mast, ONE, Color3.fromRGB(122, 120, 138), M.Metal) -- white glares at night
 	solid(folder, Vector3.new(4, 24, 4), mast * CFrame.new(0, 12, 0), true)
 	light(
 		detail(folder, "MastLamp", ONE * 0.9, mast * CFrame.new(0, 30.4, 0), Color3.fromRGB(255, 84, 84), M.Neon, {
