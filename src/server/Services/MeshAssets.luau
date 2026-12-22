@@ -5,7 +5,9 @@
 
 	Two sources, checked in this order:
 	  1. MeshUploads: model ids written by upload-meshes.cmd. Each id is a
-	     Model asset that holds a MeshPart, loaded with InsertService.
+	     Model asset loaded with InsertService. A kit is uploaded as a few
+	     files that each hold many pieces, so several piece names share one id:
+	     the file is loaded once and each piece is found by its name.
 	  2. Config.Meshes: MeshId and TextureId pasted by hand, loaded with
 	     AssetService:CreateMeshPartAsync.
 
@@ -52,12 +54,46 @@ local function biggestMeshPart(root: Instance): MeshPart?
 	return best
 end
 
-local function loadModelMesh(modelId: string): MeshPart?
+-- The piece called `name` in a loaded model. A kit file holds many pieces, each
+-- a MeshPart (or a Model of them) named after its piece. A model uploaded as
+-- one piece on its own may carry any name, so unless `byNameOnly` is set, a
+-- model with a single MeshPart in it gives that one.
+local function findPiece(container: Instance, name: string?, byNameOnly: boolean?): MeshPart?
+	if name then
+		local wanted = name:lower()
+		for _, item in container:GetDescendants() do
+			if item.Name:lower() == wanted then
+				if item:IsA("MeshPart") then
+					return item
+				end
+				local inside = biggestMeshPart(item)
+				if inside then
+					return inside
+				end
+			end
+		end
+		if byNameOnly then
+			return nil
+		end
+		local count = 0
+		for _, item in container:GetDescendants() do
+			if item:IsA("MeshPart") then
+				count += 1
+			end
+		end
+		if count ~= 1 then
+			return nil
+		end
+	end
+	return biggestMeshPart(container)
+end
+
+local function loadModelMesh(modelId: string, name: string?): MeshPart?
 	local container = InsertService:LoadAsset(tonumber(modelId) :: number)
-	local part = biggestMeshPart(container)
+	local part = findPiece(container, name)
 	if part == nil then
 		container:Destroy()
-		error("the model has no MeshPart in it")
+		error(if name then `the model has no piece called {name}` else "the model has no MeshPart in it")
 	end
 	part.Parent = nil
 	container:Destroy()
@@ -253,6 +289,10 @@ local KITS: { [string]: { [string]: string } } = {
 	Wildlife = kit("Wildlife"), -- painted
 }
 
+local function pieceKey(modelId: string, name: string): string
+	return `model:{modelId}:{name}`
+end
+
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
 -- load in time. World.MeshKit and World.VillageMeshes place the copies.
 function MeshAssets.kitPiece(name: string, kitName: string?): MeshPart?
@@ -260,7 +300,7 @@ function MeshAssets.kitPiece(name: string, kitName: string?): MeshPart?
 	if modelId == nil then
 		return nil
 	end
-	return cache["model:" .. modelId] or nil
+	return cache[pieceKey(modelId, name)] or nil
 end
 
 -- The same for a piece of the nature kit. World.NatureKit places the copies.
@@ -272,16 +312,65 @@ end
 local kitLeft = 0
 local kitMoved = 0
 
--- Starts loading every kit piece and returns at once. A few load side by side,
--- so Roblox isn't asked for hundreds in the same moment.
-function MeshAssets.startKit()
-	local waiting: { string } = {}
-	for _, pieces in KITS do
-		for _, modelId in pieces do
-			table.insert(waiting, modelId)
+-- Loads one kit file and keeps each of `names` from it. Pieces it doesn't hold
+-- stay missing, so they get plain stand-ins.
+local function loadKitFile(modelId: string, names: { string })
+	local ok, container = pcall(function(): Instance
+		return InsertService:LoadAsset(tonumber(modelId) :: number)
+	end)
+	if not ok then
+		warn(`[MeshAssets] Could not load kit file {modelId}: {container}. Using plain stand-ins instead.`)
+		for _, name in names do
+			cache[pieceKey(modelId, name)] = false
+		end
+		return
+	end
+	-- Find every piece before taking any out, so the file still looks the way
+	-- the importer made it. A file that holds one piece on its own (an older
+	-- upload) may name it anything; a file shared by several pieces may not.
+	local found: { [string]: MeshPart } = {}
+	local missing: { string } = {}
+	for _, name in names do
+		local part = findPiece(container, name, #names > 1)
+		if part then
+			found[name] = part
+		else
+			table.insert(missing, name)
 		end
 	end
-	kitLeft = #waiting
+	for _, name in names do
+		local part = found[name]
+		if part then
+			part.Parent = nil
+		end
+		cache[pieceKey(modelId, name)] = part or false
+	end
+	container:Destroy()
+	if #missing > 0 then
+		warn(`[MeshAssets] Kit file {modelId} has no piece called {table.concat(missing, ", ")}.`)
+	end
+end
+
+-- Starts loading every kit file and returns at once. Each file is asked for
+-- once, however many pieces it holds, and a few load side by side, so Roblox
+-- isn't asked for hundreds in the same moment.
+function MeshAssets.startKit()
+	local byFile: { [string]: { string } } = {}
+	local waiting: { string } = {}
+	local total = 0
+	for _, pieces in KITS do
+		for name, modelId in pieces do
+			local names = byFile[modelId]
+			if names == nil then
+				names = {}
+				byFile[modelId] = names
+				table.insert(waiting, modelId)
+			end
+			table.insert(names, name)
+			total += 1
+		end
+	end
+	kitLeft = total
 	kitMoved = os.clock()
 	for _ = 1, KIT_LOADERS do
 		task.spawn(function()
@@ -290,8 +379,9 @@ function MeshAssets.startKit()
 				if modelId == nil then
 					return
 				end
-				template({ MeshId = "", TextureId = "", ModelId = modelId })
-				kitLeft -= 1
+				local names = byFile[modelId]
+				loadKitFile(modelId, names)
+				kitLeft -= #names
 				kitMoved = os.clock()
 			end
 		end)
