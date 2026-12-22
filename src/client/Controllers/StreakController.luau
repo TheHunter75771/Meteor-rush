@@ -264,6 +264,7 @@ function StreakController.init()
 
 	entry = MenuBar.add({
 		Name = "Daily",
+		Label = "Daily",
 		Order = 30,
 		Color = RED,
 		Icon = Ui.calendarIcon,
