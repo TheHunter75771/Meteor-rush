@@ -72,7 +72,16 @@ type Worker = {
 	turn: number, -- how far they have turned from their work, in radians
 }
 
-type Keeper = { villager: Villager.Villager, pace: Pace, spot: CFrame, wave: number }
+type Keeper = {
+	villager: Villager.Villager,
+	pace: Pace,
+	spot: CFrame,
+	near: boolean, -- a customer is at the counter
+	look: number, -- 0 to 1: how far they have turned to the customer
+	wave: number,
+	greetUntil: number,
+	greetAgain: number,
+}
 
 local FLAT = Vector3.new(1, 0, 1)
 local FAR = 130 -- beyond this many studs from the camera, villagers move every third frame
@@ -404,7 +413,16 @@ local function addKeeper(spot: Instance, folder: Instance, random: Random)
 	local look = if spot:GetAttribute("Merchant")
 		then VillagerLooks.merchant()
 		else VillagerLooks.shopkeeper(if typeof(color) == "Color3" then color else Color3.new(1, 1, 1), random)
-	keepers[spot] = { villager = Villager.new(look, folder), pace = newPace(), spot = spot.CFrame, wave = 0 }
+	keepers[spot] = {
+		villager = Villager.new(look, folder),
+		pace = newPace(),
+		spot = spot.CFrame,
+		near = false,
+		look = 0,
+		wave = 0,
+		greetUntil = 0,
+		greetAgain = 0,
+	}
 end
 
 local function removeKeeper(spot: Instance)
@@ -511,10 +529,17 @@ function VillageController.init()
 			local waited = due(keeper.pace, keeper.spot.Position, camera, frame, dt)
 			if waited then
 				local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
-				keeper.wave = fade(keeper.wave, near, waited * 3)
+				-- One wave for someone who walks up, then back to standing around.
+				if near and not keeper.near and now > keeper.greetAgain then
+					keeper.greetUntil = now + GREET_TIME
+					keeper.greetAgain = now + GREET_TIME + GREET_REST
+				end
+				keeper.near = near
+				keeper.look = fade(keeper.look, near, waited * 2)
+				keeper.wave = fade(keeper.wave, near and now < keeper.greetUntil, waited * 2)
 				local pose = VillagerPoses.wave(now + keeper.spot.Position.X, keeper.wave, true)
-				if visitor and keeper.wave > 0 then
-					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.wave)
+				if visitor and keeper.look > 0 then
+					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.look)
 				end
 				tend(keeper.villager, keeper.spot.Position, eye, now)
 				Villager.pose(keeper.villager, keeper.spot, pose)

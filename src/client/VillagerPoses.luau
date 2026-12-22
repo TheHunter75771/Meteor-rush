@@ -94,10 +94,8 @@ function VillagerPoses.stand(time: number, resting: boolean?): Pose
 		HeadNod = sin(time * 0.7) * 0.05,
 		HeadTip = sin(time * 0.37) * 0.05,
 		Lean = sin(time * 1.6) * 0.008,
-		LeftArm = 0.04 + sin(time * 1.1) * 0.04,
-		RightArm = 0.04 - sin(time * 1.1) * 0.04,
-		LeftOut = 0.1 + sin(time * 1.6) * 0.012,
-		RightOut = 0.1 + sin(time * 1.6) * 0.012,
+		LeftHand = BESIDE * MIRROR + Vector3.new(0, sin(time * 1.6) * 0.012, sin(time * 1.1) * 0.03),
+		RightHand = BESIDE + Vector3.new(0, sin(time * 1.6) * 0.012, -sin(time * 1.1) * 0.03),
 		Turn = sin(time * 0.4) * 0.06,
 	}
 	-- Stays on one leg for a while, then changes over.
@@ -115,12 +113,10 @@ function VillagerPoses.wave(time: number, amount: number, resting: boolean?): Po
 	pose.HeadTurn = (pose.HeadTurn or 0) * (1 - up)
 	pose.HeadTip = (pose.HeadTip or 0) * (1 - up) + up * 0.08
 	-- The hand travels up beside the head, then rocks side to side.
-	if up > 0.02 then
-		local from = pose.RightHand or BESIDE
-		local rock = sin(time * 9) * 0.22 * up
-		pose.RightHand = from:Lerp(Vector3.new(1.14, 2.15, -0.4), up) + Vector3.new(rock, 0, -sin(up * pi) * 0.5)
-		pose.PalmOut = up > 0.5
-	end
+	local rock = sin(time * 9) * 0.22 * up
+	pose.RightHand = (pose.RightHand or BESIDE):Lerp(Vector3.new(1.14, 2.15, -0.4), up)
+		+ Vector3.new(rock, 0, -sin(up * pi) * 0.5)
+	pose.PalmOut = up
 	return pose
 end
 
@@ -291,9 +287,7 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 		pose.Lean = -0.09
 		pose.HeadNod = -0.52 + sin(t * 0.4) * 0.06
 		pose.HeadTurn = sin(t * 0.23) * 0.3
-		if point > 0.02 then
-			pose.RightHand = Vector3.new(0.92, -0.2 + point * 2.4, -0.1 - point * 0.95)
-		end
+		pose.RightHand = BESIDE:Lerp(Vector3.new(0.92, 2.2, -1.05), point) - Vector3.new(0, 0, sin(point * pi) * 0.4)
 		return pose
 	end,
 	-- The same, sitting on a blanket and leaning back on both hands.
