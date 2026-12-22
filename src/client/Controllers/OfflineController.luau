@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local Look = require(script.Parent.Parent.Look)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -49,7 +50,9 @@ function OfflineController.init()
 	local card = Instance.new("Frame")
 	card.Name = "OfflineCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.5)
+	TopBar.onPlaced(function()
+		card.Position = UDim2.new(0.5, TopBar.getSpot(), 0.5, 0) -- clear of the quest cards on a phone
+	end)
 	card.Size = UDim2.fromOffset(400, 266)
 	card.BackgroundColor3 = Ui.Colors.Card
 	card.Active = true
