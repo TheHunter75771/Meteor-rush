@@ -62,6 +62,8 @@ type Maker = {
 		solid: boolean?
 	) -> Part,
 	wedge: (name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?) -> WedgePart,
+	-- A wooden piece of the nature kit. nil when it is not uploaded yet.
+	mesh: (piece: string, cframe: CFrame, color: Color3) -> MeshPart?,
 	folder: Instance,
 }
 
@@ -115,6 +117,10 @@ local function maker(parent: Instance, name: string, origin: CFrame): Maker
 			w.Material = material or Enum.Material.WoodPlanks
 			w.Parent = model
 			return w
+		end,
+		mesh = function(piece, cframe, color)
+			local planks = Enum.Material.WoodPlanks
+			return NatureKit.place(model, piece, origin * cframe, Vector3.one, color, planks, true)
 		end,
 	}
 end
@@ -346,13 +352,13 @@ local function buildCabin(folder: Instance)
 	smoke.Size = 2
 	smoke.Parent = top
 	-- Inside: a bed and a table.
-	m.box("Bed", Vector3.new(5, 1.6, 8), CFrame.new(-7.5, 1.7, 3), Color3.fromRGB(150, 60, 54), Enum.Material.Fabric)
+	m.box("Bed", Vector3.new(5, 1.6, 8), CFrame.new(-7.5, 1.7, 3), Color3.fromRGB(150, 60, 54), Enum.Material.Plaster)
 	m.box(
 		"Pillow",
 		Vector3.new(4, 0.8, 2),
 		CFrame.new(-7.5, 2.8, 6),
 		Color3.fromRGB(235, 230, 220),
-		Enum.Material.Fabric
+		Enum.Material.Plaster
 	)
 	m.box("Table", Vector3.new(6, 0.5, 4), CFrame.new(6, 3.4, 3), WOOD)
 	m.box("TableLeg", Vector3.new(1, 2.6, 1), CFrame.new(6, 2, 3), DARK_WOOD, Enum.Material.Wood)
@@ -376,6 +382,13 @@ end
 
 -- Every part is tagged, so the boat can rise with a flood (see FloodController).
 local function buildRowboat(m: Maker, at: CFrame, color: Color3)
+	if NatureKit.has("BoatHull") and NatureKit.has("BoatWood") then
+		local paint = color:Lerp(Color3.fromRGB(120, 104, 90), 0.25) -- old, faded paint
+		for _, p in { m.mesh("BoatHull", at, paint), m.mesh("BoatWood", at, Color3.fromRGB(128, 100, 70)) } do
+			CollectionService:AddTag(p, "Floats")
+		end
+		return
+	end
 	local parts: { BasePart } = {}
 	table.insert(parts, m.box("BoatFloor", Vector3.new(4, 0.5, 9), at, WOOD))
 	for _, x in { -1, 1 } do
@@ -614,7 +627,7 @@ local function buildWindmill(folder: Instance)
 			Vector3.new(4.6, 19, 0.25),
 			arm * CFrame.new(2.6, 14.5, 0.1) * CFrame.Angles(0, 0.16, 0),
 			Color3.fromRGB(240, 234, 218),
-			Enum.Material.Fabric,
+			Enum.Material.Plaster,
 			false
 		)
 		for j = 0, 3 do
@@ -739,16 +752,16 @@ local function buildFarm(folder: Instance)
 		Vector3.new(7, 1.2, 1.2),
 		crow * CFrame.new(0, 5.6, 0),
 		Color3.fromRGB(80, 110, 160),
-		Enum.Material.Fabric
+		Enum.Material.Plaster
 	)
 	m.box(
 		"ScarecrowBody",
 		Vector3.new(2.4, 3.2, 1.4),
 		crow * CFrame.new(0, 4.8, 0),
 		Color3.fromRGB(80, 110, 160),
-		Enum.Material.Fabric
+		Enum.Material.Plaster
 	)
-	m.ball("ScarecrowHead", 2.1, crow * CFrame.new(0, 7.8, 0), Color3.fromRGB(222, 190, 130), Enum.Material.Fabric)
+	m.ball("ScarecrowHead", 2.1, crow * CFrame.new(0, 7.8, 0), Color3.fromRGB(222, 190, 130), Enum.Material.Plaster)
 	m.post("ScarecrowHat", 3.6, 0.3, crow * CFrame.new(0, 8.6, 0), DARK_WOOD)
 	m.post("ScarecrowHatTop", 1.8, 1.4, crow * CFrame.new(0, 9.4, 0), DARK_WOOD)
 

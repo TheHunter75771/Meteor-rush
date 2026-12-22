@@ -18,7 +18,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local MeshUploads = require(ReplicatedStorage.Shared.MeshUploads)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
+local RangePieces = require(ReplicatedStorage.Shared.RangePieces)
 local VillageLayout = require(ReplicatedStorage.Shared.VillageLayout)
 
 export type Region = "Forest" | "Lake" | "Canyon" | "Meadow"
@@ -104,6 +106,19 @@ export type Site = {
 	Fade: number, -- then this many studs back to the normal ground
 	Height: number?, -- ground height (nil = whatever the hills are there)
 }
+
+-- True once every piece of the mountain range is uploaded (see EarthMountains). The
+-- ground then only makes the foothills in front of it. Until then it makes mountains.
+local function rangeReady(): boolean
+	local uploads: { [string]: string } = (MeshUploads :: any).Nature or {}
+	for name in RangePieces.Pieces do
+		if uploads[name] == nil then
+			return false
+		end
+	end
+	return true
+end
+EarthShape.HasRange = rangeReady()
 
 EarthShape.Sites = {
 	Tower = { Name = "Tower", Spot = at(48, 650), Radius = 16, Fade = 24 },
@@ -396,8 +411,8 @@ local function plan()
 			mesa *= smooth(8, 34, water) * smooth(20, 60, plotAway)
 
 			-- The mountains around the edge. The cliff at the waterfall is sheer.
-			local peak = 78 + noise(x, z, 95, 7) * 34 + math.abs(noise(x, z, 40, 8)) * 26
-			local rim = smooth(ARENA - 32, ARENA + 72, r)
+			local peak: number = 78 + noise(x, z, 95, 7) * 34 + math.abs(noise(x, z, 40, 8)) * 26
+			local rim: number = smooth(ARENA - 32, ARENA + 72, r)
 			local fallDistance = math.sqrt((x - fall.x) ^ 2 + (z - fall.z) ^ 2)
 			local gully = 0 -- 0 on a ridge, 1 in the bottom of a gully
 			if r > ARENA - 32 and fallDistance > 60 then
@@ -413,13 +428,29 @@ local function plan()
 				local cut = (1 - rib) * 26 + (1 - spine) * 14
 				local ridged = math.clamp((r - cut - (ARENA - 26)) / 98, 0, 1) ^ 1.25
 				local wild = smooth(60, 120, fallDistance)
+				local mountainPeak, mountainRim = peak, rim
 				peak = lerp(peak, sharp, wild)
 				rim = lerp(rim, ridged, wild)
 				gully = math.clamp((1 - rib) * 1.5, 0, 1) * wild
+				if EarthShape.HasRange then
+					-- Low foothills that dive under the range behind them.
+					local hill = (12 + noise(x, z, 60, 29) * 4) * smooth(ARENA - 28, ARENA + 28, r)
+					local dive = 30 * smooth(ARENA + 46, ARENA + 96, r)
+					peak = 1
+					rim = lerp(mountainPeak * mountainRim, hill - dive, wild)
+				end
 			end
 			local cliff = smooth(ARENA + 1, ARENA + 9, r)
 			rim = lerp(cliff * 0.72, rim, smooth(26, 56, fallDistance))
 			local mountain = rim * peak
+			if EarthShape.HasRange and r > ARENA - 32 and fallDistance < 160 then
+				-- The painted range makes the cliffs on both sides of the waterfall. The
+				-- ground only has the middle, where the hidden cave is dug.
+				local beside = math.abs(x * fall.z - z * fall.x) / ARENA
+				local hill = 12 * smooth(ARENA - 28, ARENA + 28, r) - 30 * smooth(ARENA + 46, ARENA + 96, r)
+				mountain = math.min(mountain, 58 + noise(x, z, 16, 30) * 7)
+				mountain = lerp(mountain, math.min(mountain, hill), smooth(26, 40, beside))
+			end
 
 			h += mesa
 			-- Small bumps and dips, and trails worn a little into the ground.

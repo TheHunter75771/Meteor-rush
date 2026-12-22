@@ -351,7 +351,8 @@ local function buildBoulders(folder: Instance, random: Random, ground: Vector3)
 		local size = random:NextNumber(4, 11) / math.sqrt(k)
 		local x, z = ground.X + random:NextNumber(-5, 5), ground.Z + random:NextNumber(-5, 5)
 		local material = if red then Enum.Material.Sandstone else Enum.Material.Slate
-		NatureKit.rock(folder, WorldParts.groundAt(x, z), size, shade(random, base, 0.18), material, random)
+		local mossy = if red then 0 else 0.75
+		NatureKit.rock(folder, WorldParts.groundAt(x, z), size, shade(random, base, 0.18), material, random, mossy)
 	end
 end
 
@@ -483,7 +484,7 @@ function EarthDecor.crystals(folder: Instance, random: Random, ground: Vector3, 
 			local stone = CFrame.new(spot) * CFrame.Angles(0, a * 3, 0)
 			place(
 				folder,
-				"Rock" .. k,
+				if has("Block" .. k) then "Block" .. k else "Rock" .. k,
 				stone,
 				Vector3.one * 0.24 * size,
 				Color3.fromRGB(104, 100, 98),
@@ -615,10 +616,14 @@ local function mountainPines(folder: Instance, random: Random)
 	local G = EarthShape.Ground
 	local wanted = math.floor(Config.Earth.MountainPines * Config.Earth.Density + 0.5)
 	local tries = wanted * 6
+	if EarthShape.HasRange then
+		-- The range brings its own trees (see EarthMountains); these fill the foothills.
+		wanted = math.floor(wanted * 0.35)
+	end
 	while wanted > 0 and tries > 0 do
 		tries -= 1
 		local a = random:NextNumber(0, math.pi * 2)
-		local r = Config.Map.ArenaRadius + random:NextNumber(8, 84)
+		local r = Config.Map.ArenaRadius + random:NextNumber(8, if EarthShape.HasRange then 44 else 84)
 		-- A grove: a few pines around one spot, fewer and smaller towards the top.
 		for _ = 1, random:NextInteger(3, 9) do
 			local x = math.cos(a) * r + random:NextNumber(-13, 13)
