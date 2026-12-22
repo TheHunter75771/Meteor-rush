@@ -73,7 +73,7 @@ local function buildPanel(): Panel
 	frame.Name = "GiantPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	TopBar.onPlaced(function(below)
-		frame.Position = UDim2.new(0.5, 0, 0, below + 8)
+		frame.Position = UDim2.new(0.5, 0, 0, below + 12)
 	end)
 	frame.Size = UDim2.fromOffset(400, PANEL_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
@@ -104,8 +104,8 @@ local function buildPanel(): Panel
 	-- One piece of bar per layer, as long as its share of the hits.
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.fromOffset(13, 33)
-	bar.Size = UDim2.new(1, -26, 0, 12)
+	bar.Position = UDim2.fromOffset(13, 32)
+	bar.Size = UDim2.new(1, -26, 0, 15)
 	bar.BackgroundTransparency = 1
 	bar.Parent = frame
 	local total = 0
@@ -122,15 +122,14 @@ local function buildPanel(): Panel
 		well.Size = UDim2.new(share, -4, 1, 0)
 		well.BackgroundColor3 = Ui.Colors.Well
 		well.Parent = bar
-		Ui.corner(well, 6)
-		Ui.stroke(well, Ui.Colors.Outline, 2)
+		Ui.well(well, 4)
 		local fill = Instance.new("Frame")
 		fill.Name = "Fill"
 		fill.Size = UDim2.fromScale(1, 1)
 		fill.BackgroundColor3 = if i == #layers then CORE else HOT
 		fill.BorderSizePixel = 0
 		fill.Parent = well
-		Ui.corner(fill, 6)
+		Ui.tube(fill, 3)
 		table.insert(fills, fill)
 		at += share
 	end

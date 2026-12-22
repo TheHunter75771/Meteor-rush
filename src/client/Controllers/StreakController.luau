@@ -103,7 +103,7 @@ local function buildCodes(panel: Frame)
 	box.PlaceholderText = "Got a code? Type it here"
 	box.PlaceholderColor3 = Ui.Colors.Soft
 	box.Text = ""
-	box.Font = Ui.Font
+	box.FontFace = Ui.Face
 	box.TextSize = 20
 	box.ClearTextOnFocus = false
 	box.Parent = panel

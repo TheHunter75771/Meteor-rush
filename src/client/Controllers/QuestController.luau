@@ -291,19 +291,19 @@ local function makeRow(parent: Instance, order: number): Row
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -181, 0, 10)
-	back.Position = UDim2.fromOffset(27, 57)
-	back.BackgroundColor3 = Ui.Colors.Outline
+	back.Size = UDim2.new(1, -181, 0, 13)
+	back.Position = UDim2.fromOffset(27, 56)
+	back.BackgroundColor3 = Ui.Colors.Well
 	back.BorderSizePixel = 0
 	back.Parent = frame
-	Ui.corner(back, 5)
+	Ui.well(back, 4)
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.Size = UDim2.fromScale(0, 1)
 	bar.BackgroundColor3 = READY_COLOR
 	bar.BorderSizePixel = 0
 	bar.Parent = back
-	Ui.corner(bar, 5)
+	Ui.tube(bar, 3)
 	local count = Ui.label({
 		Name = "Count",
 		Text = "",
