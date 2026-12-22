@@ -28,6 +28,7 @@ local ShopCamera = require(script.Parent.Parent.ShopCamera)
 local ShopItems = require(script.Parent.Parent.ShopItems)
 local ShopStage = require(script.Parent.Parent.ShopStage)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local HudController = require(script.Parent.HudController)
 local SprintController = require(script.Parent.SprintController)
 
@@ -302,6 +303,7 @@ end
 
 local function moveBy(steps: number)
 	if isOpen and items[index + steps] then
+		UiSound.play("Pick")
 		look(index + steps)
 	end
 end
@@ -359,6 +361,8 @@ local function act()
 		if typeof(message) == "string" then
 			HudController.notify(message, if ok == true then "good" else "bad")
 		end
+	else
+		UiSound.play("Bad") -- too few Coins, a level too early, or already in use
 	end
 end
 
@@ -385,6 +389,7 @@ function ShopController.open(shop: Shops.Shop, counter: BasePart)
 		return
 	end
 	isOpen = true
+	UiSound.play("Open")
 	shopModel = counter.Parent
 	items = ShopItems.list(shop.Id)
 
@@ -424,6 +429,7 @@ function ShopController.close()
 		return
 	end
 	isOpen = false
+	UiSound.play("Close")
 	ContextActionService:UnbindAction(ACTION_NAME)
 	view.root.Visible = false
 	ShopStage.clear()
@@ -661,6 +667,7 @@ function ShopController.init()
 			Size = UDim2.fromOffset(CHIP, CHIP),
 			Position = UDim2.fromOffset((i - 0.5) * (CHIP + CHIP_GAP) - CHIP_GAP / 2, CHIP / 2),
 			AnchorPoint = Vector2.new(0.5, 0.5),
+			Sound = "Pick",
 			Parent = chips,
 		})
 		Ui.label({
@@ -726,6 +733,7 @@ function ShopController.init()
 		elseif moved.Magnitude < SWIPE then
 			local tapped = itemAt(to + GuiService:GetGuiInset())
 			if tapped and tapped ~= index then
+				UiSound.play("Pick")
 				look(tapped)
 			end
 		end
@@ -734,6 +742,12 @@ function ShopController.init()
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if isOpen then
 			aim() -- the phone was turned or the window resized
+		end
+	end)
+	-- The server put the other pickaxe in your hand.
+	player:GetAttributeChangedSignal("EquippedPickaxe"):Connect(function()
+		if isOpen then
+			UiSound.play("Equip")
 		end
 	end)
 	for _, attribute in { "Coins", "OwnedPickaxes", "EquippedPickaxe", "UpgradeBackpack" } do

@@ -28,7 +28,7 @@
 		SaveSettings (RemoteEvent)  (settings: table) -- see Shared/Settings; the server cleans it
 
 	Server -> Client
-		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
+		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad", sound: string?) -- sound: a name from client/UiSound, or "None". "good" sounds like the player did something, so news for everyone needs "Info"
 		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3, lucky: boolean) -- sent to everyone
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects

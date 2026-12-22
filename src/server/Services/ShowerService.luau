@@ -49,8 +49,8 @@ local function setPhase(phase: string, startsAt: number)
 	Workspace:SetAttribute("ShowerEndsAt", startsAt + Config.Shower.Duration)
 end
 
-local function notifyAll(text: string, kind: string)
-	Remotes.get().Notify:FireAllClients(text, kind)
+local function notifyAll(text: string, kind: string, sound: string?)
+	Remotes.get().Notify:FireAllClients(text, kind, sound)
 end
 
 -- A called shower was paid for, so it has no chance of Golden meteors: Roblox wants the
@@ -61,14 +61,15 @@ local function runShower(endsAt: number, called: boolean)
 		if called
 			then `METEOR SHOWER! Every blue meteor gives {Config.Shower.ShowerOreMultiplier}x ore!`
 			else "METEOR SHOWER! Blue meteors give 2x ore, Golden give 5x!",
-		"good"
+		"good",
+		"None" -- the sky rumbles (ShowerController)
 	)
 	while Workspace:GetServerTimeNow() < endsAt and not Film.isOn() do
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
 			local golden = not called and random:NextNumber() < Config.Shower.GoldenChance
 			local kind: MeteorService.MeteorKind = if golden then "Golden" else "Shower"
 			if MeteorService.spawn(kind, MeteorService.pickPlot(Config.Shower.MaxActive)) and kind == "Golden" then
-				notifyAll("A GOLDEN meteor is falling!", "good")
+				notifyAll("A GOLDEN meteor is falling!", "good", "Info")
 			end
 		end
 		task.wait(Config.Shower.SpawnEvery)
@@ -106,9 +107,9 @@ function ShowerService.init()
 			if called then
 				paidRunning = true
 				startsAt = Workspace:GetServerTimeNow() + Config.Shower.WarningTime
-				notifyAll(`{called.Name} called a meteor shower! Get ready!`, "good")
+				notifyAll(`{called.Name} called a meteor shower! Get ready!`, "good", "None")
 			else
-				notifyAll(`Meteor shower in {Config.Shower.WarningTime} seconds! Get ready!`, "info")
+				notifyAll(`Meteor shower in {Config.Shower.WarningTime} seconds! Get ready!`, "info", "None")
 			end
 			setPhase("Warning", startsAt)
 

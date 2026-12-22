@@ -27,6 +27,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local Chips = require(script.Parent.Parent.Chips)
 local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local SwingController = require(script.Parent.SwingController)
@@ -586,7 +587,7 @@ local function watchEconomy()
 		local ore = num("Ore")
 		if ore < lastOre then
 			-- Ore only goes down when you deposit it.
-			playUi(Config.Sounds.Deposit, 1.2)
+			UiSound.play("Deposit")
 			-- Burst at whichever drop-off you're standing on: your pad or a beacon.
 			local root = getRoot(player.Character)
 			local best: BasePart? = nil

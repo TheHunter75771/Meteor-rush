@@ -5,10 +5,10 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local SoundService = game:GetService("SoundService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Skin = require(script.Parent.Skin)
+local UiSound = require(script.Parent.UiSound)
 
 local Ui = {}
 
@@ -553,22 +553,6 @@ local HOVER_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirecti
 local PRESS_INFO = TweenInfo.new(0.06)
 local RELEASE_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-local clickSound: Sound? = nil
-local function click()
-	local sound = clickSound
-	if sound == nil then
-		local new = Instance.new("Sound")
-		new.Name = "Click"
-		new.SoundId = Config.Sounds.Click
-		new.Volume = 0.3
-		new.PlaybackSpeed = 1.7
-		new.Parent = SoundService
-		clickSound = new
-		sound = new
-	end
-	(sound :: Sound):Play()
-end
-
 -- Pushes the face of a button down onto its lower layer, with everything on it.
 local function makeSink(b: TextButton): (boolean) -> ()
 	local steel = b:FindFirstChild("UiButton") :: ImageLabel?
@@ -602,7 +586,7 @@ local function makeSink(b: TextButton): (boolean) -> ()
 end
 
 -- Buttons grow a little under the mouse, sink when pressed and spring back.
-local function animateButton(b: TextButton, quiet: boolean?)
+local function animateButton(b: TextButton)
 	local sink = makeSink(b)
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
@@ -634,9 +618,6 @@ local function animateButton(b: TextButton, quiet: boolean?)
 			go(1, HOVER_INFO)
 		end
 	end)
-	if not quiet then
-		b.Activated:Connect(click)
-	end
 end
 
 -- The steel of a button lies over its own text, so the words go on a label on top.
@@ -692,7 +673,8 @@ function Ui.button(
 		Position: UDim2?,
 		AnchorPoint: Vector2?,
 		Color: Color3?,
-		Quiet: boolean?, -- no click sound, for buttons that are held down
+		Quiet: boolean?, -- no sounds, for buttons that are held down
+		Sound: UiSound.Name?, -- when pressed; "Press" if left out, "Pick" for one of several
 		Parent: Instance,
 	}
 ): TextButton
@@ -715,7 +697,10 @@ function Ui.button(
 		drawButton(b)
 	end
 
-	animateButton(b, props.Quiet)
+	animateButton(b)
+	if not props.Quiet then
+		UiSound.button(b, props.Sound)
+	end
 	return b
 end
 
@@ -886,7 +871,8 @@ function Ui.refit(frame: Frame)
 end
 
 -- Opens or closes a window or card with a little pop. Use this instead of setting
--- Visible. It may be called again and again with the same value.
+-- Visible. It may be called again and again with the same value. Windows (Ui.fit) are
+-- heard too; bars and cards that come and go by themselves are not.
 function Ui.setOpen(frame: GuiObject, on: boolean)
 	local pop = getPop(frame)
 	if pop.Open == on then
@@ -895,6 +881,9 @@ function Ui.setOpen(frame: GuiObject, on: boolean)
 	pop.Open = on
 	pop.Turn += 1
 	local turn = pop.Turn
+	if pop.Fits then
+		UiSound.play(if on then "Open" else "Close")
+	end
 	if pop.Tween then
 		pop.Tween:Cancel()
 	end

@@ -54,7 +54,7 @@ local function apply(counts: Community.Counts)
 		end
 	end
 	if loaded and now > before then
-		Remotes.get().Notify:FireAllClients(`Community boost is now {Community.format(now)} Coins!`, "good")
+		Remotes.get().Notify:FireAllClients(`Community boost is now {Community.format(now)} Coins!`, "good", "Info")
 	end
 	loaded = true
 end

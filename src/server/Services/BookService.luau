@@ -39,10 +39,11 @@ local function checkPages(player: Player, data: DataService.PlayerData)
 		end
 		save.Pages[page.Id] = true
 		Remotes.get().Notify
-			:FireClient(player, `{page.Name} page finished! +{Config.Book.BonusPerPage}% Coins for good`, "good")
+			:FireClient(player, `{page.Name} page finished! +{Config.Book.BonusPerPage}% Coins for good`, "good", "Win")
 		if Book.isFull(save.Pages) then
 			QuestService.giveTitle(player, data, Config.Book.FullTitle)
-			Remotes.get().Notify:FireAllClients(`{player.DisplayName} filled the whole collection book!`, "good")
+			Remotes.get().Notify
+				:FireAllClients(`{player.DisplayName} filled the whole collection book!`, "good", "Info")
 		end
 	end
 end

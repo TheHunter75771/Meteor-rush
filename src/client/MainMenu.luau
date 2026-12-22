@@ -24,6 +24,7 @@ local Gear = require(script.Parent.Gear)
 local Look = require(script.Parent.Look)
 local MenuHero = require(script.Parent.MenuHero)
 local Ui = require(script.Parent.Ui)
+local UiSound = require(script.Parent.UiSound)
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("LoadingScreen"))
 local Logo = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("Logo"))
 
@@ -87,8 +88,9 @@ local function change(action: string, slot: number)
 		return
 	end
 	busy = true
-	local _, message = ask(action, slot)
+	local ok, message = ask(action, slot)
 	busy = false
+	UiSound.play(if ok then "Good" else "Bad")
 	refresh()
 	say(message)
 end
@@ -108,6 +110,7 @@ local function play(slot: number)
 	else
 		LoadingScreen.hide()
 		refresh()
+		UiSound.play("Bad")
 		say(message)
 	end
 end
@@ -381,6 +384,7 @@ local function buildConfirm(parent: Instance): (number) -> ()
 	})
 	local slot = 0
 	keep.Activated:Connect(function()
+		UiSound.play("Close")
 		cover.Visible = false
 	end)
 	erase.Activated:Connect(function()
@@ -391,6 +395,7 @@ local function buildConfirm(parent: Instance): (number) -> ()
 		slot = index
 		showGear(slots[index])
 		title.Text = `Erase save {index}?`
+		UiSound.play("Open")
 		cover.Visible = true
 	end
 end

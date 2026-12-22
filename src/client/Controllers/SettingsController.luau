@@ -21,6 +21,7 @@ local SoundMix = require(script.Parent.Parent.SoundMix)
 local Look = require(script.Parent.Parent.Look)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -101,7 +102,12 @@ local function volumeRow(
 		}).Activated
 			:Connect(function()
 				change(function(settings)
-					(settings :: any)[key] = math.clamp((settings :: any)[key] + by, 0, Settings.STEPS)
+					local before: number = (settings :: any)[key]
+					local now = math.clamp(before + by, 0, Settings.STEPS);
+					(settings :: any)[key] = now
+					if now ~= before then
+						UiSound.play("Step", 0.8 + 0.5 * now / Settings.STEPS) -- higher is louder
+					end
 				end)
 			end)
 	end
@@ -148,6 +154,7 @@ local function choiceRow(
 			Size = UDim2.fromOffset(84, 50),
 			Position = UDim2.new(1, -12 - (#choices - i) * 90, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
+			Sound = "Pick",
 			Parent = frame,
 		})
 		button.Activated:Connect(function()
@@ -183,7 +190,7 @@ local function build(): Frame
 	Look.header(frame, "Settings", Ui.Colors.Accent, Ui.gearIcon)
 	Look.close(frame, SettingsController.close)
 
-	volumeRow(frame, 1, "Sound effects", "Mining, steps, machines", "Sound", "Effects")
+	volumeRow(frame, 1, "Sound effects", "Mining, machines, buttons", "Sound", "Effects")
 	volumeRow(frame, 2, "Nature sounds", "Wind, rain, birds, thunder", "Forest", "Nature")
 	choiceRow(frame, 3, "Graphics", "Screen", {
 		Auto = "Fits your device",

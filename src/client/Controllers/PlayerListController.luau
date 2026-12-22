@@ -19,6 +19,7 @@ local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Look = require(script.Parent.Parent.Look)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local PlayerListController = {}
 
@@ -251,6 +252,7 @@ function PlayerListController.init()
 
 	local function setOpen(on: boolean)
 		opened = on
+		UiSound.play(if on then "SwitchOn" else "SwitchOff")
 		resize(false)
 	end
 	header.Activated:Connect(function()
