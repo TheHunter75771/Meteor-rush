@@ -710,7 +710,7 @@ Config.Village = {
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
 	-- How worn the buildings look. Clearness is 0 (solid) to 1 (can't be seen).
 	Age = {
-		DampClearness = 0.93, -- damp along the foot of the walls (eleven layers on top of each other)
+		DampClearness = 0.9, -- damp along the foot of the walls (seven layers on top of each other)
 		StreakClearness = 0.68, -- rain streaks under the windows
 		MossEvery = 11, -- studs of roof edge for each patch of moss
 	},

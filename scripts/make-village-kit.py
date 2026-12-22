@@ -1936,9 +1936,9 @@ def damp_sheet(m, r, width, low, high, z, columns):
 
 @piece
 def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, in layers that fade out upward, wall at z = 0
-    for i in range(11):
-        low = 1.9 - i * 0.17
-        damp_sheet(m, r, 8, low, low + 1.0 - i * 0.05, -0.02 - i * 0.006, 48)
+    for i in range(7):
+        low = 1.9 - i * 0.26
+        damp_sheet(m, r, 8, low, low + 1.0 - i * 0.08, -0.02 - i * 0.008, 24)
 
 
 @piece
@@ -1962,7 +1962,7 @@ def RoofMoss(m, r):  # clumps of moss for a roof slope, 6 down the slope (+X) by
         x, z = 1.2 + math.cos(a) * q * 2.6 + 1.6, math.sin(a) * q * 2.8
         size = r.uniform(0.28, 0.75) * (1.15 - q * 0.6)
         fresh(m)
-        kit.bmesh.ops.create_icosphere(m.bm, subdivisions=2, radius=1)
+        kit.bmesh.ops.create_icosphere(m.bm, subdivisions=1, radius=1)
         seed = Vector((r.uniform(-9, 9), r.uniform(-9, 9), 0))
         for v in fresh(m):
             p = v.co * (1 + 0.45 * noise.noise(v.co * 1.7 + seed))
