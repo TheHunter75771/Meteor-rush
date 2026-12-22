@@ -291,7 +291,7 @@ local WALK_FROM, WALK_TO = 9.9, 13
 local REST = CFrame.new(0, -0.05, 2) -- where the lander stands on the platform
 
 local COMES_FROM = Vector3.new(-0.43, 0, 0.9).Unit -- where in the sky, seen from the platform
-local LEANS = Vector3.yAxis:Cross(COMES_FROM) -- leaning around this tips it back that way
+local LEANS = Vector3.new(0, 1, 0):Cross(COMES_FROM) -- leaning around this tips it back that way
 
 local function falling(l: number): Flight.Fall
 	return Flight.fall(Launch.Touch - l)
