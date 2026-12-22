@@ -32,9 +32,11 @@
     again, after asking first.
 
     Run with -ResetKey to enter a new user id and API key.
+    Run with -Only drones (or any folder in meshes) to upload just that folder,
+    for example to try one kit before uploading everything.
 #>
 
-param([switch]$ResetKey)
+param([switch]$ResetKey, [string]$Only = "")
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -543,6 +545,16 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery",
         $found += [pscustomobject]@{ kind = $kind; name = $name; path = $f.FullName; file = "$folderName/$($f.Name)" }
     }
 }
+if ($Only) {
+    # Accept the folder name or the kind (pickaxes or pickaxe).
+    $onlyKind = $folders.Keys | Where-Object { $_ -ieq $Only -or $folders[$_] -ieq $Only } | Select-Object -First 1
+    if (-not $onlyKind) {
+        Write-Host "There is no meshes folder called $Only. Use one of: $(($folders.Values | Sort-Object) -join ', ')." -ForegroundColor Red
+        exit 1
+    }
+    $found = @($found | Where-Object { $_.kind -eq $onlyKind })
+    Write-Host "Only uploading meshes\$($folders[$onlyKind])." -ForegroundColor Yellow
+}
 $extensions = ($ContentTypes.Keys | Sort-Object) -join " or "
 Write-Host "Found $($found.Count) file(s) ($extensions, .ogg for sounds, .png or .jpg for pictures)."
 
@@ -820,6 +832,7 @@ if ($pending.Count -gt 0) {
 $foundKeys = @{}
 foreach ($item in $found) { $foundKeys["$($item.kind)|$($item.name)"] = $true }
 foreach ($entry in @($entries)) {
+    if ($Only) { break } # the other folders weren't looked at
     if (-not $foundKeys["$($entry.kind)|$($entry.name)"]) {
         if (Confirm-Yes "$($entry.file) is no longer in the meshes folder. Take it out of the game?") {
             $entries.Remove($entry)
@@ -829,7 +842,7 @@ foreach ($entry in @($entries)) {
 }
 
 # Anything the group doesn't own by now either failed or has no file on this PC.
-$left = @($entries | Where-Object { $_.owner -ne $Owner })
+$left = @($entries | Where-Object { $_.owner -ne $Owner -and ((-not $Only) -or $_.kind -eq $onlyKind) })
 if ($left.Count -gt 0) {
     Write-Host "`n$($left.Count) model(s) in the game don't belong to the group yet:" -ForegroundColor Yellow
     foreach ($entry in $left) { Write-Host "  $($entry.file)" -ForegroundColor Yellow }
