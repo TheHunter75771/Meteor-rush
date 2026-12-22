@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local BuySound = require(script.Parent.Parent.BuySound)
 local HudController = require(script.Parent.HudController)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
@@ -234,6 +235,9 @@ local function buy(id: string)
 		return Remotes.get().BuyMerchant:InvokeServer(id)
 	end)
 	busy = false
+	if worked and ok == true then
+		BuySound.bought()
+	end
 	if worked then
 		HudController.notify(tostring(message), if ok == true then "good" else "bad")
 	else
