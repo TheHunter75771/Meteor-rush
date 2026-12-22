@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local OnboardingService = require(script.Parent.OnboardingService)
 local SaveSlots = require(script.Parent.Parent.SaveSlots)
 
 local SlotService = {}
@@ -23,6 +24,7 @@ local lastRequest: { [Player]: number } = {}
 
 local function act(player: Player, action: unknown, slot: unknown): (boolean, string)
 	if action == "List" then
+		OnboardingService.sawMenu(player)
 		return true, ""
 	end
 	if typeof(slot) ~= "number" or slot % 1 ~= 0 or slot < 1 or slot > Config.SaveSlots.Count then
