@@ -34,15 +34,21 @@ local UP = Vector3.yAxis
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 local BLACK = Color3.new()
 
-local CYAN = Color3.fromRGB(74, 202, 214)
-local CRYSTALS = { CYAN, Color3.fromRGB(92, 158, 216), Color3.fromRGB(134, 116, 214), Color3.fromRGB(216, 110, 172) }
-local STONE = Color3.fromRGB(100, 90, 102)
+local CYAN = Color3.fromRGB(56, 142, 152)
+-- What glows is darker than it looks: Neon shows a color much brighter than it is.
+local CRYSTALS = {
+	Color3.fromRGB(110, 174, 182),
+	Color3.fromRGB(112, 146, 184),
+	Color3.fromRGB(138, 126, 180),
+	Color3.fromRGB(186, 124, 154),
+}
+local STONE = Color3.fromRGB(150, 139, 146)
 local METAL = Color3.fromRGB(196, 200, 214)
 local DARK = Color3.fromRGB(58, 56, 76)
 local ORANGE = Color3.fromRGB(206, 122, 58)
-local PINK = Color3.fromRGB(216, 110, 172)
-local PALE_STONE = Color3.fromRGB(158, 147, 142)
-local MOSS = Color3.fromRGB(76, 110, 88)
+local PINK = Color3.fromRGB(158, 84, 124)
+local PALE_STONE = Color3.fromRGB(186, 176, 168)
+local MOSS = Color3.fromRGB(112, 142, 98)
 local BONE = Color3.fromRGB(214, 200, 178)
 local WARM = Color3.fromRGB(255, 206, 140)
 local places = settings.Places
@@ -113,14 +119,14 @@ end
 
 -- A crystal: a glowing core deep inside colored glass, so light falls on its faces.
 local function shell(folder: Instance, piece: string, cframe: CFrame, scale: Vector3, color: Color3): BasePart?
-	local core = place(folder, piece, cframe, scale * Vector3.new(0.7, 0.93, 0.7), color:Lerp(BLACK, 0.3), M.Neon)
+	local core = place(folder, piece, cframe, scale * Vector3.new(0.42, 0.8, 0.42), color:Lerp(BLACK, 0.45), M.Neon)
 	if core then
 		core.CastShadow = false
 	end
 	local glass = place(folder, piece, cframe, scale, color, M.Glass)
 	if glass then
-		glass.Transparency = 0.3
-		glass.Reflectance = 0.14
+		glass.Transparency = 0.18
+		glass.Reflectance = 0.08
 		glass.CastShadow = false
 	end
 	return core
@@ -135,7 +141,7 @@ local function buildCrystals(folder: Instance, random: Random)
 		local glow = shell(folder, `Crystals{kind}`, cframe, ONE * scale, color)
 		place(folder, `Crystals{kind}Base`, cframe, ONE * scale, shade(random, STONE, 0.3), M.Slate)
 		if glow and i % 3 == 0 then
-			light(glow, color, 26 * scale, 1.6)
+			light(glow, color, 24 * scale, 0.8)
 		end
 		local wide = (if kind == 3 then 7 elseif kind == 1 then 5 else 3.6) * scale
 		solid(folder, Vector3.new(wide, wide * 1.6, wide), cframe * CFrame.new(0, wide * 0.7, 0), true)
@@ -247,9 +253,9 @@ local function buildPlants(folder: Instance, random: Random)
 		local piece = `{if bulbs then "Bulbs" else "Coral"}{random:NextInteger(1, 2)}`
 		local scale = random:NextNumber(0.8, 1.9)
 		local cframe = turned(random, at, 0.08)
-		local stalk = if bulbs then Color3.fromRGB(66, 88, 86) else Color3.fromRGB(118, 78, 92)
+		local stalk = if bulbs then Color3.fromRGB(104, 124, 104) else Color3.fromRGB(156, 112, 116)
 		local glow = if bulbs then CYAN else PINK
-		place(folder, piece .. "Stalk", cframe, ONE * scale, shade(random, stalk, 0.25), M.Grass)
+		place(folder, piece .. "Stalk", cframe, ONE * scale, shade(random, stalk, 0.25), M.Sand)
 		local pods = place(folder, piece .. "Glow", cframe, ONE * scale, glow, M.Neon)
 		if pods then
 			pods.CastShadow = false
@@ -261,7 +267,7 @@ local function buildVents(folder: Instance, random: Random)
 	scatter(random, settings.Vents, 8, 0.85, function(at)
 		local scale = random:NextNumber(0.9, 1.5)
 		local cframe = turned(random, at, 0.05)
-		place(folder, "Vent", cframe, ONE * scale, Color3.fromRGB(82, 74, 82), M.Slate)
+		place(folder, "Vent", cframe, ONE * scale, Color3.fromRGB(134, 122, 126), M.Slate)
 		solid(folder, Vector3.new(5, 2.4, 5) * scale, cframe * CFrame.new(0, 1.2 * scale, 0), true)
 		local mouth = detail(
 			folder,
@@ -324,7 +330,7 @@ local function buildFloating(folder: Instance, random: Random)
 			CRYSTALS[random:NextInteger(1, #CRYSTALS)],
 			M.Neon
 		)
-		place(model, "Tufts1", cframe * CFrame.new(-2.4 * scale, 0.3, 1), ONE, Color3.fromRGB(78, 116, 100), M.Grass)
+		place(model, "Tufts1", cframe * CFrame.new(-2.4 * scale, 0.3, 1), ONE, MOSS, M.Sand)
 		model.PrimaryPart = rock
 		model.Parent = folder
 		CollectionService:AddTag(model, "PlanetFloat")
@@ -532,9 +538,9 @@ end
 
 local function buildHeart(folder: Instance, _: Random)
 	local at = CFrame.new(middleOf(places.Heart) + UP)
-	place(folder, "HeartBase", at, ONE, Color3.fromRGB(82, 74, 86), M.Slate)
-	shell(folder, "HeartCore", at, ONE, CYAN)
-	shell(folder, "HeartRing", at, ONE, PINK)
+	place(folder, "HeartBase", at, ONE, Color3.fromRGB(134, 122, 130), M.Slate)
+	shell(folder, "HeartCore", at, ONE, CRYSTALS[1])
+	shell(folder, "HeartRing", at, ONE, CRYSTALS[4])
 	for _, tier in { Vector3.new(54, 4, 54), Vector3.new(47, 7, 47), Vector3.new(37, 9.7, 37) } do
 		solid(folder, tier, at * CFrame.new(0, tier.Y / 2, 0), true)
 	end
@@ -583,8 +589,8 @@ local LANTERNS = {
 }
 
 local function buildForest(folder: Instance, random: Random)
-	local caps = { Color3.fromRGB(122, 74, 98), Color3.fromRGB(84, 78, 112), Color3.fromRGB(150, 92, 78) }
-	local glows = { Color3.fromRGB(62, 172, 184), Color3.fromRGB(104, 184, 132), Color3.fromRGB(206, 128, 160) }
+	local caps = { Color3.fromRGB(158, 108, 122), Color3.fromRGB(122, 116, 146), Color3.fromRGB(182, 126, 102) }
+	local glows = { Color3.fromRGB(46, 108, 116), Color3.fromRGB(70, 112, 80), Color3.fromRGB(134, 86, 96) }
 	local count = math.floor(settings.LanternTrees * settings.Density + 0.5)
 	spread(random, places.Forest, count, 12, places.Forest.Radius - 4, function(x, z, i)
 		local kind = if i % 4 == 0 then 1 elseif i % 4 == 2 then 2 else 3
@@ -597,12 +603,12 @@ local function buildForest(folder: Instance, random: Random)
 		local pick = random:NextInteger(1, #caps)
 		local name = `Lantern{kind}`
 		place(folder, name .. "Trunk", cframe, ONE * scale, shade(random, Color3.fromRGB(172, 156, 146), 0.3), M.Wood)
-		place(folder, name .. "Cap", cframe, ONE * scale, shade(random, caps[pick], 0.25), M.Leather)
+		place(folder, name .. "Cap", cframe, ONE * scale, shade(random, caps[pick], 0.25), M.SmoothPlastic)
 		local glow = place(folder, name .. "Glow", cframe, ONE * scale, glows[pick], M.Neon)
 		if glow then
 			glow.CastShadow = false
 			if kind < 3 then
-				light(glow, glows[pick], 34 * scale, 1.6)
+				light(glow, glows[pick], 34 * scale, 1)
 			end
 		end
 		solid(
@@ -696,9 +702,9 @@ local function buildRuins(folder: Instance, random: Random)
 		local x, z = places.Ruins.X + math.cos(angle) * away, places.Ruins.Z + math.sin(angle) * away
 		local cframe = turned(random, (ground(x, z)) - UP * 0.2, 0.06)
 		local green = MOSS:Lerp(STONE, random:NextNumber(0, 0.4))
-		place(folder, `Moss{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2.6), green, M.Grass)
+		place(folder, `Moss{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2.6), green, M.Sand)
 		if k % 3 == 0 then
-			place(folder, `Tufts{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2), green, M.Grass)
+			place(folder, `Tufts{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2), green, M.Sand)
 		end
 	end
 	spread(random, places.Ruins, 10, 12, 40, function(x, z)
@@ -836,28 +842,31 @@ local function buildRiver(folder: Instance, random: Random)
 		local a, b = Vector3.new(piece.AX, 0, piece.AZ), Vector3.new(piece.BX, 0, piece.BZ)
 		local long = (b - a).Magnitude
 		local at = CFrame.lookAt(base + (a + b) / 2, base + b)
+		local function onBed(side: number, along: number): Vector3
+			local spot = at * CFrame.new(side * piece.From, 0, along * long)
+			return WorldParts.bedAt(spot.X, spot.Z)
+		end
 		-- Glowing shards on the bottom shine up through the water.
 		for k = 1, 3 do
-			local spot = at * CFrame.new(random:NextNumber(-0.8, 0.8) * piece.From, -3.9, (k - 2) * long / 3)
 			local color = CRYSTALS[if k == 1 then random:NextInteger(2, #CRYSTALS) else 1]
 			local shards = `Slivers{random:NextInteger(1, 2)}`
-			local size = random:NextNumber(1.4, 2.6)
-			local glow = place(folder, shards, turned(random, spot.Position, 0.2), ONE * size, color, M.Neon)
+			local cframe = turned(random, onBed(random:NextNumber(-0.7, 0.7), (k - 2) / 3), 0.2)
+			local glow = place(folder, shards, cframe, ONE * random:NextNumber(1.8, 3), color, M.Neon)
 			if glow then
 				glow.CastShadow = false
 			end
 		end
-		-- Stones in the stream and along its edges.
-		for _ = 1, 3 do
-			local side = random:NextNumber(0.55, 1.12) * (if random:NextNumber() < 0.5 then -1 else 1)
-			local spot = at * CFrame.new(side * piece.From, 0, random:NextNumber(-0.5, 0.5) * long)
-			local size = random:NextNumber(0.25, 0.8)
+		-- Stones along the edges, half in the water, and a few large ones farther in.
+		for k = 1, 4 do
+			local side = if k == 1 then random:NextNumber(0.4, 0.8) else random:NextNumber(1.05, 1.5)
+			local foot = onBed(if random:NextNumber() < 0.5 then -side else side, random:NextNumber(-0.5, 0.5))
+			local size = if k == 1 then random:NextNumber(1, 1.7) else random:NextNumber(0.35, 0.9)
 			place(
 				folder,
 				`Boulder{random:NextInteger(1, 3)}`,
-				turned(random, spot.Position - UP * (0.5 + 1.1 * size), 0.3),
+				turned(random, foot - UP * 0.5 * size, 0.3),
 				ONE * size,
-				shade(random, STONE, 0.45),
+				shade(random, STONE, 0.35),
 				M.Slate
 			)
 		end
@@ -872,23 +881,16 @@ local function buildRiver(folder: Instance, random: Random)
 	for k = 1, 7 do -- crystals growing out of it
 		local angle = k / 7 * math.pi * 2
 		local away = settings.LakeRadius * (0.45 + 0.3 * (k % 2))
-		local cframe =
-			turned(random, lake.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * away - UP * 3, 0.15)
-		local size = random:NextNumber(0.7, 1.3)
+		local spot = lake.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * away
+		local cframe = turned(random, WorldParts.bedAt(spot.X, spot.Z), 0.15)
+		local size = random:NextNumber(1.7, 2.6) -- their tips stand out of the water
 		shell(folder, `Crystals{1 + k % 2}`, cframe, ONE * size, CRYSTALS[1 + k % #CRYSTALS])
-		place(
-			folder,
-			`Crystals{1 + k % 2}Base`,
-			cframe * CFrame.new(0, 1.6, 0),
-			ONE * size,
-			shade(random, STONE, 0.4),
-			M.Slate
-		)
+		place(folder, `Crystals{1 + k % 2}Base`, cframe, ONE * size, shade(random, STONE, 0.4), M.Slate)
 		solid(folder, Vector3.new(4, 7, 4) * size, cframe * CFrame.new(0, 3.5 * size, 0), true)
 	end
 	local shine =
 		detail(folder, "LakeShine", ONE, lake * CFrame.new(0, 7, 0), CYAN, M.SmoothPlastic, { Transparency = 1 })
-	light(shine, CYAN, 55, 1.8)
+	light(shine, CYAN, 55, 1)
 	-- Water falls out of the mountains where the river begins.
 	local first = PlanetShape.River[1]
 	local source = Vector3.new(first.AX, 0, first.AZ)
@@ -1016,7 +1018,7 @@ end
 
 -- Glowing creatures that hang in the air. They move like the floating rocks.
 local function buildDrifters(folder: Instance, random: Random)
-	local colors = { Color3.fromRGB(150, 255, 214), PINK, CYAN, Color3.fromRGB(184, 160, 255) }
+	local colors = { Color3.fromRGB(88, 132, 112), PINK, CYAN, Color3.fromRGB(110, 98, 146) }
 	for i = 1, math.floor(settings.Drifters * settings.Density + 0.5) do
 		local x, z
 		if i % 3 == 0 then -- some follow the river
@@ -1033,10 +1035,10 @@ local function buildDrifters(folder: Instance, random: Random)
 		local scale = ONE * random:NextNumber(0.7, 1.7)
 		local color = colors[1 + i % #colors]
 		local bell = place(model, "DrifterBell", at, scale, color, M.Neon)
-		local arms = place(model, "DrifterArms", at, scale, color:Lerp(Color3.new(1, 1, 1), 0.3), M.Neon)
+		local arms = place(model, "DrifterArms", at, scale, color, M.Neon)
 		for _, part in { bell, arms } do
 			if part then
-				part.Transparency = 0.25
+				part.Transparency = 0.45
 				part.CastShadow = false
 			end
 		end
@@ -1071,7 +1073,7 @@ local function buildCargoPad(folder: Instance, spot: Vector3, index: number): Pa
 	light(dish, CYAN, 34, 1.8)
 	detail(model, "LightColumn", Vector3.new(150, 2.2, 2.2), at * CFrame.new(0, 78, 0) * UPRIGHT, CYAN, M.Neon, {
 		Shape = Enum.PartType.Cylinder,
-		Transparency = 0.75,
+		Transparency = 0.92,
 	})
 	crate(model, at * CFrame.new(-11.5, 0, 3.5) * CFrame.Angles(0, 0.5, 0), Color3.fromRGB(214, 122, 52))
 	WorldParts.worldLabel({

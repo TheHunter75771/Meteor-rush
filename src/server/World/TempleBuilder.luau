@@ -34,13 +34,13 @@ local ONE = Vector3.one
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 local ABOUT = CFrame.Angles(0, math.pi, 0)
 
-local PALE = Color3.fromRGB(190, 178, 168)
-local DUSK = Color3.fromRGB(116, 104, 112)
-local DEEP = Color3.fromRGB(60, 53, 66)
+local PALE = Color3.fromRGB(204, 193, 182)
+local DUSK = Color3.fromRGB(150, 138, 142)
+local DEEP = Color3.fromRGB(96, 87, 100)
 local GOLD = Color3.fromRGB(190, 142, 78)
-local PURPLE = Color3.fromRGB(148, 98, 216)
-local TEAL = Color3.fromRGB(74, 202, 206)
-local PINK = Color3.fromRGB(216, 110, 168)
+local PURPLE = Color3.fromRGB(112, 80, 152)
+local TEAL = Color3.fromRGB(56, 142, 146)
+local PINK = Color3.fromRGB(158, 84, 122)
 local SCREEN = Color3.fromRGB(24, 17, 44)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -66,13 +66,13 @@ end
 
 -- A crystal cluster: a glowing core deep inside colored glass.
 local function crystals(folder: Instance, piece: string, at: CFrame, scale: number, color: Color3)
-	local core = place(folder, piece, at, Vector3.new(0.7, 0.93, 0.7) * scale, color:Lerp(Color3.new(), 0.3), M.Neon)
-	local glass = place(folder, piece, at, ONE * scale, color, M.Glass)
+	local core = place(folder, piece, at, Vector3.new(0.42, 0.8, 0.42) * scale, color:Lerp(Color3.new(), 0.3), M.Neon)
+	local glass = place(folder, piece, at, ONE * scale, color:Lerp(WHITE, 0.2), M.Glass)
 	if core then
 		core.CastShadow = false
 	end
 	if glass then
-		glass.Transparency = 0.3
+		glass.Transparency = 0.18
 		glass.CastShadow = false
 	end
 end
@@ -167,17 +167,17 @@ local function buildEdges(site: Folder, base: CFrame, index: number)
 		end
 		local at = CFrame.new((WorldParts.groundAt(spot.X, spot.Z)))
 			* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
-		local green = Color3.fromRGB(76, 110, 88):Lerp(DUSK, random:NextNumber(0, 0.4))
+		local green = Color3.fromRGB(112, 142, 98):Lerp(DUSK, random:NextNumber(0, 0.4))
 		local size = ONE * random:NextNumber(0.9, 2)
 		if i % 5 == 0 then
 			local turn = CFrame.Angles(random:NextNumber(-0.4, 0.4), 0, random:NextNumber(-0.4, 0.4))
 			place(site, "CrateBox", at * turn, Vector3.new(0.45, 0.28, 0.34) * size.X, PALE:Lerp(DUSK, 0.6), M.Slate)
 		elseif i % 5 == 1 then
-			place(site, `Tufts{1 + i % 2}`, at, size, green, M.Grass)
+			place(site, `Tufts{1 + i % 2}`, at, size, green, M.Sand)
 		elseif i % 5 == 2 then
 			place(site, `Pebbles{1 + i % 2}`, at, size, DUSK, M.Slate)
 		else
-			place(site, `Moss{1 + i % 2}`, at * CFrame.new(0, -0.1, 0), size, green, M.Grass)
+			place(site, `Moss{1 + i % 2}`, at * CFrame.new(0, -0.1, 0), size, green, M.Sand)
 		end
 	end
 end
@@ -207,7 +207,7 @@ end
 local function buildVault(site: Folder, base: CFrame)
 	local at = base * CFrame.new(Temple.VaultX, DECK, 0)
 	place(site, "TempleVault", at, ONE, PALE, M.Marble)
-	place(site, "TempleDome", at, ONE, Color3.fromRGB(70, 104, 100), M.CorrodedMetal)
+	place(site, "TempleDome", at, ONE, Color3.fromRGB(112, 156, 146), M.CorrodedMetal)
 	place(site, "TempleDomeRibs", at, ONE, GOLD, M.Metal)
 	place(site, "TempleVaultDoor", at, ONE, DEEP, M.Metal)
 	detail(site, "VaultLight", ONE * 1.5, at * CFrame.new(0, 12, 0), Color3.fromRGB(255, 217, 138), M.Neon, {
@@ -468,7 +468,7 @@ PIECES.Garden = function(folder: Instance, base: CFrame)
 	for i, spot in { Vector2.new(-40, 19.9), Vector2.new(-22.6, 20), Vector2.new(22.2, 20.2), Vector2.new(41, 13.5) } do
 		local at = base * CFrame.new(spot.X, DECK, spot.Y) * CFrame.Angles(0, i, 0)
 		place(folder, "TemplePlanter", at, ONE * 0.95, PALE, M.Marble)
-		place(folder, "TempleMoss", at, ONE * 0.95, Color3.fromRGB(52, 150, 132), M.Grass)
+		place(folder, "TempleMoss", at, ONE * 0.95, Color3.fromRGB(104, 150, 118), M.Sand)
 		crystals(folder, `Crystals{i % 3 + 1}`, at * CFrame.new(0, 1.7, 0), 0.24, if i > 2 then TEAL else PINK)
 		solid(folder, Vector3.new(4.8, 2.4, 4.8), at * CFrame.new(0, 1.2, 0), true)
 	end

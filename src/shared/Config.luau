@@ -1166,30 +1166,33 @@ Config.Planet = {
 
 	Look = {
 		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
-		Brightness = 2.6,
-		OutdoorAmbient = Color3.fromRGB(100, 98, 126),
+		-- Set by real Studio pictures: a night there shows much darker than it sounds.
+		Brightness = 7,
+		OutdoorAmbient = Color3.fromRGB(164, 160, 174),
+		Exposure = 0.55,
+		Saturation = -0.05,
 		AtmosphereDensity = 0.32,
 		AtmosphereHaze = 1.8,
 		AtmosphereGlare = 0.2,
 		AtmosphereColor = Color3.fromRGB(142, 122, 160),
 		AtmosphereDecay = Color3.fromRGB(62, 56, 100),
 		Clouds = 0,
-	},
+	} :: WorldLook,
 	-- The river and the lake, on the device of whoever is there.
 	Water = {
-		Color = Color3.fromRGB(16, 84, 96),
-		Clearness = 0.72, -- 1 = you see straight to the bottom
+		Color = Color3.fromRGB(38, 112, 122),
+		Clearness = 0.4, -- 1 = you see straight to the bottom
 		Shine = 0.75, -- how much the sky mirrors in it (0 to 1)
 		Waves = 0.14, -- wave size (0 to 1)
 	},
 	-- The color of each kind of ground (PlanetShape says where it is).
 	GroundColors = {
-		Dust = Color3.fromRGB(122, 107, 116),
-		Dark = Color3.fromRGB(72, 65, 78),
-		Pale = Color3.fromRGB(172, 157, 154),
-		Ice = Color3.fromRGB(92, 158, 168),
-		Moss = Color3.fromRGB(62, 92, 82),
-		Coral = Color3.fromRGB(158, 108, 102),
+		Dust = Color3.fromRGB(156, 143, 147),
+		Dark = Color3.fromRGB(118, 109, 118),
+		Pale = Color3.fromRGB(160, 148, 146),
+		Ice = Color3.fromRGB(110, 160, 168),
+		Moss = Color3.fromRGB(104, 132, 98),
+		Coral = Color3.fromRGB(170, 126, 112),
 		Paving = Color3.fromRGB(136, 128, 130),
 	} :: { [string]: Color3 },
 	WindVolume = 0.35, -- the low wind you hear there
@@ -1653,6 +1656,8 @@ export type WorldLook = {
 	AtmosphereColor: Color3,
 	AtmosphereDecay: Color3,
 	Clouds: number, -- cloud cover 0..1 (0 = no clouds)
+	Exposure: number?, -- like a camera: 1 shows everything twice as bright (only planets use it)
+	Saturation: number?, -- how strong the colors are, -1 to 1 (only planets use it)
 }
 
 Config.Worlds = {
