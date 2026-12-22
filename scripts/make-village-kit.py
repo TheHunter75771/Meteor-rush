@@ -1824,24 +1824,68 @@ def Curtain(m, r):  # pleated velvet drawn to one side, 5 wide at the top (origi
     m.pipe([(-0.1, -5.95, -0.3), (0.3, -5.9, -0.86), (1.0, -5.75, -0.9), (1.75, -5.55, -0.8), (2.15, -5.4, -0.2)], 0.09, 6)
 
 
+# Notices on a board: middle X and Y, width, height, lean.
+NOTICES = [(-3.3, 1.9, 2.0, 2.6, 0.05), (-0.9, 2.2, 1.7, 2.1, -0.07), (1.4, 1.8, 2.2, 2.9, 0.02), (3.6, 2.2, 1.5, 1.9, -0.04),
+           (-3.4, -1.5, 1.7, 2.3, -0.05), (-1.2, -1.2, 2.2, 2.8, 0.04), (1.3, -1.9, 1.6, 2.0, 0.08), (3.4, -1.0, 1.8, 2.7, -0.03)]
+
+
+def on_notice(i, u, v, lift=0.0):
+    """A point on notice i, u across and v up from its middle. The lower half curls off the board."""
+    x, y, w, h, lean = NOTICES[i]
+    curl = 1.0 * max(0, 0.5 - v / h - 0.55) ** 2
+    return Vector((x + u * math.cos(lean) - v * math.sin(lean), y + u * math.sin(lean) + v * math.cos(lean),
+                   -0.05 - (i % 3) * 0.03 - curl - lift))
+
+
 @piece
 def Papers(m, r):  # notices pinned to a board, 9 wide and 7 tall, centered, wall at z = 0
-    spots = [(-3.3, 1.9, 2.0, 2.6), (-0.9, 2.2, 1.7, 2.1), (1.4, 1.8, 2.2, 2.9), (3.6, 2.2, 1.5, 1.9), (-3.4, -1.5, 1.7, 2.3),
-             (-1.2, -1.2, 2.2, 2.8), (1.3, -1.9, 1.6, 2.0), (3.4, -1.0, 1.8, 2.7)]
-    for i, (x, y, w, h) in enumerate(spots):
-        lean, z, steps = r.uniform(-0.09, 0.09), -0.05 - (i % 3) * 0.03, 6
-        points = []
-        for back in (0, 1):
-            for k in range(steps + 1):
-                t = k / steps
-                curl = 0.22 * max(0, t - 0.55) ** 2 * 5 * r.uniform(0.8, 1)
-                for s in (-0.5, 0.5):
-                    u, v = s * w, h / 2 - t * h
-                    points.append((x + u * math.cos(lean) - v * math.sin(lean), y + u * math.sin(lean) + v * math.cos(lean),
-                                   z - curl + back * 0.02))
-        n = (steps + 1) * 2
-        front = [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2) for k in range(steps)]
-        m.faces(points, front + [tuple(n + q for q in reversed(f)) for f in front])
+    for i, (_, _, w, h, _) in enumerate(NOTICES):
+        points = [on_notice(i, s * w, h / 2 - k / 6 * h, -0.02 * back) for back in (0, 1) for k in range(7) for s in (-0.5, 0.5)]
+        front = [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2) for k in range(6)]
+        m.faces(points, front + [tuple(14 + q for q in reversed(f)) for f in front])
+
+
+@piece
+def PaperInk(m, r):  # headings, lines of writing and small drawings on the Papers, same origin
+    def stroke(i, u, v, wide, tall):
+        m.faces([on_notice(i, u + p * wide, v + q * tall, 0.012) for p, q in ((-0.5, 0.5), (0.5, 0.5), (0.5, -0.5), (-0.5, -0.5))], [(0, 1, 2, 3)])
+
+    for i, (_, _, w, h, _) in enumerate(NOTICES):
+        stroke(i, 0, h * 0.36, w * 0.66, h * 0.075)
+        v = h * 0.22
+        if i % 3 == 2:  # a drawing: a falling meteor with its trail
+            for k in range(8):
+                a = k / 8 * TAU
+                stroke(i, math.cos(a) * w * 0.13 - w * 0.08, math.sin(a) * w * 0.13, w * 0.09, w * 0.09)
+            for k in range(3):
+                for q in range(4):
+                    stroke(i, w * (0.1 + q * 0.07 + k * 0.02), w * (0.12 + q * 0.07 - k * 0.07), w * 0.05, 0.05)
+            v = -h * 0.22
+        while v > -h * 0.4:
+            long = w * r.uniform(0.45, 0.78)
+            stroke(i, long / 2 - w * 0.39, v, long, h * 0.022)
+            v -= h * 0.075
+        m.revolve([(0, -0.1), (0.05, -0.08), (0.07, -0.03), (0, 0)], on_notice(i, 0, h * 0.46), 8, Z)
+
+
+def festoon(t):
+    """A point on the sagging cable of a light string, 22 long along X."""
+    return Vector(((t - 0.5) * 22, -2.4 * (1 - (2 * t - 1) ** 2), 0))
+
+
+@piece
+def LightCable(m, r):  # a sagging cable with 9 lamp holders, 22 along X, ends level with the origin
+    m.pipe([festoon(k / 24) for k in range(25)], 0.045, 5)
+    for i in range(9):
+        p = festoon((i + 0.5) / 9)
+        m.revolve([(0, 0.05), (0.09, 0.03), (0.11, -0.1), (0.09, -0.24), (0, -0.24)], p, 8)
+
+
+@piece
+def LightBulbs(m, r):  # the bulbs of a LightCable, same origin
+    for i in range(9):
+        p = festoon((i + 0.5) / 9) - Y * 0.22
+        m.revolve([(0, 0), (0.08, 0), (0.12, -0.12), (0.2, -0.28), (0.18, -0.42), (0.09, -0.5), (0, -0.52)], p, 10)
 
 
 # --- Age --------------------------------------------------------------------------
@@ -1876,25 +1920,25 @@ def PlasterEdge(m, r):  # the broken rim of plaster around BareBricks, same orig
     m.faces(points, faces)
 
 
-def ragged(m, r, width, low, high, z, columns, power=1.0):
-    """A flat sheet with an uneven top edge, like damp creeping up a wall."""
+def damp_sheet(m, r, width, low, high, z, columns):
+    """A flat sheet with a softly uneven top edge that meets its neighbors at the same height."""
     seed = r.uniform(0, 90)
-    tops = []
-    for i in range(columns + 1):
-        x = i / columns * width
-        n = noise.noise(Vector((x * 0.55, seed, 0))) * 0.62 + noise.noise(Vector((x * 1.9, seed, 3))) * 0.38
-        tops.append(low + (high - low) * max(0, min(1, 0.5 + n * power)))
     points = []
-    for i, top in enumerate(tops):
-        x = -width / 2 + i / columns * width
+    for i in range(columns + 1):
+        t = i / columns
+        n = noise.noise(Vector((t * 3.2, seed, 0))) * 0.9 + noise.noise(Vector((t * 11, seed, 3))) * 0.16
+        blend = math.sin(t * math.pi) ** 0.5
+        top = low + (high - low) * max(0.05, 0.5 + n * blend)
+        x = (t - 0.5) * width
         points += [(x, 0, z), (x, top, z)]
     m.faces(points, [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(columns)])
 
 
 @piece
-def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, two layers, wall at z = 0
-    ragged(m, r, 8, 0.7, 3.0, -0.02, 40, 1.1)
-    ragged(m, r, 8, 0.3, 1.7, -0.04, 40, 1.2)
+def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, in layers that fade out upward, wall at z = 0
+    for i in range(11):
+        low = 1.9 - i * 0.17
+        damp_sheet(m, r, 8, low, low + 1.0 - i * 0.05, -0.02 - i * 0.006, 48)
 
 
 @piece

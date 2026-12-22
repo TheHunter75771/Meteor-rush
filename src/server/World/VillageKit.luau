@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
 local VillagerItems = require(ReplicatedStorage.Shared.VillagerItems)
 local NatureKit = require(script.Parent.NatureKit)
+local Age = require(script.Parent.VillageAge)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -329,6 +330,9 @@ function VillageKit.roof(
 				tiled = tiles ~= nil
 			end
 		end
+		if length > 7 then
+			Age.moss(parent, uphill * CFrame.new(0, 0.72, 0), length, span)
+		end
 		for i = 1, if tiled then 0 else rows do
 			-- Each row is tipped up a little so its lower edge sits over the next.
 			local shade = if i % 2 == 0 then color else color:Lerp(Color3.new(1, 1, 1), 0.07)
@@ -459,6 +463,9 @@ function VillageKit.window(
 	-- Sky-colored by day and glowing at night (see SkyController). It casts no
 	-- light of its own: there are too many windows.
 	CollectionService:AddTag(glass, "NightWindow")
+	if flowers == nil and height > 3 then
+		Age.streaks(parent, cframe * CFrame.new(0, -height / 2 - 0.35, 0.14), width + 0.8)
+	end
 	local by = Vector3.new(width / 3.6, height / 3.6, 1)
 	if Meshes.place(parent, "WindowFrame", cframe, C.DarkTimber, M.Wood, by) then
 		local leaf = width * 0.42

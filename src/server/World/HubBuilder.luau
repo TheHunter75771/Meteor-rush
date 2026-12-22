@@ -617,7 +617,19 @@ end
 
 -- Bulbs strung between two points. They light up at night.
 local function lightString(parent: Instance, from: Vector3, to: Vector3)
-	local count = math.floor((to - from).Magnitude / 3.4)
+	-- One cable and one row of bulbs, when the models are there.
+	local long = (to - from).Magnitude
+	local at = CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, math.pi / 2, 0)
+	local by = Vector3.new(long / 22, 1, 1)
+	local cable = Meshes.place(parent, "LightCable", at, C.Iron, M.Metal, by)
+	local bulbs = Meshes.place(parent, "LightBulbs", at, C.Glow, M.Glass, by)
+	if cable and bulbs then
+		cable.CastShadow = false
+		bulbs.CastShadow = false
+		CollectionService:AddTag(bulbs, "NightLight")
+		return
+	end
+	local count = math.floor(long / 3.4)
 	local last = from
 	for i = 1, count do
 		local t = i / count
