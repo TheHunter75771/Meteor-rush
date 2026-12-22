@@ -27,6 +27,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BookService = require(script.Parent.BookService)
@@ -166,6 +167,11 @@ local function run()
 	Workspace:SetAttribute("GiantPhase", "Warning")
 	notifyAll("A GIANT meteor is coming!", "good")
 	task.wait(Config.Giant.WarningTime - fall)
+	if Film.isOn() then -- the trailer mode started in the meantime
+		MeteorService.releaseGiantSpot()
+		Workspace:SetAttribute("GiantPhase", "Idle")
+		return
+	end
 
 	-- Tougher when more people are there to help.
 	local scale = 1 + math.max(0, #Players:GetPlayers() - 2) * Config.Giant.ExtraPerPlayer
@@ -255,6 +261,7 @@ function GiantService.init()
 				and untilShower > interval / 4
 				and Workspace:GetAttribute("ShowerPhase") == "Idle"
 				and #Players:GetPlayers() > 0
+				and not Film.isOn()
 			then
 				doneFor = nextShower
 				local ok, problem = pcall(run)

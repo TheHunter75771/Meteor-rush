@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local MeteorService = require(script.Parent.MeteorService)
 
@@ -55,7 +56,7 @@ end
 local function runShower(endsAt: number)
 	MeteorService.setShowerActive(true)
 	notifyAll("METEOR SHOWER! Blue meteors give 2x ore, Golden give 5x!", "good")
-	while Workspace:GetServerTimeNow() < endsAt do
+	while Workspace:GetServerTimeNow() < endsAt and not Film.isOn() do
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
 			local kind = if random:NextNumber() < Config.Shower.GoldenChance then "Golden" else "Shower"
 			if MeteorService.spawn(kind) and kind == "Golden" then
@@ -86,7 +87,10 @@ function ShowerService.init()
 		setPhase("Idle", nextStart)
 		while true do
 			-- Idle until the warning.
-			while Workspace:GetServerTimeNow() < nextStart - Config.Shower.WarningTime and #requests == 0 do
+			while
+				Film.isOn()
+				or (Workspace:GetServerTimeNow() < nextStart - Config.Shower.WarningTime and #requests == 0)
+			do
 				task.wait(1)
 			end
 			local called = table.remove(requests, 1)
@@ -100,7 +104,7 @@ function ShowerService.init()
 			end
 			setPhase("Warning", startsAt)
 
-			while Workspace:GetServerTimeNow() < startsAt do
+			while Workspace:GetServerTimeNow() < startsAt and not Film.isOn() do
 				task.wait(0.25)
 			end
 			Workspace:SetAttribute("ShowerCalled", called ~= nil)

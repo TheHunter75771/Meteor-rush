@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local BloomService = require(script.Parent.BloomService)
@@ -157,13 +158,26 @@ local function run(event: WorldEvents.Event)
 	Workspace:SetAttribute("WorldEventEndsAt", Workspace:GetServerTimeNow() + rules.Length)
 	Workspace:SetAttribute("WorldEvent", event)
 	notify:FireAllClients(rules.Hello, "good")
-	while WorldEvents.timeLeft() > 0 do
+	while WorldEvents.timeLeft() > 0 and not Film.isOn() do
 		task.wait(1)
 		if rules.step and not rules.step() then
 			break
 		end
 	end
 	notify:FireAllClients(rules.Bye, "info")
+end
+
+-- Puts the northern lights in the sky for the trailer mode, or takes them away.
+function WorldEventService.filmLights(on: boolean)
+	if on then
+		RULES.Aurora.start()
+		Workspace:SetAttribute("WorldEventSpot", nil)
+		Workspace:SetAttribute("WorldEventEndsAt", Workspace:GetServerTimeNow() + RULES.Aurora.Length)
+		Workspace:SetAttribute("WorldEvent", "Aurora")
+	else
+		Workspace:SetAttribute("WorldEvent", "")
+		RULES.Aurora.stop()
+	end
 end
 
 function WorldEventService.init()
@@ -177,7 +191,7 @@ function WorldEventService.init()
 		local quietFor = 0 -- seconds since the last shower or event
 		while true do
 			quietFor += task.wait(1)
-			if untilShower() <= 0 or #Players:GetPlayers() == 0 then
+			if untilShower() <= 0 or #Players:GetPlayers() == 0 or Film.isOn() then
 				quietFor = 0
 				continue
 			end

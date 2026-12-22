@@ -643,6 +643,24 @@ local function getHand(character: Model): BasePart?
 	return nil
 end
 
+-- Held upright in the fist, head forward. The weld is named "Grip" so clients can
+-- find it to play the swing.
+local function putInHand(model: Model, character: Model, hand: BasePart)
+	-- The offset shrinks with the pickaxe so the fist still holds the grip.
+	local gripOffset = Vector3.new(0, -0.3, -0.9 * Config.PickaxeScale)
+	local grip = weld(hand, model.PrimaryPart :: BasePart, CFrame.new(gripOffset) * CFrame.Angles(math.rad(-90), 0, 0))
+	grip.Name = "Grip"
+	model.Parent = character
+end
+
+-- Gives a pickaxe to a character that isn't a player's, for the trailer mode.
+function PickaxeService.giveTo(character: Model, pickaxe: Config.PickaxeConfig)
+	local hand = getHand(character)
+	if hand then
+		putInHand(buildSkinned(pickaxe, nil), character, hand)
+	end
+end
+
 local function equipVisual(player: Player)
 	local character = player.Character
 	if character == nil then
@@ -679,14 +697,7 @@ local function equipVisual(player: Player)
 		return
 	end
 	model:SetAttribute("SkinId", skinId)
-	local handle = model.PrimaryPart :: BasePart
-	-- Held upright in the fist, head forward. The weld is named "Grip" so
-	-- clients can find it to play the swing.
-	-- The offset shrinks with the pickaxe so the fist still holds the grip.
-	local gripOffset = Vector3.new(0, -0.3, -0.9 * Config.PickaxeScale)
-	local grip = weld(hand, handle, CFrame.new(gripOffset) * CFrame.Angles(math.rad(-90), 0, 0))
-	grip.Name = "Grip"
-	model.Parent = character
+	putInHand(model, character, hand)
 	skinnable(pickaxe) -- so the Skin Stall can show it
 end
 

@@ -296,6 +296,24 @@ saved separately (`Rich` in the save) and paid when that ore comes off the belt.
 | Sky, jumps, floating rocks | `src/client/Controllers/PlanetController.luau` |
 | The shape of a piece | `scripts/make-planet-kit.py`, then run it and upload again |
 
+## Filming the trailer
+
+Roblox only takes videos of the real game, so the game can film itself. In Studio,
+press Play, pick a save, wait until you stand at your base, start your screen
+recorder and press **T**. The screen goes clean and 14 shots play one after another,
+each after a few seconds of black with its number. It takes about four minutes. Press
+**T** again to stop early.
+
+Nothing it shows is saved: the full refinery, the drones, the rocket and the pickaxes
+are only put on show, and everything goes back when it ends. It never works in the
+live game. The other miners at the giant meteor are stand-ins for other players.
+
+| To change | Edit |
+| --- | --- |
+| Which shots, their order, length, time of day and wait | `Config.Trailer` (`Only = "Storm"` films just that one) |
+| Where the camera goes | `src/client/Controllers/TrailerController.luau` |
+| What stands where | `src/server/Services/TrailerService.luau` |
+
 ## The Skin Stall
 
 The purple stall in the village market sells looks for Star Shards: 12 pickaxe
