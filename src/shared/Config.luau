@@ -2018,6 +2018,9 @@ Config.WorldEvents = {
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
+	-- The yellow arrow over your drop pad fades out as the camera gets close, so it
+	-- never blocks the view: gone at Min studs, solid from Max studs.
+	PadArrowFade = NumberRange.new(12, 24),
 	ViewDistance = 300, -- studs from the camera: other players' hits farther away make no sparks or sounds
 	CameraShakeRange = 70, -- studs: players closer than this feel a meteor land
 	CameraShakeStrength = 0.8, -- studs of camera wobble at the impact point

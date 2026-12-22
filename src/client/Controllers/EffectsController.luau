@@ -656,7 +656,8 @@ local function spinBeaconRings()
 end
 
 -- A bouncing chevron (a "V" pointing down) over your own deposit pad, so
--- you always know which pad is yours.
+-- you always know which pad is yours. A new player's camera starts right on top
+-- of it, looking out at the wilds, so it fades out near the camera.
 local function markMyPad()
 	local arms: { Part } = {}
 	for _ = 1, 2 do
@@ -679,13 +680,20 @@ local function markMyPad()
 		local plot = myPlot()
 		local pad = plot and plot:FindFirstChild("DepositPad")
 		local visible = pad ~= nil and pad:IsA("BasePart")
+		local camera = Workspace.CurrentCamera
+		local fade = Config.Effects.PadArrowFade
+		local transparency = 0
+		if camera and pad and pad:IsA("BasePart") then
+			local away = (camera.CFrame.Position - pad.Position - Vector3.new(0, 6, 0)).Magnitude
+			transparency = 1 - math.clamp((away - fade.Min) / (fade.Max - fade.Min), 0, 1)
+		end
 		for i, arm in arms do
 			if visible and pad and pad:IsA("BasePart") then
 				local side = if i == 1 then -1 else 1
 				local center = CFrame.new(pad.Position + Vector3.new(0, 6 + math.sin(t * 3) * 0.6, 0))
 					* CFrame.Angles(0, t * 1.5, 0)
 				arm.CFrame = center * CFrame.new(side * 0.8, 0, 0) * CFrame.Angles(0, 0, math.rad(side * -35))
-				arm.Transparency = 0
+				arm.Transparency = transparency
 			else
 				arm.Transparency = 1
 			end
