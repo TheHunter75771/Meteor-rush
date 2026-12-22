@@ -122,6 +122,9 @@ class Range:
         h = (self.sample(self.land, angle, out) - VALLEY) / UP
         # The valley floor in front never drops under the foothills.
         base = -7 + 25 * smooth(0, 70, out) + 34 * smooth(60, 420, out) + 95 * smooth(520, 830, out)
+        # Distant peaks close every valley, so no flat edge shows against the sky.
+        peaks = 75 * noise(angle, 0 * out, 150, 41) + 34 * noise(angle, out, 52, 42) + 12 * noise(angle, out, 17, 43)
+        base = base + (50 + peaks) * smooth(430, 760, out)
         h = np.where(h > base, h, base + (h - base) * 0.04)
         h = mix(base, h, smooth(6, 60, out))
         # Behind the waterfall the land stands back for the cliff and the cave.
@@ -177,14 +180,24 @@ def paint(kit, angle, out, step_a, step_r, seed):
     hollow = np.clip((wide - h) / 11, -1, 1)  # 1 in gullies, -1 on ridges
     crease = np.clip((middle - h) / 3.2, -1, 1)
     scratch = np.clip((fine - h) / 0.9, -1, 1)
-    n1, n2 = noise(angle, out, 46, 1), noise(angle, out, 11, 2)
-    n3, n4 = noise(angle, out, 2.6, 3), noise(angle, out, 0.8, 4)
+    n1 = noise(angle, out, 46, 1)
+    # On cliffs the grain follows the rock face, or it would be drawn out into streaks.
+    face = smooth(0.8, 1.7, slope)
+    n2, n3, n4 = (mix(noise(angle, out, size, k), noise(angle, h + 200, size, k), face) for size, k in ((11, 2), (2.6, 3), (0.8, 4)))
 
     red = 1 - smooth(0.62, 0.86, np.abs(np.mod(angle - CANYON + math.pi, math.tau) - math.pi))
     rock = mix(color(120, 114, 108), color(96, 93, 92), smooth(-0.6, 0.8, n1 + n2 * 0.5)[..., None])
     # Bands of darker and paler stone, tilted a little.
     layer = np.sin((h + 7 * n1 + angle * 260) * 0.42) * 0.5 + np.sin((h + 5 * n1) * 1.13 + 1.3) * 0.5
     rock = rock * (1 + 0.1 * layer + 0.1 * n2 + 0.08 * n3 + 0.06 * n4)[..., None]
+    # Cracks: thin dark lines where two fields of noise cross zero.
+    for size, seed_, deep in ((15, 51, 0.34), (6, 52, 0.24)):
+        line_ = np.abs(noise(angle, (h + 200) * 0.55, size, seed_) + 0.25 * n3)
+        rock = rock * (1 - deep * smooth(0.13, 0.02, line_) * smooth(0.55, 1.2, slope))[..., None]
+    rock = rock * (1 + 0.1 * n3 * face + 0.09 * n4 * face)[..., None]
+    # Beside the waterfall the stone is dark, like the wet cliff it falls from.
+    wet = 1 - smooth(45, 210, np.abs(np.mod(angle - FALL + math.pi, math.tau) - math.pi) * (INNER + out) + out * 0.5 + 30 * n1)
+    rock = rock * mix(np.ones(3), np.array([0.8, 0.84, 0.88]), wet[..., None])
     warm = mix(color(158, 88, 60), color(186, 126, 90), smooth(-0.2, 0.5, layer + n2 * 0.4)[..., None])
     warm = warm * (1 + 0.1 * n2 + 0.1 * n3)[..., None]
     rock = mix(rock, warm, (red * (1 - smooth(95, 175, h + 14 * n1)))[..., None])
@@ -228,8 +241,7 @@ def paint(kit, angle, out, step_a, step_r, seed):
     dark = 1 - 0.2 * np.clip(hollow, 0, 1) - 0.2 * np.clip(crease, 0, 1) - 0.12 * np.clip(scratch, 0, 1)
     bright = 1 + 0.1 * np.clip(-crease, 0, 1) + 0.06 * np.clip(-scratch, 0, 1)
     # Sheer cliffs are streaked by water, not by shadow.
-    sheer = smooth(1.5, 2.6, slope)
-    look = look * mix(dark * bright * (1 + relief), 1.12 + 0.4 * relief, 0.65 * sheer)[..., None]
+    look = look * mix(dark * bright * (1 + relief), 1.08 + 0.4 * relief, 0.88 * smooth(1.0, 1.9, slope))[..., None]
     return np.clip(look, 0, 1)
 
 
@@ -381,6 +393,21 @@ def main():
     ca, sa = np.cos(angle), np.sin(angle)
     normals = np.stack([-away * ca + across * sa, np.ones(len(ca)), -away * sa - across * ca], 1)
     normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+
+    # Cliffs get hard edges: each steep triangle faces its own way.
+    flat = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
+    flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-9)
+    hard = smooth(0.86, 0.66, flat[:, 1])[:, None] * 0.75
+    corner = faces.reshape(-1)
+    split = np.repeat(hard[:, 0] > 0.02, 3)
+    own = mix(normals[corner], np.repeat(flat, 3, 0), np.repeat(hard, 3, 0))
+    own /= np.linalg.norm(own, axis=1, keepdims=True)
+    fresh = np.arange(split.sum()) + len(points)
+    points, normals = np.concatenate([points, points[corner[split]]]), np.concatenate([normals, own[split]])
+    angle, out = np.concatenate([angle, angle[corner[split]]]), np.concatenate([out, out[corner[split]]])
+    corner = corner.copy()
+    corner[split] = fresh
+    faces = corner.reshape(-1, 3)
 
     # Down the picture, every stud of the slope gets about the same number of pixels.
     line = np.linspace(0, DEPTH, 600)

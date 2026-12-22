@@ -1665,7 +1665,7 @@ Config.Worlds = {
 	Earth = {
 		ClockTime = 14.5,
 		Brightness = 3,
-		OutdoorAmbient = Color3.fromRGB(112, 111, 112),
+		OutdoorAmbient = Color3.fromRGB(126, 126, 128),
 		AtmosphereDensity = 0.3,
 		AtmosphereHaze = 1.3,
 		AtmosphereGlare = 0.3,
@@ -1758,7 +1758,7 @@ Config.DayCycle = {
 	},
 	Night = {
 		Brightness = 1.7,
-		OutdoorAmbient = Color3.fromRGB(112, 122, 150), -- raise this if nights are too dark
+		OutdoorAmbient = Color3.fromRGB(126, 138, 170), -- raise this if nights are too dark
 		AtmosphereDensity = 0.2,
 		AtmosphereHaze = 0.4,
 		AtmosphereGlare = 0,
