@@ -109,6 +109,8 @@ Config.Refinery = {
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
 	HumVolume = 0.22, -- loudness of the machines while they work
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
+	WorkVolume = 0.35, -- loudness of the crusher's jaws and the press's hammer when they hit
+	WorkViewDistance = 130, -- studs: sparks and hits of machines farther away aren't shown
 	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
 }

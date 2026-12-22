@@ -103,6 +103,19 @@ local STAND_INS: { [string]: Box } = {
 	LevelBoard = { Size = Vector3.new(8.3, 5.4, 0.3), Middle = Vector3.new(0, 6.2, 0.3) },
 	ButtonPad = { Size = Vector3.new(5.4, 0.2, 5.4), Middle = Vector3.new(0, 0.1, 0) },
 	ControlCabinet = FULL,
+	JawPlate = { Size = Vector3.new(0.9, 2.3, 2.9), Middle = Vector3.new(0.6, 0, 0) },
+	WashArch = { Size = Vector3.new(10, 0.4, 3.8), Middle = Vector3.new(0, 7.9, 0) },
+	MagnetGantry = { Size = Vector3.new(24, 0.7, 0.4), Middle = Vector3.new(0, 10.7, 0.95) },
+	MagnetTrolley = { Times = Vector3.new(1, 0.5, 1) },
+	MagnetHead = { Size = Vector3.new(2.6, 1, 2.6), Middle = Vector3.new(0, 0.5, 0) },
+	FurnaceGate = { Size = Vector3.new(8.6, 4.4, 0.4), Middle = Vector3.new(0, 2.2, 0) },
+	CoilTower = { Size = Vector3.new(1, 6.4, 1), Middle = Vector3.new(0, 3.2, 0) },
+	BuffFrame = { Size = Vector3.new(9.8, 0.6, 4), Middle = Vector3.new(0, 9.3, 0) },
+	BuffArm = { Size = Vector3.new(0.7, 5, 0.5), Middle = Vector3.new(0, 4.5, 0) },
+	BuffWheel = { Size = Vector3.new(3, 2, 2) },
+	StampFrame = { Size = Vector3.new(12.8, 1.6, 2.9), Middle = Vector3.new(0, 10.1, 0) },
+	StampHead = { Size = Vector3.new(4.4, 2.3, 3), Middle = Vector3.new(0, 1.15, 0) },
+	GripWheel = { Times = Vector3.new(0.8, 0.75, 0.75) },
 	BeltConduit = { Size = Vector3.new(8, 0.4, 11), Middle = Vector3.new(0, 1.6, 0) },
 	BeamStack = FULL,
 	Barricade = { Times = Vector3.new(1, 1, 0.3) },
@@ -184,6 +197,28 @@ end
 -- Makes a gliding part move only while the refinery is running.
 function MeshKit.glideWhileWorking(part: BasePart)
 	part:SetAttribute("GlideWorking", true)
+end
+
+export type Work = {
+	Kind: string, -- which movement (see BeltWorks on the client)
+	Home: CFrame, -- where it touches the ore, lined up with the plot
+	Z: number, -- how far along the belt that is
+	Side: number?, -- 1 = right of the belt, -1 = left
+	Turn: CFrame?, -- points the X axis of Home at the axle, for parts that also spin
+	Spin: number?, -- radians per second
+}
+
+-- Lets clients move `part` in time with the ore that passes it.
+function MeshKit.work(part: BasePart, how: Work)
+	local turn = how.Turn or CFrame.new()
+	part:SetAttribute("WorkKind", how.Kind)
+	part:SetAttribute("WorkHome", how.Home)
+	part:SetAttribute("WorkZ", how.Z)
+	part:SetAttribute("WorkSide", how.Side or 1)
+	part:SetAttribute("WorkTurn", turn)
+	part:SetAttribute("WorkSpin", how.Spin or 0)
+	part:SetAttribute("WorkOffset", (how.Home * turn):ToObjectSpace(part.CFrame))
+	CollectionService:AddTag(part, "RefineryWork")
 end
 
 -- Whether the real mesh for this piece has been uploaded and loaded.

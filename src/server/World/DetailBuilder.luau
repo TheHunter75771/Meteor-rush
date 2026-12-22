@@ -115,7 +115,7 @@ end
 local MACHINES: { [string]: (parent: Instance, base: CFrame) -> () } = {
 	RefinerySpeed = function(parent, base)
 		cabinet(parent, base, 1, Layout.CrusherZ + 2.9)
-		place(parent, "ToolChest", beside(base, -1, 12, Layout.CrusherZ + 2.9), RED, METAL, SOLID)
+		place(parent, "ToolChest", beside(base, -1, 12, Layout.CrusherZ + 3.5), RED, METAL, SOLID)
 	end,
 	Washer = function(parent, base)
 		cabinet(parent, base, 1, Layout.WasherZ + 2.9)
@@ -152,7 +152,7 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame) -> () } = {
 	Press = function(parent, base)
 		cabinet(parent, base, 1, Layout.PressZ + 2.9)
 		-- The first bars off the press.
-		local pallet = beside(base, -1, 13.2, Layout.PressZ + 2.9)
+		local pallet = beside(base, -1, 13.2, Layout.PressZ + 3.8)
 		place(parent, "Pallet", pallet, TIMBER, WOOD, SOLID)
 		place(parent, "IngotStack", pallet * CFrame.new(0, 0.6, 0), GOLD, METAL, SOLID)
 	end,

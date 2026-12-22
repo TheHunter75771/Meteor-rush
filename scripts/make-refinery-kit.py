@@ -2907,6 +2907,295 @@ def FurnaceTools(m):  # rack of long tools, 4 wide, 7.4 tall, foot at the origin
     m.revolve([(0, 0), (0.5, 0), (0.62, 1.1), (0.55, 1.1), (0.45, 0.1), (0, 0.1)], (1.1, 0.02, -0.9), 16)  # bucket
 
 
+# The parts that work on the ore, out on the open belt in front of each machine.
+# Their origin is on the floor under the middle of the belt (its surface is at y 3),
+# unless the comment says otherwise.
+
+
+def work_foot(m, x, z, width=1.5):
+    """A bolted base plate for something that stands beside the belt."""
+    m.box((x, 0.12, z), (width, 0.24, width), 0.04)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.bolt((x + sx * width * 0.36, 0.24, z + sz * width * 0.36), Y)
+
+
+@piece
+def JawFrame(m):  # low stands with rams for the JawPlates, 15 wide, 4.9 tall, so the rock stays in view
+    for s in (-1, 1):
+        work_foot(m, s * 6, 0, 2.2)
+        for z in (-0.6, 0.6):
+            m.beam((s * 6.7, 0.2, z), (s * 5.7, 3.4, z), 0.35, 0.5)
+            m.beam((s * 5.2, 0.2, z), (s * 5.7, 3.4, z), 0.3, 0.4)
+        m.box((s * 6, 3.5, 0), (2.6, 0.35, 1.4), 0.06)
+        # The ram: a barrel with bands and two hoses.
+        m.cyl((s * 4.9, 4.25, 0), (s * 7.4, 4.25, 0), 0.5, 20)
+        for x in (4.9, 5.7, 6.5, 7.3):
+            m.revolve([(0.45, -0.12), (0.64, -0.12), (0.64, 0.12), (0.45, 0.12), (0.45, -0.12)], (s * x, 4.25, 0), 20, X)
+        for z in (-0.25, 0.25):
+            m.pipe([(s * 7.3, 4.25, z), (s * 7.8, 4.25, z), (s * 7.8, 0.5, z), (s * 6.9, 0.3, z)], 0.1, 8, 0.3, 4)
+
+
+@piece
+def JawPlate(m):  # toothed jaw, 2.9 long along Z and 2.3 tall. The origin is the middle of its teeth, it backs toward +X
+    m.box((0.75, 0, 0), (0.6, 2.3, 2.9), 0.08)
+    m.box((1.15, 0, 0), (0.3, 1.5, 2.1), 0.06)
+    m.cyl((1.2, 0, 0), (4.3, 0, 0), 0.36, 14)
+    for k in range(6):
+        z = -1.2 + k * 0.48
+        reach = 0 if k % 2 == 0 else 0.12
+        m.extrude([(z - 0.24, 0.5), (z, reach), (z + 0.24, 0.5)], 2.2, lambda u, v, w: Vector((v, w, u)))
+    for y in (-0.8, 0.8):
+        for z in (-1.15, 1.15):
+            m.bolt((1.05, y, z), X, 0.14)
+
+
+@piece
+def WashArch(m):  # shower over the belt, 11 wide, 8.4 tall: three rings of nozzles and the brush motors
+    for z in (-1.7, 0, 1.7):
+        m.pipe([(-4.9, 0.2, z), (-4.9, 7.9, z), (4.9, 7.9, z), (4.9, 0.2, z)], 0.2, 10, 1.4, 6)
+        for x in (-2.4, -1.2, 0, 1.2, 2.4):
+            m.cyl((x, 7.75, z), (x, 7.3, z), 0.14, 8)
+            m.cyl((x, 7.3, z), (x, 7.0, z), 0.14, 10, 0.3)
+        for s in (-1, 1):
+            m.cyl((s * 4.8, 6.0, z), (s * 4.3, 5.8, z), 0.12, 8, 0.22)
+    for s in (-1, 1):
+        m.box((s * 4.9, 0.15, 0), (1.3, 0.3, 4.6), 0.05)
+        m.beam((s * 4.9, 5.0, -1.8), (s * 4.9, 5.0, 1.8), 0.3, 0.3)
+        # Motor over each brush.
+        m.box((s * 4.0, 6.5, 0), (1.9, 0.22, 0.9), 0.04)
+        m.cyl((s * 3.3, 6.5, 0), (s * 3.3, 7.4, 0), 0.4, 14)
+    m.cyl((-4.9, 8.2, -1.7), (-4.9, 8.2, 1.7), 0.14, 8)
+
+
+@piece
+def MagnetGantry(m):  # crane frame across the belt, 25 wide, 11.4 tall. The MagnetHead rides between its two beams
+    for s in (-1, 1):
+        for z in (-0.95, 0.95):
+            work_foot(m, s * 12, z, 1.1)
+            m.box((s * 12, 5.3, z), (0.55, 10.2, 0.4), 0.05)
+        for y in (1.2, 4.2, 7.2):
+            m.beam((s * 12, y, -0.9), (s * 12, y + 2.4, 0.9), 0.16, 0.24)
+        m.box((s * 12, 10.6, 0), (0.9, 0.8, 2.6), 0.08)
+        m.beam((s * 12, 7.8, 0), (s * 9.6, 10.2, 0), 0.3, 0.3)
+    for z in (-0.95, 0.95):
+        m.box((0, 10.75, z), (24, 0.7, 0.22), 0.04)
+        for y in (10.42, 11.08):
+            m.box((0, y, z), (24, 0.12, 0.55))
+        for k in range(16):
+            m.box((-11.2 + k * 1.493, 10.75, z), (0.12, 0.6, 0.45))
+    for k in range(20):  # cable that folds along the top
+        m.box((-11 + k * 1.16, 11.3, 1.1), (0.95, 0.24, 0.3), 0.03)
+
+
+@piece
+def MagnetHead(m):  # magnet on a mast, 9.6 tall. The origin is the middle of the magnet's face
+    m.revolve([(0, 0), (1.25, 0), (1.35, 0.15), (1.35, 0.75), (1.05, 1.05), (0, 1.05)], sides=26)
+    m.revolve([(1.3, 0.3), (1.48, 0.3), (1.48, 0.6), (1.3, 0.6), (1.3, 0.3)], sides=26)
+    for k in range(6):
+        a = k / 6 * math.tau
+        m.bolt((0.8 * math.cos(a), 1.02, 0.8 * math.sin(a)), Y, 0.12)
+    m.cyl((0, 1, 0), (0, 1.6, 0), 0.5, 14, 0.3)
+    m.box((0, 5.4, 0), (0.5, 7.8, 0.5), 0.06)
+    for k in range(18):  # rack for the lifting gear
+        m.box((0.3, 1.9 + k * 0.4, 0), (0.14, 0.2, 0.36))
+    m.pipe([(0.7, 0.95, 0.3), (0.7, 1.6, 0.45), (0.1, 2.2, 0.4), (0.1, 9, 0.4)], 0.08, 6, 0.3, 3)
+
+
+@piece
+def MagnetTrolley(m):  # cart that carries the MagnetHead along the gantry. The origin is where its mast goes through
+    for z in (-0.62, 0.62):
+        m.box((0, 0, z), (2.4, 0.5, 0.16), 0.04)
+    for x in (-1.1, 1.1):
+        m.box((x, 0, 0), (0.2, 0.5, 1.3), 0.03)
+    m.box((0, 0.75, 0.0), (2.2, 0.16, 2.6), 0.03)
+    for x in (-0.8, 0.8):
+        for z in (-1.0, 1.0):
+            m.cyl((x, 0.52, z - 0.14), (x, 0.52, z + 0.14), 0.26, 12)
+    m.cyl((-0.9, 1.15, -0.75), (0.5, 1.15, -0.75), 0.36, 14)
+    m.box((0.75, 1.1, -0.75), (0.5, 0.6, 0.7), 0.05)
+    m.box((0, 0.98, 0.85), (1.2, 0.4, 0.5), 0.04)
+
+
+@piece
+def TorchStand(m):  # two blowtorches on each side that point at the ore, 13 wide, 6 tall
+    for s in (-1, 1):
+        m.box((s * 5.6, 0.15, 0), (1.5, 0.3, 4.2), 0.05)
+        m.box((s * 5.9, 1.5, 0), (0.5, 2.6, 1.2), 0.06)
+        for z in (-1.2, 1.2):
+            m.beam((s * 5.9, 2.4, 0), (s * 5.6, 4.7, z), 0.26, 0.26)
+            back, tip = Vector((s * 6.2, 5.3, z)), Vector((s * 3.3, 4.1, z * 0.7))
+            along = (tip - back).normalized()
+            m.cyl(back, back + along * 1.3, 0.42, 14)
+            m.cyl(back + along * 1.3, back + along * 2.1, 0.42, 14, 0.24)
+            m.cyl(back + along * 2.1, tip, 0.26, 14, 0.4)
+            for k in range(3):
+                at = back + along * (0.25 + k * 0.4)
+                m.cyl(at, at + along * 0.12, 0.5, 14)
+            m.pipe([back, back + Vector((s * 0.6, 0, 0)), (s * 6.8, 0.6, z), (s * 6.1, 0.4, z)], 0.12, 8, 0.5, 4)
+        # Gas bottles behind them.
+        for z in (-0.5, 0.5):
+            m.revolve([(0, 0.3), (0.42, 0.3), (0.42, 1.9), (0.2, 2.3), (0.12, 2.6), (0, 2.6)], (s * 7.6, 0, z), 14)
+        m.box((s * 7.6, 0.15, 0), (1.3, 0.3, 2.2), 0.04)
+
+
+@piece
+def GateFrame(m):  # rails for the FurnaceGate with counterweights and a hoist, 11 wide, 12.6 tall
+    for s in (-1, 1):
+        work_foot(m, s * 4.75, 0, 0.95)
+        m.box((s * 4.75, 6.2, 0), (0.24, 12, 0.7), 0.03)
+        for z in (-0.32, 0.32):
+            m.box((s * 4.5, 6.2, z), (0.5, 12, 0.12))
+        for y in range(1, 12):
+            m.box((s * 4.95, y, 0), (0.2, 0.14, 0.6))
+        m.box((s * 5.3, 7.6, 0), (0.55, 2.4, 0.6), 0.05)
+        m.cyl((s * 5.3, 8.8, 0), (s * 5.3, 12.0, 0), 0.05, 6)
+        m.cyl((s * 4.4, 12.1, 0), (s * 5.4, 12.1, 0), 0.42, 14)
+    m.box((0, 12.1, 0), (8.8, 0.5, 0.6), 0.05)
+    m.cyl((-1.2, 12.5, 0), (1.2, 12.5, 0), 0.4, 14)
+
+
+@piece
+def FurnaceGate(m):  # heavy iron gate of the smelter, 8.7 wide, 4.4 tall. The origin is the middle of its lower edge
+    m.box((0, 2.2, 0), (8.6, 4.4, 0.36), 0.05)
+    for y in (0.35, 1.55, 2.85, 4.05):
+        m.box((0, y, 0), (8.6, 0.42, 0.62), 0.05)
+    for x in (-3.9, -1.95, 0, 1.95, 3.9):
+        m.box((x, 2.2, 0), (0.36, 4.3, 0.56), 0.05)
+        for y in (0.35, 1.55, 2.85, 4.05):
+            for z in (-1, 1):
+                m.bolt((x, y, z * 0.31), (0, 0, z), 0.13)
+    for x in (-2.6, 2.6):  # chains up to the hoist
+        for k in range(5):
+            flat = k % 2 == 0
+            m.box((x, 4.6 + k * 0.32, 0), (0.3 if flat else 0.1, 0.4, 0.1 if flat else 0.3), 0.03)
+
+
+@piece
+def CoilTower(m):  # lightning coil, 7.4 tall, foot at the origin. The ball on top is added in the game
+    m.box((0, 0.2, 0), (1.9, 0.4, 1.9), 0.06)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.bolt((sx * 0.75, 0.4, sz * 0.75), Y, 0.14)
+    m.cyl((0, 0.4, 0), (0, 1.3, 0), 0.8, 20, 0.62)
+    for k in range(6):  # white insulator discs
+        m.revolve([(0.3, 0), (0.78, 0.06), (0.78, 0.16), (0.3, 0.3), (0.3, 0)], (0, 1.35 + k * 0.32, 0), 20)
+    m.cyl((0, 1.3, 0), (0, 6.4, 0), 0.3, 14)
+    turns, points = 9, []  # copper winding
+    for k in range(turns * 10 + 1):
+        a = k / 10 * math.tau
+        points.append((0.56 * math.cos(a), 3.5 + k / (turns * 10) * 2.5, 0.56 * math.sin(a)))
+    m.pipe(points, 0.12, 6)
+    m.revolve([(0.75, -0.18), (0.95, 0), (0.75, 0.18), (0.55, 0), (0.75, -0.18)], (0, 6.3, 0), 22)
+
+
+@piece
+def BuffFrame(m):  # portal with two slides for the BuffArms, 11 wide, 10.2 tall. Its legs stand clear of the wheels
+    for s in (-1, 1):
+        for z in (-3.3, 3.3):
+            work_foot(m, s * 4.9, z, 1.0)
+            m.box((s * 4.9, 4.7, z), (0.45, 9.2, 0.45), 0.06)
+            m.beam((s * 4.9, 7.6, z), (s * 4.9, 9.1, z * 0.55), 0.2, 0.24)
+        m.box((s * 4.9, 9.3, 0), (0.7, 0.5, 7.2), 0.06)
+    for z in (-1.7, 1.7):
+        m.box((0, 9.3, z), (9.8, 0.6, 0.5), 0.06)
+        m.box((0, 9.3, z), (1.7, 1.7, 0.9), 0.08)
+        m.cyl((0, 10.1, z), (0, 10.5, z), 0.4, 12)
+    m.pipe([(-4.9, 9.6, 0), (-2, 9.9, 0), (0, 10.3, -1.5)], 0.1, 6, 0.4, 3)
+
+
+@piece
+def BuffArm(m):  # fork that holds a BuffWheel. The origin is the middle of the wheel, the slide goes up 7
+    for s in (-1, 1):
+        m.box((s * 1.75, 0.75, 0), (0.24, 2.3, 0.6), 0.04)
+        m.cyl((s * 1.6, 0, 0), (s * 2.05, 0, 0), 0.4, 14)
+    m.box((0, 1.95, 0), (3.8, 0.34, 0.8), 0.05)
+    m.box((0, 4.5, 0), (0.7, 5.0, 0.5), 0.06)
+    m.cyl((2.0, 0, 0), (2.9, 0, 0), 0.5, 16)  # motor on one side
+    for k in range(4):
+        m.cyl((2.15 + k * 0.2, 0, 0), (2.22 + k * 0.2, 0, 0), 0.58, 16)
+    m.pipe([(2.9, 0.2, 0), (3.3, 0.6, 0), (2.6, 2.4, 0), (0.6, 3.0, 0.2)], 0.09, 6, 0.4, 3)
+
+
+@piece
+def BuffWheel(m):  # fluffy polishing wheel, 2.7 across, 3 wide, turns around X
+    m.cyl((-1.65, 0, 0), (1.65, 0, 0), 0.2, 10)
+    for ring in range(6):
+        x = -1.25 + ring * 0.5
+        outline = []
+        for k in range(36):
+            a = (k + (ring % 2) * 0.5) / 36 * math.tau
+            r = 1.36 if k % 2 == 0 else 1.2
+            outline.append((r * math.cos(a), r * math.sin(a)))
+        m.extrude(outline, 0.4, lambda u, v, w, x=x: Vector((x + w, u, v)))
+    for s in (-1, 1):
+        m.cyl((s * 1.4, 0, 0), (s * 1.56, 0, 0), 0.7, 18)
+
+
+@piece
+def StampFrame(m):  # forge hammer frame over the belt, 13 wide, 13.1 tall. Open at the sides, so the blow is easy to see
+    for s in (-1, 1):
+        for z in (-2.6, 2.6):
+            work_foot(m, s * 5.4, z, 1.5)
+            m.box((s * 5.4, 4.8, z), (0.95, 9.4, 0.85), 0.1)
+            for y in (1.4, 4.2, 7):
+                m.box((s * 5.4, y, z), (1.2, 0.3, 1.1), 0.05)
+        m.box((s * 5.3, 9.6, 0), (1.5, 1.0, 6.2), 0.12)
+        m.box((s * 4.75, 8.0, 0), (0.3, 3.6, 1.3), 0.04)  # guide rail
+    m.box((0, 10.1, 0), (12.8, 1.6, 2.9), 0.18)
+    m.cyl((0, 10.6, 0), (0, 13.0, 0), 1.25, 24)
+    for y in (11.1, 12.1, 12.95):
+        m.revolve([(1.2, -0.14), (1.5, -0.14), (1.5, 0.14), (1.2, 0.14), (1.2, -0.14)], (0, y, 0), 24)
+    for s in (-1, 1):
+        m.pipe([(s * 1.2, 12.5, 0), (s * 3.2, 12.5, 0), (s * 3.2, 10.8, 0)], 0.2, 10, 0.6, 5)
+        for x in (3.9, 5.5):
+            for z in (-1, 1):
+                m.bolt((s * x, 10.9, z), Y, 0.2, 0.2)
+
+
+@piece
+def StampHead(m):  # the hammer, 8.9 wide with its guides, 8.4 tall. The origin is the middle of its striking face
+    m.box((0, 0.45, 0), (3.8, 0.9, 2.9), 0.1)
+    m.box((0, 1.6, 0), (4.6, 1.5, 3.3), 0.16)
+    m.box((0, 1.6, 0), (8.9, 0.8, 1.2), 0.08)
+    for x in (-1.5, 1.5):
+        for z in (-1.66, 1.66):
+            m.bolt((x, 1.6, z), (0, 0, 1 if z > 0 else -1), 0.2, 0.16)
+    m.revolve([(0, 2.3), (1.1, 2.3), (1.1, 2.7), (0.7, 3.0), (0, 3.0)], sides=22)
+    m.cyl((0, 2.6, 0), (0, 8.4, 0), 0.62, 20)
+
+
+@piece
+def GripStand(m):  # gearboxes that carry the four GripWheels, 14 wide, 7.4 tall. Low, so the wheels stay in view
+    for s in (-1, 1):
+        m.box((s * 5.6, 0.15, 0), (1.9, 0.3, 6.0), 0.05)
+        m.box((s * 5.7, 1.6, 0), (1.1, 2.8, 4.4), 0.12)
+        for y in (0.8, 1.3, 1.8, 2.3):  # cooling ribs
+            m.box((s * 6.35, y, 0), (0.3, 0.16, 3.9))
+        for z in (-1, 1):
+            m.box((s * 5.4, 3.2, z * 2.75), (0.5, 6.1, 0.4), 0.05)
+            m.box((s * 4.2, 6.1, z * 2.2), (2.9, 0.5, 1.5), 0.08)
+            m.cyl((s * 2.95, 6.3, z * 1.75), (s * 2.95, 7.1, z * 1.75), 0.5, 16)
+            m.cyl((s * 2.95, 7.1, z * 1.75), (s * 2.95, 7.25, z * 1.75), 0.64, 16)
+            m.cyl((s * 2.95, 5.2, z * 1.75), (s * 2.95, 5.9, z * 1.75), 0.3, 12)
+        m.cyl((s * 3.4, 6.75, -1.75), (s * 3.4, 6.75, 1.75), 0.14, 8)
+
+
+@piece
+def GripWheel(m):  # rubber drive wheel, 3.2 across, 1.8 wide, turns around X
+    m.revolve([(0.6, -0.8), (1.3, -0.9), (1.45, -0.7), (1.45, 0.7), (1.3, 0.9), (0.6, 0.8), (0.6, -0.8)], sides=28, axis=X)
+    for k in range(20):
+        a = k / 20 * math.tau
+        rot = Matrix.Rotation(a, 3, "X")
+        m.box(rot @ Vector((0, 1.5, 0)), (1.5, 0.2, 0.22), 0, rot)
+    m.cyl((-0.7, 0, 0), (0.7, 0, 0), 0.62, 20)
+    for s in (-1, 1):
+        for k in range(5):
+            a = k / 5 * math.tau
+            m.bolt((s * 0.7, 0.4 * math.cos(a), 0.4 * math.sin(a)), (s, 0, 0), 0.09)
+    m.cyl((-1.0, 0, 0), (1.0, 0, 0), 0.22, 12)
+
+
 def export(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m = Mesh()

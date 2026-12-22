@@ -253,7 +253,12 @@ function InteriorBuilder.stock(parent: Instance, base: CFrame)
 
 	-- Traffic cones by the vault and the back door.
 	for _, spot in
-		{ Vector3.new(-14, 0, Layout.VaultZ - 6), Vector3.new(14, 0, Layout.VaultZ - 6), Vector3.new(19.5, 0, 49), Vector3.new(-19.5, 0, 49) }
+		{
+			Vector3.new(-14, 0, Layout.VaultZ - 6),
+			Vector3.new(14, 0, Layout.VaultZ - 6),
+			Vector3.new(19.5, 0, 49),
+			Vector3.new(-19.5, 0, 49),
+		}
 	do
 		local at = ground * CFrame.new(spot)
 		add(parent, "ConeBase", Vector3.new(1.5, 0.14, 1.5), at * CFrame.new(0, 0.07, 0), ORANGE, PAINT)
@@ -685,8 +690,24 @@ function InteriorBuilder.wallSigns(parent: Instance, base: CFrame)
 	end
 	-- On the columns.
 	for _, z in { -126, -106, -86, -66, -46, -26, -6, 14, 34 } do
-		sign(parent, base * CFrame.new(46.9, 19, z) * toLeft, 1.6, 1.6, `B{(z - Layout.FrontZ) // Layout.Bay}`, blue, white)
-		sign(parent, base * CFrame.new(-46.9, 23, z) * toRight, 1.6, 1.6, `A{(z - Layout.FrontZ) // Layout.Bay}`, blue, white)
+		sign(
+			parent,
+			base * CFrame.new(46.9, 19, z) * toLeft,
+			1.6,
+			1.6,
+			`B{(z - Layout.FrontZ) // Layout.Bay}`,
+			blue,
+			white
+		)
+		sign(
+			parent,
+			base * CFrame.new(-46.9, 23, z) * toRight,
+			1.6,
+			1.6,
+			`A{(z - Layout.FrontZ) // Layout.Bay}`,
+			blue,
+			white
+		)
 	end
 	for _, z in { -126, -66, -6, 34 } do
 		local hook = base * CFrame.new(46.2, 3.4, z) * toLeft

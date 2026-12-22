@@ -7,7 +7,10 @@
 	- Chunks ride the belt through the machines while the refinery works.
 	- Rollers, fans and flywheels turn, and the hopper shows how full it is.
 	- During Overdrive the belt speeds up, glows gold and throws sparks.
-	- What the ore turns into depends on which machines the owner has built.
+	- Each machine the owner has built works on the ore as it passes: it is
+	  crushed, washed, sorted, melted, charged, polished and hammered. BeltWorks
+	  moves the machines in time with it.
+	- Coins jump out of the vault when something reaches it.
 
 	All of this is for show. The server counts the ore and pays the Coins; it
 	only tells clients the numbers (attributes on each plot). Refineries far
@@ -22,61 +25,110 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local BeltWorks = require(script.Parent.Parent.BeltWorks)
 
 local BeltController = {}
 
 local ORE_COLOR = Color3.fromRGB(150, 90, 215)
+local COIN_COLOR = Color3.fromRGB(255, 200, 70)
+local COIN_TIME = 0.85 -- seconds a coin flies from the vault to the pile beside it
 local CLEAT_COLOR = Color3.fromRGB(62, 62, 72)
 local CLEAT_GAP = 5 -- studs between the ridges on the belt
 local FLIGHT_TIME = 0.7 -- seconds for ore to fly from the pad to the hopper
 local FLIGHT_HEIGHT = 7
 local STORE = CFrame.new(0, -500, 0) -- where unused parts wait
 
-type Chunk = { part: Part, z: number, x: number, turn: CFrame, passed: number }
+type Look = { size: Vector3, color: Color3 }
+type Chunk = {
+	part: Part,
+	bits: { Part }, -- pieces that broke off in the crusher
+	z: number,
+	x: number,
+	turn: CFrame,
+	passed: number, -- machines it has been through (see STAGES)
+	from: Look, -- it changes from this look to the next one...
+	to: Look,
+	blend: number, -- ...from 0 to 1...
+	over: number, -- ...over this many studs
+}
 type Flight = { part: Part, from: Vector3, to: Vector3, startsAt: number, arc: number }
 
--- What ore turns into as it passes each machine, in belt order. A machine that
--- isn't built is skipped.
-type Stage = { id: string, z: number, size: Vector3, color: Color3, material: Enum.Material, turn: CFrame? }
+-- What the machines do to the ore, in belt order. A machine that isn't built
+-- is skipped. Each one works at its WorkZ, out where players can see it.
+type Stage = {
+	id: string,
+	z: number,
+	size: Vector3?,
+	color: Color3?,
+	material: Enum.Material?,
+	turn: CFrame?,
+	over: number?, -- studs the change takes (0.4 = at once)
+	quiet: boolean?, -- no sparks or sound
+}
+local work = Layout.WorkZ
 local STAGES: { Stage } = {
 	{
-		id = "RefinerySpeed", -- crushed small, still dirty
-		z = Layout.CrusherZ,
-		size = Vector3.new(1.05, 0.85, 0.95),
+		id = "RefinerySpeed", -- cracked into pieces, still dirty
+		z = work.RefinerySpeed,
+		size = Vector3.new(1, 0.85, 0.95),
 		color = Color3.fromRGB(128, 92, 160),
 		material = Enum.Material.Slate,
 	},
 	{ -- washed clean, so it glows
 		id = "Washer",
-		z = Layout.WasherZ,
-		size = Vector3.new(1, 0.85, 0.95),
+		z = work.Washer + 0.8,
+		size = Vector3.new(0.95, 0.85, 0.95),
 		color = Color3.fromRGB(205, 150, 255),
 		material = Enum.Material.Neon,
+		over = 2.5,
 	},
-	{ -- glowing ingot, lying flat across the belt
+	{ id = "Sorter", z = work.Sorter },
+	{ -- red hot from the torches
+		id = "Smelter",
+		z = work.Smelter + 0.6,
+		color = Color3.fromRGB(255, 84, 40),
+		material = Enum.Material.Neon,
+		over = 2,
+	},
+	{ -- inside the furnace it melts into an ingot, lying flat across the belt
 		id = "Smelter",
 		z = Layout.SmelterZ,
 		size = Vector3.new(1.9, 0.65, 0.9),
-		color = Color3.fromRGB(255, 170, 60),
+		color = Color3.fromRGB(255, 240, 190),
 		material = Enum.Material.Neon,
 		turn = CFrame.new(),
+		quiet = true,
 	},
-	{ -- polished gem, standing on a corner
+	{ -- white hot, then it cools to orange
+		id = "Smelter",
+		z = Layout.SmelterZ - 5,
+		color = Color3.fromRGB(255, 165, 60),
+		over = 5,
+		quiet = true,
+	},
+	{ -- charged up
+		id = "OverdriveEngine",
+		z = work.OverdriveEngine,
+		color = Color3.fromRGB(255, 222, 120),
+		over = 0.8,
+	},
+	{ -- polished until it shines like a gem
 		id = "Polisher",
-		z = Layout.PolisherZ,
-		size = Vector3.new(1, 1, 1),
+		z = work.Polisher + 1.7,
+		size = Vector3.new(1.7, 0.8, 1),
 		color = Color3.fromRGB(110, 235, 220),
 		material = Enum.Material.Neon,
-		turn = CFrame.Angles(math.rad(45), 0, math.rad(35)),
+		over = 3.4,
 	},
-	{ -- heavy pressed bar
+	{ -- hammered into a flat bar
 		id = "Press",
-		z = Layout.PressZ,
-		size = Vector3.new(2.6, 0.9, 1.3),
+		z = work.Press,
+		size = Vector3.new(2.7, 0.7, 1.7),
 		color = Color3.fromRGB(255, 205, 80),
 		material = Enum.Material.Foil,
 		turn = CFrame.new(),
 	},
+	{ id = "BeltMotor", z = work.BeltMotor },
 }
 
 -- Everything being animated for one nearby plot.
@@ -95,6 +147,11 @@ type View = {
 	turned: number, -- how far its wheels have turned
 	sparks: ParticleEmitter,
 	deposit: RBXScriptConnection,
+	magnet: BeltWorks.Magnet,
+	bolts: BeltWorks.Bolts,
+	coins: { Flight }, -- jumping out of the vault
+	spareCoins: { Part },
+	close: boolean, -- near enough to show sparks
 }
 
 local views: { [Model]: View } = {}
@@ -179,6 +236,103 @@ local function throwOre(view: View)
 			to = view.base * Vector3.new(math.random(-15, 15) / 10, Layout.HopperMouthY - 2, Layout.HopperZ),
 			startsAt = now + i * 0.06,
 			arc = if byBeacon then 0 else FLIGHT_HEIGHT,
+		})
+	end
+end
+
+-- Work on the ore --------------------------------------------------------------
+
+local function isBuilt(view: View, id: string): boolean
+	return numberOf(view.plot, "Level" .. id) > 1
+end
+
+-- The nearest ore in front of and past a spot on the belt.
+local function gapAt(view: View, z: number): BeltWorks.Gap
+	local ahead, since = BeltWorks.FAR, BeltWorks.FAR
+	for _, chunk in view.chunks do
+		local distance = chunk.z - z
+		if distance >= 0 then
+			ahead = math.min(ahead, distance)
+		else
+			since = math.min(since, -distance)
+		end
+	end
+	return { ahead = ahead, since = since }
+end
+
+-- A machine works on `chunk`: it starts to change, and sparks fly.
+local function workOn(view: View, chunk: Chunk, stage: Stage)
+	if stage.id == "RefinerySpeed" then
+		-- Two pieces break off.
+		for _ = 1, 2 do
+			local bit = takePart(view)
+			bit.Size = Vector3.new(0.75, 0.6, 0.7) * (0.8 + math.random() * 0.4)
+			table.insert(chunk.bits, bit)
+		end
+		chunk.x *= 0.3
+	elseif stage.id == "Sorter" and BeltWorks.canTake(view.magnet) then
+		local nugget = takePart(view)
+		nugget.Size = Vector3.new(1.1, 0.9, 1)
+		nugget.Color = COIN_COLOR
+		nugget.Material = Enum.Material.Foil
+		BeltWorks.take(view.magnet, nugget)
+	end
+	if stage.turn then
+		chunk.turn = stage.turn
+		-- Melted together again.
+		for _, bit in chunk.bits do
+			givePart(view, bit)
+		end
+		table.clear(chunk.bits)
+	end
+	chunk.from = { size = chunk.part.Size, color = chunk.part.Color }
+	chunk.to = { size = stage.size or chunk.part.Size, color = stage.color or chunk.part.Color }
+	chunk.over = stage.over or 0.4
+	chunk.blend = 0
+	if stage.material then
+		chunk.part.Material = stage.material
+		for _, bit in chunk.bits do
+			bit.Material = stage.material
+		end
+	end
+	if view.close and not stage.quiet then
+		BeltWorks.hit(view.plot, stage.id)
+	end
+end
+
+-- The rubber wheels of the Belt Motor shoot things forward. They drift back to
+-- the pace of the belt before the vault, so nothing arrives early.
+local function headStart(z: number): number
+	local past = work.BeltMotor - z
+	if past <= 0 then
+		return 0
+	end
+	local rest = work.BeltMotor - Layout.BeltEndZ
+	return 4 * math.min(1, past / 2) * math.clamp((rest - past) / (rest - 2), 0, 1)
+end
+
+-- Coins jump out of the vault onto the piles beside it.
+local function throwCoins(view: View, count: number)
+	local now = os.clock()
+	for i = 1, count do
+		local coin = table.remove(view.spareCoins)
+		if coin == nil then
+			local made = newPart("Coin", Vector3.new(0.25, 1.1, 1.1), COIN_COLOR, Enum.Material.Metal, view.folder)
+			made.Shape = Enum.PartType.Cylinder
+			coin = made
+		end
+		assert(coin, "coin")
+		local side = if math.random() < 0.5 then -1 else 1
+		table.insert(view.coins, {
+			part = coin,
+			from = view.base * Vector3.new(side * 2, 10, Layout.VaultZ + 2),
+			to = view.base * Vector3.new(
+				side * (9 + math.random() * 1.6),
+				1,
+				Layout.VaultZ + (if math.random() < 0.5 then -1.8 else 2.8)
+			),
+			startsAt = now + i * 0.09,
+			arc = 4 + math.random() * 2,
 		})
 	end
 end
@@ -275,6 +429,11 @@ local function openView(plot: Model, floor: BasePart)
 		boosted = false,
 		turned = 0,
 		sparks = newSparks(Layout.base(floor), folder),
+		magnet = BeltWorks.newMagnet(),
+		bolts = BeltWorks.newBolts(folder),
+		coins = {},
+		spareCoins = {},
+		close = false,
 		deposit = plot:GetAttributeChangedSignal("DepositCount"):Connect(function()
 			local open = views[plot]
 			if open then
@@ -340,6 +499,8 @@ local function refreshViews()
 			openView(plot, floor)
 		elseif view and not near then
 			closeView(view)
+		elseif view and floor and floor:IsA("BasePart") then
+			view.close = (floor.Position - eye).Magnitude <= Config.Refinery.WorkViewDistance
 		end
 	end
 	for plot, view in views do
@@ -390,46 +551,133 @@ local function stepView(view: View, dt: number, parts: { BasePart }, cframes: { 
 		end
 	end
 
+	for i = #view.coins, 1, -1 do
+		local coin = view.coins[i]
+		local t = (now - coin.startsAt) / COIN_TIME
+		if t >= 1 then
+			table.remove(view.coins, i)
+			coin.part.CFrame = STORE
+			table.insert(view.spareCoins, coin.part)
+		elseif t >= 0 then
+			local height = math.sin(t * math.pi) * coin.arc
+			move(
+				coin.part,
+				CFrame.new(coin.from:Lerp(coin.to, t) + Vector3.new(0, height, 0)) * CFrame.Angles(t * 9, t * 5, 0)
+			)
+		end
+	end
+
 	if working then
 		view.untilNext -= dt
 		if view.untilNext <= 0 then
 			local rate = math.clamp(numberOf(view.plot, "Rate"), 0.5, Config.Refinery.MaxBeltOrePerSecond)
 			view.untilNext = 1 / (rate * faster)
-			table.insert(view.chunks, {
-				part = takePart(view),
+			local part = takePart(view)
+			local look = { size = part.Size, color = part.Color }
+			local chunk: Chunk = {
+				part = part,
+				bits = {},
 				z = Layout.HopperZ,
 				x = (math.random() - 0.5) * 2.6,
 				turn = randomTurn(),
 				passed = 0,
-			})
+				from = look,
+				to = look,
+				blend = 1,
+				over = 1,
+			}
+			table.insert(view.chunks, chunk)
 		end
 	end
 
 	if not view.running then
+		BeltWorks.stepBolts(view.bolts, view.base, nil, false, dt)
 		return
 	end
 	view.turned += dt * faster
 	local distance = beltSpeed * dt
+	local crushes, shoots = isBuilt(view, "RefinerySpeed"), isBuilt(view, "BeltMotor")
 	for i = #view.chunks, 1, -1 do
 		local chunk = view.chunks[i]
 		chunk.z -= distance
 		if chunk.z <= Layout.BeltEndZ then
 			table.remove(view.chunks, i)
 			givePart(view, chunk.part)
+			for _, bit in chunk.bits do
+				givePart(view, bit)
+			end
+			if view.close then
+				throwCoins(view, if isBuilt(view, "Press") then 3 elseif isBuilt(view, "Smelter") then 2 else 1)
+			end
 			continue
 		end
 		local stage = STAGES[chunk.passed + 1]
 		if stage and chunk.z <= stage.z then
 			chunk.passed += 1
-			if numberOf(view.plot, "Level" .. stage.id) > 1 then
-				chunk.part.Size = stage.size
-				chunk.part.Color = stage.color
-				chunk.part.Material = stage.material
-				chunk.turn = stage.turn or chunk.turn
+			if isBuilt(view, stage.id) then
+				workOn(view, chunk, stage)
 			end
 		end
-		move(chunk.part, view.base * CFrame.new(chunk.x, Layout.BeltTop + chunk.part.Size.Y / 2, chunk.z) * chunk.turn)
+		if chunk.blend < 1 then
+			chunk.blend = math.min(1, chunk.blend + distance / chunk.over)
+			chunk.part.Size = chunk.from.size:Lerp(chunk.to.size, chunk.blend)
+			chunk.part.Color = chunk.from.color:Lerp(chunk.to.color, chunk.blend)
+			for _, bit in chunk.bits do
+				bit.Color = chunk.part.Color
+			end
+		end
+		local x = chunk.x
+		if crushes and chunk.passed == 0 then
+			-- Slides to the middle on its way to the jaws.
+			x *= math.clamp((chunk.z - work.RefinerySpeed) / 5, 0.3, 1)
+		end
+		local z = chunk.z - (if shoots then headStart(chunk.z) else 0)
+		move(chunk.part, view.base * CFrame.new(x, Layout.BeltTop + chunk.part.Size.Y / 2, z) * chunk.turn)
+		for k, bit in chunk.bits do
+			-- They tumble apart at first, then lie beside it.
+			local apart = math.min(1, (work.RefinerySpeed - chunk.z) / 2.5)
+			local hop = math.sin(apart * math.pi) * 1.1
+			local side = if k == 1 then -1 else 1
+			move(
+				bit,
+				view.base
+					* CFrame.new(x + side * 1.35 * apart, Layout.BeltTop + bit.Size.Y / 2 + hop, z + side * 0.5 * apart)
+					* chunk.turn
+					* CFrame.Angles(side * (1 + apart * 4), k, 0)
+			)
+		end
 	end
+
+	-- The machines follow the ore. Spots that several parts share are looked up once.
+	local gaps: { [number]: BeltWorks.Gap } = {}
+	local function gapOf(z: number): BeltWorks.Gap
+		local gap = gaps[z] or gapAt(view, z)
+		gaps[z] = gap
+		return gap
+	end
+	if isBuilt(view, "Sorter") then
+		BeltWorks.stepMagnet(view.magnet, dt * faster, gapOf(work.Sorter))
+		local nugget = view.magnet.nugget
+		if nugget then
+			local at = BeltWorks.nuggetAt(view.magnet)
+			if at then
+				move(nugget, view.base * CFrame.new(at + Vector3.new(0, Layout.BeltTop + 0.5, work.Sorter)))
+			else
+				givePart(view, nugget)
+				view.magnet.nugget = nil
+			end
+		end
+	end
+	BeltWorks.step(view.plot, view.turned, view.magnet, gapOf, parts, cframes)
+	local target: Vector3? = nil
+	if view.close and isBuilt(view, "OverdriveEngine") then
+		for _, chunk in view.chunks do
+			if math.abs(chunk.z - work.OverdriveEngine) < 2.6 then
+				target = Vector3.new(chunk.x, Layout.BeltTop + 0.6, chunk.z)
+			end
+		end
+	end
+	BeltWorks.stepBolts(view.bolts, view.base, target, view.boosted, dt)
 
 	local length = Layout.BeltStartZ - Layout.BeltEndZ
 	view.cleatOffset = (view.cleatOffset + distance) % length
@@ -531,6 +779,7 @@ function BeltController.init()
 	folder.Name = "BeltEffects"
 	folder.Parent = Workspace
 	effectsFolder = folder
+	BeltWorks.init()
 
 	for _, instance in CollectionService:GetTagged("RefinerySpin") do
 		addSpinner(instance)
