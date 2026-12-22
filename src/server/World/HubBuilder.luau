@@ -634,7 +634,7 @@ local function lightString(parent: Instance, from: Vector3, to: Vector3)
 	for i = 1, count do
 		local t = i / count
 		local point = from:Lerp(to, t) - Vector3.new(0, math.sin(t * math.pi) * 2.6, 0)
-		Kit.beam(parent, "LightWire", last, point, 0.12, C.Iron, M.Fabric)
+		Kit.beam(parent, "LightWire", last, point, 0.12, C.Iron, M.Plaster)
 		if i < count then
 			local bulb = deco(
 				parent,
@@ -1049,7 +1049,7 @@ local function buildOuterLot(parent: Instance, lot: string, index: number, rando
 			parent,
 			at * CFrame.new(12, 0, -8) * CFrame.Angles(0, 0.7, 0),
 			Color3.fromRGB(205, 180, 135),
-			M.Fabric
+			M.Plaster
 		)
 		-- A wheat field behind the mill.
 		for row = 0, 4 do
@@ -1058,7 +1058,7 @@ local function buildOuterLot(parent: Instance, lot: string, index: number, rando
 				local height = random:NextNumber(2.6, 3.5)
 				local color = Color3.fromRGB(206, 172, 96):Lerp(Color3.fromRGB(178, 142, 74), random:NextNumber())
 				local turned = spot * CFrame.Angles(0, (i % 2) * math.pi, 0)
-				if Meshes.place(parent, "Wheat", turned, color, M.Grass, Vector3.new(1, height / 3, 1.3)) then
+				if Meshes.place(parent, "Wheat", turned, color, M.Plaster, Vector3.new(1, height / 3, 1.3)) then
 					continue
 				end
 				deco(

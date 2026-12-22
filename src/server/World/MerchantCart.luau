@@ -121,7 +121,7 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 		local tall = 0.8 + k * 7 % 3 * 0.12
 		local lean = if k % 4 == 3 then 0.16 else 0
 		local spot = shelf * CFrame.new(-4.2 + k * 0.32, 0.1 + tall / 2, 0) * CFrame.Angles(0, 0, lean)
-		deco(model, "Book", Vector3.new(0.27, tall, 0.62), spot, Kit.faded(books[k % 5 + 1], 0.2), M.Fabric)
+		deco(model, "Book", Vector3.new(0.27, tall, 0.62), spot, Kit.faded(books[k % 5 + 1], 0.2), M.Plaster)
 	end
 	for k = 0, 5 do
 		bottle(model, shelf * CFrame.new(0.2 + k * 0.78, 0.09, 0), POTIONS[k % 5 + 1], 0.8 + k % 2 * 0.25)
@@ -138,7 +138,7 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 			continue
 		end
 		local drop = 0.7 + k % 4 * 0.25
-		deco(model, "String", Vector3.new(0.05, drop, 0.05), from * CFrame.new(0, -drop / 2, 0), CREAM, M.Fabric)
+		deco(model, "String", Vector3.new(0.05, drop, 0.05), from * CFrame.new(0, -drop / 2, 0), CREAM, M.Plaster)
 		local color = POTIONS[k % 5 + 1]
 		local charm = from * CFrame.new(0, -drop - 0.24, 0) * CFrame.Angles(0, 0, math.rad(45))
 		deco(model, "HangingCharm", Vector3.new(0.4, 0.4, 0.1), charm, GOLD, M.Metal)
@@ -157,8 +157,8 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 	for k, spice in { Color3.fromRGB(214, 116, 44), Color3.fromRGB(190, 52, 44), Color3.fromRGB(226, 186, 70) } do
 		local spot = at * CFrame.new(-WIDTH / 2 - 0.4 - k * 1.55, PALLET, -1.1 + k % 2 * 0.9)
 		local size = Vector3.one * 0.72
-		if not Meshes.place(model, "Sack", spot, Color3.fromRGB(196, 172, 130), M.Fabric, size) then
-			pillar(model, "Sack", 1.6, 1.4, spot * CFrame.new(0, 0.8, 0), Color3.fromRGB(196, 172, 130), M.Fabric)
+		if not Meshes.place(model, "Sack", spot, Color3.fromRGB(196, 172, 130), M.Plaster, size) then
+			pillar(model, "Sack", 1.6, 1.4, spot * CFrame.new(0, 0.8, 0), Color3.fromRGB(196, 172, 130), M.Plaster)
 		end
 		local heap = spot * CFrame.new(0, 1.62, 0)
 		deco(model, "Spice", Vector3.one * 0.95, heap, spice, M.Sand, Enum.PartType.Ball)
@@ -178,10 +178,10 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 			* CFrame.Angles(0.06 * (k - 1), 0, -0.1 * (k - 1))
 			* UPRIGHT
 		local color = Kit.faded(books[k + 2], 0.15)
-		deco(model, "RolledRug", Vector3.new(3.6, 0.72, 0.72), rug, color, M.Fabric, Enum.PartType.Cylinder)
+		deco(model, "RolledRug", Vector3.new(3.6, 0.72, 0.72), rug, color, M.Plaster, Enum.PartType.Cylinder)
 		for _, side in { -1, 1 } do
 			local band = rug * CFrame.new(side * 1.45, 0, 0)
-			deco(model, "RugBand", Vector3.new(0.3, 0.76, 0.76), band, CREAM, M.Fabric, Enum.PartType.Cylinder)
+			deco(model, "RugBand", Vector3.new(0.3, 0.76, 0.76), band, CREAM, M.Plaster, Enum.PartType.Cylinder)
 		end
 	end
 
@@ -189,8 +189,8 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 	local mat = at * CFrame.new(0, PALLET + 0.17, -DEPTH / 2 - 3)
 	for k = -2, 2 do
 		local turned = mat * CFrame.new(k * 1.3, 0, 0) * CFrame.Angles(0, math.rad(45), 0)
-		deco(model, "MatPattern", Vector3.new(0.72, 0.05, 0.72), turned, GOLD, M.Fabric)
-		deco(model, "MatPattern", Vector3.new(0.38, 0.07, 0.38), turned, Kit.faded(PURPLE, 0.3), M.Fabric)
+		deco(model, "MatPattern", Vector3.new(0.72, 0.05, 0.72), turned, GOLD, M.Plaster)
+		deco(model, "MatPattern", Vector3.new(0.38, 0.07, 0.38), turned, Kit.faded(PURPLE, 0.3), M.Plaster)
 	end
 	for _, side in { -1, 1 } do
 		local from = (at * CFrame.new(side * (WIDTH / 2 + 1), EAVES + rise, 0)).Position
@@ -201,11 +201,11 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 		for k = 1, 7 do
 			local t = k / 7
 			local point = from:Lerp(to, t) - Vector3.new(0, math.sin(t * math.pi) * 0.8, 0)
-			Kit.beam(model, "PennantString", last, point, 0.07, CREAM, M.Fabric)
+			Kit.beam(model, "PennantString", last, point, 0.07, CREAM, M.Plaster)
 			if k < 7 then
 				local along = CFrame.lookAt(point, Vector3.new(to.X, point.Y, to.Z))
 				local flag = along * CFrame.new(0, -0.42, 0) * CFrame.Angles(math.rad(45), 0, 0)
-				deco(model, "Pennant", Vector3.new(0.06, 0.62, 0.62), flag, Kit.faded(books[k % 5 + 1], 0.1), M.Fabric)
+				deco(model, "Pennant", Vector3.new(0.06, 0.62, 0.62), flag, Kit.faded(books[k % 5 + 1], 0.1), M.Plaster)
 			end
 			last = point
 		end
@@ -221,7 +221,7 @@ local function dress(model: Instance, at: CFrame, reach: number, rise: number)
 		{ Piece = "SongbirdSitBeak", Color = Color3.fromRGB(52, 46, 44) },
 	}
 	for _, part in feathers do
-		NatureKit.place(model, part.Piece, perch, Vector3.one * 0.85, part.Color, M.Fabric)
+		NatureKit.place(model, part.Piece, perch, Vector3.one * 0.85, part.Color, M.Plaster)
 	end
 end
 
@@ -303,9 +303,9 @@ function MerchantCart.build(at: CFrame): (Model, BasePart)
 		local color = if i % 2 == 0 then CREAM else Kit.faded(PURPLE, 0.2)
 		for _, side in { -1, 1 } do
 			local sheet = at * CFrame.new(x, EAVES + rise / 2, side * reach / 2) * CFrame.Angles(side * slope, 0, 0)
-			deco(model, "Canvas", Vector3.new(each, 0.16, length), sheet, color, M.Fabric)
+			deco(model, "Canvas", Vector3.new(each, 0.16, length), sheet, color, M.Plaster)
 			local flap = at * CFrame.new(x, EAVES - 0.45, side * reach)
-			deco(model, "CanvasFlap", Vector3.new(each * 0.94, 0.8, 0.12), flap, color, M.Fabric)
+			deco(model, "CanvasFlap", Vector3.new(each * 0.94, 0.8, 0.12), flap, color, M.Plaster)
 		end
 	end
 	deco(
@@ -318,14 +318,14 @@ function MerchantCart.build(at: CFrame): (Model, BasePart)
 	)
 	local flagpole = at * CFrame.new(WIDTH / 2, EAVES + rise + 1.4, 0)
 	deco(model, "FlagPole", Vector3.new(0.16, 2.8, 0.16), flagpole, C.DarkTimber, M.Wood)
-	deco(model, "Flag", Vector3.new(1.9, 1, 0.08), flagpole * CFrame.new(-0.95, 0.8, 0), GOLD, M.Fabric)
+	deco(model, "Flag", Vector3.new(1.9, 1, 0.08), flagpole * CFrame.new(-0.95, 0.8, 0), GOLD, M.Plaster)
 	Kit.sign(model, at * CFrame.new(0, EAVES - 0.7, -reach - 0.35), 7.4, 1.3, "Rare goods", PURPLE)
 
 	-- Goods hanging inside and standing around.
 	for i, color in { PURPLE, GOLD, Color3.fromRGB(58, 118, 122), Color3.fromRGB(156, 62, 58) } do
 		local rug = at * CFrame.new(-3.9 + (i - 1) * 2.6, EAVES - 2.4, DEPTH / 2 - 0.42)
-		deco(model, "HangingCloth", Vector3.new(1.7, 3.6, 0.1), rug, Kit.faded(color, 0.2), M.Fabric)
-		deco(model, "ClothBand", Vector3.new(1.72, 0.3, 0.12), rug * CFrame.new(0, -1.3, 0), CREAM, M.Fabric)
+		deco(model, "HangingCloth", Vector3.new(1.7, 3.6, 0.1), rug, Kit.faded(color, 0.2), M.Plaster)
+		deco(model, "ClothBand", Vector3.new(1.72, 0.3, 0.12), rug * CFrame.new(0, -1.3, 0), CREAM, M.Plaster)
 	end
 	Kit.barrel(model, at * CFrame.new(WIDTH / 2 + 2, PALLET, -1.4))
 	Kit.crate(model, at * CFrame.new(WIDTH / 2 + 2.2, PALLET, 1.3) * CFrame.Angles(0, 0.3, 0), 2.4)
@@ -336,9 +336,16 @@ function MerchantCart.build(at: CFrame): (Model, BasePart)
 		Vector3.new(7, 0.1, 3.4),
 		at * CFrame.new(0, PALLET + 0.1, -DEPTH / 2 - 3),
 		Kit.faded(PURPLE, 0.3),
-		M.Fabric
+		M.Plaster
 	)
-	deco(model, "MatEdge", Vector3.new(7.6, 0.06, 4), at * CFrame.new(0, PALLET + 0.08, -DEPTH / 2 - 3), GOLD, M.Fabric)
+	deco(
+		model,
+		"MatEdge",
+		Vector3.new(7.6, 0.06, 4),
+		at * CFrame.new(0, PALLET + 0.08, -DEPTH / 2 - 3),
+		GOLD,
+		M.Plaster
+	)
 
 	dress(model, at, reach, rise)
 

@@ -512,7 +512,7 @@ function VillageController.init()
 			if waited then
 				local near = visitor ~= nil and (visitor - keeper.spot.Position).Magnitude < 24
 				keeper.wave = fade(keeper.wave, near, waited * 3)
-				local pose = VillagerPoses.wave(now, keeper.wave)
+				local pose = VillagerPoses.wave(now + keeper.spot.Position.X, keeper.wave, true)
 				if visitor and keeper.wave > 0 then
 					Villager.lookAt(keeper.villager, keeper.spot, pose, visitor + EYES, keeper.wave)
 				end

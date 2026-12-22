@@ -41,6 +41,7 @@ export type Villager = {
 }
 
 local BLINK_TIME = 0.13 -- seconds the eyes stay shut
+local TOES_OUT = 0.16 -- how far each foot points outward
 local EASE_TIME = 0.4 -- seconds to change from one pose to a very different one
 local FISHING_LINE = 4.6 -- studs from the tip of the rod to the float while waterY isn't known
 local ROD_TIP = Vector3.new(0, -0.14, -6.2)
@@ -231,7 +232,8 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 		height = math.max(left, right) + rig.Foot + (pose.Lift or 0)
 	end
 
-	local hips = ground * joint(0, height, 0)
+	local shift = pose.Shift or 0
+	local hips = ground * joint(shift, height, 0)
 	local lean = (pose.Lean or 0) + look.Stoop
 	local body = hips * CFrame.Angles(-lean, pose.Turn or 0, pose.Tip or 0)
 	local shoulder = rig.Shoulder
@@ -260,14 +262,20 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 	local leftHand = leftElbow * joint(0, -rig.Forearm, 0)
 	local tool = held or rightElbow * joint(0, -rig.Forearm, 0)
 
-	local leftLeg = hips * joint(-rig.HipSide, 0, 0) * CFrame.Angles(leftHip, 0, 0)
-	local rightLeg = hips * joint(rig.HipSide, 0, 0) * CFrame.Angles(rightHip, 0, 0)
+	-- The legs slant so that both feet stay put while the hips move over one of them.
+	local slant = if pose.Seat then 0 else math.atan(shift / math.max(1, height - rig.Foot))
+	local leftLeg = hips * joint(-rig.HipSide, 0, 0) * CFrame.Angles(0, 0, -slant) * CFrame.Angles(leftHip, 0, 0)
+	local rightLeg = hips * joint(rig.HipSide, 0, 0) * CFrame.Angles(0, 0, -slant) * CFrame.Angles(rightHip, 0, 0)
 	local leftKnee = leftLeg * joint(0, -rig.Thigh, 0) * CFrame.Angles(leftBend, 0, 0)
 	local rightKnee = rightLeg * joint(0, -rig.Thigh, 0) * CFrame.Angles(rightBend, 0, 0)
 	-- Feet stay flat, except that the toes hang while a bent leg swings through.
-	local function foot(knee: CFrame, hip: number, bend: number): CFrame
+	local toes = if pose.Seat then 0 else TOES_OUT
+	local function foot(knee: CFrame, hip: number, bend: number, side: number): CFrame
 		local flat = if pose.Seat then 1 else 1 - math.clamp(-bend, 0, 0.8) * 0.55
-		return knee * joint(0, -rig.Shin, 0) * CFrame.Angles(-(hip + bend) * flat, 0, 0)
+		return knee
+			* joint(0, -rig.Shin, 0)
+			* CFrame.Angles(-(hip + bend) * flat, 0, 0)
+			* CFrame.Angles(0, -side * toes, slant)
 	end
 
 	local rodTip = (tool * CFrame.new(ROD_TIP * s)).Position
@@ -294,8 +302,8 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 		RightLeg = rightLeg,
 		LeftKnee = leftKnee,
 		RightKnee = rightKnee,
-		LeftFoot = foot(leftKnee, leftHip, leftBend),
-		RightFoot = foot(rightKnee, rightHip, rightBend),
+		LeftFoot = foot(leftKnee, leftHip, leftBend, -1),
+		RightFoot = foot(rightKnee, rightHip, rightBend, 1),
 		Tool = tool,
 		Line = CFrame.new(rodTip),
 	}

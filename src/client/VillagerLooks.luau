@@ -41,7 +41,7 @@ local SKINS = {
 	rgb(94, 64, 48),
 }
 local HAIR =
-	{ rgb(44, 32, 26), rgb(84, 56, 38), rgb(122, 82, 50), rgb(178, 138, 84), rgb(146, 74, 42), rgb(28, 25, 26) }
+	{ rgb(44, 32, 26), rgb(84, 56, 38), rgb(122, 82, 50), rgb(168, 134, 90), rgb(118, 68, 46), rgb(28, 25, 26) }
 local DARK_HAIR = { rgb(28, 24, 24), rgb(44, 32, 26), rgb(62, 42, 32) }
 local GRAY_HAIR = { rgb(176, 172, 166), rgb(206, 202, 194), rgb(138, 134, 130) }
 local EYES = { rgb(82, 56, 36), rgb(62, 44, 32), rgb(84, 118, 146), rgb(92, 116, 78), rgb(108, 82, 50) }
@@ -117,7 +117,7 @@ local function person(woman: boolean, old: boolean, random: Random): Look
 		Rolled = not old and chance(random, 0.5),
 		Scale = (if woman then 0.93 else 0.98) * random:NextNumber(0.96, 1.04) * (if old then 0.96 else 1),
 		Build = if woman then random:NextNumber(0.96, 1.1) else random:NextNumber(0.94, 1.14),
-		HeadScale = 1,
+		HeadScale = 0.84,
 		Stoop = if old then random:NextNumber(0.1, 0.18) else 0,
 	}
 	finish(look, skin, old, random)
@@ -159,7 +159,7 @@ function VillagerLooks.child(random: Random): Look
 	look.Rolled = true
 	look.Scale = random:NextNumber(0.62, 0.7)
 	look.Build = 1
-	look.HeadScale = 1.24
+	look.HeadScale = 1.06
 	look.Earrings, look.Necklace = false, false
 	return look
 end

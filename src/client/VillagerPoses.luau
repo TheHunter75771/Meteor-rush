@@ -49,36 +49,76 @@ function VillagerPoses.walk(stride: number, carrying: boolean): Pose
 	}
 end
 
--- Breathing, looking around and shifting weight from foot to foot.
-function VillagerPoses.stand(time: number): Pose
-	local shift = sin(time * 0.31)
-	return {
+-- Where the hands go while someone stands around, from the hips. The right hand;
+-- the left is its mirror image.
+local BESIDE = Vector3.new(0.93, -0.06, -0.2)
+local IN_FRONT = Vector3.new(0.09, 0.02, -0.62)
+local ON_HIP = Vector3.new(0.66, 0.2, -0.16)
+local MIRROR = Vector3.new(-1, 1, 1)
+
+-- Hands hang, then fold in front, hang again, then one goes to the hip.
+local function restHands(pose: Pose, time: number)
+	local step = time / 14
+	local place, share = math.floor(step) % 4, step % 1
+	-- In during the first tenth of a step, out during the last tenth.
+	local there = ease(math.clamp(math.min(share, 1 - share) * 10, 0, 1))
+	local breath = Vector3.new(0, sin(time * 1.6) * 0.012, 0)
+	local left, right = BESIDE, BESIDE
+	if place == 1 then
+		left, right = IN_FRONT + Vector3.new(0, 0.05, -0.05), IN_FRONT
+	elseif place == 3 then
+		right = ON_HIP
+	end
+	pose.LeftHand = BESIDE:Lerp(left, there) * MIRROR + breath
+	pose.RightHand = BESIDE:Lerp(right, there) + breath
+end
+
+-- Puts the weight on one leg: `side` goes from -1 (left) to 1 (right). The hips move
+-- over that foot, the shoulders tilt back the other way and the free knee bends.
+local function rest(pose: Pose, side: number)
+	local left, right = math.max(0, -side), math.max(0, side)
+	pose.Shift = side * 0.13
+	pose.Tip = (pose.Tip or 0) + side * 0.055
+	pose.HeadTip = (pose.HeadTip or 0) - side * 0.04
+	pose.LeftLeg = 0.03 + right * 0.2
+	pose.LeftKnee = -0.04 - right * 0.3
+	pose.RightLeg = 0.03 + left * 0.2
+	pose.RightKnee = -0.04 - left * 0.3
+end
+
+-- Breathing, looking around and shifting weight from foot to foot. With `resting`
+-- the hands also find things to do, for people who stay where they are.
+function VillagerPoses.stand(time: number, resting: boolean?): Pose
+	local pose: Pose = {
 		HeadTurn = sin(time * 0.5) * 0.35,
 		HeadNod = sin(time * 0.7) * 0.05,
 		HeadTip = sin(time * 0.37) * 0.05,
+		Lean = sin(time * 1.6) * 0.008,
 		LeftArm = 0.04 + sin(time * 1.1) * 0.04,
 		RightArm = 0.04 - sin(time * 1.1) * 0.04,
 		LeftOut = 0.1 + sin(time * 1.6) * 0.012,
 		RightOut = 0.1 + sin(time * 1.6) * 0.012,
 		Turn = sin(time * 0.4) * 0.06,
-		Tip = shift * 0.025,
-		LeftLeg = 0.03 + math.max(0, shift) * 0.12,
-		LeftKnee = -0.04 - math.max(0, shift) * 0.2,
-		RightLeg = 0.03 + math.max(0, -shift) * 0.12,
-		RightKnee = -0.04 - math.max(0, -shift) * 0.2,
 	}
+	-- Stays on one leg for a while, then changes over.
+	rest(pose, math.clamp(sin(time * 0.31) * 2.4, -1, 1))
+	if resting then
+		restHands(pose, time)
+	end
+	return pose
 end
 
 -- `amount` (0 to 1) raises the right arm into a wave.
-function VillagerPoses.wave(time: number, amount: number): Pose
-	local pose = VillagerPoses.stand(time)
+function VillagerPoses.wave(time: number, amount: number, resting: boolean?): Pose
+	local pose = VillagerPoses.stand(time, resting)
 	local up = ease(amount)
 	pose.HeadTurn = (pose.HeadTurn or 0) * (1 - up)
 	pose.HeadTip = (pose.HeadTip or 0) * (1 - up) + up * 0.08
-	-- The hand travels from the hip to beside the head, then rocks side to side.
+	-- The hand travels up beside the head, then rocks side to side.
 	if up > 0.02 then
+		local from = pose.RightHand or BESIDE
 		local rock = sin(time * 9) * 0.22 * up
-		pose.RightHand = Vector3.new(0.92 + up * 0.22 + rock, -0.2 + up * 2.35, -0.1 - sin(up * pi) * 0.5 - up * 0.3)
+		pose.RightHand = from:Lerp(Vector3.new(1.14, 2.15, -0.4), up) + Vector3.new(rock, 0, -sin(up * pi) * 0.5)
 		pose.PalmOut = up > 0.5
 	end
 	return pose
@@ -118,8 +158,10 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 			LeftHand = Vector3.new(-0.5 - other * 0.25, 0.55 + other * 0.35, -0.85),
 			RightHand = Vector3.new(0.5 + beat * 0.3, 0.55 + beat * 0.5, -0.9),
 			Turn = sin(t * 1.2) * 0.08,
-			LeftLeg = 0.1,
-			LeftKnee = -0.14,
+			Shift = 0.12,
+			Tip = 0.05,
+			LeftLeg = 0.24,
+			LeftKnee = -0.34,
 		}
 	end,
 	-- Arms folded, nodding along.
@@ -132,8 +174,10 @@ local JOBS: { [string]: (time: number) -> Pose } = {
 			LeftHand = Vector3.new(0.34, 0.92 + sin(t * 1.6) * 0.012, -0.55),
 			RightHand = Vector3.new(-0.34, 0.8 + sin(t * 1.6) * 0.012, -0.68),
 			Turn = sin(t * 0.6) * 0.05,
-			RightLeg = 0.14,
-			RightKnee = -0.2,
+			Shift = -0.13,
+			Tip = -0.06,
+			RightLeg = 0.24,
+			RightKnee = -0.32,
 		}
 	end,
 	-- Seats are 1.65 studs high. Hands rest on the knees.
@@ -300,7 +344,7 @@ JOBS.Skins = JOBS.Seller
 
 function VillagerPoses.forJob(job: string, time: number): Pose
 	local pose = JOBS[job]
-	return if pose then pose(time) else VillagerPoses.stand(time)
+	return if pose then pose(time) else VillagerPoses.stand(time, true)
 end
 
 return VillagerPoses
