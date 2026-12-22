@@ -1666,7 +1666,7 @@ Config.FriendBoost = {
 Config.Community = {
 	-- Which game to count. 0 = not set yet, so there is no boost. Studio prints the number to use.
 	-- .github/workflows/community-counts.yml reads both ids from here.
-	UniverseId = 0,
+	UniverseId = 10792565240, -- the group's Meteor Rush
 	GroupId = 351078463, -- the Roblox group "Hunter Game Productions" (0 = no group)
 	PerStep = 0.0025, -- how much each step adds (0.0025 = 0.25% of the Coins without a boost)
 	FirstStep = 10, -- how many likes the first steps take
