@@ -1,0 +1,84 @@
+--!strict
+--[[
+	VillageAge: makes the village's buildings look lived in. Damp creeps up the
+	foot of the walls, rain leaves streaks under the windows, plaster has fallen
+	off in places and shows the bricks, and moss grows on the roofs.
+
+	It is all thin meshes from scripts/make-village-kit.py. Until those are
+	uploaded nothing is placed, and the walls stay clean.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Meshes = require(script.Parent.VillageMeshes)
+
+local AGE = Config.Village.Age
+
+local BRICK = Color3.fromRGB(138, 98, 82)
+local DAMP = Color3.fromRGB(92, 88, 66)
+local STREAK = Color3.fromRGB(104, 94, 78)
+local MOSS = Color3.fromRGB(94, 112, 54)
+
+local VillageAge = {}
+
+local function stain(part: MeshPart?, clearness: number)
+	if part then
+		part.Transparency = clearness
+		part.CastShadow = false
+	end
+end
+
+-- Damp along the foot of a wall. `face` is the middle of the wall's bottom edge,
+-- with -Z pointing away from the wall.
+function VillageAge.damp(parent: Instance, face: CFrame, width: number, random: Random)
+	local count = math.max(1, math.round(width / 9))
+	for i = 1, count do
+		local at = face * CFrame.new((i - (count + 1) / 2) * width / count, 0, 0)
+		local size = Vector3.new(width / count / 8, random:NextNumber(0.8, 1.35), 1)
+		stain(Meshes.place(parent, "Damp", at, DAMP, Enum.Material.Plaster, size), AGE.DampClearness)
+	end
+end
+
+-- Rain streaks hanging down from `at`, as wide as the sill above them.
+function VillageAge.streaks(parent: Instance, at: CFrame, width: number)
+	local size = Vector3.new(width / 4, 0.85, 1)
+	stain(Meshes.place(parent, "Streaks", at, STREAK, Enum.Material.Plaster, size), AGE.StreakClearness)
+end
+
+-- A spot where the plaster fell off and the bricks show. `at` is its middle.
+function VillageAge.patch(parent: Instance, at: CFrame, size: number, plaster: Color3, random: Random)
+	local turned = at * CFrame.Angles(0, 0, random:NextNumber(-0.12, 0.12))
+	local by = Vector3.new(size, size * random:NextNumber(0.85, 1.15), 1)
+	-- The bricks stay level; only the broken edge leans.
+	local bricks = Meshes.place(parent, "BareBricks", at, BRICK, Enum.Material.Brick, by)
+	if bricks then
+		bricks.CastShadow = false
+	end
+	local edge = plaster:Lerp(Color3.new(), 0.12)
+	local rim = Meshes.place(parent, "PlasterEdge", turned, edge, Enum.Material.Plaster, by)
+	if rim then
+		rim.CastShadow = false
+	end
+end
+
+-- Moss on one side of a roof. `slope` lies on the tiles at the ridge, with +X
+-- running down the roof; `long` is how far down it goes and `wide` how broad.
+function VillageAge.moss(parent: Instance, slope: CFrame, long: number, wide: number)
+	-- Taken from where the roof is, so every roof differs but never changes.
+	local spot = slope.Position
+	local random = Random.new(math.floor(spot.X * 7 + spot.Y * 31 + spot.Z * 13))
+	for _ = 1, math.floor(wide / AGE.MossEvery) do
+		local size = random:NextNumber(0.6, 1)
+		local z = random:NextNumber(-0.5, 0.5) * (wide - 6 * size)
+		local x = math.max(0, long - 5.6 * size - random:NextNumber(0, long * 0.25))
+		local shade = MOSS:Lerp(Color3.fromRGB(122, 122, 70), random:NextNumber(0, 0.6))
+		local at = slope * CFrame.new(x, 0, z)
+		local moss = Meshes.place(parent, "RoofMoss", at, shade, Enum.Material.LeafyGrass, Vector3.new(size, 1, size))
+		if moss then
+			moss.CastShadow = false
+		end
+	end
+end
+
+return VillageAge

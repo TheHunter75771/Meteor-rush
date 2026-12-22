@@ -22,6 +22,7 @@ local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Shops = require(ReplicatedStorage.Shared.Shops)
 local CommunityScreen = require(script.Parent.CommunityScreen)
 local Kit = require(script.Parent.VillageKit)
+local Age = require(script.Parent.VillageAge)
 local Meshes = require(script.Parent.VillageMeshes)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -792,6 +793,24 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	for i, face in faces(base, W, D) do
 		if i > 1 then
 			timberFace(model, face.cframe, face.width, OPEN, true)
+			Age.damp(model, face.cframe * CFrame.new(0, 0.6, 0), face.width, random)
+			if face.width > 24 then
+				-- A long wall gets a rail and posts, like a real timber frame.
+				local rail = Vector3.new(face.width, 0.6, 0.4)
+				deco(model, "Timber", rail, face.cframe * CFrame.new(0, OPEN * 0.52, -0.08), C.Timber, M.Wood)
+				local posts = math.round(face.width / 9) - 1
+				for p = 1, posts do
+					local x = (p / (posts + 1) - 0.5) * face.width
+					local post = Vector3.new(0.7, OPEN - 1, 0.45)
+					deco(model, "Timber", post, face.cframe * CFrame.new(x, OPEN / 2, -0.1), C.Timber, M.Wood)
+				end
+			end
+			-- One wall in the back lost some plaster, and one on a side.
+			if i ~= 3 then
+				local x = (if i == 2 then 0.24 else -0.28) * face.width
+				local spot = face.cframe * CFrame.new(x, random:NextNumber(2.7, 3.3), 0)
+				Age.patch(model, spot, random:NextNumber(0.75, 0.95), C.Plaster, random)
+			end
 		end
 		if i > 2 then
 			Kit.window(model, face.cframe * CFrame.new(0, 5, -0.15), 3.4, 3.6, shop.Color, shop.Color)
@@ -976,6 +995,9 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 	for _, face in sides do
 		-- One frame per floor, so the slanted braces stay clear of the windows.
 		timberFace(model, face.cframe, face.width, 10, false)
+		if not look.Stone then
+			Age.damp(model, face.cframe * CFrame.new(0, 0.6, 0), face.width, random)
+		end
 		if look.Tall then
 			timberFace(model, face.cframe * CFrame.new(0, 10, 0), face.width, H - 10, false)
 		end
@@ -993,6 +1015,12 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 				)
 			end
 		end
+	end
+
+	if not look.Stone then
+		-- Bare bricks low on the back wall.
+		local low = sides[2].cframe * CFrame.new(random:NextNumber(5.4, 6.4), 2.8, 0)
+		Age.patch(model, low, 0.7, look.Wall, random)
 	end
 
 	local front = sides[1].cframe
@@ -1188,6 +1216,9 @@ function VillageBuildings.inn(folder: Instance, at: CFrame, random: Random)
 	for _, face in high do
 		timberFace(model, face.cframe, face.width, H, true)
 	end
+	Age.patch(model, high[1].cframe * CFrame.new(-11.4, 2.4, 0), 0.5, C.Plaster, random)
+	Age.patch(model, high[2].cframe * CFrame.new(4, 3.4, 0), 0.9, C.Plaster, random)
+	Age.patch(model, high[4].cframe * CFrame.new(-5.6, 3, 0), 0.6, C.Plaster, random)
 	Kit.door(model, low[1].cframe * CFrame.new(0, -0.8, -0.2), trim)
 	for _, x in { -8.4, 8.4 } do
 		Kit.window(model, low[1].cframe * CFrame.new(x, 5, -0.2), 4.2, 3.8, trim, flowers)
@@ -1529,6 +1560,15 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 		board.Color:Lerp(Color3.new(), 0.2),
 		0.8
 	)
+	-- Notices pinned to the back, so it isn't a bare black wall from behind.
+	local behind = middle * CFrame.new(0, 0, 0.5) * CFrame.Angles(0, math.pi, 0)
+	deco(model, "NoticeBoard", Vector3.new(W - 0.6, H - 0.6, 0.15), behind, C.Plank, M.WoodPlanks)
+	local notices, larger = behind * CFrame.new(0, 0, -0.2), Vector3.new(1.2, 1.35, 1)
+	Meshes.place(model, "Papers", notices, Color3.fromRGB(222, 208, 172), M.Fabric, larger)
+	local ink = Meshes.place(model, "PaperInk", notices, Color3.fromRGB(58, 48, 44), M.Fabric, larger)
+	if ink then
+		ink.CastShadow = false
+	end
 	-- A gold cup on top.
 	local cup = at * CFrame.new(0, H + 7, 0)
 	pillar(model, "CupBase", 0.5, 2, cup, C.DarkTimber, M.Wood)

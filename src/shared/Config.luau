@@ -708,6 +708,12 @@ Config.Village = {
 	VillagerSpeed = 5, -- studs per second
 	VillagerRange = 320, -- villagers stop moving when the camera is farther than this
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
+	-- How worn the buildings look. Clearness is 0 (solid) to 1 (can't be seen).
+	Age = {
+		DampClearness = 0.93, -- damp along the foot of the walls (eleven layers on top of each other)
+		StreakClearness = 0.68, -- rain streaks under the windows
+		MossEvery = 11, -- studs of roof edge for each patch of moss
+	},
 	-- Grass worn away where people walk (see World/VillageWear). Wear goes from 0 to 1.
 	Wear = {
 		Bare = 0.6, -- more worn than this is bare earth
