@@ -630,7 +630,9 @@ end
 local function populate(player: Vector3)
 	local region = NatureController.regionAt(player)
 	local night = Workspace:GetAttribute("IsNight") == true
-	local raining = Workspace:GetAttribute("Weather") == "Rain"
+	local weather = Workspace:GetAttribute("Weather")
+	local raining = weather == "Rain" or weather == "Snow" -- birds shelter from both
+	local cold = raining or WeatherController.snowCover() > 0.2
 	local range = Config.Life.Range
 
 	for i = #flocks, 1, -1 do
@@ -663,7 +665,7 @@ local function populate(player: Vector3)
 		table.insert(flocks, makeFlock(center, region == "Canyon"))
 	end
 
-	local flutter = not night and not raining and region ~= "Canyon" and region ~= "Hub"
+	local flutter = not night and not cold and region ~= "Canyon" and region ~= "Hub"
 	for i = #butterflies, 1, -1 do
 		local b = butterflies[i]
 		if not flutter or (b.Home - player).Magnitude > 70 or i > wanted(Config.Life.Butterflies) then

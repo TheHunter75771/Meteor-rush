@@ -1082,17 +1082,23 @@ local function pickKind(): MeteorKind
 	local luck = if RunService:IsStudio() then rules.StudioLuck else 1
 	local hour = DayCycle.hour()
 	local fog = Workspace:GetAttribute("FogAmount")
-	local canFall: { { Kind: MeteorKind, Now: boolean } } = {
+	local snow = Workspace:GetAttribute("SnowAmount")
+	local snowing = typeof(snow) == "number" and snow >= rules.FrozenSnow
+	local canFall: { { Kind: MeteorKind, Now: boolean, Luck: number? } } = {
 		{ Kind = "Prism", Now = true },
 		{ Kind = "Moonlit", Now = Workspace:GetAttribute("IsNight") == true },
 		{
 			Kind = "Frozen",
 			Now = (DayCycle.enabled() and hour >= rules.FrozenFrom and hour < rules.FrozenTo)
-				or (typeof(fog) == "number" and fog >= rules.FrozenFog),
+				or (typeof(fog) == "number" and fog >= rules.FrozenFog)
+				or snowing,
+			Luck = if snowing then rules.SnowLuck else 1,
 		},
 	}
 	for _, option in canFall do
-		if option.Now and random:NextNumber() < Config.RareMeteors[option.Kind].Chance * luck then
+		-- Never all of them, not even with the extra luck in Studio.
+		local chance = math.min(0.75, Config.RareMeteors[option.Kind].Chance * luck * (option.Luck or 1))
+		if option.Now and random:NextNumber() < chance then
 			return option.Kind
 		end
 	end

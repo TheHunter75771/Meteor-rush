@@ -226,6 +226,7 @@ function SkyController.init()
 	local shower = 0 -- how red the sky is, 0..1
 	local showerAir = SHOWER_AIR.Warning
 	local fog, rain, cloudy = 0, 0, 0
+	local snow, cover = 0, 0 -- falling, and lying on the land
 	local aurora = 0 -- northern lights, 0..1
 	local shade = 0 -- a cloud in front of the sun, 0..1
 	local gloomy = false
@@ -278,12 +279,14 @@ function SkyController.init()
 
 		fog = approach(fog, getAmount("FogAmount"), dt, 4)
 		rain = approach(rain, getAmount("RainAmount"), dt, 4)
+		snow = approach(snow, getAmount("SnowAmount"), dt, 4)
+		cover = approach(cover, getAmount("SnowCover"), dt, 4)
 		cloudy = approach(cloudy, getAmount("CloudAmount"), dt, 4)
 		-- A soft haze hangs over the land around sunrise.
 		local dawn = if DayCycle.enabled() then math.clamp(1 - math.abs(hour - 6.6) / 1.4, 0, 1) else 0
-		-- Fog and heavy rain hide the distance.
-		look.AtmosphereDensity += fog * 0.24 + rain * 0.13 + dawn * 0.07
-		look.AtmosphereHaze += fog * 2.2 + rain * 1.6 + cloudy * 0.4 + dawn * 0.8
+		-- Fog, heavy rain and thick snow hide the distance.
+		look.AtmosphereDensity += fog * 0.24 + rain * 0.13 + snow * 0.15 + dawn * 0.07
+		look.AtmosphereHaze += fog * 2.2 + rain * 1.6 + snow * 1.8 + cloudy * 0.4 + dawn * 0.8
 		look.AtmosphereGlare *= 1 - math.max(cloudy, fog)
 		look.Clouds += (0.97 - look.Clouds) * cloudy + 0.1 * fog
 		-- Clouds take the sun away but spread its light, so shadows go soft and faint.
@@ -297,6 +300,10 @@ function SkyController.init()
 		local soft = grey:Lerp(Color3.new(), 0.12 + rain * 0.2)
 		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(soft, cloudy * 0.55 * (1 - darkness * 0.6))
 		look.AtmosphereColor = look.AtmosphereColor:Lerp(grey, math.max(fog, cloudy * 0.6, rain * 0.8) * 0.8)
+		-- Snowy air is pale, and white land throws the light back up, also at night.
+		local pale = Color3.fromRGB(214, 222, 234):Lerp(Color3.fromRGB(84, 96, 128), darkness)
+		look.AtmosphereColor = look.AtmosphereColor:Lerp(pale, snow * 0.8)
+		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(pale, cover * (0.16 + 0.1 * darkness))
 
 		local phase = getText("ShowerPhase", "Idle")
 		showerAir = SHOWER_AIR[phase] or showerAir
@@ -327,13 +334,13 @@ function SkyController.init()
 		if clouds then
 			clouds.Cover = math.clamp(look.Clouds, 0, 1)
 			-- Rain clouds are thick and dark underneath.
-			clouds.Density = thickness + (0.95 - thickness) * math.max(cloudy * 0.6, rain)
+			clouds.Density = thickness + (0.95 - thickness) * math.max(cloudy * 0.6, rain, snow * 0.7)
 			local heavy = math.max(darkness, cloudy * 0.3, rain * 0.8)
 			clouds.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(95, 104, 130), heavy)
 		end
 		updateStars(darkness * (1 - 0.75 * math.max(cloudy, fog * 0.6)), os.clock())
-		-- People light their lamps in a dark storm too.
-		gloomy = rain > (if gloomy then 0.55 else 0.8)
+		-- People light their lamps in a dark storm too, and when it snows hard.
+		gloomy = math.max(rain, snow) > (if gloomy then 0.55 else 0.8)
 		setLamps(darkness > 0.35 or gloomy)
 	end
 

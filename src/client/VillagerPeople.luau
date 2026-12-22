@@ -201,6 +201,10 @@ function VillagerPeople.say(lines: { string }): string
 			return "What a storm. I hope the roof holds."
 		elseif weather == "Rain" or weather == "Drizzle" then
 			return "Good weather for the fields, bad weather for my socks."
+		elseif weather == "Snow" then
+			return if math.random() < 0.5
+				then "Snow! They say frozen meteors come down with it. Keep your eyes on the sky."
+				else "My nose is an icicle, but doesn't the village look lovely in white?"
 		elseif weather == "Fog" then
 			return "I can hardly see my own feet in this fog."
 		elseif Workspace:GetAttribute("IsNight") == true then

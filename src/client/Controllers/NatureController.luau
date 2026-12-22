@@ -269,14 +269,17 @@ function NatureController.init()
 
 		local region = NatureController.regionAt(eye)
 		local night = Workspace:GetAttribute("IsNight") == true
-		local rain = Workspace:GetAttribute("Weather") == "Rain"
+		local weather = Workspace:GetAttribute("Weather")
+		local cold = weather == "Rain" or weather == "Snow" or WeatherController.snowCover() > 0.2
 		local gust = WeatherController.gust()
 		leafPart.CFrame = CFrame.new(eye + Vector3.yAxis * 6)
 		leaves.Color = ColorSequence.new(LEAF_COLORS[region] or LEAF_COLORS.Meadow)
-		leaves.Rate = if region == "Hub" or away then 0 else (2 + gust * 14) * NatureController.quality()
+		leaves.Rate = if region == "Hub" or away
+			then 0
+			else (2 + gust * 14) * (1 - WeatherController.snowCover()) * NatureController.quality()
 		flyPart.CFrame = CFrame.new(eye - Vector3.yAxis * 4)
 		local flyPlace = region ~= "Canyon" and region ~= "Hub" and not away
-		flies.Rate = if night and flyPlace and not rain then 9 * NatureController.quality() else 0
+		flies.Rate = if night and flyPlace and not cold then 9 * NatureController.quality() else 0
 
 		-- Every few seconds, check whether the device keeps up.
 		if frameTime > 5 then

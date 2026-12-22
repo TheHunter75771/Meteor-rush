@@ -242,7 +242,7 @@ local function updateVeils(eye: Vector3)
 	end
 end
 
--- Wet ground ------------------------------------------------------------------------------
+-- Wet and snowy ground ------------------------------------------------------------------------------
 
 local M = Enum.Material
 -- How much darker each kind of ground gets. Sand and earth soak up the most.
@@ -260,24 +260,43 @@ local SOAKS: { [Enum.Material]: number } = {
 	[M.Cobblestone] = 0.9,
 	[M.Pavement] = 0.9,
 }
+-- How much of each kind of ground the snow hides. Canyon walls are too steep to hold much.
+local HOLDS: { [Enum.Material]: number } = {
+	[M.Grass] = 1,
+	[M.LeafyGrass] = 0.95,
+	[M.Ground] = 0.78,
+	[M.Mud] = 0.8,
+	[M.Sand] = 0.7,
+	[M.Rock] = 0.5,
+	[M.Sandstone] = 0.3,
+	[M.Limestone] = 0.4,
+	[M.Basalt] = 0.35,
+	[M.Cobblestone] = 0.75,
+	[M.Pavement] = 0.75,
+}
+local SNOW = Color3.fromRGB(240, 245, 252)
 local WET_STEPS = 8 -- the ground changes in this many small steps
+local SNOW_STEPS = 24
 local dryColors: { [Enum.Material]: Color3 } = {}
-local wetStep = 0
+local wetStep, snowStep = 0, 0
 
 local function updateGround()
 	local terrain = Workspace.Terrain
 	local step = math.round(WeatherController.wet() * WET_STEPS)
-	if step == wetStep then
+	local white = math.round(WeatherController.snowCover() * SNOW_STEPS)
+	if step == wetStep and white == snowStep then
 		return
 	end
-	wetStep = step
+	wetStep, snowStep = step, white
 	for material, soaks in SOAKS do
 		if dryColors[material] == nil then
 			dryColors[material] = terrain:GetMaterialColor(material)
 		end
 		local shade = 1 - settings.WetGround * soaks * step / WET_STEPS
 		local dry = dryColors[material]
-		terrain:SetMaterialColor(material, Color3.new(dry.R * shade, dry.G * shade, dry.B * shade))
+		local damp = Color3.new(dry.R * shade, dry.G * shade, dry.B * shade)
+		local hidden = (HOLDS[material] or 0) * settings.Snow.Whiteness * white / SNOW_STEPS
+		terrain:SetMaterialColor(material, damp:Lerp(SNOW, hidden))
 	end
 end
 
@@ -299,6 +318,7 @@ local BOW_PIECES = 4
 local bowPart: Part? = nil
 local bowBeams: { Beam } = {}
 local bowGlow = 0
+local rained = 0 -- 1 in the rain, then down to 0. Melting snow wets the ground too, but makes no bow.
 
 local function makeBow()
 	local part = hidden("Rainbow", Vector3.one)
@@ -343,7 +363,8 @@ local function updateBow(eye: Vector3, step: number)
 	local height = math.deg(math.asin(math.clamp(sun.Y, -1, 1)))
 	-- Low sun only: from about 42 degrees the bow would be under the horizon.
 	local low = math.clamp((height - 2) / 5, 0, 1) * math.clamp((40 - height) / 6, 0, 1)
-	local wetAir = math.clamp((WeatherController.wet() - 0.15) / 0.4, 0, 1)
+	rained = if WeatherController.rain() > 0.1 then 1 else math.max(0, rained - step / 150)
+	local wetAir = math.clamp((WeatherController.wet() - 0.15) / 0.4, 0, 1) * math.min(1, rained * 3)
 	local sunny = math.clamp((0.85 - WeatherController.clouds()) / 0.35, 0, 1)
 	local goal = if settings.Rainbow then low * wetAir * sunny else 0
 	bowGlow += (goal - bowGlow) * math.min(1, step * 0.35)
