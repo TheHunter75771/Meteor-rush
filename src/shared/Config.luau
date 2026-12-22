@@ -1683,6 +1683,7 @@ Config.Decor = {
 Config.Earth = {
 	Density = 1, -- 1 = everything, 0.5 = half as many plants and rocks
 	ForestPines = 290,
+	MountainPines = 520, -- small, light ones on the slopes around the map
 	ForestTrees = 70, -- leafy trees between the pines
 	LakeTrees = 110,
 	MeadowTrees = 85,

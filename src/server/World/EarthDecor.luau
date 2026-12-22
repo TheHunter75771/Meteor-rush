@@ -610,6 +610,32 @@ local function leafy(folder: Instance, random: Random, ground: Vector3, kind: Na
 	NatureKit.tree(folder, kind, ground, nil, random)
 end
 
+-- Pines that climb the mountains behind the invisible wall.
+local function mountainPines(folder: Instance, random: Random)
+	local G = EarthShape.Ground
+	local wanted = math.floor(Config.Earth.MountainPines * Config.Earth.Density + 0.5)
+	local tries = wanted * 6
+	while wanted > 0 and tries > 0 do
+		tries -= 1
+		local a = random:NextNumber(0, math.pi * 2)
+		local r = Config.Map.ArenaRadius + random:NextNumber(8, 84)
+		-- A grove: a few pines around one spot, fewer and smaller towards the top.
+		for _ = 1, random:NextInteger(3, 9) do
+			local x = math.cos(a) * r + random:NextNumber(-13, 13)
+			local z = math.sin(a) * r + random:NextNumber(-13, 13)
+			local code = EarthShape.groundCodeAt(x, z)
+			local height = EarthShape.heightAt(x, z)
+			local green = code == G.Grass or code == G.LeafyGrass or code == G.Trail
+			local outside = x * x + z * z > (Config.Map.ArenaRadius + 5) ^ 2
+			if green and outside and random:NextNumber() < 1.2 - height / 75 then
+				wanted -= 1
+				local size = random:NextNumber(15, 30) * (1 - math.clamp(height / 160, 0, 0.45))
+				NatureKit.farPine(folder, Vector3.new(x, height - 0.5, z), size, random)
+			end
+		end
+	end
+end
+
 function EarthDecor.build(folder: Folder)
 	local amounts = Config.Earth
 	local random = Random.new(Config.Decor.Seed)
@@ -675,6 +701,7 @@ function EarthDecor.build(folder: Folder)
 		index += 1
 		EarthDecor.crystals(folder, random, ground, 1, index % 3 == 0)
 	end)
+	mountainPines(folder, random) -- last, so nothing else moves
 end
 
 return EarthDecor

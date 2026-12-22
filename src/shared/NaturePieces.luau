@@ -35,6 +35,8 @@ return {
 	DriftPetal = { Size = Vector3.new(0.257, 0.082, 0.377), Middle = Vector3.new(0.001, 0.041, -0.039) },
 	FallBack = { Size = Vector3.new(22.608, 40, 5.705), Middle = Vector3.new(-0.196, 20, -0.352) },
 	FallFront = { Size = Vector3.new(20.14, 40, 5.479), Middle = Vector3.new(-0.362, 20, -0.239) },
+	FarPine1 = { Size = Vector3.new(11.752, 27.5, 11.676), Middle = Vector3.new(0.246, 12.25, 0.271) },
+	FarPine2 = { Size = Vector3.new(9.26, 27.5, 9.034), Middle = Vector3.new(0.245, 12.25, 0.085) },
 	FencePost = { Size = Vector3.new(0.746, 4.96, 0.801), Middle = Vector3.new(0.019, 1.55, -0.035) },
 	FenceRail = { Size = Vector3.new(0.498, 0.432, 10.06), Middle = Vector3.new(0.032, 0.038, 0) },
 	Fern1 = { Size = Vector3.new(4.92, 0.973, 4.369), Middle = Vector3.new(0.071, 0.487, 0.162) },
