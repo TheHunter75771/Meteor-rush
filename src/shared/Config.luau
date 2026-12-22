@@ -672,6 +672,13 @@ Config.Village = {
 	VillagerSpeed = 5, -- studs per second
 	VillagerRange = 320, -- villagers stop moving when the camera is farther than this
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
+	-- Grass worn away where people walk (see World/VillageWear). Wear goes from 0 to 1.
+	Wear = {
+		Bare = 0.6, -- more worn than this is bare earth
+		Trampled = 0.27, -- more worn than this is short turf, without blades of grass
+		Raggedness = 0.55, -- how uneven the edges are (0 = smooth)
+		ShoreGap = 7, -- studs around water that are left alone
+	},
 }
 
 -- Mining drones --------------------------------------------------------------------
