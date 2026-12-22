@@ -1505,7 +1505,7 @@ Config.Community = {
 	-- Which game to count. 0 = not set yet, so there is no boost. Studio prints the number to use.
 	-- .github/workflows/community-counts.yml reads both ids from here.
 	UniverseId = 0,
-	GroupId = 0, -- the Roblox group, 0 = no group yet
+	GroupId = 351078463, -- the Roblox group "Hunter Game Productions" (0 = no group)
 	PerStep = 0.0025, -- how much each step adds (0.0025 = 0.25% of the Coins without a boost)
 	FirstStep = 10, -- how many likes the first steps take
 	StepsPerSize = 100, -- a step gets 10 times bigger at this many of the current size (10 x 100 = 1,000)
