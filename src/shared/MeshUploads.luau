@@ -936,6 +936,6 @@ return {
 		Tumbleweed = "111680537225585", -- wildlife/Tumbleweed.glb
 	} :: { [string]: string },
 	Sound = {
-		World = "127738979311675", -- sounds/World.ogg
+		World = "70906069074904", -- sounds/World.ogg
 	} :: { [string]: string },
 }
