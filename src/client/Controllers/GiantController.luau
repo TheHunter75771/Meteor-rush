@@ -73,13 +73,14 @@ local function buildPanel(): Panel
 	frame.Name = "GiantPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	TopBar.onPlaced(function(below)
-		frame.Position = UDim2.new(0.5, 0, 0, below)
+		frame.Position = UDim2.new(0.5, 0, 0, below + 8)
 	end)
 	frame.Size = UDim2.fromOffset(400, PANEL_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Visible = false
 	frame.Parent = Ui.getScreen()
 	Ui.chunky(frame, 15, 3)
+	Ui.topper(frame, 130)
 
 	local title = Ui.label({
 		Name = "Title",

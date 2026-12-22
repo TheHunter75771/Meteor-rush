@@ -2,13 +2,15 @@
 --[[
 	TopBar: the row along the very top of the screen, level with Roblox's own buttons.
 
+	- getLeft(): the shower timer and the menu buttons. Up here Roblox's chat window,
+	  which opens under its own buttons, can't cover them.
 	- getRow(): Coins, backpack and settings, in the middle.
-	- getColumn(): the player list and the Coin boosts, at the right. Things in it
-	  stack by their LayoutOrder.
+	- getColumn(): the player list, at the right.
 	- onPlaced(): tells what hangs below the row how far down it must stay.
 
-	It keeps clear of Roblox's buttons at the left: on a narrow screen the row moves
-	over and shrinks, and the column starts under it.
+	It keeps clear of Roblox's buttons at the left. With less room, everything moves
+	closer together and shrinks a little. On a really small screen the left part goes
+	under Roblox's buttons, and the column starts under the row.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -17,26 +19,36 @@ local Ui = require(script.Parent.Ui)
 
 local TopBar = {}
 
-TopBar.WIDTH = 414
+TopBar.WIDTH = 424
 TopBar.HEIGHT = 48
-TopBar.COLUMN = 320
+TopBar.COLUMN = 354
+TopBar.FOLDED = 172 -- the column when the player list is folded
+TopBar.TIMER = 192
+TopBar.BUTTON = 56
+TopBar.GAP = 6
 
 local EDGE = 10 -- from the sides
 local TOP = 8
 local LINE = 24 -- room for the refinery line under the row
 local SMALLEST = 0.6
-local NARROW = 700 -- a phone held upright: things stack instead of sitting side by side
+local SMALLEST_LINE = 0.8 -- smaller than this, and not everything goes on one line
+local SPACE = 14 -- between the three parts
+local NARROW = 1000 -- a small phone, or one held upright: things stack instead of sitting side by side
 local BUTTONS = 58 -- how much the shower timer and menu buttons take under the row
 
 local row: Frame? = nil
 local rowScale: UIScale? = nil
 local column: Frame? = nil
+local left: Frame? = nil
+local leftScale: UIScale? = nil
+local buttons = 0 -- in the menu bar
+local folded = false -- the player list
 local below, narrow = 40, false
 local listeners: { (number, boolean) -> () } = {}
 
 local function place()
-	local bar, barScale, side = row, rowScale, column
-	if bar == nil or barScale == nil or side == nil then
+	local bar, barScale, side, group, groupScale = row, rowScale, column, left, leftScale
+	if bar == nil or barScale == nil or side == nil or group == nil or groupScale == nil then
 		return
 	end
 	local screen = Ui.getTopScreen()
@@ -46,16 +58,33 @@ local function place()
 		return
 	end
 	local inset = GuiService:GetGuiInset().Y / scale -- how tall Roblox's bar is
-	local left = math.max(0, GuiService.TopbarInset.Min.X - screen.AbsolutePosition.X) / scale + EDGE
+	local start = math.max(0, GuiService.TopbarInset.Min.X - screen.AbsolutePosition.X) / scale + EDGE
 	local half = TopBar.WIDTH / 2
 	local middle, shrink = wide / 2, 1
-	if middle - half < left then
-		shrink = math.clamp((wide - EDGE - left) / TopBar.WIDTH, SMALLEST, 1)
-		middle = left + half * shrink
+	local groupWidth = TopBar.TIMER + buttons * (TopBar.GAP + TopBar.BUTTON)
+	local groupShrink, groupAt = 1, Vector2.new(start, TOP - 4)
+	if start + groupWidth + SPACE > middle - half then
+		-- No room beside a row in the middle. Try one line, all a little smaller.
+		local room = wide - start - EDGE - TopBar.FOLDED - 2 * SPACE
+		local fits = room / (groupWidth + TopBar.WIDTH)
+		if fits >= SMALLEST_LINE then
+			shrink = math.min(1, fits)
+			groupShrink = shrink
+			middle = start + groupWidth * shrink + SPACE + half * shrink
+		else
+			groupAt = Vector2.new(EDGE, inset + 3)
+			if middle - half < start then
+				shrink = math.clamp((wide - EDGE - start) / TopBar.WIDTH, SMALLEST, 1)
+				middle = start + half * shrink
+			end
+		end
 	end
+	groupScale.Scale = groupShrink
+	group.Position = UDim2.fromOffset(groupAt.X, groupAt.Y)
 	barScale.Scale = shrink
 	bar.Position = UDim2.fromOffset(middle, TOP)
-	local clear = middle + half * shrink + EDGE <= wide - EDGE - TopBar.COLUMN
+	local columnWidth = if folded then TopBar.FOLDED else TopBar.COLUMN
+	local clear = middle + half * shrink + EDGE <= wide - EDGE - columnWidth
 	side.Position = UDim2.new(1, -EDGE, 0, if clear then TOP else math.max(inset, TOP + TopBar.HEIGHT) + TOP)
 
 	below = math.max(6, TOP + (TopBar.HEIGHT + LINE) * shrink + 6 - inset)
@@ -83,6 +112,15 @@ local function build()
 	barScale.Parent = bar
 	row, rowScale = bar, barScale
 
+	local group = Instance.new("Frame")
+	group.Name = "TopLeft"
+	group.Size = UDim2.fromOffset(TopBar.TIMER, TopBar.BUTTON)
+	group.BackgroundTransparency = 1
+	group.Parent = screen
+	local groupScale = Instance.new("UIScale")
+	groupScale.Parent = group
+	left, leftScale = group, groupScale
+
 	local side = Instance.new("Frame")
 	side.Name = "RightColumn"
 	side.AnchorPoint = Vector2.new(1, 0)
@@ -107,13 +145,34 @@ function TopBar.getRow(): Frame
 	return row :: Frame
 end
 
+function TopBar.getLeft(): Frame
+	build()
+	return left :: Frame
+end
+
+-- How many buttons the menu bar has, so there is room for them.
+function TopBar.setButtons(count: number)
+	if count ~= buttons then
+		buttons = count
+		place()
+	end
+end
+
+-- An open player list needs more room than a folded one.
+function TopBar.setFolded(on: boolean)
+	if on ~= folded then
+		folded = on
+		place()
+	end
+end
+
 function TopBar.getColumn(): Frame
 	build()
 	return column :: Frame
 end
 
 -- Runs now and whenever it changes, with how far below the top of the HUD screen
--- (Ui.getScreen) the row ends, and whether the screen is narrow (a phone held upright).
+-- (Ui.getScreen) the row ends, and whether the screen is narrow (a small phone, or one held upright).
 function TopBar.onPlaced(listener: (below: number, narrow: boolean) -> ())
 	build()
 	table.insert(listeners, listener)
