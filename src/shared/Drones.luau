@@ -104,13 +104,25 @@ function Drones.position(trip: Trip, now: number): Vector3
 		return trip.To
 	end
 	local t = math.clamp((now - trip.StartedAt) / math.max(trip.Duration, 0.01), 0, 1)
-	local across = smooth((t - 0.1) / 0.8)
+	-- Nearly up before it crosses, so it clears the warehouse behind its landing pad.
+	local across = smooth((t - 0.2) / 0.6)
 	local climb = smooth(t / 0.3) * smooth((1 - t) / 0.3)
 	local flat = trip.From:Lerp(trip.To, across)
 	-- Measured from the lower end, so a drone sent elsewhere in mid-air doesn't keep climbing.
 	local low, high = math.min(trip.From.Y, trip.To.Y), math.max(trip.From.Y, trip.To.Y)
 	local top = math.max(low + Config.Drones.CruiseHeight, high + 5)
 	return Vector3.new(flat.X, flat.Y + (top - flat.Y) * climb, flat.Z)
+end
+
+-- 0 while it stands on its landing pad, up to 1 in the air.
+function Drones.lift(trip: Trip, now: number): number
+	if trip.Phase == "Dock" then
+		return 0
+	elseif trip.Phase == "Drill" then
+		return 1
+	end
+	local t = math.clamp((now - trip.StartedAt) / math.max(trip.Duration, 0.01), 0, 1)
+	return smooth((if trip.Phase == "Out" then t else 1 - t) / 0.2)
 end
 
 return Drones

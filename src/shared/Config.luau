@@ -712,17 +712,15 @@ Config.Drones = {
 	StudioFreeUpgrades = true, -- drone upgrades cost nothing in Studio, for testing
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
-	MinFlightTime = 3, -- seconds, even for a meteor right by the base
+	MinFlightTime = 5, -- seconds, even for a meteor right by the base
 	CruiseHeight = 55, -- studs they climb above the lower end of a flight (the refinery roof is about 45 high)
 	DrillTime = 9, -- seconds spent on a meteor
-	DockTime = 3, -- seconds of rest between two trips
+	DockTime = 8, -- seconds of rest on the landing pad between two trips
 	WaitTime = 5, -- seconds before looking again when there is no meteor
 	MaxTripTime = 90, -- seconds away after which a drone whose meteor broke goes home
 	PickFrom = 3, -- it picks one of this many closest meteors
 	HoverSide = 3, -- studs beside the meteor while drilling
 	HoverHeight = 3, -- studs above its top
-	-- Where they wait: studs up, out from the back wall, and between two drones.
-	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
 	DecorDistance = 130, -- skin ornaments and upgrades are hidden past this (sooner on slow devices)
 	DetailDistance = 220, -- rotors and sparks stop past this

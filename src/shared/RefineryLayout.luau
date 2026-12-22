@@ -113,8 +113,20 @@ RefineryLayout.RebirthGate = Vector2.new(49, -113.4)
 -- The Drone Bay: on the hatched spot between the two front doors.
 RefineryLayout.DroneBay = Vector2.new(0, -112.4)
 
+-- One landing pad per drone, in a row in front of the Drone Bay's board. Four fit
+-- between the front doors.
+RefineryLayout.DronePadSpacing = 7.2
+RefineryLayout.DronePadZ = RefineryLayout.DroneBay.Y - 2.2
+RefineryLayout.DronePadTop = 0.6
+
 -- Keepsakes from the traveling merchant stand on the other side of the front yard.
 RefineryLayout.KeepsakeStand = Vector2.new(-49, -113.6)
+
+-- The middle of a drone's landing pad, on the ground, from the zero point.
+function RefineryLayout.dronePad(index: number, count: number): CFrame
+	local across = (index - (count + 1) / 2) * RefineryLayout.DronePadSpacing
+	return CFrame.new(across, 0, RefineryLayout.DronePadZ)
+end
 
 -- The point everything above is measured from.
 function RefineryLayout.base(floor: BasePart): CFrame
