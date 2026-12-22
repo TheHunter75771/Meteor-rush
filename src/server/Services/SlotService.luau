@@ -5,6 +5,8 @@
 	SaveSlot (RemoteFunction): list, play, erase or restore a slot. Everything but
 	listing works only before the player has started playing, and DataService
 	checks that. The client only names a slot. What is in it stays on the server.
+	It also says when the loading page is gone (the attribute Landed), so the first
+	meteor doesn't fall behind it.
 ]]
 
 local Players = game:GetService("Players")
@@ -25,6 +27,9 @@ local lastRequest: { [Player]: number } = {}
 local function act(player: Player, action: unknown, slot: unknown): (boolean, string)
 	if action == "List" then
 		OnboardingService.sawMenu(player)
+		return true, ""
+	elseif action == "Landed" then
+		player:SetAttribute("Landed", true)
 		return true, ""
 	end
 	if typeof(slot) ~= "number" or slot % 1 ~= 0 or slot < 1 or slot > Config.SaveSlots.Count then
