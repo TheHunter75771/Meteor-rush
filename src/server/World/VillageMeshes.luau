@@ -21,6 +21,50 @@ local VillageMeshes = {}
 local TURN = CFrame.Angles(0, math.rad(Config.Refinery.MeshTurn), 0)
 local SHADOW_SIZE = 3 -- studs: smaller pieces cast no shadow, which keeps phones fast
 
+-- Drawing shadows costs as much as drawing the pieces again, several times over. These
+-- lie flat on a wall, a roof or the ground, or sit in something that casts its own
+-- shadow, so nobody misses theirs.
+local NO_SHADOW: { [string]: boolean } = {}
+for _, piece in
+	{
+		-- On the ground
+		"EdgeStones",
+		"FlowerStems",
+		"FlowerHeads",
+		"Wheat",
+		-- On walls and roofs
+		"StoneBase",
+		"StoneFace",
+		"Quoins",
+		"RoofTiles",
+		"RoofTilesB",
+		"RidgeTiles",
+		"WindowFrame",
+		"Shutter",
+		"FlowerBox",
+		"BoxLeaves",
+		"BoxBlooms",
+		"DoorFrame",
+		"DoorIron",
+		"Ivy",
+		-- In troughs, trays and shops, or around something bigger
+		"TroughLeaves",
+		"TroughBlooms",
+		"BarrelHoops",
+		"BenchIron",
+		"Lantern",
+		"SignBracket",
+		"FruitHeap",
+		"BreadHeap",
+		"Books",
+		"ClothBolts",
+		"FoldedCloth",
+		"Curtain",
+	}
+do
+	NO_SHADOW[piece] = true
+end
+
 -- Whether the mesh for this piece has been uploaded and loaded.
 function VillageMeshes.has(piece: string): boolean
 	return MeshAssets.kitPiece(piece, "Village") ~= nil
@@ -53,7 +97,7 @@ function VillageMeshes.place(
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	part.CastShadow = part.Size.Magnitude > SHADOW_SIZE
+	part.CastShadow = part.Size.Magnitude > SHADOW_SIZE and not NO_SHADOW[piece]
 	part.Color = color
 	part.Material = material
 	part.Parent = parent
