@@ -33,6 +33,7 @@ local EarthTerrain = require(World.EarthTerrain)
 local EarthWater = require(World.EarthWater)
 local HubBuilder = require(World.HubBuilder)
 local NatureKit = require(World.NatureKit)
+local RebirthCave = require(World.RebirthCave)
 local RocketBuilder = require(World.RocketBuilder)
 local VillagerKit = require(World.VillagerKit)
 local PlotBuilder = require(World.PlotBuilder)
@@ -158,14 +159,29 @@ local function buildWalls(folder: Instance)
 		local angle = (i - 1) / wallCount * math.pi * 2
 		local pos = polar(angle, radius + 1)
 		local length = 2 * math.pi * radius / wallCount + 2
-		part({
-			Name = "Wall",
-			Size = Vector3.new(length, 120, 2),
-			CFrame = CFrame.lookAt(pos, Vector3.zero) * CFrame.new(0, 50, 0),
-			Color = Color3.new(0, 0, 0),
-			Transparency = 1,
-			Parent = folder,
-		})
+		local at = CFrame.lookAt(pos, Vector3.zero)
+		-- A piece of wall from x0 to x1 along it and y0 to y1 up.
+		local function wall(x0: number, x1: number, y0: number, y1: number)
+			part({
+				Name = "Wall",
+				Size = Vector3.new(x1 - x0, y1 - y0, 2),
+				CFrame = at * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, 0),
+				Color = Color3.new(0, 0, 0),
+				Transparency = 1,
+				Parent = folder,
+			})
+		end
+		local half = length / 2
+		local mouth = at:PointToObjectSpace(RebirthCave.mouth())
+		local x0, x1 = mouth.X - RebirthCave.Width / 2, mouth.X + RebirthCave.Width / 2
+		if Config.Map.World == "Earth" and math.abs(mouth.Z) < 20 and x0 > -half and x1 < half then
+			-- Leave the way into the cave open.
+			wall(-half, x0, -10, 110)
+			wall(x1, half, -10, 110)
+			wall(x0, x1, RebirthCave.Height, 110)
+		else
+			wall(-half, half, -10, 110)
+		end
 	end
 end
 
@@ -580,6 +596,9 @@ function MapService.init()
 		end)
 		stage("water", function()
 			EarthWater.build(decor)
+		end)
+		stage("hidden cave", function()
+			RebirthCave.build(decor)
 		end)
 		stage("scenes", function()
 			EarthScenes.build(decor)

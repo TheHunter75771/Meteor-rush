@@ -365,7 +365,7 @@ function KeepsakeBuilder.show(plot: Model, owned: { [string]: boolean })
 	local stand = Instance.new("Folder")
 	stand.Name = "KeepsakeStand"
 	local spot = Layout.KeepsakeStand
-	-- Turned a little toward the way in from the village, like the rebirth gate.
+	-- Turned a little toward the way in from the village.
 	local at = Layout.base(floor) * CFrame.new(spot.X, 0, spot.Y) * CFrame.Angles(0, math.rad(-25), 0)
 	local trim = plot:GetAttribute("TrimColor")
 	local color = if typeof(trim) == "Color3" then trim else BRASS

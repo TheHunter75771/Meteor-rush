@@ -19,6 +19,9 @@
 	that planet exists the rocket can be built but not launched, so nobody here
 	promises a flight.
 
+	Maren has one more story after her line (Extra): the ring behind the waterfall,
+	which is the rebirth gate. Finding it wakes it up for good (Quests.isGateOpen).
+
 	Each villager gives their quests in order, one at a time. After their last one
 	they have a small quest every day, which changes from day to day. Maren's first
 	quests come over the radio and lead a new player to their first pickaxe. Never rename a quest
@@ -35,6 +38,8 @@ local Book = require(script.Parent.Book)
 local Upgrades = require(script.Parent.Upgrades)
 
 local Quests = {}
+
+local GATE_QUEST = "Ring4" -- finding the ring in the cave wakes the rebirth gate
 
 -- What a quest counts.
 --   Mine   ore dug out of meteors
@@ -65,7 +70,7 @@ export type Quest = {
 	Goal: Goal,
 	PickaxeId: string?, -- for the Pickaxe goal
 	UpgradeId: string?, -- for the Upgrade goal
-	Place: string?, -- for the Visit goal: a name from EarthShape.Sites
+	Place: string?, -- for the Visit goal: a name from EarthShape.Sites, or RebirthCave
 	Task: string, -- what to do, for the tracker
 	Offer: { string }, -- what they say before you accept, a page each
 	Remind: string, -- while you're still working on it
@@ -83,7 +88,8 @@ export type Giver = {
 	Locked: string?, -- what they say until then
 	Idle: string, -- when all their quests are done
 	Line: { Quest },
-	Daily: { Quest }, -- after the line: one a day, in turn
+	Extra: { Quest }?, -- a second story after the line, which unlocks no rocket piece
+	Daily: { Quest }, -- after those: one a day, in turn
 }
 
 Quests.Givers = {
@@ -168,6 +174,69 @@ Quests.Givers = {
 					"My grandmother believed it too. Before I was born, this village built a rocket pad to go and see.",
 					"It never flew. They took it apart, and the pieces are all over this valley. But I kept the plans. Here.",
 					"Bram the blacksmith, Tilly at the market, Odo at the farm, Finn at the pond, Juniper at the inn. Tell them Maren says it's time.",
+				},
+			},
+		},
+		Extra = {
+			{
+				Id = "Ring1",
+				Title = "The second song",
+				Goal = "MineNight",
+				Task = "Mine ore at night",
+				Offer = {
+					"There is something I left out. My grandmother told it only once, in a whisper.",
+					"At night the stones sing a second song, lower than the first. She said it was calling a ring. Go and listen for me.",
+				},
+				Remind = "After sunset, when the valley is quiet. Dig, and listen.",
+				Finish = {
+					"Low and slow, like somebody breathing in their sleep? Then the ring is real.",
+					"The old miners walked into it worn out and came out new. They lost all they carried, and every swing after that was stronger.",
+				},
+			},
+			{
+				Id = "Ring2",
+				Title = "Grandmother's lookout",
+				Goal = "Visit",
+				Place = "Tower",
+				Task = "Find the old watchtower in the forest",
+				Offer = {
+					"They hid it, so that nobody would step in by accident. My grandmother was the last one who knew where.",
+					"She used to sit at the watchtower in the forest and look out over the valley. See what she was looking at.",
+				},
+				Remind = "It's deep in the forest. Look for a tower above the trees.",
+				Finish = {
+					"She carved a wavy line and a circle into the wood? And the circle is BEHIND the line?",
+					"Water. It's behind falling water! There is only one waterfall in this valley.",
+				},
+			},
+			{
+				Id = "Ring3",
+				Title = "Something to wake it",
+				Goal = "Break",
+				Task = "Break meteors all the way open",
+				Offer = {
+					"It has slept for a hundred years, so a polite knock won't do. It needs to hear its own song, and loudly.",
+					"Break more meteors open. Let the hearts ring through you until you hum like they do.",
+				},
+				Remind = "A few more. I can't hear you humming yet.",
+				Finish = {
+					"Oh my. My teacup is shaking on its saucer. You're ready.",
+				},
+			},
+			{
+				Id = "Ring4",
+				Title = "Behind the falling water",
+				Goal = "Visit",
+				Place = "RebirthCave",
+				Task = "Swim through the waterfall and find the ring",
+				Offer = {
+					"Follow the river up to where it falls off the mountain. Don't stop at the water. Swim straight through it.",
+					"The ring will know you. But don't step in lightly: it takes your Coins and all you have built, and gives you strength for good.",
+				},
+				Remind = "The waterfall is past the lake, at the edge of the valley. Go right through the water.",
+				Finish = {
+					"It woke up for you! A hundred years, and it woke up.",
+					"It will stay awake for you now. Go back whenever you're ready to start again, stronger. The first miners did it many times.",
 				},
 			},
 		},
@@ -765,7 +834,7 @@ Quests.Givers = {
 local byId: { [string]: Quest } = {}
 local dailies: { [string]: boolean } = {}
 for _, giver in Quests.Givers do
-	for _, list in { giver.Line, giver.Daily } do
+	for _, list in { giver.Line, giver.Extra or {}, giver.Daily } do
 		for _, quest in list do
 			assert(byId[quest.Id] == nil, `Two quests are called {quest.Id}`)
 			assert(Config.Quests.List[quest.Id], `{quest.Id} has no numbers in Config.Quests.List`)
@@ -815,7 +884,8 @@ function Quests.isDaily(quest: Quest): boolean
 end
 
 -- The quest this villager is on for a player: the first one of their story not
--- handed in yet, then today's daily quest. nil when that is done too.
+-- handed in yet, then their second story, then today's daily quest. nil when that
+-- is done too.
 function Quests.current(giver: Giver, state: State): Quest?
 	for _, quest in giver.Line do
 		if not state.Done[quest.Id] then
@@ -828,11 +898,30 @@ function Quests.current(giver: Giver, state: State): Quest?
 			return quest
 		end
 	end
+	for _, quest in giver.Extra or {} do
+		if not state.Done[quest.Id] then
+			return quest
+		end
+	end
 	local today = Quests.today()
 	if (state.Daily[giver.Id] or 0) >= today then
 		return nil
 	end
 	return giver.Daily[today % #giver.Daily + 1]
+end
+
+-- The story quest that comes right after this one, if any.
+function Quests.following(giver: Giver, quest: Quest): Quest?
+	local story = table.clone(giver.Line)
+	table.move(giver.Extra or {}, 1, #(giver.Extra or {}), #story + 1, story)
+	local index = table.find(story, quest)
+	return if index then story[index + 1] else nil
+end
+
+-- Whether the rebirth gate is awake for a player. Finding it is enough, before the
+-- reward is taken. Anyone who has been through it already never has to find it.
+function Quests.isGateOpen(state: State, rebirths: number): boolean
+	return rebirths > 0 or state.Done[GATE_QUEST] == true or (state.Active[GATE_QUEST] or 0) >= 1
 end
 
 -- Whether a villager's whole story line is done.
