@@ -159,6 +159,7 @@ local function onMine(player: Player, meteorId: unknown)
 	if meteor.Ore then
 		local id = meteor.Ore.Id
 		data.Rich.Bag += ore * (meteor.Ore.Worth - 1)
+		data.Planet.Carried += ore
 		data.Planet.Mined[id] = (data.Planet.Mined[id] or 0) + ore
 	end
 	-- Special meteors also charge the backpack, by how much of the meteor this was.

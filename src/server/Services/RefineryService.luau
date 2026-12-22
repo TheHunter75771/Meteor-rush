@@ -192,6 +192,8 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 	local extra = shareOf(data.Rich.Bag, amount, data.Ore)
 	data.Rich.Bag -= extra
 	data.Rich.Queue += extra
+	-- Planet ore leaves the backpack in the same share as the rest.
+	data.Planet.Carried = math.floor(data.Planet.Carried * (1 - amount / data.Ore) + 0.5)
 	data.Ore -= amount
 	data.RefineryQueue += amount
 	local charge = data.Charge

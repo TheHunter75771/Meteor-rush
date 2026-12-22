@@ -2,7 +2,7 @@
 --[[
 	TycoonController: the look of buying things for your refinery.
 
-	- Buttons on your own plot are green when you can afford them and red when
+	- Buttons on your own plot (and your lot on the planet) are green when you can afford them and red when
 	  you can't. Buttons on other plots stay gray.
 	- Something that was just bought drops into place, with dust and a thud.
 
@@ -28,9 +28,9 @@ local RED = Color3.fromRGB(235, 75, 65)
 local GRAY = Color3.fromRGB(92, 96, 106)
 local BUTTON_TAG = "TycoonButton"
 
--- Parts with these tags are moved by BeltController, so they wait out of sight
+-- Parts with these tags are moved by BeltController or TempleController, so they wait out of sight
 -- until the rest has landed.
-local MOVING_TAGS = { "RefinerySpin", "RefineryGlide" }
+local MOVING_TAGS = { "RefinerySpin", "RefineryGlide", "TempleMove" }
 
 -- Buttons ------------------------------------------------------------------------
 
@@ -195,7 +195,7 @@ function TycoonController.init()
 	player:GetAttributeChangedSignal("Coins"):Connect(colorButtons)
 	player:GetAttributeChangedSignal("PlotIndex"):Connect(colorButtons)
 
-	local plots = Workspace:WaitForChild("Map"):WaitForChild("Plots")
+	local map = Workspace:WaitForChild("Map")
 	local function watch(plot: Instance)
 		for _, name in { "Building", "Machines" } do
 			plot:WaitForChild(name).ChildAdded:Connect(function(group)
@@ -205,10 +205,18 @@ function TycoonController.init()
 			end)
 		end
 	end
-	for _, plot in plots:GetChildren() do
-		task.spawn(watch, plot)
+	local function watchAll(folder: Instance)
+		for _, plot in folder:GetChildren() do
+			task.spawn(watch, plot)
+		end
+		folder.ChildAdded:Connect(watch)
 	end
-	plots.ChildAdded:Connect(watch)
+	watchAll(map:WaitForChild("Plots"))
+	-- The lots on the planet, which is built later or not at all.
+	task.spawn(function()
+		local planet = map:WaitForChild("Planet", math.huge) :: Instance
+		watchAll(planet:WaitForChild("Temples", math.huge) :: Instance)
+	end)
 end
 
 return TycoonController

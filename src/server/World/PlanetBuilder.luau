@@ -331,7 +331,14 @@ local function oreList(folder: Instance, at: CFrame)
 		line(ore.Id, `{ore.DisplayName}  x{ore.Worth} Coins`, y, 0.11, ore.Color, true)
 		line(ore.Id .. "Needs", needs, y + 0.105, 0.065, Color3.fromRGB(214, 208, 236), false)
 	end
-	line("Foot", "Cargo pads send ore to your refinery on Earth", 0.9, 0.065, Color3.fromRGB(255, 214, 120), false)
+	line(
+		"Foot",
+		"Sell it at your refinery here, or by cargo pad on Earth",
+		0.9,
+		0.065,
+		Color3.fromRGB(255, 214, 120),
+		false
+	)
 end
 
 local function oreBoard(folder: Instance, at: CFrame)

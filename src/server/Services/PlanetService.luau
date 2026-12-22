@@ -26,6 +26,7 @@ local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
 local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
+local TempleService = require(script.Parent.TempleService)
 local World = script.Parent.Parent.World
 local PlanetBuilder = require(World.PlanetBuilder)
 local PlanetShape = require(World.PlanetShape)
@@ -281,6 +282,7 @@ function PlanetService.init()
 	task.spawn(function()
 		PlanetTerrain.build()
 		local planet = PlanetBuilder.build(map)
+		table.insert(planet.Solids, TempleService.build(planet.Folder))
 		overlap.FilterDescendantsInstances = planet.Solids
 		for _, pad in planet.Pads do
 			RefineryService.addOpenPad(pad)
