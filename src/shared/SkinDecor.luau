@@ -638,6 +638,54 @@ local BUILD: { [string]: (kit: Kit) -> () } = {
 		end
 		wind(kit, -0.95, 0.62, 2, 20, 0.06, { WHITE, steel }, M.SmoothPlastic)
 	end,
+
+	SkinOvertime = function(kit)
+		-- A clock on each side with a mark for every prize, brass gears along the arms and
+		-- an hourglass at the foot of the handle.
+		local glow, brass, dark = kit.Skin.Glow, rgb(222, 168, 76), rgb(38, 34, 40)
+		local ivory, sand = rgb(248, 238, 214), rgb(255, 214, 130)
+		for _, side in SIDES do
+			local at = face(kit, side)
+			disc(kit, at, 0.84, 0.1, dark, M.Metal)
+			disc(kit, at * CFrame.new(0.04, 0, 0), 0.72, 0.08, ivory, M.SmoothPlastic)
+			hoop(kit, at * CFrame.Angles(0, 0, QUARTER), 0.41, 16, 0.12, brass, M.Metal)
+			for i = 0, 11 do
+				local long = if i % 3 == 0 then 0.12 else 0.07
+				local mark = at * CFrame.Angles(i * math.pi / 6, 0, 0) * CFrame.new(0.09, 0.27, 0)
+				kit.Add(Vector3.new(0.03, long, 0.035), mark, dark, M.SmoothPlastic)
+			end
+			for _, hand in { { turn = 0.18, long = 0.27, wide = 0.05 }, { turn = -1.05, long = 0.19, wide = 0.07 } } do
+				local spot = at * CFrame.Angles(hand.turn, 0, 0) * CFrame.new(0.11, hand.long / 2, 0)
+				kit.Add(Vector3.new(0.03, hand.long, hand.wide), spot, rgb(196, 52, 40), M.SmoothPlastic)
+			end
+			ball(kit, at * CFrame.new(0.12, 0, 0), 0.11, brass, M.Metal)
+			for i = 0, 1 do
+				-- Gears: a wheel with teeth and a lit hub, seen from both sides.
+				local wheel = arm(kit, side, 0.42 + i * 0.27, -0.12) * CFrame.Angles(i * 0.3, 0, 0)
+				local size = 0.44 - i * 0.12
+				disc(kit, wheel, size, 0.3 - i * 0.06, brass, M.Metal)
+				disc(kit, wheel, size * 0.42, 0.34 - i * 0.06, glow, M.Neon)
+				for tooth = 0, 7 do
+					local spot = wheel * CFrame.Angles(tooth * math.pi / 4, 0, 0) * CFrame.new(0, size / 2, 0)
+					kit.Add(Vector3.new(0.24 - i * 0.05, 0.1, 0.1), spot, brass, M.Metal)
+				end
+			end
+		end
+		for _, y in { -1.36, -2.02 } do
+			disc(kit, CFrame.new(0, y, 0) * CFrame.Angles(0, 0, QUARTER), kit.Grip * 2 + 0.3, 0.08, brass, M.Metal)
+		end
+		ball(kit, CFrame.new(0, -1.54, 0), 0.3, ivory, M.Glass)
+		ball(kit, CFrame.new(0, -1.84, 0), 0.3, ivory, M.Glass)
+		ball(kit, CFrame.new(0, -1.87, 0), 0.24, sand, M.Neon)
+		for i = 0, 3 do
+			local post = CFrame.Angles(0, (i + 0.5) * QUARTER, 0) * CFrame.new(0, -1.69, kit.Grip + 0.08)
+			kit.Add(Vector3.new(0.05, 0.62, 0.05), post, brass, M.Metal)
+		end
+		wind(kit, -1.15, 0.6, 2.2, 22, 0.065, { brass, brass, dark }, M.Metal)
+		for _, y in { -1.24, 0.7 } do
+			hoop(kit, CFrame.new(0, y, 0), kit.Grip + 0.05, 10, 0.1, brass, M.Metal)
+		end
+	end,
 }
 
 -- Adds the ornaments. Returns false for a skin that has none of its own.

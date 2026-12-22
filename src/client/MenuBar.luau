@@ -14,6 +14,7 @@ local MenuBar = {}
 export type Entry = {
 	Button: TextButton,
 	setBadge: (on: boolean) -> (), -- a red dot: there is something new inside
+	setLabel: (text: string) -> (),
 }
 
 local SIZE = TopBar.BUTTON
@@ -112,6 +113,9 @@ function MenuBar.add(
 		Button = button,
 		setBadge = function(on)
 			badge.Visible = on
+		end,
+		setLabel = function(text)
+			label.Text = text
 		end,
 	}
 end

@@ -808,7 +808,7 @@ Config.Drones = {
 }
 
 -- Free Coins ----------------------------------------------------------------------
--- Offline earnings, the daily streak and codes pay in minutes of the player's own
+-- Offline earnings, the daily streak, playtime prizes and codes pay in minutes of the player's own
 -- refinery income. A new player can't keep even the first refinery busy, so this
 -- keeps those rewards small until they have earned a lot of Coins themselves.
 
@@ -838,6 +838,40 @@ Config.Streak = {
 	MissedDays = 1, -- days in a row a player can miss without starting over
 	OpenAfter = 8, -- seconds after joining before a message says that a reward is waiting
 	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
+}
+
+-- Playtime prizes ------------------------------------------------------------------
+-- A row of prizes for the time someone plays each day, one every few minutes. The time
+-- is kept when they leave and come back, and starts over at midnight UTC. Each prize
+-- must be worth more than the one before it: minutes of Coins and minutes of 2x Coins
+-- count about the same.
+
+export type PlaytimePrize = {
+	Coins: number?, -- minutes of refinery income (see FreeCoins)
+	AtLeast: number?, -- Coins it pays at the very least, so it means something to a new player
+	Boost: number?, -- minutes of 2x Coins
+	Skin: string?, -- a skin for whoever doesn't have it yet (from Cosmetics.Exclusives)
+}
+
+Config.Playtime = {
+	Enabled = true, -- false takes the button, the clock and the prizes out of the game
+	Every = 5, -- minutes of playing for each prize
+	Prizes = {
+		{ Coins = 0.25, AtLeast = 20 },
+		{ Coins = 0.5, AtLeast = 30 },
+		{ Coins = 0.75, AtLeast = 45 },
+		{ Coins = 1, AtLeast = 60 },
+		{ Coins = 1.25, AtLeast = 80 },
+		{ Coins = 1.5, AtLeast = 100 },
+		{ Boost = 2 },
+		{ Coins = 2.25, AtLeast = 150 },
+		{ Coins = 2.5, AtLeast = 200 },
+		{ Boost = 3 },
+		{ Coins = 3.25, AtLeast = 300 },
+		{ Boost = 4, Skin = "SkinOvertime" },
+	} :: { PlaytimePrize },
+	StudioSpeed = 30, -- in Studio the clock runs this many times faster (30 = a prize every 10 seconds)
+	StudioDay = 600, -- seconds a "day" lasts in Studio, to see the prizes start over
 }
 
 -- Codes ---------------------------------------------------------------------------

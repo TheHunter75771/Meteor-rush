@@ -40,11 +40,6 @@ function EventChip.distanceTo(spot: Vector3): number?
 	return if from then ((spot - from) * Vector3.new(1, 0, 1)).Magnitude else nil
 end
 
-function EventChip.formatTime(seconds: number): string
-	local s = math.max(0, math.ceil(seconds))
-	return string.format("%d:%02d", s // 60, s % 60)
-end
-
 -- Turns an arrow toward a spot, as seen from the camera.
 function EventChip.pointArrow(arrow: TextLabel, spot: Vector3?)
 	local camera = Workspace.CurrentCamera
@@ -98,7 +93,7 @@ function EventChip.new(name: string, order: number, icon: (Ui.IconProps) -> GuiO
 		end,
 		set = function(text, seconds, spot, near)
 			title.Text = text
-			clock.Text = EventChip.formatTime(seconds)
+			clock.Text = Ui.formatClock(seconds)
 			local distance = if spot then EventChip.distanceTo(spot) else nil
 			local away = distance ~= nil and distance > near
 			arrow.Visible = away

@@ -253,6 +253,20 @@ Cosmetics.Exclusives = {
 		Sparks = 18,
 		Exclusive = true,
 	},
+	{
+		Id = "SkinOvertime", -- the last of the playtime prizes (Config.Playtime)
+		Kind = "Skin",
+		DisplayName = "Overtime",
+		Rarity = "Rare",
+		Body = rgb(34, 74, 98),
+		BodyMaterial = M.Metal,
+		Grip = rgb(122, 78, 40),
+		Glow = rgb(255, 190, 84),
+		GlowMaterial = M.Neon,
+		Light = 8,
+		Sparks = 8,
+		Exclusive = true,
+	},
 } :: { Skin }
 
 Cosmetics.Trails = {
