@@ -1558,7 +1558,7 @@ export type GamePassConfig = {
 Config.GamePasses = {
 	{
 		Key = "FasterSprint",
-		Id = 0,
+		Id = 2128740862,
 		Robux = 99,
 		DisplayName = "Faster Sprint",
 		Description = "Sprint faster, all the time",
@@ -1566,7 +1566,7 @@ Config.GamePasses = {
 	},
 	{
 		Key = "AutoMine",
-		Id = 0,
+		Id = 2129276999,
 		Robux = 149,
 		DisplayName = "Auto Mine",
 		Description = "Swings by itself next to a meteor",
@@ -1574,7 +1574,7 @@ Config.GamePasses = {
 	},
 	{
 		Key = "VIP",
-		Id = 0,
+		Id = 2130355425,
 		Robux = 199,
 		DisplayName = "VIP",
 		Description = "Gold name tag, trail and plot sign",
@@ -1582,7 +1582,7 @@ Config.GamePasses = {
 	},
 	{
 		Key = "Teleport",
-		Id = 0,
+		Id = 2130619299,
 		Robux = 199,
 		DisplayName = "Teleport",
 		Description = "Warp home, to the village or launch site",
@@ -1590,7 +1590,7 @@ Config.GamePasses = {
 	},
 	{
 		Key = "PocketBeacon",
-		Id = 0,
+		Id = 2132736883,
 		Robux = 249,
 		DisplayName = "Pocket Beacon",
 		Description = "Send your ore home from anywhere",
@@ -1598,7 +1598,7 @@ Config.GamePasses = {
 	},
 	{
 		Key = "DoubleOre",
-		Id = 0,
+		Id = 2128883031,
 		Robux = 399,
 		DisplayName = "Double Ore",
 		Description = "2x ore, and your refinery runs 2x as fast",
@@ -1646,7 +1646,7 @@ export type ProductConfig = {
 Config.Products = {
 	{
 		Key = "CoinsSmall",
-		Id = 0,
+		Id = 3750197696,
 		Robux = 29,
 		Kind = "Coins",
 		DisplayName = "Pouch of Coins",
@@ -1657,7 +1657,7 @@ Config.Products = {
 	},
 	{
 		Key = "CoinsMedium",
-		Id = 0,
+		Id = 3750197946,
 		Robux = 79,
 		Kind = "Coins",
 		DisplayName = "Chest of Coins",
@@ -1668,7 +1668,7 @@ Config.Products = {
 	},
 	{
 		Key = "CoinsLarge",
-		Id = 0,
+		Id = 3750198143,
 		Robux = 179,
 		Kind = "Coins",
 		DisplayName = "Vault of Coins",
@@ -1679,7 +1679,7 @@ Config.Products = {
 	},
 	{
 		Key = "CoinBoost",
-		Id = 0,
+		Id = 3750198376,
 		Robux = 39,
 		Kind = "Boost",
 		DisplayName = "2x Coins",
@@ -1689,7 +1689,7 @@ Config.Products = {
 	},
 	{
 		Key = "MeteorShower",
-		Id = 0,
+		Id = 3750198558,
 		Robux = 49,
 		Kind = "Shower",
 		DisplayName = "Call a Meteor Shower",
@@ -1703,7 +1703,7 @@ Config.Products = {
 -- and has the bonus of its rarity, like any other skin.
 Config.StarterBundle = {
 	Key = "StarterBundle",
-	Id = 0,
+	Id = 3750198758,
 	Robux = 99,
 	Kind = "Bundle",
 	DisplayName = "Starter Bundle",
