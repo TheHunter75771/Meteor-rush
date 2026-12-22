@@ -345,7 +345,8 @@ function MachineBuilder.sorter(parent: Instance, base: CFrame, level: number)
 	for _, side in { -1, 1 } do
 		stopper(parent, "SorterBody", STEEL, Vector3.new(3.8, 8, 8.2), at * CFrame.new(side * 6.2, 4, 0))
 		gauge(parent, at * CFrame.new(side * 7.95, 7.2, 2.6) * turned(if side > 0 then 0 else 180))
-		local bin = at * CFrame.new(side * 9.8, 0, -0.6)
+		-- Under the ends of the magnet's gantry.
+		local bin = base * CFrame.new(side * 9.8, 0.1, Layout.WorkZ.Sorter)
 		place(parent, "SorterBin", bin, color:Lerp(DARK, 0.35), METAL, { Solid = true, Shadow = true })
 		place(
 			parent,

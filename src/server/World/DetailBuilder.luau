@@ -70,9 +70,9 @@ function DetailBuilder.hatches(parent: Instance, base: CFrame)
 	local spots = {
 		Vector3.new(21, 0, -18),
 		Vector3.new(-21, 0, -66),
-		Vector3.new(21, 0, -98),
+		Vector3.new(21, 0, -112),
 		Vector3.new(-14, 0, 49),
-		Vector3.new(0, 0, -101.5),
+		Vector3.new(0, 0, Layout.FrontZ + 4.5),
 	}
 	for i, spot in spots do
 		local at = base * CFrame.new(spot + Vector3.new(0, 0.15, 0)) * turned(if i % 2 == 0 then 90 else 0)
@@ -83,8 +83,8 @@ end
 -- Machines ---------------------------------------------------------------------------
 
 -- Power cabinet with a light on top that glows while the refinery works.
-local function cabinet(parent: Instance, base: CFrame, side: number, z: number)
-	local at = beside(base, side, 11.9, z)
+local function cabinet(parent: Instance, base: CFrame, side: number, z: number, x: number?)
+	local at = beside(base, side, x or 11.9, z)
 	place(parent, "ControlCabinet", at, CABINET, METAL, SOLID)
 	local lamp = at * CFrame.new(0.9, 6.76, -0.1)
 	place(parent, "BeaconLamp", lamp, DARK, METAL)
@@ -114,24 +114,24 @@ end
 
 local MACHINES: { [string]: (parent: Instance, base: CFrame) -> () } = {
 	RefinerySpeed = function(parent, base)
-		cabinet(parent, base, 1, Layout.CrusherZ + 5.6)
-		place(parent, "ToolChest", beside(base, -1, 12, Layout.CrusherZ + 5.6), RED, METAL, SOLID)
+		cabinet(parent, base, 1, Layout.CrusherZ + 2.9)
+		place(parent, "ToolChest", beside(base, -1, 12, Layout.CrusherZ + 3.5), RED, METAL, SOLID)
 	end,
 	Washer = function(parent, base)
-		cabinet(parent, base, 1, Layout.WasherZ + 5.6)
-		place(parent, "EyeWash", beside(base, -1, 11.6, Layout.WasherZ + 5.6), GREEN, METAL, SOLID)
+		cabinet(parent, base, 1, Layout.WasherZ + 2.9)
+		place(parent, "EyeWash", beside(base, -1, 11.6, Layout.WasherZ + 2.9), GREEN, METAL, SOLID)
 	end,
 	Smelter = function(parent, base)
-		cabinet(parent, base, 1, Layout.SmelterZ + 8)
+		cabinet(parent, base, 1, Layout.SmelterZ + 2.9)
 		place(
 			parent,
 			"FurnaceTools",
-			beside(base, -1, 11.4, Layout.SmelterZ + 3.6),
+			beside(base, -1, 11.4, Layout.SmelterZ + 3),
 			DARK,
 			METAL,
 			{ Solid = true, Shadow = true }
 		)
-		local ladle = beside(base, -1, 12.6, Layout.SmelterZ + 9)
+		local ladle = beside(base, -1, 13.4, Layout.SmelterZ - 11)
 		place(parent, "LadleCart", ladle, Color3.fromRGB(92, 78, 70), Enum.Material.CorrodedMetal, SOLID)
 		local melt = add(
 			parent,
@@ -145,13 +145,14 @@ local MACHINES: { [string]: (parent: Instance, base: CFrame) -> () } = {
 		melt:SetAttribute("WorkColor", Color3.fromRGB(255, 140, 50))
 	end,
 	Polisher = function(parent, base)
-		cabinet(parent, base, 1, Layout.PolisherZ - 9.7)
-		cabinet(parent, base, -1, Layout.PolisherZ - 9.7)
+		-- Behind the pumps.
+		cabinet(parent, base, 1, Layout.PolisherZ + 4.7, 13.6)
+		cabinet(parent, base, -1, Layout.PolisherZ + 4.7, 13.6)
 	end,
 	Press = function(parent, base)
-		cabinet(parent, base, 1, Layout.PressZ + 7.6)
+		cabinet(parent, base, 1, Layout.PressZ + 2.9)
 		-- The first bars off the press.
-		local pallet = beside(base, -1, 13.2, Layout.PressZ + 7.6)
+		local pallet = beside(base, -1, 13.2, Layout.PressZ + 3.8)
 		place(parent, "Pallet", pallet, TIMBER, WOOD, SOLID)
 		place(parent, "IngotStack", pallet * CFrame.new(0, 0.6, 0), GOLD, METAL, SOLID)
 	end,
@@ -306,7 +307,7 @@ end
 
 -- Pipes and power: breaker boxes, sockets and hoses on the columns.
 function DetailBuilder.power(parent: Instance, base: CFrame)
-	for side, list in { [1] = { -86, -46, -26, 14 }, [-1] = { -86, -66, -46, 14, 34 } } do
+	for side, list in { [1] = { -126, -106, -86, -46, -26, 14 }, [-1] = { -126, -106, -86, -66, -46, 14, 34 } } do
 		for _, z in list do
 			local at = base * CFrame.new(side * 46.9, 0.1, z) * turned(side * 90)
 			place(parent, "ColumnKit", at, CABINET, METAL)
@@ -320,11 +321,11 @@ end
 
 -- Walls: fire hoses.
 function DetailBuilder.safety(parent: Instance, base: CFrame)
-	for _, z in { -56, -98 } do
+	for _, z in { -56, -98, -138 } do
 		local at = base * CFrame.new(48.4, 5.6, z) * turned(90)
 		place(parent, "HoseReel", at, RED, METAL)
 	end
-	place(parent, "HoseReel", base * CFrame.new(-48.4, 5.6, -98) * turned(-90), RED, METAL)
+	place(parent, "HoseReel", base * CFrame.new(-48.4, 5.6, -138) * turned(-90), RED, METAL)
 end
 
 -- Fence: a waste skip and spare pallets along the right side.
@@ -340,7 +341,7 @@ end
 -- Loading hall: a machine that wraps pallets in film, and a pallet truck.
 function DetailBuilder.packing(parent: Instance, base: CFrame)
 	local ground = base * CFrame.new(0, 0.15, 0)
-	local wrapper = ground * CFrame.new(26.6, 0, -87) * turned(180)
+	local wrapper = ground * CFrame.new(26.6, 0, -127) * turned(180)
 	place(parent, "WrapMachine", wrapper, YELLOW, METAL, SHADOW)
 	add(
 		parent,
@@ -365,7 +366,7 @@ function DetailBuilder.packing(parent: Instance, base: CFrame)
 		Enum.Material.Glass,
 		{ Transparency = 0.6 }
 	)
-	place(parent, "PalletJack", ground * CFrame.new(26, 0, -76.4) * turned(200), RED, METAL, SOLID)
+	place(parent, "PalletJack", ground * CFrame.new(26, 0, -116.4) * turned(200), RED, METAL, SOLID)
 end
 
 return DetailBuilder

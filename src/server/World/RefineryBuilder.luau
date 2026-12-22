@@ -17,7 +17,7 @@
 	  Site         building materials, until the building they are for stands
 	  Buttons      step-on buttons and displays; TycoonService does the buying
 
-	Moving parts carry the "RefinerySpin" tag. The client turns them, so they
+	Moving parts carry the "RefinerySpin", "RefineryGlide" or "RefineryWork" tag. The client moves them, so they
 	cost the server nothing.
 ]]
 
@@ -37,6 +37,7 @@ local MachineBuilder = require(script.Parent.MachineBuilder)
 local MeshKit = require(script.Parent.MeshKit)
 local OfficeBuilder = require(script.Parent.OfficeBuilder)
 local WarehouseBuilder = require(script.Parent.WarehouseBuilder)
+local WorkBuilder = require(script.Parent.WorkBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 local YardBuilder = require(script.Parent.YardBuilder)
 
@@ -455,10 +456,9 @@ local function refreshButtons(plot: Model, state: State?)
 				for _, side in { -1, 1 } do
 					-- Faces away from the belt, toward whoever is on the walkway.
 					local at = base
-						* CFrame.new(side * Layout.BoardX, 0.1, z + (Layout.BoardOffsets[id] or Layout.BoardOffset))
+						* CFrame.new(side * Layout.BoardX, 0.1, z + Layout.BoardOffset)
 						* CFrame.Angles(0, math.rad(side * -90), 0)
 					ButtonBuilder.machine(parent, at, Layout.ButtonX - Layout.BoardX, {
-						Scale = Layout.BoardScales[id],
 						Title = upgrade.DisplayName,
 						Color = upgrade.Color,
 						Level = level,
@@ -561,6 +561,7 @@ function RefineryBuilder.refresh(plot: Model, state: State?, bought: string?)
 			make(machines, id, function(group)
 				group:SetAttribute("Level", level)
 				MACHINES[id](group, base, level)
+				WorkBuilder.build(group, base, id)
 				InteriorBuilder.machineSigns(group, base, id)
 				DetailBuilder.machine(group, base, id)
 			end)

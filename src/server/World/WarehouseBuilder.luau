@@ -199,6 +199,7 @@ local function buildFloorPaint(parent: Instance, base: CFrame)
 			CFrame.new(26, 0.15, -30) * turned(220),
 			CFrame.new(-26, 0.15, -72) * turned(100),
 			CFrame.new(13, 0.15, -84) * turned(310),
+			CFrame.new(-28, 0.15, -118) * turned(200),
 			CFrame.new(13, 0.15, 24) * turned(20),
 		}
 	do
@@ -269,7 +270,7 @@ function WarehouseBuilder.roof(parent: Instance, base: CFrame)
 			)
 		end
 		-- Ventilators that turn while the refinery works.
-		for _, bay in { 1, 3, 4, 6, 7, 8 } do
+		for _, bay in { 1, 3, 4, 6, 7, 8, 10 } do
 			local at = onRoof(27, 0.75, bayZ(bay) + 5)
 			place(parent, "VentBase", at, GALVANIZED, METAL)
 			local ball = at * CFrame.new(0, 3.1, 0)
@@ -392,7 +393,7 @@ end
 local function buildOutside(parent: Instance, base: CFrame)
 	for _, side in { -1, 1 } do
 		local out = base * CFrame.new(side * HALF, 0, 0) * turned(if side > 0 then 0 else 180)
-		for _, z in { -103, -64, -24, 14, 51 } do
+		for _, z in { -143, -104, -64, -24, 14, 51 } do
 			-- Measured along the wall, so flip it on the turned side.
 			place(parent, "Downpipe", out * CFrame.new(1.2, 0, z * side), GALVANIZED, METAL)
 		end

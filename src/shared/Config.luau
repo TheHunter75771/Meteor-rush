@@ -109,6 +109,8 @@ Config.Refinery = {
 	DustRate = 45, -- specks of dust per second in the air of each warehouse
 	HumVolume = 0.22, -- loudness of the machines while they work
 	HumSpeed = 0.42, -- playback speed; lower sounds deeper
+	WorkVolume = 0.35, -- loudness of the crusher's jaws and the press's hammer when they hit
+	WorkViewDistance = 130, -- studs: sparks and hits of machines farther away aren't shown
 	MeshWait = 40, -- most seconds the server waits for the 3D pieces before using plain stand-ins
 	MeshStall = 8, -- it stops waiting sooner if no piece has arrived for this many seconds
 }
@@ -633,12 +635,12 @@ Config.StarterPickaxe = "Starter"
 -- center. Every plot faces the village. The land flattens itself and a trail is
 -- laid from the village to each one. Keep them clear of water and the beacons.
 local plotSpots: { { Angle: number, Distance: number } } = {
-	{ Angle = 0, Distance = 355 },
-	{ Angle = 60, Distance = 355 },
-	{ Angle = 120, Distance = 310 }, -- closer in, because of the river behind it
-	{ Angle = 180, Distance = 355 },
-	{ Angle = 240, Distance = 355 },
-	{ Angle = 303, Distance = 355 }, -- turned a little, because of the pond beside it
+	{ Angle = 0, Distance = 345 },
+	{ Angle = 60, Distance = 345 },
+	{ Angle = 126, Distance = 330 }, -- closer in and turned a little, because of the river behind it
+	{ Angle = 180, Distance = 345 },
+	{ Angle = 240, Distance = 345 },
+	{ Angle = 303, Distance = 345 }, -- turned a little, because of the pond beside it
 }
 
 Config.Map = {
@@ -650,7 +652,7 @@ Config.Map = {
 	PlotSpots = plotSpots,
 	PlotCount = #plotSpots, -- also set Max Players to this in Game Settings
 	PlotSize = 120, -- studs a plot is wide; the refinery in Shared.RefineryLayout is sized to fit this
-	PlotLength = 180, -- studs from a plot's front (the village side) to its back gate
+	PlotLength = 220, -- studs from a plot's front (the village side) to its back gate
 	HubRadius = 210, -- no meteors, hills or rocks inside this circle
 	VillageRadius = 200, -- the village is built up to here, and the trails start here
 	BeaconCount = 4, -- deposit beacons spread around the wilds
