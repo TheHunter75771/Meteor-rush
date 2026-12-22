@@ -23,6 +23,7 @@ local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local PlotSigns = require(script.Parent.PlotSigns)
+local Wear = require(script.Parent.VillageWear)
 local WorldParts = require(script.Parent.WorldParts)
 
 local HubBuilder = {}
@@ -898,6 +899,7 @@ local function buildGreenery(parent: Instance, random: Random)
 
 	scatter(26, 3, 13, function(at)
 		local roll = random:NextNumber()
+		Wear.spot(at.Position, 1.5, 6, 0.75) -- little grass grows in the shade
 		Kit.tree(
 			parent,
 			at,
@@ -905,6 +907,7 @@ local function buildGreenery(parent: Instance, random: Random)
 			if roll < 0.2 then "Blossom" elseif roll < 0.35 then "Autumn" elseif roll < 0.5 then "Birch" else "Oak"
 		)
 	end)
+	Wear.apply()
 	scatter(44, 0.5, 6, function(at)
 		Kit.bush(
 			parent,
@@ -919,6 +922,94 @@ local function buildGreenery(parent: Instance, random: Random)
 	scatter(18, 0, 6, function(at)
 		Kit.rock(parent, at, random:NextNumber(1.6, 3.2))
 	end)
+end
+
+-- Where the grass is worn away. Runs before the roads go in, so their own earth
+-- ends up on top.
+local function buildWear()
+	-- Short turf along every road.
+	for spoke = 0, 11 do
+		local street = spoke % 2 == 0
+		local from = if street then SQUARE else RING
+		local width = if street then Layout.StreetWidth else Layout.LaneWidth
+		Wear.around(facingIn(spoke * 30, (from + EDGE) / 2), width, EDGE - from, 7, 0.62)
+	end
+	for i = 0, 47 do
+		local at = facingIn(i * 7.5, RING) * CFrame.Angles(0, math.pi / 2, 0)
+		Wear.around(at, Layout.RingWidth, 17, 7, 0.62)
+	end
+	Wear.spot(Vector3.zero, SQUARE, 8, 0.7)
+
+	for i, lot in Layout.InnerLots do
+		local degrees = Layout.innerAngle(i)
+		local shop = shopById(lot)
+		local half = 13 -- degrees from the middle of the lot to the side of what stands there
+		if shop then
+			local at = facingIn(degrees, Layout.InnerLotRadius)
+			local width = shop.Width or 26
+			half = math.deg((width / 2 + 3) / Layout.InnerLotRadius)
+			Wear.around(at, width, 18, 7)
+			-- Customers stand along the whole counter.
+			Wear.around(at * CFrame.new(0, 0, -13), width - 4, 6, 8, 1.1)
+		elseif lot == "Leaderboards" then
+			local at = facingIn(degrees, 76)
+			Wear.around(at, 60, 28, 7)
+			local well = (at * CFrame.new(0, 0, 27)).Position
+			Wear.spot(well, 4, 7, 1.1)
+			Wear.path(well, polar(math.rad(degrees), RING), 4, 2)
+			half = 24
+		elseif lot == "Market" then
+			Wear.spot(facingIn(degrees, 86).Position, 26, 9)
+			half = 18
+		end
+		-- Short cuts from the streets past the side of the lot to the ring road.
+		for _, side in { -1, 1 } do
+			local corner = polar(math.rad(degrees + side * half), 86)
+			Wear.path(polar(math.rad(degrees + side * 26), 74), corner, 4, side * 2)
+			Wear.path(corner, polar(math.rad(degrees + side * 9), RING), 3, -side * 4, 0.9)
+		end
+	end
+
+	for i, lot in Layout.OuterLots do
+		local at = facingIn(Layout.outerAngle(i), Layout.OuterLotRadius)
+		local function spot(x: number, z: number): Vector3
+			return (at * CFrame.new(x, 0, z)).Position
+		end
+		if COTTAGES[lot] then
+			Wear.around(at, 22, 18, 5)
+			-- From the door around to the back garden.
+			Wear.path(spot(-5, -11), spot(-13, -6), 3, 0)
+			Wear.path(spot(-13, -6), spot(-9, 14), 3, -2)
+			if COTTAGES[lot].Sign then
+				Wear.around(at * CFrame.new(5, 0, -17), 10, 5, 6, 1.1)
+			end
+		elseif lot == "Inn" then
+			Wear.around(at, 28, 19, 6)
+			Wear.around(at * CFrame.new(0, 0, -15), 28, 8, 7, 1.1)
+		elseif lot == "Windmill" then
+			Wear.spot(at.Position, 9, 8)
+			-- Two ruts where the grain cart comes and goes.
+			for _, x in { 10.4, 13.6 } do
+				Wear.path(spot(x, -6), spot(x - 5, -30), 2, 2)
+			end
+		elseif lot == "Farm" then
+			Wear.around(at * CFrame.new(-8, 0, 6), 24, 26, 7)
+			Wear.around(at * CFrame.new(-9, 0, -14), 26, 12, 8, 1.1)
+			Wear.around(at * CFrame.new(12, 0, -16), 16, 8, 3, 1.1)
+			Wear.around(at * CFrame.new(16, 0, 4), 20, 24, 4)
+			Wear.spot(spot(-23.6, 11), 5, 6)
+		elseif lot == "Orchard" then
+			for row = 0, 2 do
+				local z = -9 + row * 13
+				Wear.path(spot(-19, z + 5), spot(19, z + 5), 3, 1.5, 0.8)
+			end
+			Wear.spot(spot(-7, -12), 3, 6)
+		elseif lot == "Campfire" then
+			Wear.spot(at.Position, 14, 9, 1.1)
+			Wear.path(spot(10, 8), spot(18, 16), 4, 0, 0.9)
+		end
+	end
+	Wear.apply()
 end
 
 local function buildOuterLot(parent: Instance, lot: string, index: number, random: Random)
@@ -996,6 +1087,7 @@ function HubBuilder.build(map: Folder)
 	folder:SetAttribute("GroundY", ground) -- the client stands villagers on it
 	CollectionService:AddTag(folder, "Village")
 
+	buildWear()
 	buildSquare(folder)
 	buildRoads(folder)
 	for spoke = 0, 11 do
