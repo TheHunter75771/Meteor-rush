@@ -53,6 +53,7 @@ export type Meteor = {
 	Landed: boolean,
 	LandedAt: number, -- os.clock(), 0 while it falls
 	Obsidian: boolean, -- hardened by rain or lightning (see harden)
+	Called: boolean, -- from a shower called with Robux: it must never give anything random (see ShowerService)
 	Landing: Vector3, -- where it comes to rest (its Part waits in the sky until then)
 	Crater: Crater?,
 	Footprint: number, -- studs around its middle that other meteors stay out of
@@ -1000,6 +1001,7 @@ function MeteorService.spawn(
 		Landed = false,
 		LandedAt = 0,
 		Obsidian = false,
+		Called = false,
 		Landing = landing,
 		Footprint = if giant then giantFootprint else radius * 3.4,
 		Reach = if giant then giantReach else craterReach(size),

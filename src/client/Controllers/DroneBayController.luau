@@ -79,14 +79,15 @@ local function effect(id: string, levels: Drones.Levels): string
 	if id == "Drill" then
 		return percent(Drones.share(levels))
 	elseif id == "Scanner" then
-		return percent(Drones.starChance(levels))
+		local every = Drones.starEvery(levels)
+		return if every then `{every} trips` else "none"
 	end
 	return `{math.round(Drones.offlineMinutes(levels) * 60)} s`
 end
 
 local ABOUT: { [string]: string } = {
 	Drill = "of refinery income per drone",
-	Scanner = `chance of a star haul (x{Config.Drones.StarHaul} pay)`,
+	Scanner = `for each star haul (x{Config.Drones.StarHaul} pay)`,
 	Battery = "of income per hour away",
 }
 

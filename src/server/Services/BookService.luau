@@ -61,10 +61,13 @@ function BookService.add(player: Player, data: DataService.PlayerData, findId: s
 end
 
 -- Everyone who did a fair share of the damage gets the meteor in their book, and
--- each of them has their own chance of an ore from that part of the map.
+-- each of them has their own chance of an ore from that part of the map. Not from a
+-- called shower: it was bought with Robux, and random finds must never be.
 function BookService.meteorBroken(meteor: MeteorService.Meteor)
 	-- The planet has no page in the book yet.
-	local page = if Config.Map.World == "Earth" and meteor.Kind ~= "Planet"
+	local page = if Config.Map.World == "Earth"
+			and meteor.Kind ~= "Planet"
+			and not meteor.Called
 		then Book.page(EarthShape.regionAt(meteor.Landing.X, meteor.Landing.Z))
 		else nil
 	for player, contribution in meteor.Contributors do
