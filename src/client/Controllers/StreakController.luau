@@ -12,11 +12,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Streaks = require(ReplicatedStorage.Shared.Streaks)
 local HudController = require(script.Parent.HudController)
 local MenuBar = require(script.Parent.Parent.MenuBar)
 local OfflineController = require(script.Parent.OfflineController)
+local QuestController = require(script.Parent.QuestController)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -25,6 +27,7 @@ local StreakController = {}
 
 local GRAY = Color3.fromRGB(120, 122, 168)
 local RED = Color3.fromRGB(240, 92, 92)
+local FIRST_PICKAXE_QUEST = Quests.Givers[1].Line[4].Id -- Elder Maren's last one over the radio
 local TILE_WIDTH, TILE_HEIGHT, TILE_GAP = 66, 104, 6
 
 type Tile = { frame: Frame, amount: TextLabel, done: TextLabel, coin: Frame }
@@ -305,8 +308,28 @@ function StreakController.init()
 		end
 	end)
 
-	-- Opens once per visit, after the Welcome back card. Someone who has never
-	-- taken a reward only gets the red dot: new players have enough to look at.
+	-- Someone who has never taken a reward doesn't get the window by itself: new
+	-- players have enough to look at. One message after their first pickaxe quest
+	-- tells them what the red dot is for.
+	local told = false
+	local function introduce()
+		if told or attribute("StreakLast") > 0 or not QuestController.isDone(FIRST_PICKAXE_QUEST) then
+			return
+		end
+		told = true
+		task.delay(Config.Streak.OpenAfter, function()
+			while OfflineController.isOpen() or Ui.isFocused() do
+				task.wait(1)
+			end
+			if attribute("StreakLast") <= 0 then
+				HudController.notify("Your first daily reward is ready! Open Daily at the top.", "good")
+			end
+		end)
+	end
+	QuestController.onChanged(introduce)
+	introduce()
+
+	-- Opens once per visit, after the Welcome back card.
 	task.delay(Config.Streak.OpenAfter, function()
 		while OfflineController.isOpen() or Ui.isFocused() do
 			task.wait(1)
