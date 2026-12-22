@@ -8,6 +8,7 @@
 ]]
 
 local Ui = require(script.Parent.Ui)
+local UiSound = require(script.Parent.UiSound)
 
 local Look = {}
 
@@ -149,6 +150,12 @@ function Look.scene(parent: Instance, size: Vector2, at: Vector2, options: Scene
 	local sky = Instance.new("UIGradient")
 	sky.Rotation = 90
 	sky.Parent = panel
+	-- Soft light behind whatever is on show.
+	local glow = Ui.spot(panel, options.Color, 1.25)
+	if glow then
+		glow.ImageTransparency = 0.12
+		glow.Position = UDim2.fromScale(0.5, 0.46)
+	end
 	local random = Random.new(options.Seed or size.X)
 	for _ = 1, options.Stars or 14 do
 		local wide = random:NextNumber(2, 5)
@@ -192,6 +199,9 @@ function Look.scene(parent: Instance, size: Vector2, at: Vector2, options: Scene
 	end
 
 	local function setColor(color: Color3, strength: number?)
+		if glow then
+			glow.ImageColor3 = color:Lerp(WHITE, 0.4)
+		end
 		sky.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Look.Night:Lerp(color, 0.2)),
 			ColorSequenceKeypoint.new(0.74, Look.Night:Lerp(color, strength or 0.85)),
@@ -232,9 +242,9 @@ function Look.header(
 	local header = Look.box("Header", UDim2.new(1, -78, 0, 50), UDim2.fromOffset(10, 10), color, parent)
 	Ui.chunky(header, 18, 3)
 	local disc = Look.box("Disc", UDim2.fromOffset(44, 40), UDim2.fromOffset(6, 5), Look.Night, header)
-	Ui.well(disc)
+	Ui.tile(disc, color:Lerp(Look.Night, 0.45))
 	icon({
-		Size = 32,
+		Size = 34,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = disc,
@@ -286,12 +296,18 @@ function Look.icon(name: string): (Ui.IconProps) -> Frame
 	end
 end
 
--- A picture in a dark glass box.
-function Look.disc(parent: Instance, icon: (Ui.IconProps) -> GuiObject, size: number, at: Vector2): Frame
+-- A picture on a lit tile, blue if no color is given.
+function Look.disc(
+	parent: Instance,
+	icon: (Ui.IconProps) -> GuiObject,
+	size: number,
+	at: Vector2,
+	color: Color3?
+): Frame
 	local disc = Look.box("Disc", UDim2.fromOffset(size, size), UDim2.fromOffset(at.X, at.Y), Look.Night, parent)
-	Ui.well(disc)
+	Ui.tile(disc, color)
 	icon({
-		Size = math.floor(size * 0.8),
+		Size = math.floor(size * 0.82),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = disc,
@@ -324,6 +340,7 @@ export type IconButtonProps = {
 	Size: UDim2,
 	Position: UDim2,
 	Color: Color3,
+	Sound: UiSound.Name?,
 	Parent: Instance,
 }
 
@@ -335,6 +352,7 @@ function Look.iconButton(props: IconButtonProps): TextButton
 		Size = props.Size,
 		Position = props.Position,
 		Color = props.Color,
+		Sound = props.Sound,
 		Parent = props.Parent,
 	})
 	local padding = button:FindFirstChildOfClass("UIPadding")
@@ -343,7 +361,7 @@ function Look.iconButton(props: IconButtonProps): TextButton
 	end
 	props.Icon({
 		Size = props.IconSize,
-		Position = UDim2.new(0, props.IconAt, 0.46, 0),
+		Position = UDim2.new(0, props.IconAt, 0.5, -3),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,
 	})
@@ -352,7 +370,7 @@ function Look.iconButton(props: IconButtonProps): TextButton
 		Name = "Words",
 		Text = props.Text,
 		Size = UDim2.new(1, -left - 16, 0, props.TextHeight),
-		Position = UDim2.new(0, left, 0.45, 0),
+		Position = UDim2.new(0, left, 0.5, -3),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = button,
 	})
@@ -379,6 +397,7 @@ function Look.tab(
 		Size = UDim2.fromOffset(width, 44),
 		Position = UDim2.fromOffset(at.X, at.Y),
 		Color = Ui.Colors.CardDeep,
+		Sound = "Pick",
 		Parent = parent,
 	})
 end

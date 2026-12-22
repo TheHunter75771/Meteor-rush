@@ -5,10 +5,10 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local SoundService = game:GetService("SoundService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Skin = require(script.Parent.Skin)
+local UiSound = require(script.Parent.UiSound)
 
 local Ui = {}
 
@@ -36,6 +36,7 @@ Ui.Colors = {
 	CardDeep = Color3.fromRGB(56, 62, 76),
 	Off = Color3.fromRGB(104, 112, 130), -- buttons that do nothing right now
 	Well = Color3.fromRGB(15, 19, 27), -- dark glass: sunken boxes for numbers and pictures
+	Tile = Color3.fromRGB(66, 112, 168), -- behind an icon
 	Outline = Color3.fromRGB(11, 13, 18),
 	Steel = Color3.fromRGB(186, 196, 212), -- rims, bolts and frames
 	Hazard = Color3.fromRGB(250, 178, 26), -- with Outline between: warning stripes
@@ -187,7 +188,7 @@ function Ui.glow(parent: GuiObject, color: Color3): GuiObject?
 end
 
 -- A round soft light behind something on show, `size` as a share of its box.
-function Ui.spot(parent: GuiObject, color: Color3, size: number): GuiObject?
+function Ui.spot(parent: GuiObject, color: Color3, size: number): ImageLabel?
 	local light = Skin.fill(parent, "UiSpot")
 	if light then
 		light.ImageColor3 = color
@@ -198,6 +199,15 @@ function Ui.spot(parent: GuiObject, color: Color3, size: number): GuiObject?
 		light.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	end
 	return light
+end
+
+-- A lit tile behind an icon: a color with a soft light in the middle, so the dark
+-- outline of the icon stands out.
+function Ui.tile(parent: GuiObject, color: Color3?)
+	local base = color or Ui.Colors.Tile
+	parent.BackgroundColor3 = base
+	Ui.well(parent)
+	Ui.spot(parent, base:Lerp(Color3.new(1, 1, 1), 0.6), 1.5)
 end
 
 -- A bolt head, `at` its middle.
@@ -536,29 +546,48 @@ function Ui.label(props: {
 end
 
 local HOVER = 1.06
-local PRESSED = 0.88
+local PRESSED = 0.96
+local LIP = 8 -- height of the lower layer of a button in its picture
+local SINK = 5 -- how far the face goes down, the same as in the picture of a pressed button
 local HOVER_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS_INFO = TweenInfo.new(0.06)
 local RELEASE_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-local clickSound: Sound? = nil
-local function click()
-	local sound = clickSound
-	if sound == nil then
-		local new = Instance.new("Sound")
-		new.Name = "Click"
-		new.SoundId = Config.Sounds.Click
-		new.Volume = 0.3
-		new.PlaybackSpeed = 1.7
-		new.Parent = SoundService
-		clickSound = new
-		sound = new
+-- Pushes the face of a button down onto its lower layer, with everything on it.
+local function makeSink(b: TextButton): (boolean) -> ()
+	local steel = b:FindFirstChild("UiButton") :: ImageLabel?
+	if steel == nil or not Skin.has("UiButtonDown") then
+		return function() end
 	end
-	(sound :: Sound):Play()
+	local moved: { [GuiObject]: UDim2 } = {} -- where each thing was put
+	local isDown = false
+	return function(down)
+		if down == isDown then
+			return
+		end
+		isDown = down
+		Skin.swap(steel, if down then "UiButtonDown" else "UiButton")
+		if down then
+			for _, child in b:GetChildren() do
+				if child:IsA("GuiObject") and child.ZIndex > 0 then
+					child.Position += UDim2.fromOffset(0, SINK)
+					moved[child] = child.Position
+				end
+			end
+		else
+			for child, at in moved do
+				if child.Position == at then -- else the screen has placed it again
+					child.Position -= UDim2.fromOffset(0, SINK)
+				end
+			end
+			table.clear(moved)
+		end
+	end
 end
 
--- Buttons grow a little under the mouse, squash when pressed and spring back.
-local function animateButton(b: TextButton, quiet: boolean?)
+-- Buttons grow a little under the mouse, sink when pressed and spring back.
+local function animateButton(b: TextButton)
+	local sink = makeSink(b)
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
 	local hovered = false
@@ -572,6 +601,7 @@ local function animateButton(b: TextButton, quiet: boolean?)
 	end
 	b.InputBegan:Connect(function(input)
 		if isPress(input) then
+			sink(true)
 			go(PRESSED, PRESS_INFO)
 		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
 			hovered = true
@@ -580,15 +610,14 @@ local function animateButton(b: TextButton, quiet: boolean?)
 	end)
 	b.InputEnded:Connect(function(input)
 		if isPress(input) then
+			sink(false)
 			go(if hovered then HOVER else 1, RELEASE_INFO)
 		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
 			hovered = false
+			sink(false)
 			go(1, HOVER_INFO)
 		end
 	end)
-	if not quiet then
-		b.Activated:Connect(click)
-	end
 end
 
 -- The steel of a button lies over its own text, so the words go on a label on top.
@@ -598,8 +627,8 @@ local function buttonWords(b: TextButton)
 	local words = Ui.label({
 		Name = "ButtonText",
 		Text = b.Text,
-		Size = UDim2.fromScale(0.86, 0.66),
-		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.new(0.86, 0, 0.8, -LIP),
+		Position = UDim2.new(0.5, 0, 0.5, -LIP / 2),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = b,
 	})
@@ -644,7 +673,8 @@ function Ui.button(
 		Position: UDim2?,
 		AnchorPoint: Vector2?,
 		Color: Color3?,
-		Quiet: boolean?, -- no click sound, for buttons that are held down
+		Quiet: boolean?, -- no sounds, for buttons that are held down
+		Sound: UiSound.Name?, -- when pressed; "Press" if left out, "Pick" for one of several
 		Parent: Instance,
 	}
 ): TextButton
@@ -667,7 +697,10 @@ function Ui.button(
 		drawButton(b)
 	end
 
-	animateButton(b, props.Quiet)
+	animateButton(b)
+	if not props.Quiet then
+		UiSound.button(b, props.Sound)
+	end
 	return b
 end
 
@@ -838,7 +871,8 @@ function Ui.refit(frame: Frame)
 end
 
 -- Opens or closes a window or card with a little pop. Use this instead of setting
--- Visible. It may be called again and again with the same value.
+-- Visible. It may be called again and again with the same value. Windows (Ui.fit) are
+-- heard too; bars and cards that come and go by themselves are not.
 function Ui.setOpen(frame: GuiObject, on: boolean)
 	local pop = getPop(frame)
 	if pop.Open == on then
@@ -847,6 +881,9 @@ function Ui.setOpen(frame: GuiObject, on: boolean)
 	pop.Open = on
 	pop.Turn += 1
 	local turn = pop.Turn
+	if pop.Fits then
+		UiSound.play(if on then "Open" else "Close")
+	end
 	if pop.Tween then
 		pop.Tween:Cancel()
 	end

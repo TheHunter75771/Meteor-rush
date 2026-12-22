@@ -98,7 +98,7 @@ local told: { [string]: boolean } = {}
 local function tellOnce(key: string, text: string)
 	if not told[key] then
 		told[key] = true
-		HudController.notify(text, "good")
+		HudController.notify(text, "good", "Info")
 	end
 end
 

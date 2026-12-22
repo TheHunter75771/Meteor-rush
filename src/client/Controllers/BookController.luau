@@ -22,6 +22,7 @@ local Look = require(script.Parent.Parent.Look)
 local MenuBar = require(script.Parent.Parent.MenuBar)
 local Moments = require(script.Parent.Parent.Moments)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local HudController = require(script.Parent.HudController)
 
 local player = Players.LocalPlayer
@@ -121,7 +122,6 @@ local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: V
 	local known = isKnown(find)
 	local scene = Look.scene(parent, size, at, {
 		Color = find.Color,
-		Rays = known and (find.Rarity == "Rare" or find.Rarity == "Epic"),
 		Seed = #find.Name * 31 + size.X,
 	})
 	if not known then
@@ -143,6 +143,7 @@ local function drawCard(find: Book.Find, size: Vector2, at: Vector2): Card
 	button.Position = UDim2.fromOffset(at.X, at.Y)
 	button.BackgroundColor3 = Ui.Colors.Panel
 	button.Parent = cardArea
+	UiSound.button(button, "Pick")
 	Ui.chunky(button, 18, 3)
 	local scene, draw = drawScene(button, find, Vector2.new(size.X - 12, size.Y - 38), Vector2.new(6, 6))
 	if find.Rarity == "Rare" or find.Rarity == "Epic" then
@@ -452,7 +453,7 @@ local function showCard(find: Book.Find)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.5
 	pop.Parent = card
-	Moments.sound("Find")
+	UiSound.play("Find")
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.wait(CARD_TIME)
 	local shrink =

@@ -217,7 +217,7 @@ local function deposit(player: Player, viaBeacon: boolean): boolean
 	if charge >= 1 then
 		message ..= `. OVERDRIVE for {Overdrive.clock(data.Overdrive)}!`
 	end
-	Remotes.get().Notify:FireClient(player, message, "good")
+	Remotes.get().Notify:FireClient(player, message, "good", "None") -- the ore is heard pouring in
 	return true
 end
 

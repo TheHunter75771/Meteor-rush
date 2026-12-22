@@ -122,4 +122,54 @@ return {
 	Journey = {
 		NumberRange.new(115.210, 162.210),
 	},
+	Hover = {
+		NumberRange.new(162.330, 162.420),
+	},
+	Press = {
+		NumberRange.new(162.540, 162.720),
+		NumberRange.new(162.840, 163.020),
+		NumberRange.new(163.140, 163.320),
+	},
+	Pick = {
+		NumberRange.new(163.440, 163.640),
+		NumberRange.new(163.760, 163.960),
+		NumberRange.new(164.080, 164.280),
+	},
+	Step = {
+		NumberRange.new(164.400, 164.640),
+	},
+	SwitchOn = {
+		NumberRange.new(164.760, 165.100),
+	},
+	SwitchOff = {
+		NumberRange.new(165.220, 165.560),
+	},
+	Open = {
+		NumberRange.new(165.680, 166.230),
+	},
+	Close = {
+		NumberRange.new(166.350, 166.750),
+	},
+	Info = {
+		NumberRange.new(166.870, 167.470),
+	},
+	Good = {
+		NumberRange.new(167.590, 168.390),
+	},
+	Bad = {
+		NumberRange.new(168.510, 168.930),
+	},
+	Equip = {
+		NumberRange.new(169.050, 169.700),
+	},
+	Deposit = {
+		NumberRange.new(169.820, 170.620),
+		NumberRange.new(170.740, 171.540),
+	},
+	Collect = {
+		NumberRange.new(171.660, 172.960),
+	},
+	Rebirth = {
+		NumberRange.new(173.080, 176.280),
+	},
 } :: { [string]: { NumberRange } }
