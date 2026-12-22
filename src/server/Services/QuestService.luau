@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local CosmeticService = require(script.Parent.CosmeticService)
@@ -263,7 +264,7 @@ local places: { [string]: { Middle: Vector3, Reach: number } } = {}
 local function checkVisits(player: Player)
 	local data = DataService.getData(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if data == nil or root == nil or not root:IsA("BasePart") then
+	if data == nil or root == nil or not root:IsA("BasePart") or Film.isOn() then -- the trailer moves you around
 		return
 	end
 	local found = false
