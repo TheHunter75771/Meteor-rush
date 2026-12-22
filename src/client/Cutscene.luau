@@ -135,21 +135,21 @@ function Cutscene.start(): Stage?
 	local scale = Instance.new("UIScale")
 	scale.Scale = Ui.getScale()
 	scale.Parent = gui
-	-- The screen is scaled, so everything that has to fill it is made bigger again.
-	local full = 1 / scale.Scale
+	-- A UIScale right inside a ScreenGui changes only offsets, so a scale of 1 is still
+	-- the whole screen.
 	local cover = box("Cover", gui, Color3.new(0, 0, 0), 1)
-	cover.Size = UDim2.fromScale(full, full)
+	cover.Size = UDim2.fromScale(1, 1)
 	cover.BackgroundTransparency = 1
 	for _, top in { true, false } do
 		local bar = box("Bar", gui, Color3.new(0, 0, 0), 2)
-		bar.Size = UDim2.fromScale(full, BAR * full)
-		bar.Position = UDim2.fromScale(0, if top then 0 else (1 - BAR) * full)
+		bar.Size = UDim2.fromScale(1, BAR)
+		bar.Position = UDim2.fromScale(0, if top then 0 else 1 - BAR)
 	end
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.fromOffset(760, 96),
-		Position = UDim2.fromScale(0.5 * full, WORDS * full),
+		Size = UDim2.new(1, -40, 0, 96),
+		Position = UDim2.fromScale(0.5, WORDS),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gui,
 	})
@@ -157,8 +157,8 @@ function Cutscene.start(): Stage?
 	local below = Ui.label({
 		Name = "Below",
 		Text = "",
-		Size = UDim2.fromOffset(760, 34),
-		Position = UDim2.new(0.5 * full, 0, WORDS * full, 66),
+		Size = UDim2.new(1, -40, 0, 34),
+		Position = UDim2.new(0.5, 0, WORDS, 66),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gui,
 	})
@@ -179,7 +179,7 @@ function Cutscene.start(): Stage?
 		Name = "Skip",
 		Text = "SKIP",
 		Size = UDim2.fromOffset(124, 54),
-		Position = UDim2.new(full, -24, (1 - BAR) * full, -16),
+		Position = UDim2.new(1, -24, 1 - BAR, -16),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = Ui.Colors.Card,
 		Parent = gui,
