@@ -3,9 +3,10 @@
 	DroneKit: hands the pieces of the mining drones to every player's device, which
 	puts the drones together (see DroneModel on the client).
 
-	The pieces from scripts/make-drone-kit.py must all be uploaded, or nothing is shared
-	and the devices build a simpler drone. A painted model is optional: DroneBody, or one
-	named like a drone skin's id. It takes the place of the colored body pieces.
+	The painted DroneBody and the pieces from scripts/make-drone-kit.py must all be
+	uploaded, or nothing is shared and the devices build a simpler drone. The painted
+	model of a skin has the skin's id as its name. If one is missing, that skin shows on
+	the normal drone.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,7 +41,10 @@ function DroneKit.share()
 			return
 		end
 	end
-	add(BODY, true)
+	if not add(BODY, true) then
+		folder:Destroy()
+		return
+	end
 	for _, skin in Cosmetics.Drones do
 		add(skin.Id, true)
 	end
