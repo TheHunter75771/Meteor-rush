@@ -31,7 +31,7 @@ export type Stage = {
 	HosesSize: Vector3,
 	RocketAt: CFrame, -- the engines' foot before the launch
 	PadAt: CFrame,
-	Flames: { LaunchParts.Flame },
+	Flame: LaunchParts.Flame,
 	Fire: { ParticleEmitter }, -- on while the engines burn
 	Ground: { ParticleEmitter }, -- smoke rolling away from the pad
 	Wave: { ParticleEmitter }, -- dust the engines blow over the land in one go
@@ -306,11 +306,15 @@ function LaunchStage.build(
 		HosesSize = if hoses then hoses.Size else Vector3.one,
 		RocketAt = rocketAt,
 		PadAt = padAt,
-		Flames = {
-			flame(folder, Color3.fromRGB(255, 128, 40), 0.45, 9.5, 48),
-			flame(folder, Color3.fromRGB(255, 206, 110), 0.2, 6.4, 31),
-			flame(folder, Color3.fromRGB(255, 250, 232), 0, 3.8, 17),
-		},
+		Flame = flame(folder, {
+			Edge = Color3.fromRGB(255, 124, 26),
+			Core = Color3.fromRGB(255, 250, 232),
+			Width = 11,
+			Length = 66,
+			Tail = 0.6,
+			Strength = 1.6,
+			Glow = 0.12, -- it has to stand out against a bright sky
+		}),
 		Fire = fire,
 		Ground = ground,
 		Wave = wave,
@@ -352,7 +356,7 @@ function LaunchStage.update(stage: Stage, t: number)
 	stage.Exhaust.CFrame = foot
 	stage.Glow.Brightness = 4 * thrust * (0.85 + 0.15 * math.noise(t * 14, 2.3))
 	-- On the pad there is no room for a long flame: it is a wide ball of fire at first.
-	LaunchParts.burn(stage.Flames, foot * CFrame.new(0, 0.8, 0), thrust, math.clamp(0.2 + up / 30, 0, 1), t)
+	LaunchParts.burn(stage.Flame, foot * CFrame.new(0, 0.8, 0), thrust, math.clamp(0.2 + up / 30, 0, 1), t)
 	switch(stage.Fire, thrust > 0)
 	switch(stage.Ground, thrust > 0 and up < 170)
 	switch(stage.Steam, t < Launch.Lift)
@@ -383,9 +387,7 @@ function LaunchStage.vanish(stage: Stage)
 	stage.MistRing.Enabled = false
 	stage.Blaze.Enabled = false
 	stage.Glow.Brightness = 0
-	for _, item in stage.Flames do
-		item.Part.Transparency = 1
-	end
+	LaunchParts.burn(stage.Flame, stage.RocketAt, 0, 1, 0)
 	for _, part in stage.Rocket.Parts do
 		part:Destroy()
 	end

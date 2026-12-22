@@ -26,9 +26,9 @@ export type Landing = {
 	Lander: LaunchParts.Mover,
 	Still: { BasePart }, -- the lander that always stands there, hidden for now
 	Sign: BillboardGui?,
-	Heat: { LaunchParts.Flame },
+	Heat: LaunchParts.Flame,
 	HeatTrail: { ParticleEmitter },
-	Fire: { LaunchParts.Flame },
+	Fire: LaunchParts.Flame,
 	FireSparks: ParticleEmitter,
 	Glow: PointLight,
 	Dust: { ParticleEmitter },
@@ -77,11 +77,16 @@ function LaunchLanding.build(site: Instance): Landing?
 
 	-- The hot air it falls through, all around its belly and up behind it.
 	local belly = LaunchParts.hidden(folder, "Belly", Vector3.new(9, 1, 9), at)
-	local heat = {
-		LaunchParts.flame(folder, Color3.fromRGB(255, 84, 36), 0.92, 17, 60),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 140, 60), 0.88, 14.5, 34),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 226, 180), 0.8, 13, 13),
-	}
+	local heat = LaunchParts.flame(folder, {
+		Edge = Color3.fromRGB(255, 84, 36),
+		Core = Color3.fromRGB(255, 226, 180),
+		Width = 19,
+		Length = 74,
+		Tail = 0.7,
+		Strength = 0.6,
+		Soft = true,
+		Glow = 0.5,
+	})
 	local heatSparks = LaunchParts.emitter(belly, {
 		Texture = LaunchParts.SPARKS,
 		From = Color3.fromRGB(255, 230, 170),
@@ -102,7 +107,7 @@ function LaunchLanding.build(site: Instance): Landing?
 		To = Color3.fromRGB(255, 80, 30),
 		Small = 9,
 		Big = 4,
-		Clear = 0.6,
+		Clear = 0.76,
 		Life = NumberRange.new(0.4, 1),
 		Speed = NumberRange.new(60, 95),
 		Spread = 7,
@@ -110,11 +115,15 @@ function LaunchLanding.build(site: Instance): Landing?
 		Side = Enum.NormalId.Bottom,
 		Glow = 1,
 	})
-	local fire = {
-		LaunchParts.flame(folder, Color3.fromRGB(255, 140, 60), 0.45, 5.4, 25),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 214, 140), 0.2, 3.6, 16),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 252, 240), 0, 2, 8),
-	}
+	local fire = LaunchParts.flame(folder, {
+		Edge = Color3.fromRGB(255, 120, 40),
+		Core = Color3.fromRGB(255, 250, 232),
+		Width = 6.4,
+		Length = 34,
+		Tail = 0.5,
+		Strength = 1,
+		Glow = 0.9,
+	})
 	local fireSparks = LaunchParts.emitter(belly, {
 		Texture = LaunchParts.FIRE,
 		From = Color3.fromRGB(255, 230, 170),

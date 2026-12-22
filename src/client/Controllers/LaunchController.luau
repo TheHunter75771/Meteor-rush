@@ -27,6 +27,7 @@ local LaunchCabin = require(script.Parent.Parent.LaunchCabin)
 local LaunchLanding = require(script.Parent.Parent.LaunchLanding)
 local LaunchLook = require(script.Parent.Parent.LaunchLook)
 local LaunchPilot = require(script.Parent.Parent.LaunchPilot)
+local LaunchScreen = require(script.Parent.Parent.LaunchScreen)
 local LaunchSpace = require(script.Parent.Parent.LaunchSpace)
 local LaunchStage = require(script.Parent.Parent.LaunchStage)
 local PromptLock = require(script.Parent.Parent.PromptLock)
@@ -66,8 +67,7 @@ local look: LaunchLook.Look? = nil
 local lost = false -- there is no planet to land on, so the screen stays black
 local homeFov = 70
 
-type Film = { Gui: ScreenGui, Cover: Frame, Bars: { Frame }, Count: TextLabel, Words: TextLabel, Skip: TextButton }
-local film: Film? = nil
+local film: LaunchScreen.Screen? = nil
 
 -- Sounds ---------------------------------------------------------------------------------
 
@@ -162,92 +162,6 @@ end
 
 -- The pilot's film ----------------------------------------------------------------------
 
-local function makeFilm(): Film
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "RocketFilm"
-	gui.IgnoreGuiInset = true
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 4
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local function frame(name: string, size: UDim2, position: UDim2, color: Color3): Frame
-		local made = Instance.new("Frame")
-		made.Name = name
-		made.Size = size
-		made.Position = position
-		made.BackgroundColor3 = color
-		made.BorderSizePixel = 0
-		made.Parent = gui
-		return made
-	end
-	local cover = frame("Cover", UDim2.fromScale(1, 1), UDim2.new(), Color3.new())
-	cover.BackgroundTransparency = 1
-	local bars = {
-		frame("TopBar", UDim2.fromScale(1, 0.09), UDim2.new(), Color3.new()),
-		frame("BottomBar", UDim2.fromScale(1, 0.09), UDim2.fromScale(0, 0.91), Color3.new()),
-	}
-	local count = Ui.label({
-		Name = "Count",
-		Text = "",
-		Size = UDim2.fromScale(0.3, 0.2),
-		Position = UDim2.fromScale(0.5, 0.22),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = gui,
-	})
-	Ui.outline(count, 4)
-	local words = Ui.label({
-		Name = "Words",
-		Text = "",
-		Size = UDim2.fromScale(0.7, 0.07),
-		Position = UDim2.fromScale(0.5, 0.84),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = gui,
-	})
-	Ui.outline(words, 3)
-	local skip = Ui.button({
-		Name = "Skip",
-		Text = "SKIP",
-		Size = UDim2.fromOffset(120, 52),
-		Position = UDim2.new(1, -24, 0.91, -14),
-		AnchorPoint = Vector2.new(1, 1),
-		Color = Ui.Colors.CardDeep,
-		Parent = gui,
-	})
-	skip.Activated:Connect(function()
-		Remotes.get().Launch:FireServer("Skip")
-	end)
-	gui.Parent = player:WaitForChild("PlayerGui")
-	return { Gui = gui, Cover = cover, Bars = bars, Count = count, Words = words, Skip = skip }
-end
-
-local function updateFilm(current: Film, t: number)
-	local count = Launch.count(t)
-	current.Count.Text = if count
-		then tostring(count)
-		elseif t >= Launch.Lift and t < Launch.Lift + 1.6 then "LIFTOFF!"
-		else ""
-	if count then
-		-- Every number pops in big and settles.
-		local age = 1 - ((Launch.Lift - t) % 1)
-		local size = 1 + 0.5 * math.max(0, 1 - age * 5)
-		current.Count.Size = UDim2.fromScale(0.3 * size, 0.2 * size)
-	end
-	local s = t - Launch.Space
-	current.Words.Text = if s > Launch.Jump and s < Launch.Arrive - 0.4 then `Crossing to {Config.Planet.Name}` else ""
-
-	local much, color = Launch.cover(t)
-	if lost then
-		much, color = 1, Color3.new()
-	end
-	current.Cover.BackgroundColor3 = color
-	current.Cover.BackgroundTransparency = 1 - much
-	-- The bars slide away as the player takes over.
-	local bar = 0.09 * (1 - Launch.ease(t, Launch.Finish - 1.1, Launch.Finish - 0.1))
-	current.Bars[1].Size = UDim2.fromScale(1, bar)
-	current.Bars[2].Size = UDim2.fromScale(1, bar)
-	current.Bars[2].Position = UDim2.fromScale(0, 1 - bar)
-	current.Skip.Visible = t < Launch.Finish - 1.2
-end
-
 local function shakenView(shot: Launch.Shot, origin: CFrame, t: number): CFrame
 	local view = origin * CFrame.lookAt(shot.Eye, shot.Look)
 	local reach = math.rad(0.9) * shot.Shake * tuning.Shake
@@ -335,7 +249,9 @@ local function board()
 	Ui.setFocused(true)
 	PromptLock.set("Launch", true)
 	GuiService.TouchControlsEnabled = false
-	film = makeFilm()
+	film = LaunchScreen.build(function()
+		Remotes.get().Launch:FireServer("Skip")
+	end)
 	cabin = LaunchCabin.build(site)
 	double = LaunchPilot.build(player.Character)
 	look = LaunchLook.build()
@@ -372,7 +288,7 @@ local function leave()
 	WeatherController.setPaused(false)
 	PlanetController.setLanding(false)
 	if film then
-		film.Gui:Destroy()
+		LaunchScreen.destroy(film)
 		film = nil
 	end
 	local camera = Workspace.CurrentCamera
@@ -454,7 +370,7 @@ local function update()
 	shakeOnFoot(current, t)
 	if riding and film then
 		updateCamera(t)
-		updateFilm(film, t)
+		LaunchScreen.update(film, t, lost)
 	end
 end
 
