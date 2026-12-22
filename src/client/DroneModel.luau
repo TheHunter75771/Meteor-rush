@@ -124,8 +124,8 @@ local function addBlurs(root: BasePart, scale: number)
 	end
 end
 
--- `body` is the painted model. Without it the drone is put together from colored pieces.
-local function buildDetailed(kit: Instance, body: BasePart?, drone: Drone, colors: Colors, scale: number)
+-- `body` is the painted model.
+local function buildDetailed(kit: Instance, body: BasePart, drone: Drone, colors: Colors, scale: number)
 	local root = drone.Root
 	root.Size = Vector3.one
 	root.Transparency = 1
@@ -146,19 +146,11 @@ local function buildDetailed(kit: Instance, body: BasePart?, drone: Drone, color
 		quiet(p)
 		return p, attach(root, p, name, at * offset), offset
 	end
-	if body then
-		local shell = body:Clone()
-		shell.Size = Shape.BodySize * scale
-		quiet(shell)
-		shell.CastShadow = true
-		attach(root, shell, "Shell", CFrame.new(Shape.BodyMiddle * scale) * TURN)
-	else
-		local shell = add("DroneShell", CFrame.identity, colors.Body, Enum.Material.SmoothPlastic)
-		shell.CastShadow = true
-		add("DroneTrim", CFrame.identity, colors.Trim, Enum.Material.SmoothPlastic)
-		add("DroneFrame", CFrame.identity, colors.Frame, Enum.Material.Metal)
-		add("DroneGlow", CFrame.identity, drone.Glow, Enum.Material.Neon)
-	end
+	local shell = body:Clone()
+	shell.Size = Shape.BodySize * scale
+	quiet(shell)
+	shell.CastShadow = true
+	attach(root, shell, "Shell", CFrame.new(Shape.BodyMiddle * scale) * TURN)
 	for _, motor in Shape.Motors do
 		local home = CFrame.new(motor * scale)
 		-- The piece was made for a guard with a radius of 1.17.
@@ -175,9 +167,8 @@ end
 local function buildPlain(drone: Drone, colors: Colors, scale: number)
 	local body, trim, dark = colors.Body, colors.Trim, colors.Frame
 	local root = drone.Root
-	root.Size = Vector3.new(2.6, 1.3, 3.4) * scale
-	root.Color = body
-	root.CastShadow = true
+	root.Size = Vector3.one
+	root.Transparency = 1
 	local function add(
 		name: string,
 		size: Vector3,
@@ -192,16 +183,51 @@ local function buildPlain(drone: Drone, colors: Colors, scale: number)
 	end
 	local smooth, metal, neon = Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Neon
 	local down = CFrame.Angles(0, 0, math.rad(90))
-	add("Belly", Vector3.new(1.9, 0.6, 2.4), dark, metal, CFrame.new(0, -0.85, 0))
-	add("Top", Vector3.new(1.5, 0.4, 1.8), trim, smooth, CFrame.new(0, 0.7, 0.2))
-	add("Eye", Vector3.one, drone.Glow, neon, CFrame.new(0, 0, -1.6), Enum.PartType.Ball)
-	local barrel = Shape.Drill + Vector3.new(0, 0.45, 0)
-	add("Drill", Vector3.new(0.9, 0.5, 0.5), drone.Glow, neon, CFrame.new(barrel) * down, Enum.PartType.Cylinder)
+	local middle = (Shape.Top + Shape.Belly) / 2
+	local shell = add(
+		"Shell",
+		Vector3.one * Shape.Wide * 2,
+		body,
+		smooth,
+		CFrame.new(0, middle, Shape.Middle),
+		Enum.PartType.Ball
+	)
+	shell.CastShadow = true
+	add(
+		"Band",
+		Vector3.new(0.4, 3.56, 3.56),
+		trim,
+		smooth,
+		CFrame.new(0, middle - 0.3, Shape.Middle) * down,
+		Enum.PartType.Cylinder
+	)
+	add("Eye", Vector3.one * Shape.EyeRadius * 2, drone.Glow, neon, CFrame.new(Shape.Eye), Enum.PartType.Ball)
+	local drill = CFrame.new(Shape.Drill) * CFrame.Angles(math.rad(Shape.DrillTilt), 0, 0)
+	add(
+		"Drill",
+		Vector3.new(1, 0.5, 0.5),
+		drone.Glow,
+		neon,
+		drill * CFrame.new(0, 0.5, 0) * down,
+		Enum.PartType.Cylinder
+	)
+	add("Barrel", Vector3.new(1.4, 1.1, 1.1), trim, metal, drill * CFrame.new(0, 1.6, 0) * down, Enum.PartType.Cylinder)
+	for _, side in { -1, 1 } do
+		add(
+			"Leg",
+			Vector3.new(0.3, 2, 0.3),
+			dark,
+			metal,
+			CFrame.new(side * 1.45, -1.3, -1.2) * CFrame.Angles(0, 0, side * 0.45)
+		)
+		add("Foot", Vector3.new(0.5, 0.2, 1.9), trim, smooth, CFrame.new(side * 1.9, Shape.Feet + 0.1, -1.2))
+	end
 	for _, motor in Shape.Motors do
-		local corner = Vector3.new(motor.X, 0, motor.Z)
-		local arm = CFrame.lookAt(corner / 2 + Vector3.new(0, 0.2, 0), corner + Vector3.new(0, 0.2, 0))
-		add("Arm", Vector3.new(0.35, 0.3, corner.Magnitude), dark, metal, arm)
-		local under = CFrame.new(motor - Vector3.new(0, 0.5, 0)) * down
+		local hub = motor - Vector3.new(0, 0.5, 0)
+		local from = Vector3.new(0, hub.Y, Shape.Middle)
+		local arm = CFrame.lookAt((from + hub) / 2, hub)
+		add("Arm", Vector3.new(0.35, 0.3, (hub - from).Magnitude), dark, metal, arm)
+		local under = CFrame.new(hub) * down
 		add("Motor", Vector3.new(0.9, 0.7, 0.7), dark, metal, under, Enum.PartType.Cylinder)
 		local home = CFrame.new(motor * scale)
 		local blade: BasePart = part(Vector3.new(Shape.RotorRadius * 1.9, 0.08, 0.26) * scale, dark, smooth)
@@ -238,9 +264,9 @@ function DroneModel.build(look: Look): Drone
 	}
 	local kit = ReplicatedStorage:FindFirstChild("DroneKit")
 	local colors: Colors = skin or { Body = BODY, Trim = mark, Frame = DARK }
-	if kit then
-		local body = kit:FindFirstChild(look.Skin) or kit:FindFirstChild("DroneBody")
-		buildDetailed(kit, if body and body:IsA("BasePart") then body else nil, drone, colors, scale)
+	local body = if kit then kit:FindFirstChild(look.Skin) or kit:FindFirstChild("DroneBody") else nil
+	if kit and body and body:IsA("BasePart") then
+		buildDetailed(kit, body, drone, colors, scale)
 	else
 		buildPlain(drone, colors, scale)
 	end
