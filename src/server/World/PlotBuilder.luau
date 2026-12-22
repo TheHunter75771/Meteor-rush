@@ -14,6 +14,7 @@ local PlotSigns = require(script.Parent.PlotSigns)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local DroneBay = require(script.Parent.DroneBay)
 local RefineryBuilder = require(script.Parent.RefineryBuilder)
+local WayBuilder = require(script.Parent.WayBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 local YardBuilder = require(script.Parent.YardBuilder)
 
@@ -56,6 +57,7 @@ function PlotBuilder.build(index: number, plotsFolder: Folder)
 
 	YardBuilder.build(plot, floor, random)
 	DroneBay.build(plot, base)
+	WayBuilder.build(plot, base)
 
 	local gate = Layout.BackGateWidth
 	-- A ramp at the back, so the plot's edge isn't a step.
