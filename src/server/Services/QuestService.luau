@@ -213,8 +213,7 @@ function settleRadio(player: Player)
 	local changed = false
 	local giver, quest = Quests.radio(data.Quests)
 	if giver and quest and quest.Radio == "Both" and isReady(quest, data) then
-		local _, message = handIn(player, data, giver, quest)
-		Remotes.get().Notify:FireClient(player, `{quest.Title}: {message}`, "good")
+		handIn(player, data, giver, quest) -- the player's screen shows the reward (QuestController)
 		changed = true
 		giver, quest = Quests.radio(data.Quests)
 	end
