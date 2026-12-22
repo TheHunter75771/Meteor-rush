@@ -6,22 +6,22 @@
 export type RangePiece = { Size: Vector3, Middle: Vector3 }
 
 local pieces: { [string]: RangePiece } = {
-	Range01 = { Size = Vector3.new(938.495, 209.145, 738.996), Middle = Vector3.new(1214.705, 97.573, 311.457) },
-	Range02 = { Size = Vector3.new(987.664, 283.164, 814.601), Middle = Vector3.new(1062.257, 134.582, 657.643) },
-	Range03 = { Size = Vector3.new(805.545, 237.096, 970.568), Middle = Vector3.new(692.212, 111.548, 1072.842) },
-	Range04 = { Size = Vector3.new(745.494, 233.660, 930.934), Middle = Vector3.new(296.488, 109.830, 1205.861) },
-	Range05 = { Size = Vector3.new(745.104, 226.357, 900.113), Middle = Vector3.new(-333.428, 106.179, 1206.819) },
-	Range06 = { Size = Vector3.new(746.751, 338.104, 989.950), Middle = Vector3.new(-652.343, 162.052, 1063.785) },
-	Range07 = { Size = Vector3.new(987.577, 327.779, 717.535), Middle = Vector3.new(-1067.890, 123.890, 667.389) },
-	Range08 = { Size = Vector3.new(858.567, 234.907, 713.822), Middle = Vector3.new(-1190.560, 110.454, 284.983) },
-	Range09 = { Size = Vector3.new(848.907, 250.650, 710.918), Middle = Vector3.new(-1164.710, 118.325, -300.986) },
-	Range10 = { Size = Vector3.new(1058.642, 217.398, 703.560), Middle = Vector3.new(-1032.357, 101.699, -662.276) },
-	Range11 = { Size = Vector3.new(785.425, 210.141, 1081.783), Middle = Vector3.new(-652.780, 98.070, -1052.983) },
-	Range12 = { Size = Vector3.new(790.992, 162.322, 942.897), Middle = Vector3.new(-265.077, 74.161, -1211.067) },
-	Range13 = { Size = Vector3.new(667.793, 193.479, 936.232), Middle = Vector3.new(273.516, 89.840, -1214.399) },
-	Range14 = { Size = Vector3.new(881.186, 223.473, 966.414), Middle = Vector3.new(653.030, 104.737, -976.906) },
-	Range15 = { Size = Vector3.new(967.184, 222.915, 833.062), Middle = Vector3.new(1062.863, 104.457, -678.783) },
-	Range16 = { Size = Vector3.new(922.841, 209.591, 743.846), Middle = Vector3.new(1222.532, 97.796, -278.729) },
+	Range01 = { Size = Vector3.new(938.527, 264.262, 722.472), Middle = Vector3.new(1214.721, 125.131, 295.357) },
+	Range02 = { Size = Vector3.new(985.381, 283.164, 934.353), Middle = Vector3.new(1061.116, 134.582, 717.519) },
+	Range03 = { Size = Vector3.new(901.941, 259.994, 948.829), Middle = Vector3.new(740.409, 122.997, 1056.911) },
+	Range04 = { Size = Vector3.new(692.505, 263.556, 930.934), Middle = Vector3.new(283.919, 124.778, 1205.861) },
+	Range05 = { Size = Vector3.new(684.704, 246.629, 929.002), Middle = Vector3.new(-303.228, 116.314, 1206.618) },
+	Range06 = { Size = Vector3.new(726.756, 338.104, 994.817), Middle = Vector3.new(-666.251, 162.052, 1058.405) },
+	Range07 = { Size = Vector3.new(977.728, 327.779, 717.535), Middle = Vector3.new(-1062.965, 123.890, 667.389) },
+	Range08 = { Size = Vector3.new(922.644, 271.338, 767.051), Middle = Vector3.new(-1222.599, 128.670, 270.447) },
+	Range09 = { Size = Vector3.new(943.665, 250.650, 708.922), Middle = Vector3.new(-1212.088, 118.325, -299.988) },
+	Range10 = { Size = Vector3.new(1042.659, 240.069, 789.312), Middle = Vector3.new(-1036.446, 113.034, -707.356) },
+	Range11 = { Size = Vector3.new(794.987, 249.961, 1040.115), Middle = Vector3.new(-657.561, 117.980, -1013.153) },
+	Range12 = { Size = Vector3.new(728.985, 237.552, 944.282), Middle = Vector3.new(-274.801, 111.776, -1211.760) },
+	Range13 = { Size = Vector3.new(653.637, 285.130, 928.338), Middle = Vector3.new(280.593, 135.667, -1210.452) },
+	Range14 = { Size = Vector3.new(881.186, 244.149, 966.414), Middle = Vector3.new(653.030, 115.074, -976.906) },
+	Range15 = { Size = Vector3.new(981.437, 223.153, 833.062), Middle = Vector3.new(1069.990, 104.576, -678.783) },
+	Range16 = { Size = Vector3.new(922.873, 212.465, 734.433), Middle = Vector3.new(1222.548, 99.232, -277.666) },
 }
 
 -- Pines on the lower slopes: x, y, z and height, one after the other.

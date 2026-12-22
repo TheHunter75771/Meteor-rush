@@ -60,11 +60,11 @@ local SHOWER_AIR: { [string]: { Color: Color3, Decay: Color3, Density: number } 
 
 -- Light that reaches places which can't see the sky (deep woods, rooms), as a share
 -- of the light outside. Without it they are pitch black.
-local SHADE_LIGHT = 0.62
+local SHADE_LIGHT = 0.9
 
-local function lightShade(outside: Color3)
+local function lightShade(outside: Color3, share: number?)
 	Lighting.OutdoorAmbient = outside
-	Lighting.Ambient = Color3.new():Lerp(outside, SHADE_LIGHT)
+	Lighting.Ambient = Color3.new():Lerp(outside, share or SHADE_LIGHT)
 end
 
 local AURORA_LIGHT = Color3.fromRGB(70, 150, 132)
@@ -266,7 +266,7 @@ function SkyController.init()
 		if there then
 			Lighting.ClockTime = planetHour
 			Lighting.Brightness = there.Brightness
-			lightShade(there.OutdoorAmbient)
+			lightShade(there.OutdoorAmbient, there.AmbientShare)
 			Lighting.ExposureCompensation = there.Exposure or 0
 			Lighting.ShadowSoftness = softness
 			tint.Saturation = there.Saturation or 0
@@ -342,7 +342,7 @@ function SkyController.init()
 		lightShade(look.OutdoorAmbient)
 		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog, shade * 0.6)
 		-- Your eyes get used to the dark: gloomy days and nights are shown a little brighter.
-		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.45 * darkness
+		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.6 * darkness
 		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
 		tint.Contrast = -0.08 * darkness -- keeps shapes visible in the dark
 		if atmosphere and atmosphere:IsA("Atmosphere") then

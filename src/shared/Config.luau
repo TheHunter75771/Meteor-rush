@@ -1204,6 +1204,7 @@ Config.Planet = {
 		-- Set by real Studio pictures: a night there shows much darker than it sounds.
 		Brightness = 7,
 		OutdoorAmbient = Color3.fromRGB(164, 160, 174),
+		AmbientShare = 0.62,
 		Exposure = 0.55,
 		Saturation = -0.05,
 		AtmosphereDensity = 0.32,
@@ -1691,6 +1692,7 @@ export type WorldLook = {
 	AtmosphereColor: Color3,
 	AtmosphereDecay: Color3,
 	Clouds: number, -- cloud cover 0..1 (0 = no clouds)
+	AmbientShare: number?, -- light in deep shade, as a share of OutdoorAmbient (only planets use it)
 	Exposure: number?, -- like a camera: 1 shows everything twice as bright (only planets use it)
 	Saturation: number?, -- how strong the colors are, -1 to 1 (only planets use it)
 }
@@ -1699,7 +1701,7 @@ Config.Worlds = {
 	Earth = {
 		ClockTime = 14.5,
 		Brightness = 3,
-		OutdoorAmbient = Color3.fromRGB(112, 111, 112),
+		OutdoorAmbient = Color3.fromRGB(126, 126, 128),
 		AtmosphereDensity = 0.3,
 		AtmosphereHaze = 1.3,
 		AtmosphereGlare = 0.3,
@@ -1792,7 +1794,7 @@ Config.DayCycle = {
 	},
 	Night = {
 		Brightness = 1.7,
-		OutdoorAmbient = Color3.fromRGB(112, 122, 150), -- raise this if nights are too dark
+		OutdoorAmbient = Color3.fromRGB(126, 138, 170), -- raise this if nights are too dark
 		AtmosphereDensity = 0.2,
 		AtmosphereHaze = 0.4,
 		AtmosphereGlare = 0,
