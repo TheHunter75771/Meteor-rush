@@ -27,6 +27,7 @@ local Ui = require(script.Parent.Ui)
 local UiSound = require(script.Parent.UiSound)
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("LoadingScreen"))
 local Logo = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("Logo"))
+local PictureLoader = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("PictureLoader"))
 
 local player = Players.LocalPlayer
 
@@ -749,6 +750,8 @@ function MainMenu.run()
 	startCamera()
 	task.spawn(MenuHero.show)
 	refresh()
+	LoadingScreen.setStage("Unpacking the pictures", 0.98)
+	PictureLoader.waitForFirst(Config.Menu.PictureWait)
 	LoadingScreen.hide()
 	while not picked do
 		task.wait()
