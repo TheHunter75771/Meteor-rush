@@ -1,5 +1,5 @@
-"""Makes the game's own sound file: footsteps for every kind of ground, thunder
-and the rocket launch. Nothing is recorded or downloaded, so nobody else holds rights to it.
+"""Makes the game's own sound file: footsteps for every kind of ground, thunder,
+the rocket launch and everything the buttons and windows say. Nothing is recorded or downloaded, so nobody else holds rights to it.
 
     pip install numpy
     python scripts/make-sounds.py        (also needs ffmpeg)
@@ -362,6 +362,122 @@ def journey(moments, length):
     return out * np.clip((length - t) / 1.8, 0, 1)
 
 
+def steel(rng, t, start, pitch, fall, tap=0.35):
+    """A small steel plate that is struck. `tap` is how much of the strike itself you hear."""
+    notes = [(pitch, 1, fall), (pitch * 1.58, 0.5, fall * 0.8), (pitch * 2.24, 0.34, fall * 0.6)]
+    notes += [(pitch * 2.92, 0.2, fall * 0.45), (pitch * 4.1, 0.1, fall * 0.3)]
+    x = np.clip(t - start, 0, None)
+    out = sum(loud * np.sin(2 * np.pi * p * x) * bump(t, start, 0.001, f) for p, loud, f in notes)
+    strike = band(rng.normal(0, 1, len(t)), 1400, 6000) * bump(t, start, 0.0006, 0.004)
+    return out + tap * strike / np.abs(strike).max()
+
+
+def slide(rng, t, start, length, low, high):
+    """A steel hatch running along its rail, from one brightness to another."""
+    k = np.clip((t - start) / length, 0, 1)
+    noise = rng.normal(0, 1, len(t))
+    steps = np.geomspace(low, high, 6)
+    out = sum(even(band(noise, f * 0.75, f * 1.35)) * np.clip(1 - np.abs(k * 5 - n), 0, 1) for n, f in enumerate(steps))
+    return out * np.sin(np.pi * k) * (0.75 + 0.25 * np.sin(2 * np.pi * 46 * t))
+
+
+# The buttons and windows (client/UiSound). All of it is steel and stone, so it belongs to
+# the same mine, and the direction tells the meaning: up is open, on and yes, down is
+# closed, off and no. The notes fit the coin notes of a purchase, which are in C.
+
+
+def hover(rng, length):
+    t = seconds(length)
+    return steel(rng, t, 0.002, 2350, 0.009, 0.15)
+
+
+def press(rng, length):
+    """A machine's button: down with a click, and a softer one when it springs back."""
+    t = seconds(length)
+    pitch = 523 * rng.uniform(0.98, 1.02)
+    out = steel(rng, t, 0.002, pitch, 0.022, 0.6) + 0.4 * thump(t, 0.002, 190, 0.02)
+    return out + 0.3 * steel(rng, t, 0.052, pitch * 1.5, 0.014, 0.4)
+
+
+def pick(rng, length):
+    """One notch of a ratchet, for choosing one thing out of several."""
+    t = seconds(length)
+    pitch = 880 * rng.uniform(0.98, 1.02)
+    return 0.45 * steel(rng, t, 0.002, pitch * 0.75, 0.012, 0.7) + steel(rng, t, 0.03, pitch, 0.032, 0.45)
+
+
+def step(rng, length):
+    t = seconds(length)
+    return steel(rng, t, 0.002, 698, 0.045, 0.3)
+
+
+def switch(rng, length, on):
+    """A big lever: two clacks, the second higher for on and lower for off."""
+    t = seconds(length)
+    first, second = (440, 784) if on else (784, 392)
+    return 0.7 * steel(rng, t, 0.002, first, 0.02, 0.6) + steel(rng, t, 0.085, second, 0.05, 0.5)
+
+
+def hatch(rng, length, opening):
+    """A steel hatch: it slides up and catches, or slides down and shuts."""
+    t = seconds(length)
+    if opening:
+        out = 0.4 * slide(rng, t, 0, 0.17, 700, 3600)
+        return out + 1.5 * steel(rng, t, 0.15, 587, 0.05, 0.4) + 1.2 * steel(rng, t, 0.2, 880, 0.07, 0.2)
+    out = 0.36 * slide(rng, t, 0, 0.13, 3000, 500)
+    return out + 1.7 * steel(rng, t, 0.115, 330, 0.045, 0.5) + 1.2 * thump(t, 0.115, 150, 0.04)
+
+
+def nope(rng, length):
+    """A pickaxe that bounces off rock that is too hard: two dull knocks, going down."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for start, pitch, loud in ((0.002, 311, 0.85), (0.125, 220, 1)):
+        x = np.clip(t - start, 0, None)
+        for times, part in ((1, 1), (2, 0.6), (3, 0.4), (4.2, 0.16)):  # low notes need these on a phone
+            out += loud * part * np.sin(2 * np.pi * pitch * times * x) * bump(t, start, 0.002, 0.055 / times**0.4)
+        rock = band(rng.normal(0, 1, len(t)), 600, 2400) * bump(t, start, 0.001, 0.012)
+        out += 0.7 * loud * rock / np.abs(rock).max()
+    return out
+
+
+def equip(rng, length):
+    """A tool drawn along steel, then it rings in your hand."""
+    t = seconds(length)
+    return 0.35 * slide(rng, t, 0, 0.12, 2200, 6500) + 1.4 * steel(rng, t, 0.1, 1174.7, 0.13, 0.3)
+
+
+def pour(rng, length):
+    """A backpack of ore tipped into a steel hopper."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for _ in range(26):
+        at = 0.004 + (length - 0.25) * rng.beta(1.3, 2.4)
+        loud = rng.uniform(0.35, 1) * (1 - 0.6 * at / length)
+        out += loud * steel(rng, t, at, rng.uniform(330, 900), rng.uniform(0.012, 0.03), 0.7)
+    return out + 0.7 * even(grains(rng, t, 0, length * 0.8, 170, 700, 4200, 0.005))
+
+
+def collect(length):
+    """A handful of coins landing in your hand, each a bit higher."""
+    scale = (783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760, 2093)
+    notes = [(0.004 + 0.052 * k, pitch, 0.55 + 0.05 * k, 0.07) for k, pitch in enumerate(scale)]
+    return bells(length, [*notes, (0.45, 1568, 0.8, 0.2), (0.45, 2093, 1, 0.24)])
+
+
+def rebirth(rng, length):
+    """A great gong that swells, with a ladder of bells climbing out of it."""
+    t = seconds(length)
+    out = np.zeros(len(t))
+    for pitch, loud, fall in ((130.8, 1, 0.9), (196, 0.8, 0.9), (261.6, 0.8, 0.8), (392, 0.55, 0.7), (523.3, 0.4, 0.6)):
+        for drift in (-0.7, 0.8):
+            out += loud * np.sin(2 * np.pi * (pitch + drift) * t + rng.uniform(0, 6)) * bump(t, 0, 0.3, fall)
+    ladder = (523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093)
+    climb = [(0.3 + 0.11 * k, pitch, 0.7 + 0.06 * k, 0.24) for k, pitch in enumerate(ladder)]
+    climb += [(1.12, pitch, 0.7, 0.5) for pitch in (1046.5, 1568, 2093)]
+    return even(out) + 1.6 * even(bells(length, climb))
+
+
 def finish(sound, level):
     """Fades the ends and brings every sound to the same loudness."""
     fade = int(0.004 * RATE)
@@ -420,6 +536,26 @@ def main():
     put("Entry", finish(entry(rng, 4.2), 0.26))
     put("Touchdown", finish(touchdown(rng, 2.2), 0.26))
     put("Journey", finish(journey((10.8, 20.6, 33.0, 41.2), 47.0), 0.16))
+
+    # The buttons and windows.
+    put("Hover", finish(hover(np.random.default_rng(120), 0.09), 0.08))
+    for k in range(3):
+        put("Press", finish(press(np.random.default_rng(130 + k), 0.18), 0.13))
+    for k in range(3):
+        put("Pick", finish(pick(np.random.default_rng(140 + k), 0.2), 0.12))
+    put("Step", finish(step(np.random.default_rng(150), 0.24), 0.12))
+    put("SwitchOn", finish(switch(np.random.default_rng(151), 0.34, True), 0.13))
+    put("SwitchOff", finish(switch(np.random.default_rng(152), 0.34, False), 0.13))
+    put("Open", finish(hatch(np.random.default_rng(153), 0.55, True), 0.13))
+    put("Close", finish(hatch(np.random.default_rng(154), 0.4, False), 0.13))
+    put("Info", finish(bells(0.6, [(0.004, 880, 1, 0.13)]), 0.1))
+    put("Good", finish(bells(0.8, [(0.004, 523.3, 0.8, 0.1), (0.1, 784, 1, 0.19)]), 0.13))
+    put("Bad", finish(nope(np.random.default_rng(155), 0.42), 0.15))
+    put("Equip", finish(equip(np.random.default_rng(156), 0.65), 0.13))
+    for k in range(2):
+        put("Deposit", finish(pour(np.random.default_rng(160 + k), 0.8), 0.14))
+    put("Collect", finish(collect(1.3), 0.14))
+    put("Rebirth", finish(rebirth(np.random.default_rng(170), 3.2), 0.17))
 
     data = np.clip(np.concatenate(pieces), -0.98, 0.98)
     with tempfile.TemporaryDirectory() as folder:

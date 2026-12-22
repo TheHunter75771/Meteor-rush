@@ -22,6 +22,7 @@ local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local MiningController = require(script.Parent.MiningController)
 
 local player = Players.LocalPlayer
@@ -57,6 +58,7 @@ local function buildAuto()
 	})
 	button.Activated:Connect(function()
 		autoOn = not autoOn
+		UiSound.play(if autoOn then "SwitchOn" else "SwitchOff")
 		button.Text = if autoOn then "AUTO ON" else "AUTO OFF"
 		button.BackgroundColor3 = if autoOn then AUTO_COLOR else OFF_COLOR
 	end)
@@ -85,7 +87,11 @@ local function beamWait(): number
 end
 
 local function beam()
-	if Passes.has(player, "PocketBeacon") and beamWait() == 0 then
+	if not Passes.has(player, "PocketBeacon") then
+		return
+	elseif beamWait() > 0 then
+		UiSound.play("Bad")
+	else
 		Remotes.get().BeamHome:FireServer()
 	end
 end

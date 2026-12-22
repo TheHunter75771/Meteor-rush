@@ -8,19 +8,16 @@
 	  one starts when it returns.
 	- Moments.reward(kicker, title, reward): the card for a finished quest, with
 	  confetti and a fanfare.
-	- Moments.sound(name): "Win" or "Find", our own sounds in World.ogg. Until the
-	  newest file is uploaded, a few rising ticks stand in.
 ]]
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Look = require(script.Parent.Look)
 local Ui = require(script.Parent.Ui)
-local WorldSound = require(script.Parent.WorldSound)
+local UiSound = require(script.Parent.UiSound)
 
 local Moments = {}
 
@@ -53,29 +50,6 @@ function Moments.queue(show: () -> ())
 		end
 		busy = false
 	end)
-end
-
-local sounds: { [string]: Sound } = {}
-
-function Moments.sound(name: "Win" | "Find")
-	local volume = Config.Moments.Volume
-	if WorldSound.has(name) then
-		local sound = sounds[name] or WorldSound.create(SoundService, 10, 100)
-		sounds[name] = sound
-		WorldSound.play(sound, name, volume, 1)
-		return
-	end
-	for i, speed in { 1.2, 1.5, 1.8, 2.4 } do
-		task.delay((i - 1) * 0.1, function()
-			local tick = Instance.new("Sound")
-			tick.SoundId = Config.Sounds.Click
-			tick.Volume = volume
-			tick.PlaybackSpeed = speed
-			tick.Parent = SoundService
-			tick:Play()
-			Debris:AddItem(tick, 2)
-		end)
-	end
 end
 
 -- Little paper squares that burst out from behind a card and fall.
@@ -146,7 +120,7 @@ local function showReward(kicker: string, title: string, reward: string)
 	pop.Parent = card
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	confetti(place, screen)
-	Moments.sound("Win")
+	UiSound.play("Win")
 	task.wait(Config.Moments.RewardTime)
 	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
 	task.wait(0.22)

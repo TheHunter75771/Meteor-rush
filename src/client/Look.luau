@@ -8,6 +8,7 @@
 ]]
 
 local Ui = require(script.Parent.Ui)
+local UiSound = require(script.Parent.UiSound)
 
 local Look = {}
 
@@ -324,6 +325,7 @@ export type IconButtonProps = {
 	Size: UDim2,
 	Position: UDim2,
 	Color: Color3,
+	Sound: UiSound.Name?,
 	Parent: Instance,
 }
 
@@ -335,6 +337,7 @@ function Look.iconButton(props: IconButtonProps): TextButton
 		Size = props.Size,
 		Position = props.Position,
 		Color = props.Color,
+		Sound = props.Sound,
 		Parent = props.Parent,
 	})
 	local padding = button:FindFirstChildOfClass("UIPadding")
@@ -379,6 +382,7 @@ function Look.tab(
 		Size = UDim2.fromOffset(width, 44),
 		Position = UDim2.fromOffset(at.X, at.Y),
 		Color = Ui.Colors.CardDeep,
+		Sound = "Pick",
 		Parent = parent,
 	})
 end

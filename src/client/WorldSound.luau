@@ -62,6 +62,15 @@ function WorldSound.create(parent: Instance, near: number, far: number): Sound
 	return sound
 end
 
+-- Plays a whole built-in sound on a sound from create(), until ours is uploaded.
+function WorldSound.playPlain(sound: Sound, id: string, volume: number, speed: number)
+	sound.PlaybackRegionsEnabled = false
+	sound.SoundId = id
+	sound.PlaybackSpeed = speed
+	sound.Volume = volume
+	sound:Play()
+end
+
 -- Plays one version of a sound, never the same version twice in a row.
 function WorldSound.play(sound: Sound, name: string, volume: number, speed: number)
 	local versions = Regions[name]
@@ -73,6 +82,10 @@ function WorldSound.play(sound: Sound, name: string, volume: number, speed: numb
 		pick = pick % #versions + 1
 	end
 	lastPicked[name] = pick
+	if not sound.PlaybackRegionsEnabled then -- it stood in with a built-in sound before
+		sound.PlaybackRegionsEnabled = true
+		sound.SoundId = assetId or ""
+	end
 	sound.PlaybackRegion = versions[pick]
 	sound.PlaybackSpeed = speed
 	sound.Volume = volume
