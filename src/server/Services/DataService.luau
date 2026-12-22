@@ -31,6 +31,7 @@ local ProfileStore = require(ServerScriptService.ServerPackages.ProfileStore)
 local Book = require(ReplicatedStorage.Shared.Book)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Drones = require(ReplicatedStorage.Shared.Drones)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -56,6 +57,7 @@ export type PlayerData = {
 	Building: { [string]: boolean }, -- warehouse pieces bought (ids from Config.Building)
 	Rocket: { [string]: boolean }, -- rocket pieces bought (ids from Config.Rocket)
 	Rebirths: number, -- times the player has started over (see Shared/Rebirths)
+	DroneLevels: { [string]: number }, -- drone upgrades, kept through rebirths (see Shared/Drones)
 	BeforeTest: any, -- the save as it was before a free rebirth in Studio (see startOver)
 	Quests: {
 		Done: { [string]: boolean }, -- quests handed in (ids from Shared/Quests)
@@ -83,7 +85,7 @@ export type PlayerData = {
 	Cosmetics: { -- ids from Shared/Cosmetics
 		Shards: number, -- Star Shards, the currency for looks
 		Owned: { [string]: boolean },
-		Worn: { [string]: string }, -- "Skin" | "Trail" | "Paint" -> what is on ("" = nothing)
+		Worn: { [string]: string }, -- "Skin" | "Trail" | "Paint" | "Drone" -> what is on ("" = nothing)
 		Daily: { [string]: number }, -- villager id -> the day their daily quest last gave shards
 	},
 	Streak: {
@@ -123,6 +125,7 @@ local TEMPLATE = {
 	Building = {},
 	Rocket = {},
 	Rebirths = 0,
+	DroneLevels = {},
 	Quests = { Done = {}, Active = {}, Daily = {}, Title = "" },
 	Book = { Found = {}, Broken = {}, Pages = {} },
 	Offline = { LastSeen = 0, Pending = 0 },
@@ -142,7 +145,7 @@ local SHARED = {
 	Slot = 1,
 	Slots = {},
 	Erased = {},
-	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "" }, Daily = {} },
+	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "", Drone = "" }, Daily = {} },
 	Streak = { Last = 0, Count = 0 },
 	Codes = {},
 	BoostLeft = 0,
@@ -306,6 +309,9 @@ local function sanitize(data: PlayerData)
 		data.Upgrades[id] = Upgrades.levelOf(data.Upgrades, id)
 	end
 	data.Rebirths = math.max(0, math.floor(data.Rebirths))
+	for id in Config.Drones.Upgrades do
+		data.DroneLevels[id] = Drones.levelOf(data.DroneLevels, id)
+	end
 	data.Ore = math.clamp(data.Ore, 0, Upgrades.value(data.Upgrades, "Backpack"))
 	data.Coins = math.max(0, data.Coins)
 	data.Cosmetics.Shards = math.max(0, data.Cosmetics.Shards)

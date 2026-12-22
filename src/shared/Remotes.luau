@@ -20,6 +20,7 @@
 		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		                            (action: "OpenCrate") -> (ok: boolean, message: string, skinId: string?, shardsBack: number?)
 		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
+		UpgradeDrones (RemoteFunction) (upgradeId: string, level: number) -> (ok: boolean, message: string) -- level = the level the player has now
 		RedeemCode (RemoteFunction) (code: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window
 		BeamHome (RemoteEvent)      () -- Pocket Beacon: send my ore home
@@ -53,6 +54,7 @@ export type Remotes = {
 	Rebirth: RemoteFunction,
 	SaveSlot: RemoteFunction,
 	Claim: RemoteFunction,
+	UpgradeDrones: RemoteFunction,
 	RedeemCode: RemoteFunction,
 	EquipPickaxe: RemoteEvent,
 	BuyPass: RemoteEvent,
@@ -83,8 +85,18 @@ local EVENTS = {
 	"Launch",
 	"PlanetHop",
 }
-local FUNCTIONS =
-	{ "BuyPickaxe", "BuyUpgrade", "BuyMerchant", "Quest", "Rebirth", "SaveSlot", "Claim", "RedeemCode", "Cosmetic" }
+local FUNCTIONS = {
+	"BuyPickaxe",
+	"BuyUpgrade",
+	"BuyMerchant",
+	"Quest",
+	"Rebirth",
+	"SaveSlot",
+	"Claim",
+	"RedeemCode",
+	"Cosmetic",
+	"UpgradeDrones",
+}
 
 local cached: Remotes? = nil
 
@@ -99,6 +111,7 @@ local function build(folder: Instance): Remotes
 		Rebirth = folder:WaitForChild("Rebirth") :: RemoteFunction,
 		SaveSlot = folder:WaitForChild("SaveSlot") :: RemoteFunction,
 		Claim = folder:WaitForChild("Claim") :: RemoteFunction,
+		UpgradeDrones = folder:WaitForChild("UpgradeDrones") :: RemoteFunction,
 		RedeemCode = folder:WaitForChild("RedeemCode") :: RemoteFunction,
 		EquipPickaxe = folder:WaitForChild("EquipPickaxe") :: RemoteEvent,
 		BuyPass = folder:WaitForChild("BuyPass") :: RemoteEvent,

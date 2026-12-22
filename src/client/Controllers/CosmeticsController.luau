@@ -2,8 +2,8 @@
 --[[
 	CosmeticsController: the Skin Stall screen.
 
-	Four tabs. The crate tab shows the odds of a Star Crate and opens one. The others
-	(skins, trails, paint) have cards on the left and a big preview of the picked one on
+	Up to five tabs. The crate tab shows the odds of a Star Crate and opens one. The others
+	(skins, trails, paint, drone skins) have cards on the left and a big preview of the picked one on
 	the right, with one button that buys it, puts it on or takes it off. Only asks the
 	server (CosmeticService); what you own and wear comes back as Attributes. What a
 	crate has is decided on the server: the spinning here is just for show.
@@ -18,8 +18,10 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Drones = require(ReplicatedStorage.Shared.Drones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SkinFinish = require(ReplicatedStorage.Shared.SkinFinish)
+local DroneModel = require(script.Parent.Parent.DroneModel)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 
@@ -44,6 +46,9 @@ local TABS: { { Kind: Tab, Text: string } } = {
 	{ Kind = "Trail", Text = "Trails" },
 	{ Kind = "Paint", Text = "Paint" },
 }
+if Config.Cosmetics.DroneSkins then
+	table.insert(TABS, { Kind = "Drone" :: Tab, Text = "Drones" })
+end
 
 local panel: Frame? = nil
 local onOpen: () -> () = function() end
@@ -78,8 +83,8 @@ local function isWorn(item: Cosmetics.Item): boolean
 end
 
 local function colorOf(item: Cosmetics.Item): Color3
-	local skin = Cosmetics.skin(item.Id)
-	return if skin then Config.Cosmetics.Rarities[skin.Rarity].Color else PLAIN
+	local rarity = Cosmetics.rarityOf(item)
+	return if rarity then Config.Cosmetics.Rarities[rarity].Color else PLAIN
 end
 
 local function describe(item: Cosmetics.Item): string
@@ -87,6 +92,12 @@ local function describe(item: Cosmetics.Item): string
 	if skin then
 		local bonus = Cosmetics.coinBonus(skin.Id)
 		return if bonus > 0 then `{skin.Rarity}: +{bonus}% Coins` else `{skin.Rarity}: no bonus`
+	end
+	if item.Kind == "Drone" then
+		if player:GetAttribute("Drones") == 0 then
+			return `First drone at rebirth {Config.Drones.FirstRebirth}`
+		end
+		return `{Cosmetics.rarityOf(item) or ""}: for all your drones`
 	end
 	return if item.Kind == "Trail" then "Follows your swings" else "For your warehouse"
 end
@@ -374,9 +385,37 @@ local function drawPaint(parent: Instance, paint: Cosmetics.Paint)
 	piece(0.68, 0.15, 0.12, 0.1, paint.Trim)
 end
 
+-- A drone seen from the front: rotors, arms, body, camera eye and drill.
+local function drawDrone(parent: Instance, skin: Cosmetics.DroneSkin)
+	local function piece(x: number, y: number, w: number, h: number, color: Color3, round: number, turn: number?): Frame
+		local f = box(parent, UDim2.fromScale(x, y), UDim2.fromScale(w, h), color, turn)
+		Ui.corner(f, round)
+		Ui.stroke(f, Ui.Colors.Outline, 2)
+		return f
+	end
+	for _, side in { -1, 1 } do
+		piece(0.5 + side * 0.25, 0.4, 0.26, 0.1, skin.Frame, 4, side * -12)
+		piece(0.5 + side * 0.36, 0.34, 0.1, 0.26, skin.Frame, 4)
+		piece(0.5 + side * 0.36, 0.22, 0.28, 0.08, skin.Trim, 8)
+		piece(0.5 + side * 0.14, 0.86, 0.05, 0.2, skin.Frame, 3, side * -14)
+	end
+	piece(0.5, 0.82, 0.09, 0.26, skin.Glow, 4)
+	piece(0.5, 0.7, 0.18, 0.2, skin.Frame, 5)
+	Ui.shade(piece(0.5, 0.46, 0.36, 0.5, skin.Body, 16), 0.75)
+	piece(0.5, 0.27, 0.2, 0.12, skin.Trim, 6)
+	local eye = piece(0.5, 0.48, 0.2, 0.31, skin.Frame, 40)
+	local shine = box(eye, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.68, 0.68), skin.Glow)
+	Ui.corner(shine, 40)
+	local spark = box(eye, UDim2.fromScale(0.38, 0.36), UDim2.fromScale(0.22, 0.22), WHITE)
+	Ui.corner(spark, 20)
+end
+
 local function draw(parent: Instance, item: Cosmetics.Item)
 	local skin, trail, paint = Cosmetics.skin(item.Id), Cosmetics.trail(item.Id), Cosmetics.paint(item.Id)
-	if skin then
+	local drone = Cosmetics.droneSkin(item.Id)
+	if drone then
+		drawDrone(parent, drone)
+	elseif skin then
 		drawSkin(parent, skin)
 	elseif trail then
 		drawTrail(parent, trail)
@@ -703,6 +742,17 @@ function CosmeticsController.init()
 		action.Position = if both then UDim2.new(0.5, 5, 1, -12) else UDim2.new(0, 12, 1, -12)
 	end
 
+	-- Your drone, wearing the picked skin.
+	local droneView = DroneModel.viewport(stage)
+	local function droneLook(id: string): DroneModel.Look
+		local levels: { [string]: number } = {}
+		for _, upgrade in Drones.UpgradeIds do
+			local level = player:GetAttribute("Drone" .. upgrade)
+			levels[upgrade] = if typeof(level) == "number" then level else 0
+		end
+		return { IsMine = true, Skin = id, Levels = levels }
+	end
+
 	-- A copy of the pickaxe you use, wearing the picked skin.
 	local model: Model? = nil
 	local function showModel(skin: Cosmetics.Skin): boolean
@@ -823,6 +873,11 @@ function CosmeticsController.init()
 		local skin = Cosmetics.skin(item.Id)
 		local shown = skin ~= nil and showModel(skin)
 		view.Visible = shown
+		droneView.Frame.Visible = item.Kind == "Drone"
+		if item.Kind == "Drone" then
+			droneView.Show(droneLook(item.Id))
+			return
+		end
 		art.Size = if skin then UDim2.fromOffset(142, 142) else UDim2.fromOffset(216, 142)
 		if not shown then
 			draw(art, item)
@@ -838,6 +893,7 @@ function CosmeticsController.init()
 	local function showCrate()
 		found = nil
 		view.Visible = false
+		droneView.Frame.Visible = false
 		stage.BackgroundColor3 = STALL:Lerp(Ui.Colors.Outline, 0.45)
 		art:ClearAllChildren()
 		art.Rotation = 0
@@ -1059,15 +1115,18 @@ function CosmeticsController.init()
 	end)
 	loadPrices(refresh)
 
-	for _, name in { "Shards", "OwnedCosmetics", "WornSkin", "WornTrail", "WornPaint" } do
+	for _, name in { "Shards", "OwnedCosmetics", "WornSkin", "WornTrail", "WornPaint", "WornDrone" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	onOpen = function()
 		showKind(kind)
 	end
 
-	-- Turn the pickaxe slowly while the screen is open.
+	-- Turn the pickaxe or the drone slowly while the screen is open.
 	RunService.RenderStepped:Connect(function()
+		if frame.Visible and droneView.Frame.Visible then
+			droneView.Step(os.clock())
+		end
 		local handle = model and model.PrimaryPart
 		if frame.Visible and view.Visible and handle then
 			local length = handle.Size.Y

@@ -110,6 +110,9 @@ RefineryLayout.PieceButtons = {
 -- The rebirth gate: in the corner of the front yard, beside the right-hand door.
 RefineryLayout.RebirthGate = Vector2.new(49, -113.4)
 
+-- The Drone Bay: on the hatched spot between the two front doors.
+RefineryLayout.DroneBay = Vector2.new(0, -112.4)
+
 -- Keepsakes from the traveling merchant stand on the other side of the front yard.
 RefineryLayout.KeepsakeStand = Vector2.new(-49, -113.6)
 

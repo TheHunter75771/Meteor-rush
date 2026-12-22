@@ -671,11 +671,45 @@ Config.Village = {
 -- Rebirths give drones that mine meteors on their own. They pay Coins, don't use
 -- up the meteor, and are never sold.
 
+export type DroneUpgradeConfig = {
+	Order: number,
+	DisplayName: string,
+	PerLevel: number,
+	Prices: { number },
+}
+
 Config.Drones = {
 	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
 	MaxCount = 4, -- drones a player can have
+	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
+	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
+	Upgrades = {
+		-- share of the refinery's income, on top of Share below
+		Drill = {
+			Order = 1,
+			DisplayName = "Drill",
+			PerLevel = 0.005,
+			Prices = { 40000, 120000, 360000, 900000, 2000000 },
+		},
+		-- chance that a trip brings a star haul
+		Scanner = {
+			Order = 2,
+			DisplayName = "Scanner",
+			PerLevel = 0.02,
+			Prices = { 30000, 90000, 270000, 700000, 1500000 },
+		},
+		-- minutes for every hour away, on top of OfflineMinutes below
+		Battery = {
+			Order = 3,
+			DisplayName = "Battery",
+			PerLevel = 0.05,
+			Prices = { 30000, 90000, 270000, 700000, 1500000 },
+		},
+	} :: { [string]: DroneUpgradeConfig },
+	StarHaul = 3, -- a star haul pays this many times what the trip would
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
 	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
+	StudioFreeUpgrades = true, -- drone upgrades cost nothing in Studio, for testing
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 3, -- seconds, even for a meteor right by the base
@@ -690,6 +724,7 @@ Config.Drones = {
 	-- Where they wait: studs up, out from the back wall, and between two drones.
 	Dock = { Height = 27, Out = 9, Spacing = 10 },
 	ViewDistance = 600, -- drones farther from the camera than this aren't drawn
+	DecorDistance = 130, -- skin ornaments and upgrades are hidden past this (sooner on slow devices)
 	DetailDistance = 220, -- rotors and sparks stop past this
 	Size = 0.85, -- how big the drones are (1 = about 7.5 studs wide)
 	HumDistance = 60, -- studs from which a drone can be heard
@@ -1109,6 +1144,7 @@ export type RarityConfig = {
 }
 
 Config.Cosmetics = {
+	DroneSkins = false, -- drone skins at the Skin Stall; on once their painted models are ready
 	Rarities = {
 		Common = {
 			Order = 1,

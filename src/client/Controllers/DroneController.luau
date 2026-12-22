@@ -24,12 +24,12 @@ local SPARK = Color3.fromRGB(255, 150, 60)
 local DUST = Color3.fromRGB(150, 132, 118)
 local COIN = Color3.fromRGB(255, 214, 90)
 
-local ROTOR_SPEED = 26 -- radians per second
 local FOLLOW_SPEED = 12 -- how quickly it slides over when its trip changes in mid-air
 local TURN_SPEED = 5 -- how quickly a drone turns to face where it is going
 
 type View = {
 	Marker: Instance,
+	Key: string, -- of the look it was built with (see DroneModel.key)
 	Trip: Drones.Trip,
 	Aim: Vector3,
 	Phase0: number, -- so they don't all bob together
@@ -44,6 +44,7 @@ type View = {
 	At: Vector3, -- where it was drawn last
 	Shown: boolean,
 	Drilling: boolean,
+	Changed: RBXScriptConnection?,
 }
 
 local views: { [Instance]: View } = {}
@@ -74,18 +75,33 @@ local function readTrip(view: View)
 		Duration = numberOf(marker, "Duration"),
 	}
 	view.Aim = vectorOf(marker, "Aim")
-	for _, cargo in view.Drone.Cargo do
-		cargo.Transparency = if phase == "Back" then 0 else 1
-	end
+	DroneModel.setCargo(view.Drone, phase == "Back", marker:GetAttribute("StarHaul") == true)
 end
 
-local function addView(marker: Instance)
+local function lookOf(marker: Instance): DroneModel.Look
+	local levels: Drones.Levels = {}
+	for _, id in Drones.UpgradeIds do
+		levels[id] = numberOf(marker, id)
+	end
+	local skin = marker:GetAttribute("Skin")
+	return {
+		IsMine = marker:GetAttribute("Owner") == Players.LocalPlayer.UserId,
+		Skin = if typeof(skin) == "string" then skin else "",
+		Levels = levels,
+	}
+end
+
+local removeView: (marker: Instance) -> ()
+
+-- `old` is the same drone from before its look changed, so the new one starts there.
+local function addView(marker: Instance, old: View?)
 	if views[marker] then
 		return
 	end
-	local isMine = marker:GetAttribute("Owner") == Players.LocalPlayer.UserId
-	local drone = DroneModel.build(isMine)
-	local root, light = drone.Root, DroneModel.accent(isMine)
+	local look = lookOf(marker)
+	local drone = DroneModel.build(look)
+	local root, light = drone.Root, drone.Glow
+	local drill = Drones.levelOf(look.Levels, "Drill")
 
 	local tip = Instance.new("Attachment")
 	tip.Position = drone.Tip
@@ -96,8 +112,8 @@ local function addView(marker: Instance)
 	beam.Attachment0 = tip
 	beam.Attachment1 = target
 	beam.Color = ColorSequence.new(Color3.new(1, 1, 1), light)
-	beam.Width0 = 0.3
-	beam.Width1 = 0.9
+	beam.Width0 = 0.3 + drill * 0.06
+	beam.Width1 = 0.9 + drill * 0.18
 	beam.FaceCamera = true
 	beam.LightEmission = 1
 	beam.Transparency = NumberSequence.new(0.1, 0.35)
@@ -112,7 +128,7 @@ local function addView(marker: Instance)
 	sparks.Speed = NumberRange.new(6, 14)
 	sparks.SpreadAngle = Vector2.new(70, 70)
 	sparks.Acceleration = Vector3.new(0, -30, 0)
-	sparks.Rate = 22
+	sparks.Rate = 22 + drill * 5
 	sparks.Enabled = false
 	sparks.Parent = target
 	local dust = Instance.new("ParticleEmitter")
@@ -149,9 +165,10 @@ local function addView(marker: Instance)
 
 	local view: View = {
 		Marker = marker,
+		Key = DroneModel.key(look),
 		Trip = { Phase = "Dock", From = Vector3.zero, To = Vector3.zero, StartedAt = 0, Duration = 0 },
 		Aim = Vector3.zero,
-		Phase0 = math.random() * 10,
+		Phase0 = if old then old.Phase0 else math.random() * 10,
 		Drone = drone,
 		Beam = beam,
 		Target = target,
@@ -159,24 +176,34 @@ local function addView(marker: Instance)
 		Dust = dust,
 		Coins = coins,
 		Hum = hum,
-		Yaw = 0,
+		Yaw = if old then old.Yaw else 0,
 		At = Vector3.zero,
 		Shown = false,
 		Drilling = false,
+		Changed = nil,
 	}
 	views[marker] = view
 	readTrip(view)
 	-- Several values change together. Reading them all again each time is cheap.
-	marker.AttributeChanged:Connect(function()
-		readTrip(view)
+	view.Changed = marker.AttributeChanged:Connect(function()
+		if DroneModel.key(lookOf(marker)) ~= view.Key then
+			removeView(marker)
+			addView(marker, view)
+		else
+			readTrip(view)
+		end
 	end)
 end
 
-local function removeView(marker: Instance)
+function removeView(marker: Instance)
 	local view = views[marker]
 	if view then
 		views[marker] = nil
+		if view.Changed then
+			view.Changed:Disconnect()
+		end
 		view.Drone.Model:Destroy()
+		view.Drone.Decor:Destroy() -- it may be out of the model
 		view.Target:Destroy()
 	end
 end
@@ -225,11 +252,15 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 		* CFrame.Angles(lean, 0, 0)
 
 	-- On low graphics and slow devices the moving parts stop sooner.
-	local near = distance < Config.Drones.DetailDistance * math.max(0.4, NatureController.quality())
+	local quality = math.max(0.4, NatureController.quality())
+	local dressed = distance < Config.Drones.DecorDistance * quality
+	if dressed ~= (view.Drone.Decor.Parent ~= nil) then
+		view.Drone.Decor.Parent = if dressed then view.Drone.Model else nil
+	end
+	local near = distance < Config.Drones.DetailDistance * quality
 	if near then
 		for i, rotor in view.Drone.Rotors do
-			local way = if i % 2 == 0 then 1 else -1
-			rotor.Weld.C0 = rotor.Home * CFrame.Angles(0, clock * ROTOR_SPEED * way, 0) * rotor.Offset
+			rotor.Weld.C0 = DroneModel.spin(rotor, i, clock)
 		end
 	end
 	local heard = distance < Config.Drones.HumDistance and Config.Drones.HumVolume > 0
@@ -264,7 +295,9 @@ function DroneController.init()
 
 	task.spawn(function()
 		local folder = Workspace:WaitForChild(Drones.FOLDER)
-		folder.ChildAdded:Connect(addView)
+		folder.ChildAdded:Connect(function(marker)
+			addView(marker)
+		end)
 		folder.ChildRemoved:Connect(removeView)
 		for _, marker in folder:GetChildren() do
 			addView(marker)
