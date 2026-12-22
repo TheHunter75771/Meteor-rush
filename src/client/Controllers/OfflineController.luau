@@ -13,13 +13,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
+local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
 
 local OfflineController = {}
-
-local GRAY = Color3.fromRGB(120, 122, 168)
 
 local shown: Frame? = nil
 
@@ -51,7 +50,7 @@ function OfflineController.init()
 	card.Name = "OfflineCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.Size = UDim2.fromOffset(380, 262)
+	card.Size = UDim2.fromOffset(400, 266)
 	card.BackgroundColor3 = Ui.Colors.Card
 	card.Active = true
 	card.Visible = false
@@ -61,28 +60,12 @@ function OfflineController.init()
 	Ui.chunky(card, 22, 4)
 	Ui.fit(card)
 
-	Ui.label({
-		Name = "Title",
-		Text = "Welcome back!",
-		Size = UDim2.new(1, -120, 0, 36),
-		Position = UDim2.new(0.5, 0, 0, 14),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Parent = card,
-	})
-	local close = Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(46, 44),
-		Position = UDim2.new(1, -10, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = card,
-	})
+	Look.header(card, "Welcome back!", Ui.Colors.Info, Look.icon("Clock"))
 	local story = Ui.label({
 		Name = "Story",
 		Text = "",
 		Size = UDim2.new(1, -40, 0, 22),
-		Position = UDim2.fromOffset(20, 60),
+		Position = UDim2.fromOffset(20, 69),
 		Color = Ui.Colors.Soft,
 		Parent = card,
 	})
@@ -90,14 +73,13 @@ function OfflineController.init()
 	local well = Instance.new("Frame")
 	well.Name = "Amount"
 	well.Size = UDim2.new(1, -40, 0, 60)
-	well.Position = UDim2.fromOffset(20, 90)
+	well.Position = UDim2.fromOffset(20, 98)
 	well.BackgroundColor3 = Ui.Colors.Well
 	well.Parent = card
-	Ui.corner(well, 16)
-	Ui.stroke(well, Ui.Colors.Outline, 3)
+	Ui.well(well)
 	Ui.coin({
-		Size = 40,
-		Position = UDim2.new(0, 14, 0.5, 0),
+		Size = 48,
+		Position = UDim2.new(0, 10, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = well,
 	})
@@ -115,7 +97,7 @@ function OfflineController.init()
 		Name = "Collect",
 		Text = "Collect",
 		Size = UDim2.fromOffset(220, 56),
-		Position = UDim2.new(0.5, 0, 0, 162),
+		Position = UDim2.new(0.5, 0, 0, 168),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Color = Ui.Colors.Good,
 		Parent = card,
@@ -124,7 +106,7 @@ function OfflineController.init()
 		Name = "Limit",
 		Text = `Your refinery earns for up to {Config.Offline.MaxHours} hours while you're away.`,
 		Size = UDim2.new(1, -40, 0, 18),
-		Position = UDim2.fromOffset(20, 230),
+		Position = UDim2.fromOffset(20, 234),
 		Color = Ui.Colors.Soft,
 		Parent = card,
 	})
@@ -146,11 +128,11 @@ function OfflineController.init()
 			then `You were away {describeTime(away)}. {makers} made:`
 			else `{makers} made this while you were away:`
 		collect.Text = if busy then "..." else "Collect"
-		collect.BackgroundColor3 = if busy then GRAY else Ui.Colors.Good
+		collect.BackgroundColor3 = if busy then Ui.Colors.Off else Ui.Colors.Good
 		Ui.setOpen(card, show)
 	end
 
-	close.Activated:Connect(function()
+	Look.close(card, function()
 		closed = true
 		refresh()
 		HudController.notify("Your Coins are saved for your next visit.", "info")

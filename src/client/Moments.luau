@@ -18,12 +18,13 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Look = require(script.Parent.Look)
 local Ui = require(script.Parent.Ui)
 local WorldSound = require(script.Parent.WorldSound)
 
 local Moments = {}
 
-local WIDTH, HEIGHT = 400, 118
+local WIDTH, HEIGHT = 440, 118
 local CONFETTI_COLORS = {
 	Ui.Colors.Gold,
 	Ui.Colors.Good,
@@ -122,6 +123,7 @@ local function showReward(kicker: string, title: string, reward: string)
 	card.Parent = screen
 	Ui.chunky(card, 20, 4)
 	Ui.topper(card, 150)
+	Look.disc(card, Look.icon("Gift"), 84, Vector2.new(17, 17))
 	for i, line in
 		{
 			{ Name = "Kicker", Text = kicker, Height = 24, Color = Ui.Colors.Good },
@@ -132,9 +134,8 @@ local function showReward(kicker: string, title: string, reward: string)
 		Ui.label({
 			Name = line.Name,
 			Text = line.Text,
-			Size = UDim2.new(1, -36, 0, line.Height),
-			Position = UDim2.new(0.5, 0, 0, ({ 14, 41, 80 })[i]),
-			AnchorPoint = Vector2.new(0.5, 0),
+			Size = UDim2.new(1, -134, 0, line.Height),
+			Position = UDim2.fromOffset(116, ({ 14, 41, 80 })[i]),
 			Color = line.Color,
 			Parent = card,
 		})

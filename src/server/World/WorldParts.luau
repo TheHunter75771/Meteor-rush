@@ -130,7 +130,7 @@ function WorldParts.worldLabel(props: {
 	title.Size = UDim2.fromScale(0.9, if hasSubtitle then 0.5 else 0.7)
 	title.Text = props.Title
 	title.TextScaled = true
-	title.Font = Enum.Font.FredokaOne
+	title.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	title.TextColor3 = props.Accent
 	title.Parent = panel
 	if hasSubtitle then

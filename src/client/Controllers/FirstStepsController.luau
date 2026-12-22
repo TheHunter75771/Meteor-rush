@@ -25,6 +25,7 @@ local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local MiningController = require(script.Parent.MiningController)
 local QuestController = require(script.Parent.QuestController)
+local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -144,23 +145,18 @@ local function buildCard()
 	card.Name = "RadioCard"
 	card.AnchorPoint = Vector2.new(0.5, 1)
 	card.Position = UDim2.new(0.5, 0, 1, -20) -- the talk window opens over it
-	card.Size = UDim2.fromOffset(470, 104)
+	card.Size = UDim2.fromOffset(490, 104)
 	card.BackgroundColor3 = Ui.Colors.Panel
 	card.BackgroundTransparency = 0.1
 	card.Visible = false
 	card.Parent = Ui.getScreen()
 	Ui.chunky(card, 18, 3)
-	Ui.radioIcon({
-		Size = 54,
-		Position = UDim2.new(0, 16, 0.5, 4),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Parent = card,
-	})
+	Look.disc(card, Ui.radioIcon, 72, Vector2.new(14, 16))
 	fromLabel = Ui.label({
 		Name = "From",
 		Text = "",
-		Size = UDim2.new(1, -100, 0, 20),
-		Position = UDim2.fromOffset(86, 9),
+		Size = UDim2.new(1, -116, 0, 20),
+		Position = UDim2.fromOffset(98, 9),
 		Color = Ui.Colors.Accent,
 		Parent = card,
 	})
@@ -168,8 +164,8 @@ local function buildCard()
 	speech = Ui.label({
 		Name = "Speech",
 		Text = "",
-		Size = UDim2.new(1, -100, 0, 64),
-		Position = UDim2.fromOffset(86, 32),
+		Size = UDim2.new(1, -116, 0, 64),
+		Position = UDim2.fromOffset(98, 32),
 		Parent = card,
 	})
 	speech.TextScaled = false

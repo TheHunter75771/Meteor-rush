@@ -20,6 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BuySound = require(script.Parent.Parent.BuySound)
 local DroneModel = require(script.Parent.Parent.DroneModel)
 local HudController = require(script.Parent.HudController)
+local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -28,11 +29,12 @@ local player = Players.LocalPlayer
 local DroneBayController = {}
 
 local TAG = "DroneBayPrompt"
-local WIDTH, HEIGHT = 780, 452
+local WIDTH, HEIGHT = 800, 446
+local TOP = 72 -- where the picture and the rows start
 local SIDE = 270 -- width of the picture
-local TEAL = Color3.fromRGB(34, 156, 196)
-local GRAY = Color3.fromRGB(120, 122, 168)
-local UNLIT = Color3.fromRGB(58, 58, 92)
+local TEAL = Color3.fromRGB(30, 130, 166)
+local UNLIT = Color3.fromRGB(38, 44, 56)
+local PICTURES: { [string]: string } = { Drill = "PickSteel", Scanner = "Scanner", Battery = "Battery" }
 local FREE = Config.Drones.StudioFree and RunService:IsStudio()
 
 -- The same colors as the lights on the bay's board.
@@ -119,41 +121,16 @@ local function build(): Frame
 	Ui.chunky(window, 24, 5)
 	Ui.fit(window)
 
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, -92, 0, 58)
-	header.Position = UDim2.fromOffset(10, 10)
-	header.BackgroundColor3 = TEAL
-	header.Parent = window
-	Ui.chunky(header, 18, 3)
-	Ui.label({
-		Name = "Title",
-		Text = "Drone Bay",
-		Size = UDim2.new(1, -28, 0, 38),
-		Position = UDim2.fromOffset(14, 10),
-		Parent = header,
-	})
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(60, 58),
-		Position = UDim2.new(1, -12, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = window,
-	}).Activated
-		:Connect(DroneBayController.close)
+	Look.header(window, "Drone Bay", TEAL, Look.icon("Drone"))
+	Look.close(window, DroneBayController.close)
 
 	-- Your drone.
-	local stage = Instance.new("Frame")
-	stage.Name = "Stage"
-	stage.Position = UDim2.fromOffset(16, 82)
-	stage.Size = UDim2.fromOffset(SIDE, HEIGHT - 98)
-	stage.BackgroundColor3 = TEAL:Lerp(Ui.Colors.Outline, 0.45)
-	stage.Parent = window
-	Ui.corner(stage, 18)
-	Ui.stroke(stage, Ui.Colors.Outline, 3)
-	Ui.shade(stage, 0.45)
+	local stage = Look.scene(
+		window,
+		Vector2.new(SIDE, HEIGHT - TOP - 16),
+		Vector2.new(16, TOP),
+		{ Color = TEAL, Rays = true, Stars = 20 }
+	).Frame
 	local view = DroneModel.viewport(stage)
 	view.Frame.Size = UDim2.new(1, 0, 1, -96)
 	local count = Ui.label({
@@ -184,29 +161,24 @@ local function build(): Frame
 	local rows: { [string]: Row } = {}
 	local busy = false
 	local left = SIDE + 32
-	local height = (HEIGHT - 98 - (#Drones.UpgradeIds - 1) * 10) / #Drones.UpgradeIds
+	local height = (HEIGHT - TOP - 16 - (#Drones.UpgradeIds - 1) * 10) / #Drones.UpgradeIds
 	for i, id in Drones.UpgradeIds do
 		local color = COLORS[id]
 		local box = Instance.new("Frame")
 		box.Name = id
-		box.Position = UDim2.fromOffset(left, 82 + (i - 1) * (height + 10))
+		box.Position = UDim2.fromOffset(left, TOP + (i - 1) * (height + 10))
 		box.Size = UDim2.fromOffset(WIDTH - left - 16, height)
-		box.BackgroundColor3 = Ui.Colors.Well
+		box.BackgroundColor3 = Ui.Colors.Panel
 		box.Parent = window
-		Ui.corner(box, 16)
-		Ui.stroke(box, Ui.Colors.Outline, 3)
-		local band = Instance.new("Frame")
-		band.Name = "Band"
-		band.Position = UDim2.fromOffset(8, 10)
-		band.Size = UDim2.new(0, 8, 1, -20)
-		band.BackgroundColor3 = color
-		band.Parent = box
-		Ui.corner(band, 4)
+		Ui.chunky(box, 16, 3)
+		local disc = Look.disc(box, Look.icon(PICTURES[id]), 62, Vector2.new(12, 0))
+		disc.AnchorPoint = Vector2.new(0, 0.5)
+		disc.Position = UDim2.new(0, 12, 0.5, 0)
 		local name = Ui.label({
 			Name = "Name",
 			Text = Config.Drones.Upgrades[id].DisplayName,
-			Size = UDim2.fromOffset(130, 30),
-			Position = UDim2.fromOffset(28, 8),
+			Size = UDim2.fromOffset(100, 28),
+			Position = UDim2.fromOffset(84, 10),
 			Color = color,
 			Parent = box,
 		})
@@ -214,16 +186,16 @@ local function build(): Frame
 		local now = Ui.label({
 			Name = "Now",
 			Text = "",
-			Size = UDim2.fromOffset(244, 26),
-			Position = UDim2.fromOffset(28, 42),
+			Size = UDim2.fromOffset(222, 26),
+			Position = UDim2.fromOffset(84, 42),
 			Parent = box,
 		})
 		now.TextXAlignment = Enum.TextXAlignment.Left
 		local about = Ui.label({
 			Name = "About",
 			Text = ABOUT[id],
-			Size = UDim2.fromOffset(244, 20),
-			Position = UDim2.fromOffset(28, 72),
+			Size = UDim2.fromOffset(222, 20),
+			Position = UDim2.fromOffset(84, 72),
 			Color = Ui.Colors.Soft,
 			Parent = box,
 		})
@@ -232,18 +204,18 @@ local function build(): Frame
 		for level = 1, Drones.maxLevel(id) do
 			local pip = Instance.new("Frame")
 			pip.Name = "Pip" .. level
-			pip.Position = UDim2.fromOffset(162 + (level - 1) * 23, 15)
+			pip.Position = UDim2.fromOffset(190 + (level - 1) * 23, 15)
 			pip.Size = UDim2.fromOffset(18, 18)
 			pip.BackgroundColor3 = UNLIT
 			pip.Parent = box
-			Ui.corner(pip, 5)
+			Ui.tube(pip, 4)
 			Ui.stroke(pip, Ui.Colors.Outline, 2)
 			table.insert(pips, pip)
 		end
 		local button = Ui.button({
 			Name = "Buy",
 			Text = "",
-			Size = UDim2.fromOffset(150, 68),
+			Size = UDim2.fromOffset(148, 64),
 			Position = UDim2.new(1, -14, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Parent = box,
@@ -293,10 +265,10 @@ local function build(): Frame
 			end
 			if price == nil then
 				row.Button.Text = "MAX"
-				row.Button.BackgroundColor3 = GRAY
+				row.Button.BackgroundColor3 = Ui.Colors.Off
 			elseif drones == 0 then
 				row.Button.Text = "LOCKED"
-				row.Button.BackgroundColor3 = GRAY
+				row.Button.BackgroundColor3 = Ui.Colors.Off
 			else
 				row.Button.Text = if FREE then "FREE TEST" else Ui.formatNumber(price)
 				row.Button.BackgroundColor3 = if FREE or coins >= price then Ui.Colors.Good else Ui.Colors.Bad

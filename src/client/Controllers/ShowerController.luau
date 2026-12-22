@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Look = require(script.Parent.Parent.Look)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -78,7 +79,10 @@ local function playSound(speed: number)
 	end)
 end
 
-local banner: TextLabel? = nil
+local BANNER_AT = 0.2 -- down the screen
+local BANNER_TIME = 5 -- seconds; after that the timer at the top counts on its own
+
+local banner: Frame? = nil
 local away = false
 local refresh: (() -> ())? = nil
 
@@ -93,7 +97,7 @@ end
 -- Moves the big banner down when something else sits under the top bar.
 function ShowerController.setBannerDrop(pixels: number)
 	if banner then
-		banner.Position = UDim2.new(0.5, 0, 0.24, pixels)
+		banner.Position = UDim2.new(0.5, 0, BANNER_AT, pixels)
 	end
 end
 
@@ -125,24 +129,37 @@ function ShowerController.init()
 	pillLabel.TextXAlignment = Enum.TextXAlignment.Left
 
 	-- Big banner ------------------------------------------------------------
+	-- Only up for a moment, so it doesn't hang over the health bar of a meteor.
+	local plate =
+		Look.box("ShowerBanner", UDim2.fromOffset(440, 64), UDim2.fromScale(0.5, BANNER_AT), Ui.Colors.Bad, screen)
+	plate.AnchorPoint = Vector2.new(0.5, 0.5)
+	plate.Visible = false
+	banner = plate
+	Ui.chunky(plate, 18, 4)
+	Ui.topper(plate, 170)
+	for side = 0, 1 do
+		Ui.meteorIcon({
+			Size = 46,
+			Position = UDim2.new(side, if side == 0 then 34 else -34, 0.5, 0),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Parent = plate,
+		})
+	end
 	local bigText = Ui.label({
-		Name = "ShowerBanner",
+		Name = "Words",
 		Text = "",
-		Size = UDim2.fromOffset(400, 46),
-		Position = UDim2.fromScale(0.5, 0.24),
+		Size = UDim2.new(1, -124, 0, 36),
+		Position = UDim2.fromScale(0.5, 0.52),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Color = Color3.fromRGB(255, 90, 70),
-		Parent = screen,
+		Parent = plate,
 	})
-	bigText.Visible = false
-	banner = bigText
-	Ui.outline(bigText, 3)
+	Ui.outline(bigText, 2)
 	local bannerScale = Instance.new("UIScale")
-	bannerScale.Parent = bigText
+	bannerScale.Parent = plate
 	local bannerPulse = TweenService:Create(
 		bannerScale,
 		TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Scale = 1.08 }
+		{ Scale = 1.05 }
 	)
 
 	-- Sky ---------------------------------------------------------------------
@@ -160,6 +177,12 @@ function ShowerController.init()
 		}):Play()
 	end
 
+	local function hideBanner()
+		plate.Visible = false
+		bannerPulse:Cancel()
+		bannerScale.Scale = 1
+	end
+
 	local currentPhase = ""
 	local function onPhase()
 		local phase = if away then "Idle" else getPhase()
@@ -170,16 +193,19 @@ function ShowerController.init()
 		currentPhase = phase
 		applySky(phase)
 		if phase == "Idle" then
-			bigText.Visible = false
-			bannerPulse:Cancel()
-			bannerScale.Scale = 1
+			hideBanner()
 			pill.BackgroundColor3 = IDLE_COLOR
 		else
-			bigText.Visible = true
+			local color = if phase == "Warning" then Ui.Colors.Bad else Ui.Colors.Info
+			plate.BackgroundColor3 = color
+			pill.BackgroundColor3 = color
+			plate.Visible = true
 			bannerPulse:Play()
-			local color = if phase == "Warning" then Color3.fromRGB(255, 90, 70) else Color3.fromRGB(120, 200, 255)
-			bigText.TextColor3 = color
-			pill.BackgroundColor3 = if phase == "Warning" then Ui.Colors.Bad else Color3.fromRGB(64, 156, 255)
+			task.delay(BANNER_TIME, function()
+				if currentPhase == phase then
+					hideBanner()
+				end
+			end)
 			playSound(if phase == "Warning" then 0.5 else 0.7)
 		end
 	end

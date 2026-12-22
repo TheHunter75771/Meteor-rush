@@ -259,16 +259,16 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	local back = Instance.new("Frame")
 	back.Name = "Back"
 	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
-	back.BackgroundTransparency = 0.15
+	back.BackgroundColor3 = Color3.fromRGB(15, 19, 27)
+	back.BackgroundTransparency = 0.05
 	back.BorderSizePixel = 0
 	back.Parent = gui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.CornerRadius = UDim.new(0.16, 0)
 	corner.Parent = back
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(0, 0, 0)
-	stroke.Thickness = 1.5
+	stroke.Color = Color3.fromRGB(186, 196, 212) -- the bare metal of the rims on the HUD
+	stroke.Thickness = 2
 	stroke.Parent = back
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0.15, 0)
@@ -284,7 +284,7 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.3, 0)
+	fillCorner.CornerRadius = UDim.new(0.16, 0)
 	fillCorner.Parent = fill
 	local gradient = Instance.new("UIGradient")
 	gradient.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(Color3.new(0, 0, 0), 0.25))
@@ -295,7 +295,7 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	label.Name = "Value"
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
@@ -926,7 +926,7 @@ function MeteorService.spawn(
 			then `{planet.Ore.DisplayName:upper()} x{planet.Ore.Worth}`
 			else `{if rare then rare.Label else "GOLDEN"} x{oreMultiplier}`
 		text.TextScaled = true
-		text.Font = Enum.Font.FredokaOne
+		text.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 		text.TextColor3 = look.glow
 		text.TextStrokeTransparency = 0.2
 		text.Parent = label
@@ -1283,7 +1283,7 @@ function MeteorService.harden(meteor: Meteor): boolean
 	text.BackgroundTransparency = 1
 	text.Text = `OBSIDIAN x{obsidian.Ore}\nneeds {Config.Pickaxes[obsidian.Pickaxe].DisplayName}`
 	text.TextScaled = true
-	text.Font = Enum.Font.FredokaOne
+	text.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	text.TextColor3 = Color3.fromRGB(200, 160, 255)
 	text.TextStrokeTransparency = 0.2
 	text.Parent = label

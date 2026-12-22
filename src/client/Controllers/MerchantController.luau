@@ -20,6 +20,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local BuySound = require(script.Parent.Parent.BuySound)
 local HudController = require(script.Parent.HudController)
+local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -28,10 +29,9 @@ local MerchantController = {}
 local player = Players.LocalPlayer
 local settings = Config.WorldEvents.Merchant
 
-local GRAY = Color3.fromRGB(120, 122, 168)
-local PURPLE = Color3.fromRGB(128, 78, 190)
-local CREAM = Color3.fromRGB(255, 240, 214)
-local WOOD = Color3.fromRGB(150, 98, 58)
+local PURPLE = Color3.fromRGB(104, 60, 150)
+local CREAM = Color3.fromRGB(232, 214, 182)
+local WOOD = Color3.fromRGB(122, 78, 44)
 local WHITE = Color3.new(1, 1, 1)
 
 local CARD, CARD_HEIGHT, GAP, EDGE = 182, 318, 12, 18 -- the cards, in UI pixels
@@ -181,7 +181,7 @@ local function refreshCard(card: Card)
 		padding.PaddingLeft = if taken then UDim.new(0.08, 0) else UDim.new(0, 42) -- room for the coin
 	end
 	card.Button.BackgroundColor3 = if taken
-		then GRAY
+		then Ui.Colors.Off
 		elseif getNumber("Coins") < price then Ui.Colors.Bad
 		else Ui.Colors.Good
 	showModel(card)
@@ -260,8 +260,8 @@ end
 -- The picture of a card: light behind the thing, sparkles, a plank to stand on.
 local function buildStage(parent: Frame): (Frame, ViewportFrame, Camera)
 	local stage = box(parent, "Stage", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 0, STAGE), PURPLE)
-	Ui.corner(stage, 14)
-	Ui.shade(stage, 0.5)
+	Ui.shade(stage, 0.4)
+	Ui.well(stage)
 	-- The rays are short enough to stay inside; Roblox doesn't clip what is turned.
 	for i = 0, 5 do
 		local ray = box(stage, "Ray", UDim2.new(0.5, 0, 0.5, -6), UDim2.fromOffset(12, 122), WHITE)
@@ -278,7 +278,7 @@ local function buildStage(parent: Frame): (Frame, ViewportFrame, Camera)
 		spark.BackgroundTransparency = 0.35
 	end
 	local plank = box(stage, "Plank", UDim2.new(0, 0, 1, -20), UDim2.new(1, 0, 0, 20), WOOD)
-	Ui.corner(plank, 6)
+	Ui.corner(plank, 3)
 	Ui.stroke(plank, Ui.Colors.Outline, 2)
 	Ui.shade(plank, 0.7)
 	local shadow = box(stage, "Shadow", UDim2.new(0.5, 0, 1, -21), UDim2.fromOffset(96, 12), Color3.new())
@@ -303,13 +303,11 @@ end
 
 local function buildCard(parent: Frame, index: number): Card
 	local place = UDim2.fromOffset(EDGE + (index - 1) * (CARD + GAP), TOP)
-	local frame = box(parent, "Card" .. index, place, UDim2.fromOffset(CARD, CARD_HEIGHT), Ui.Colors.Well)
-	Ui.corner(frame, 18)
-	Ui.stroke(frame, Ui.Colors.Outline, 3)
+	local frame = box(parent, "Card" .. index, place, UDim2.fromOffset(CARD, CARD_HEIGHT), Ui.Colors.Panel)
+	Ui.chunky(frame, 18, 3)
 	local stage, view, camera = buildStage(frame)
 	local badge = box(frame, "Badge", UDim2.fromOffset(14, 14), UDim2.fromOffset(104, 26), PURPLE)
-	Ui.corner(badge, 13)
-	Ui.stroke(badge, Ui.Colors.Outline, 2)
+	Ui.chunky(badge, 10, 2)
 	local badgeText = Ui.label({
 		Name = "Text",
 		Text = "",
@@ -380,7 +378,7 @@ local function buildAwning(parent: Frame, width: number)
 	local step = (width - 20) / STRIPES
 	local rail = box(parent, "Rail", UDim2.fromOffset(10, 78), UDim2.new(1, -20, 0, 12), WOOD)
 	rail.ZIndex = 2
-	Ui.corner(rail, 6)
+	Ui.corner(rail, 3)
 	Ui.stroke(rail, Ui.Colors.Outline, 2)
 	Ui.shade(rail, 0.7)
 	for i = 0, STRIPES - 1 do
@@ -388,7 +386,7 @@ local function buildAwning(parent: Frame, width: number)
 		local color = if i % 2 == 0 then PURPLE else CREAM
 		local stripe = box(parent, "Stripe", UDim2.fromOffset(x, 88), UDim2.fromOffset(step, 48), color)
 		Ui.corner(stripe, 20)
-		Ui.stroke(stripe, Ui.Colors.Outline, 2)
+		Ui.shade(stripe, 0.62)
 	end
 	for i = 0, STRIPES - 1 do
 		-- Only the lower end is round: this fills the upper corners.
@@ -416,16 +414,7 @@ local function buildWindow()
 	Ui.chunky(frame, 22, 5)
 	Ui.fit(frame)
 	buildAwning(frame, width)
-	local header = box(frame, "Header", UDim2.fromOffset(10, 10), UDim2.new(1, -86, 0, 56), PURPLE)
-	Ui.chunky(header, 16, 3)
-	local title = Ui.label({
-		Name = "Title",
-		Text = "Traveling merchant",
-		Size = UDim2.new(1, -390, 0, 34),
-		Position = UDim2.fromOffset(16, 11),
-		Parent = header,
-	})
-	title.TextXAlignment = Enum.TextXAlignment.Left
+	local header = Look.header(frame, "Traveling merchant", PURPLE, Look.icon("Bag3"))
 	local leaves = Ui.label({
 		Name = "Leaves",
 		Text = "",
@@ -440,8 +429,7 @@ local function buildWindow()
 	-- What you have to spend.
 	local purse = box(header, "Purse", UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(150, 38), Ui.Colors.Well)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
-	Ui.corner(purse, 19)
-	Ui.stroke(purse, Ui.Colors.Outline, 2)
+	Ui.well(purse)
 	Ui.coin({ Size = 28, Position = UDim2.new(0, 6, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = purse })
 	coinsLabel = Ui.label({
 		Name = "Coins",
@@ -451,16 +439,7 @@ local function buildWindow()
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = purse,
 	})
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(56, 56),
-		Position = UDim2.new(1, -10, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = frame,
-	}).Activated
-		:Connect(MerchantController.close)
+	Look.close(frame, MerchantController.close)
 	for i = 1, count do
 		table.insert(cards, buildCard(frame, i))
 	end
@@ -479,20 +458,28 @@ end
 -- "Star Whetstone 9:41" at the bottom of the screen, where nothing else stands.
 local function buildCharmTimers()
 	for i, charm in settings.Charms do
+		local chip = Look.box(
+			"CharmTimer" .. charm.Id,
+			UDim2.fromOffset(204, 30),
+			UDim2.new(0.5, 0, 1, -14 - (i - 1) * 34),
+			PURPLE,
+			Ui.getScreen()
+		)
+		chip.AnchorPoint = Vector2.new(0.5, 1)
+		chip.ZIndex = 0 -- the talk window opens over them
+		Ui.chunky(chip, 10, 2)
 		local label = Ui.label({
-			Name = "CharmTimer" .. charm.Id,
+			Name = "Text",
 			Text = "",
-			Size = UDim2.fromOffset(190, 22),
-			Position = UDim2.new(0.5, 0, 1, -20 - (i - 1) * 22),
-			AnchorPoint = Vector2.new(0.5, 1),
-			Color = Color3.fromRGB(214, 180, 255),
-			Parent = Ui.getScreen(),
+			Size = UDim2.new(1, -20, 0, 20),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Parent = chip,
 		})
-		label.ZIndex = 0 -- the talk window opens over them
 		local attribute = WorldEvents.charmAttribute(charm.Id)
 		local function update()
 			local left = getNumber(attribute)
-			label.Visible = left > 0
+			chip.Visible = left > 0
 			label.Text = string.format("%s %d:%02d", charm.DisplayName, left // 60, left % 60)
 		end
 		player:GetAttributeChangedSignal(attribute):Connect(update)
