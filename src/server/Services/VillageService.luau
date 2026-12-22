@@ -39,6 +39,7 @@ local function showPickaxe(spot: BasePart)
 		end
 	end
 	model:SetAttribute("ShopItem", "Pickaxe" .. pickaxe.Id)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the menu copies it, so never half of it
 	model.Parent = spot.Parent
 end
 
@@ -51,6 +52,7 @@ local function showBackpack(spot: BasePart)
 	-- stand is turned round to show the bag to the customer.
 	local stand = Instance.new("Model")
 	stand.Name = "BackpackStand"
+	stand.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the menu copies it, so never half of it
 	local torso = Instance.new("Part")
 	torso.Name = "UpperTorso"
 	torso.Size = Vector3.new(1.8, 1.7, 0.9)

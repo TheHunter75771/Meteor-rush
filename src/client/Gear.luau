@@ -19,7 +19,8 @@ local function onDisplay(key: string): Model?
 		if spot:GetAttribute("ShopItem") == key and spot.Parent then
 			for _, item in spot.Parent:GetChildren() do
 				if item:IsA("Model") and item:GetAttribute("ShopItem") == key then
-					return item
+					-- While you join, the model can arrive before any of its parts.
+					return if item:FindFirstChildWhichIsA("BasePart", true) then item else nil
 				end
 			end
 		end
