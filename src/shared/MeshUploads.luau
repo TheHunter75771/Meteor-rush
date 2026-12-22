@@ -873,18 +873,18 @@ return {
 		Giant = "128336893100443", -- giant/Giant.glb
 	} :: { [string]: string },
 	Drones = {
-		DroneBee = "86528339151754", -- drones/DroneBee.glb
-		DroneBody = "82200518090536", -- drones/DroneBody.glb
-		DroneComet = "134903805999711", -- drones/DroneComet.glb
-		DroneDragon = "72131928485363", -- drones/DroneDragon.glb
-		DroneLadybug = "140368707887722", -- drones/DroneLadybug.glb
-		DroneOre = "99926988821076", -- drones/DroneOre.glb
-		DroneOreGlow = "110470276197390", -- drones/DroneOreGlow.glb
-		DronePhoenix = "130653995038092", -- drones/DronePhoenix.glb
-		DroneRescue = "112658765182148", -- drones/DroneRescue.glb
-		DroneRotor = "123107375166119", -- drones/DroneRotor.glb
-		DroneShark = "101540830419091", -- drones/DroneShark.glb
-		DroneUfo = "116399952757339", -- drones/DroneUfo.glb
+		DroneBee = "84760384329624", -- drones/DroneBee.glb
+		DroneBody = "84760384329624", -- drones/DroneBody.glb
+		DroneComet = "84760384329624", -- drones/DroneComet.glb
+		DroneDragon = "84760384329624", -- drones/DroneDragon.glb
+		DroneLadybug = "84760384329624", -- drones/DroneLadybug.glb
+		DroneOre = "84760384329624", -- drones/DroneOre.glb
+		DroneOreGlow = "84760384329624", -- drones/DroneOreGlow.glb
+		DronePhoenix = "84760384329624", -- drones/DronePhoenix.glb
+		DroneRescue = "84760384329624", -- drones/DroneRescue.glb
+		DroneRotor = "84760384329624", -- drones/DroneRotor.glb
+		DroneShark = "84760384329624", -- drones/DroneShark.glb
+		DroneUfo = "84760384329624", -- drones/DroneUfo.glb
 	} :: { [string]: string },
 	Wildlife = {
 		ButterflyBody = "90092841696947", -- wildlife/ButterflyBody.glb
