@@ -11,7 +11,13 @@
 	of them. They pay Coins and not ore, because the refinery is usually busy.
 
 	How many drones a player has follows from data.Rebirths, so nothing about them
-	is saved. There are no remotes: players can't ask for anything here.
+	is saved. What is saved is their upgrades, data.DroneLevels.
+
+	- UpgradeDrones (RemoteFunction): the client asks for the next level of an upgrade
+	  and says which level it thinks the player has, so a double tap can't buy two. The
+	  server checks they stand at their own Drone Bay, have a drone and can pay.
+	- Better drills raise the share, scanners sometimes find a star haul that pays more,
+	  and batteries add to offline earnings (see OfflineService).
 ]]
 
 local Players = game:GetService("Players")
@@ -24,14 +30,19 @@ local Drones = require(ReplicatedStorage.Shared.Drones)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local MapService = require(script.Parent.MapService)
 local MeteorService = require(script.Parent.MeteorService)
 local PlotService = require(script.Parent.PlotService)
 local QuestService = require(script.Parent.QuestService)
 local RefineryService = require(script.Parent.RefineryService)
+local StationService = require(script.Parent.StationService)
+local DroneBay = require(script.Parent.Parent.World.DroneBay)
 local DroneKit = require(script.Parent.Parent.World.DroneKit)
 
 local DroneService = {}
 
+local STATION = "DroneBay"
+local TESTING = Config.Drones.StudioFreeUpgrades and RunService:IsStudio()
 local STEP_TIME = 0.25 -- seconds between checks
 
 type Drone = {
@@ -39,12 +50,14 @@ type Drone = {
 	Dock: Vector3,
 	Trip: Drones.Trip,
 	MeteorId: string?,
+	StarHaul: boolean, -- it is carrying one home
 	LeftAt: number, -- when it last left the dock
 	PaidAt: number, -- when it last paid
 }
 
 local fleets: { [Player]: { Drone } } = {}
 local remainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
+local testLevels: { [Player]: Drones.Levels } = {} -- free upgrades in Studio; never saved
 local folder: Folder
 local random = Random.new()
 
@@ -53,6 +66,18 @@ local function droneCount(data: DataService.PlayerData): number
 		return math.min(Config.Drones.StudioCount, Config.Drones.MaxCount)
 	end
 	return Drones.count(data.Rebirths)
+end
+
+local function levelsOf(player: Player, data: DataService.PlayerData): Drones.Levels
+	return testLevels[player] or data.DroneLevels
+end
+
+-- What the owner's upgrades and skin look like, for everyone's device.
+local function dress(marker: Configuration, data: DataService.PlayerData, levels: Drones.Levels)
+	for _, id in Drones.UpgradeIds do
+		marker:SetAttribute(id, Drones.levelOf(levels, id))
+	end
+	marker:SetAttribute("Skin", data.Cosmetics.Worn.Drone)
 end
 
 -- Drones wait in a row above the back door, where their owner spawns.
@@ -77,17 +102,19 @@ local function startTrip(drone: Drone, phase: Drones.Phase, from: Vector3, to: V
 	marker:SetAttribute("Duration", duration)
 end
 
-local function addDrone(player: Player, index: number, dock: Vector3): Drone
+local function addDrone(player: Player, data: DataService.PlayerData, index: number, dock: Vector3): Drone
 	local marker = Instance.new("Configuration")
 	marker.Name = `{player.UserId}_{index}`
 	marker:SetAttribute("Owner", player.UserId)
 	marker:SetAttribute("Index", index)
+	dress(marker, data, levelsOf(player, data))
 	local now = os.clock()
 	local drone: Drone = {
 		Marker = marker,
 		Dock = dock,
 		Trip = { Phase = "Dock", From = dock, To = dock, StartedAt = 0, Duration = 0 },
 		MeteorId = nil,
+		StarHaul = false,
 		LeftAt = now,
 		PaidAt = now,
 	}
@@ -131,8 +158,10 @@ local function flyToMeteor(drone: Drone, meteor: MeteorService.Meteor, from: Vec
 	startTrip(drone, "Out", from, to, Drones.flightTime(from, to))
 end
 
-local function flyHome(drone: Drone, from: Vector3)
+local function flyHome(drone: Drone, from: Vector3, starHaul: boolean)
 	drone.MeteorId = nil
+	drone.StarHaul = starHaul
+	drone.Marker:SetAttribute("StarHaul", starHaul)
 	startTrip(drone, "Back", from, drone.Dock, Drones.flightTime(from, drone.Dock))
 end
 
@@ -142,7 +171,10 @@ local function pay(player: Player, data: DataService.PlayerData, drone: Drone)
 	local seconds = now - drone.PaidAt
 	drone.PaidAt = now
 	local boost = if data.BoostLeft > 0 then Config.ProductRules.BoostMultiplier else 1
-	local owed = RefineryService.coinsPerSecond(player, data) * Config.Drones.Share * seconds * boost
+	local haul = if drone.StarHaul then Config.Drones.StarHaul else 1
+	drone.StarHaul = false
+	local share = Drones.share(levelsOf(player, data))
+	local owed = RefineryService.coinsPerSecond(player, data) * share * seconds * haul * boost
 		+ (remainder[player] or 0)
 	local coins = math.floor(owed + 1e-6)
 	remainder[player] = math.max(0, owed - coins)
@@ -169,12 +201,13 @@ local function stepDrone(player: Player, data: DataService.PlayerData, fleet: { 
 			if another then
 				flyToMeteor(drone, another, here)
 			else
-				flyHome(drone, here)
+				flyHome(drone, here, false)
 			end
 		elseif over and trip.Phase == "Out" then
 			startTrip(drone, "Drill", trip.To, trip.To, Config.Drones.DrillTime)
 		elseif over then
-			flyHome(drone, trip.To)
+			-- It finished drilling, so this may be a star haul.
+			flyHome(drone, trip.To, random:NextNumber() < Drones.starChance(levelsOf(player, data)))
 		end
 		return false
 	end
@@ -212,13 +245,13 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 		for index = #fleet + 1, wanted do
 			local dock = dockPosition(plot, index)
 			if dock then
-				table.insert(fleet, addDrone(player, index, dock))
+				table.insert(fleet, addDrone(player, data, index, dock))
 			end
 		end
 		-- Only when they were just earned, not every time a player joins.
 		if not isNew then
 			local text = if #fleet == 1
-				then "Your first mining drone! It mines meteors and earns Coins by itself."
+				then "Your first mining drone! Upgrade it at the Drone Bay in front of your warehouse."
 				else `New mining drone! You now have {#fleet}.`
 			Remotes.get().Notify:FireClient(player, text, "good")
 		end
@@ -236,7 +269,80 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 	end
 end
 
+local function showBay(player: Player, data: DataService.PlayerData)
+	local plot = PlotService.getPlot(player)
+	if plot then
+		DroneBay.show(plot, droneCount(data), levelsOf(player, data))
+	end
+end
+
+local function onUpgrade(player: Player, id: unknown, level: unknown): (boolean, string)
+	local data = DataService.getData(player)
+	if data == nil then
+		return false, "Your data is still loading."
+	end
+	if typeof(id) ~= "string" or Config.Drones.Upgrades[id] == nil then
+		return false, "That upgrade does not exist."
+	end
+	local levels = levelsOf(player, data)
+	local now = Drones.levelOf(levels, id)
+	if level ~= now then
+		return false, "That didn't go through. Please try again."
+	end
+	if not StationService.isNear(player, STATION) then
+		return false, "Walk up to the Drone Bay on your plot first."
+	end
+	if droneCount(data) == 0 then
+		return false, `Your first drone comes at rebirth {Config.Drones.FirstRebirth}.`
+	end
+	local price = Drones.price(levels, id, data.Rebirths)
+	if price == nil then
+		return false, "That is as good as it gets!"
+	end
+	if TESTING then
+		local copy = table.clone(levels)
+		copy[id] = now + 1
+		testLevels[player] = copy
+	else
+		if data.Coins < price then
+			return false, `You need {price - data.Coins} more Coins.`
+		end
+		data.Coins -= price
+		data.DroneLevels[id] = now + 1
+	end
+	DataService.sync(player)
+	return true, `{Config.Drones.Upgrades[id].DisplayName} level {now + 1}!`
+end
+
 function DroneService.init()
+	for _, plot in MapService.getPlots() do
+		local bay = plot:FindFirstChild("DroneBay")
+		local pad = bay and bay:FindFirstChild("Pad")
+		if pad and pad:IsA("BasePart") then
+			StationService.register(STATION, pad, function(player)
+				return PlotService.getOwner(plot) == player
+			end)
+		end
+		DroneBay.show(plot, nil, nil)
+		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
+			if plot:GetAttribute("OwnerUserId") == 0 then
+				DroneBay.show(plot, nil, nil)
+			end
+		end)
+	end
+	Remotes.get().UpgradeDrones.OnServerInvoke = onUpgrade
+	DataService.onSync(function(player, data)
+		local levels = levelsOf(player, data)
+		for _, id in Drones.UpgradeIds do
+			player:SetAttribute("Drone" .. id, Drones.levelOf(levels, id))
+		end
+		player:SetAttribute("Drones", droneCount(data))
+		for _, drone in fleets[player] or {} do
+			dress(drone.Marker, data, levels)
+		end
+		showBay(player, data)
+	end)
+
 	DroneKit.share() -- before the folder below: devices build drones as soon as it exists
 	folder = Instance.new("Folder")
 	folder.Name = Drones.FOLDER
@@ -256,6 +362,7 @@ function DroneService.init()
 			end
 			fleets[player] = nil
 			remainder[player] = nil
+			testLevels[player] = nil
 		end)
 	end)
 

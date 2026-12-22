@@ -31,7 +31,7 @@ local settled: { [Player]: DataService.PlayerData } = {}
 -- Minutes of refinery income a player gets for each hour away. Anything that
 -- raises offline earnings belongs here.
 function OfflineService.minutesPerHour(data: DataService.PlayerData): number
-	return Config.Offline.MinutesPerHour + Drones.count(data.Rebirths) * Config.Drones.OfflineMinutes
+	return Config.Offline.MinutesPerHour + Drones.count(data.Rebirths) * Drones.offlineMinutes(data.DroneLevels)
 end
 
 -- Coins for being away this many seconds.

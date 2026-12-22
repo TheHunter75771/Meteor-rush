@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 
 local Drones = {}
 
@@ -31,6 +32,59 @@ export type Trip = {
 function Drones.count(rebirths: number): number
 	return math.clamp(rebirths - Config.Drones.FirstRebirth + 1, 0, Config.Drones.MaxCount)
 end
+
+-- Upgrades --------------------------------------------------------------------------
+
+export type Levels = { [string]: number } -- upgrade id -> level (0 = not bought yet)
+
+-- The upgrade ids, in the order they are shown.
+Drones.UpgradeIds = {} :: { string }
+for id in Config.Drones.Upgrades do
+	table.insert(Drones.UpgradeIds, id)
+end
+table.sort(Drones.UpgradeIds, function(a, b)
+	return Config.Drones.Upgrades[a].Order < Config.Drones.Upgrades[b].Order
+end)
+
+function Drones.maxLevel(id: string): number
+	return #Config.Drones.Upgrades[id].Prices
+end
+
+-- The level of an upgrade, whatever the save says.
+function Drones.levelOf(levels: Levels, id: string): number
+	local level = levels[id]
+	return if typeof(level) == "number" and level == level
+		then math.clamp(math.floor(level), 0, Drones.maxLevel(id))
+		else 0
+end
+
+-- What all of an upgrade's levels add together.
+function Drones.bonus(levels: Levels, id: string): number
+	return Drones.levelOf(levels, id) * Config.Drones.Upgrades[id].PerLevel
+end
+
+-- What the next level costs, or nil when there is none. Rebirths make it cheaper.
+function Drones.price(levels: Levels, id: string, rebirths: number): number?
+	local price = Config.Drones.Upgrades[id].Prices[Drones.levelOf(levels, id) + 1]
+	return if price then Rebirths.price(price, rebirths) else nil
+end
+
+-- What one drone earns, as a share of the refinery's full-speed income.
+function Drones.share(levels: Levels): number
+	return Config.Drones.Share + Drones.bonus(levels, "Drill")
+end
+
+-- How likely a trip is to bring a star haul, from 0 to 1.
+function Drones.starChance(levels: Levels): number
+	return Drones.bonus(levels, "Scanner")
+end
+
+-- Minutes of refinery income one drone adds for every hour away.
+function Drones.offlineMinutes(levels: Levels): number
+	return Config.Drones.OfflineMinutes + Drones.bonus(levels, "Battery")
+end
+
+-- Flying ----------------------------------------------------------------------------
 
 -- Seconds a flight takes.
 function Drones.flightTime(from: Vector3, to: Vector3): number

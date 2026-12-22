@@ -1,15 +1,16 @@
 --!strict
 --[[
-	Cosmetics: every pickaxe skin, swing trail and warehouse paint.
+	Cosmetics: every pickaxe skin, swing trail, warehouse paint and drone skin.
 
 	Prices, buffs and how players earn Star Shards are in Config.Cosmetics.
-	Skins work on every pickaxe (Shared/SkinFinish puts them on). Only skins have a
-	buff, set by their rarity. Ids are saved, so never rename or reuse one.
+	Skins work on every pickaxe (Shared/SkinFinish puts them on). Only pickaxe skins have
+	a buff, set by their rarity. Drone skins are looks only: they are never in crates or
+	sold for Robux. Ids are saved, so never rename or reuse one.
 ]]
 
 local Config = require(script.Parent.Config)
 
-export type Kind = "Skin" | "Trail" | "Paint"
+export type Kind = "Skin" | "Trail" | "Paint" | "Drone"
 
 export type Skin = {
 	Id: string,
@@ -44,14 +45,27 @@ export type Paint = {
 	Trim: Color3,
 }
 
-export type Item = Skin | Trail | Paint
+-- Worn by all of a player's mining drones. The painted models are in meshes/drones, and
+-- what is added on top is in DroneDecor on the client.
+export type DroneSkin = {
+	Id: string,
+	Kind: "Drone",
+	DisplayName: string,
+	Rarity: string, -- sets the price
+	Body: Color3,
+	Trim: Color3,
+	Frame: Color3,
+	Glow: Color3, -- its lights and beam
+}
+
+export type Item = Skin | Trail | Paint | DroneSkin
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
 
 local Cosmetics = {}
 
-Cosmetics.Kinds = { "Skin", "Trail", "Paint" } :: { Kind }
+Cosmetics.Kinds = { "Skin", "Trail", "Paint", "Drone" } :: { Kind }
 
 Cosmetics.Skins = {
 	{
@@ -310,10 +324,94 @@ Cosmetics.Paints = {
 	},
 } :: { Paint }
 
+Cosmetics.Drones = {
+	{
+		Id = "DroneBee",
+		Kind = "Drone",
+		DisplayName = "Bumblebee",
+		Rarity = "Common",
+		Body = rgb(255, 200, 40),
+		Trim = rgb(44, 38, 36),
+		Frame = rgb(44, 38, 36),
+		Glow = rgb(255, 236, 140),
+	},
+	{
+		Id = "DroneRescue",
+		Kind = "Drone",
+		DisplayName = "Rescue",
+		Rarity = "Common",
+		Body = rgb(244, 246, 250),
+		Trim = rgb(222, 44, 44),
+		Frame = rgb(70, 76, 90),
+		Glow = rgb(120, 200, 255),
+	},
+	{
+		Id = "DroneLadybug",
+		Kind = "Drone",
+		DisplayName = "Ladybug",
+		Rarity = "Rare",
+		Body = rgb(226, 40, 44),
+		Trim = rgb(34, 30, 34),
+		Frame = rgb(34, 30, 34),
+		Glow = rgb(255, 250, 240),
+	},
+	{
+		Id = "DroneShark",
+		Kind = "Drone",
+		DisplayName = "Shark",
+		Rarity = "Rare",
+		Body = rgb(92, 124, 152),
+		Trim = rgb(226, 234, 240),
+		Frame = rgb(48, 64, 84),
+		Glow = rgb(255, 226, 90),
+	},
+	{
+		Id = "DroneDragon",
+		Kind = "Drone",
+		DisplayName = "Dragon",
+		Rarity = "Epic",
+		Body = rgb(46, 150, 84),
+		Trim = rgb(240, 196, 70),
+		Frame = rgb(28, 62, 48),
+		Glow = rgb(255, 120, 40),
+	},
+	{
+		Id = "DroneUfo",
+		Kind = "Drone",
+		DisplayName = "Flying Saucer",
+		Rarity = "Epic",
+		Body = rgb(176, 184, 204),
+		Trim = rgb(120, 70, 200),
+		Frame = rgb(66, 60, 96),
+		Glow = rgb(130, 255, 90),
+	},
+	{
+		Id = "DroneComet",
+		Kind = "Drone",
+		DisplayName = "Comet",
+		Rarity = "Legendary",
+		Body = rgb(44, 44, 112),
+		Trim = rgb(120, 220, 255),
+		Frame = rgb(22, 20, 58),
+		Glow = rgb(190, 240, 255),
+	},
+	{
+		Id = "DronePhoenix",
+		Kind = "Drone",
+		DisplayName = "Golden Phoenix",
+		Rarity = "Legendary",
+		Body = rgb(255, 190, 60),
+		Trim = rgb(224, 56, 36),
+		Frame = rgb(112, 30, 34),
+		Glow = rgb(255, 236, 150),
+	},
+} :: { DroneSkin }
+
 local LISTS: { [string]: { Item } } = {
 	Skin = Cosmetics.Skins :: any,
 	Trail = Cosmetics.Trails :: any,
 	Paint = Cosmetics.Paints :: any,
+	Drone = Cosmetics.Drones :: any,
 }
 
 local byId: { [string]: Item } = {}
@@ -347,11 +445,22 @@ function Cosmetics.paint(id: string): Paint?
 	return if item and item.Kind == "Paint" then item :: any else nil
 end
 
+function Cosmetics.droneSkin(id: string): DroneSkin?
+	local item = byId[id]
+	return if item and item.Kind == "Drone" then item :: any else nil
+end
+
+-- The rarity of a skin, for a pickaxe or a drone. Trails and paint have none.
+function Cosmetics.rarityOf(item: Item): string?
+	local skin = Cosmetics.skin(item.Id) or Cosmetics.droneSkin(item.Id)
+	return if skin then skin.Rarity else nil
+end
+
 -- What it costs in Star Shards.
 function Cosmetics.price(item: Item): number
-	local skin = Cosmetics.skin(item.Id)
-	if skin then
-		return Config.Cosmetics.Rarities[skin.Rarity].Shards
+	local rarity = Cosmetics.rarityOf(item)
+	if rarity then
+		return Config.Cosmetics.Rarities[rarity].Shards
 	end
 	return if item.Kind == "Trail" then Config.Cosmetics.TrailShards else Config.Cosmetics.PaintShards
 end
