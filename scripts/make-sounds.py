@@ -95,8 +95,9 @@ def even(sound):
 def footstep(kind, rng):
     t = seconds(STEP_TIME)
     out = np.zeros(len(t))
-    toe_at = rng.uniform(0.085, 0.12)
-    for start, weight in ((0.004, 1.0), (toe_at, rng.uniform(0.45, 0.65))):
+    # Close behind the heel and much softer, or a run sounds like twice as many steps.
+    toe_at = rng.uniform(0.032, 0.05)
+    for start, weight in ((0.004, 1.0), (toe_at, rng.uniform(0.22, 0.34))):
         n = lambda low, high: int(rng.uniform(low, high) * (0.5 + weight / 2))  # noqa: E731
         if kind == "Grass":
             part = 0.55 * even(thump(t, start, 85, 0.028))
