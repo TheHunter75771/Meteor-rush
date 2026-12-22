@@ -103,8 +103,8 @@ function LaunchLanding.build(site: Instance): Landing?
 	})
 	local heatFire = LaunchParts.emitter(belly, {
 		Texture = LaunchParts.FIRE,
-		From = Color3.fromRGB(255, 210, 140),
-		To = Color3.fromRGB(255, 80, 30),
+		From = Color3.fromRGB(255, 160, 80),
+		To = Color3.fromRGB(255, 70, 24),
 		Small = 9,
 		Big = 4,
 		Clear = 0.76,
@@ -149,7 +149,7 @@ function LaunchLanding.build(site: Instance): Landing?
 	for i = 0, 7 do
 		local from = at * CFrame.Angles(0, math.rad(i * 45 + 22), 0) * CFrame.new(0, 0.6, -5)
 		dust[i + 1] = LaunchParts.emitter(LaunchParts.hidden(folder, "Dust", Vector3.new(6, 0.4, 1), from), {
-			Texture = LaunchParts.PUFF,
+			Texture = LaunchParts.SMOKE,
 			From = DUST:Lerp(Color3.fromRGB(255, 200, 150), 0.12),
 			To = DUST,
 			Small = 2,

@@ -110,7 +110,7 @@ end
 function LaunchScreen.update(screen: Screen, t: number, lost: boolean)
 	local count = Launch.count(t)
 	local s = t - Launch.Space
-	local title, value, color = "", "", Ui.Colors.Text
+	local title: string, value: string, color = "", "", Ui.Colors.Text
 	local age = 1 -- since the words changed; new ones pop in big and settle
 	if count then
 		title, value = "LAUNCH IN", tostring(count)
@@ -120,6 +120,13 @@ function LaunchScreen.update(screen: Screen, t: number, lost: boolean)
 		age = t - Launch.Lift
 	elseif s > Launch.Jump and s < Launch.Arrive - 0.4 then
 		title, value = "CROSSING TO", Config.Planet.Name:upper()
+	else
+		-- What the pilot feels, a few times a second so it can be read.
+		local force = Launch.force(math.floor(t * 6) / 6)
+		if force then
+			title = Launch.phase(t)
+			value = string.format("%.1f", force) .. " G"
+		end
 	end
 	screen.Panel.Visible = value ~= "" and not lost
 	screen.Title.Text = title
