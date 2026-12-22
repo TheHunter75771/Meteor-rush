@@ -4,9 +4,10 @@
     Run it by double-clicking start.cmd in the repo folder. Safe to run every time:
     anything already installed is skipped.
 
+      -  Offers to stop a Rojo that is still running from before.
       1. Installs Rokit (the tool manager) if it is missing.
       2. Installs the pinned tools (Rojo, Wally, StyLua, Selene, luau-lsp).
-      3. Downloads packages (ProfileStore) with Wally.
+      3. Downloads packages (ProfileStore) with Wally, if any are missing.
       4. Installs the Rojo plugin into Roblox Studio.
       0. Checks you are on 'main' with the latest code (offers to switch and pull).
       5. First run only: builds MeteorRush.rbxl so you can publish it.
@@ -22,6 +23,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # makes downloads much faster in Windows PowerShell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $RokitVersion = "1.2.0"
+$RojoPort = 34872 # what rojo serve uses unless told otherwise
 $Repo = Split-Path -Parent $PSScriptRoot
 $PlaceFile = Join-Path $Repo "MeteorRush.rbxl"
 $RokitBin = Join-Path $HOME ".rokit\bin"
@@ -105,9 +107,89 @@ function Test-LatestCode {
     }
 }
 
+# What wally.lock asks for, as folder names in ServerPackages\_Index.
+function Get-PackageFolders {
+    $own = [regex]::Match((Get-Content -Raw (Join-Path $Repo "wally.toml")), '(?m)^name\s*=\s*"([^"]+)"').Groups[1].Value
+    $lock = Get-Content -Raw (Join-Path $Repo "wally.lock")
+    return @([regex]::Matches($lock, '(?m)^name\s*=\s*"([^"]+)"\s*^version\s*=\s*"([^"]+)"') |
+        Where-Object { $_.Groups[1].Value -ne $own } |
+        ForEach-Object { "$($_.Groups[1].Value.Replace('/', '_'))@$($_.Groups[2].Value)" })
+}
+
+# Wally writes a small link file first and downloads the package after that. A
+# download that was cut off leaves only the link, and then the game can't start.
+function Test-Packages {
+    $links = @(Get-ChildItem -Path (Join-Path $Repo "ServerPackages") -Filter "*.lua" -File -ErrorAction SilentlyContinue)
+    if ($links.Count -eq 0) { return $false }
+    $wanted = @(Get-PackageFolders)
+    if ($wanted.Count -eq 0) { return $false }
+    foreach ($name in $wanted) {
+        $folder = Join-Path $Repo "ServerPackages/_Index/$name"
+        $code = @(Get-ChildItem -LiteralPath $folder -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Extension -in @(".lua", ".luau") -and $_.Length -gt 0 })
+        if ($code.Count -eq 0) { return $false }
+    }
+    return $true
+}
+
+# `wally install` deletes the packages before it downloads them again, so it only
+# runs when something is missing. That way a bad connection can't break a good copy.
+function Install-Packages {
+    if (Test-Packages) {
+        Write-Host "All packages are here."
+        return
+    }
+    for ($try = 1; $try -le 3; $try++) {
+        if ($try -gt 1) {
+            Write-Host "The packages are not complete. Trying again ($try of 3)..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 3
+        }
+        & wally install
+        if ($LASTEXITCODE -eq 0 -and (Test-Packages)) {
+            Write-Host "All packages are here."
+            return
+        }
+    }
+    throw "The packages could not be downloaded, and the game can't start without them. Check your internet connection, then run start.cmd again."
+}
+
+# The program that is using Rojo's port, or nothing. Studio connects to whichever
+# Rojo has it, so an old one would keep sending old files.
+function Get-PortOwner {
+    $listening = Get-NetTCPConnection -LocalPort $RojoPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $listening) { return $null }
+    return Get-Process -Id $listening.OwningProcess -ErrorAction SilentlyContinue
+}
+
+function Stop-OldRojo {
+    $owner = Get-PortOwner
+    if (-not $owner) {
+        Write-Host "No other Rojo is running."
+        return
+    }
+    if ($owner.ProcessName -notlike "rojo*") {
+        throw "Another program ($($owner.ProcessName)) is using port $RojoPort, which Rojo needs. Close it, then run start.cmd again."
+    }
+    Write-Host "Rojo is already running, probably in another start.cmd window." -ForegroundColor Yellow
+    Write-Host "Studio may be getting old files from it. Stopping it is safe: your work in Studio stays."
+    if (-not (Confirm-Yes "Stop the old Rojo and start fresh?")) {
+        throw "The old Rojo is still running, so nothing was changed. Close its window, then run start.cmd again."
+    }
+    Stop-Process -Id $owner.Id -Force
+    for ($i = 0; $i -lt 20 -and (Get-PortOwner); $i++) { Start-Sleep -Milliseconds 250 }
+    if (Get-PortOwner) {
+        throw "The old Rojo did not stop. Restart the PC, then run start.cmd again."
+    }
+    Write-Host "Stopped the old Rojo. In Studio, click Plugins > Rojo > Connect again when this window is ready."
+}
+
 try {
     Set-Location $Repo
     Write-Host "Meteor Rush setup ($Repo)" -ForegroundColor Yellow
+
+    # Before anything on disk changes, so Studio never gets half of it.
+    Step "Checking for a Rojo that is still running"
+    Stop-OldRojo
 
     # 0. Latest code ----------------------------------------------------------
     Step "Checking you have the latest code"
@@ -135,8 +217,8 @@ try {
     Invoke-Checked "rokit" @("install", "--no-trust-check")
 
     # 3. Packages -----------------------------------------------------------
-    Step "Downloading packages (wally install)"
-    Invoke-Checked "wally" @("install")
+    Step "Checking packages (ProfileStore)"
+    Install-Packages
 
     # 4. Rojo plugin ----------------------------------------------------------
     Step "Installing the Rojo plugin into Studio"
