@@ -11,7 +11,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Drones = require(ReplicatedStorage.Shared.Drones)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local Ui = require(script.Parent.Parent.Ui)
@@ -137,7 +136,7 @@ function OfflineController.init()
 		local coins = attribute("OfflineCoins")
 		local show = coins > 0 and not closed
 		local away = attribute("OfflineSeconds")
-		local drones = Drones.count(attribute("Rebirths"))
+		local drones = attribute("Drones")
 		local makers = if drones == 0
 			then "Your refinery"
 			elseif drones == 1 then "Your refinery and drone"

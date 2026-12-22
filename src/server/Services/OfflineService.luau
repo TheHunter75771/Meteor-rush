@@ -31,7 +31,7 @@ local settled: { [Player]: DataService.PlayerData } = {}
 -- Minutes of refinery income a player gets for each hour away. Anything that
 -- raises offline earnings belongs here.
 function OfflineService.minutesPerHour(data: DataService.PlayerData): number
-	return Config.Offline.MinutesPerHour + Drones.count(data.Rebirths) * Drones.offlineMinutes(data.DroneLevels)
+	return Config.Offline.MinutesPerHour + data.DronesOwned * Drones.offlineMinutes(data.DroneLevels)
 end
 
 -- Coins for being away this many seconds.
@@ -40,7 +40,7 @@ local function earned(player: Player, data: DataService.PlayerData, away: number
 		return 0
 	end
 	local hours = math.min(away / 3600, Config.Offline.MaxHours)
-	return RefineryService.incomeCoins(player, data, hours * OfflineService.minutesPerHour(data))
+	return RefineryService.freeCoins(player, data, hours * OfflineService.minutesPerHour(data))
 end
 
 local function onLoaded(player: Player)
@@ -59,10 +59,9 @@ local function onLoaded(player: Player)
 	offline.LastSeen = os.time()
 	settled[player] = data
 	local coins = earned(player, data, away)
-	if coins > 0 then
-		offline.Pending += coins
-		player:SetAttribute("OfflineSeconds", away)
-	end
+	-- The card only names the time away when all the Coins on it are from this once.
+	player:SetAttribute("OfflineSeconds", if coins > 0 and offline.Pending == 0 then away else nil)
+	offline.Pending += coins
 	DataService.sync(player)
 end
 
@@ -73,8 +72,7 @@ local function collect(player: Player, data: DataService.PlayerData): (boolean, 
 		return false, "There is nothing to collect."
 	end
 	data.Offline.Pending = 0
-	data.Coins += coins
-	data.Stats.CoinsEarned += coins
+	data.Coins += coins -- not in Stats.CoinsEarned: see RefineryService.freeCoinsPerSecond
 	DataService.sync(player)
 	return true, "Collected!"
 end

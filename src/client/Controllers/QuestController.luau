@@ -268,12 +268,14 @@ local function makeRow(parent: Instance, order: number): Row
 	frame.Visible = false
 	frame.Parent = parent
 	Ui.chunky(frame, 14, 3)
+	Ui.hazard(frame, UDim2.new(0, 10, 1, -18), UDim2.fromOffset(9, 9))
+	Ui.bolt(frame, UDim2.new(1, -12, 0, 12))
 
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.new(1, -72, 0, 24),
-		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -89, 0, 24),
+		Position = UDim2.fromOffset(27, 6),
 		Color = NEW_COLOR,
 		Parent = frame,
 	})
@@ -281,16 +283,16 @@ local function makeRow(parent: Instance, order: number): Row
 	local task_ = Ui.label({
 		Name = "Task",
 		Text = "",
-		Size = UDim2.new(1, -72, 0, 21),
-		Position = UDim2.fromOffset(10, 31),
+		Size = UDim2.new(1, -89, 0, 21),
+		Position = UDim2.fromOffset(27, 31),
 		Parent = frame,
 	})
 	task_.TextXAlignment = Enum.TextXAlignment.Left
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -164, 0, 10)
-	back.Position = UDim2.fromOffset(10, 58)
+	back.Size = UDim2.new(1, -181, 0, 10)
+	back.Position = UDim2.fromOffset(27, 57)
 	back.BackgroundColor3 = Ui.Colors.Outline
 	back.BorderSizePixel = 0
 	back.Parent = frame
@@ -362,10 +364,10 @@ local function refreshTracker()
 	for _, giver in Quests.Givers do
 		local status, quest = QuestController.status(giver)
 		if quest and status == "Ready" then
-			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
+			show(giver, quest, `Quest: {quest.Title}`, `Go back to {giver.Name}`, 1)
 		elseif quest and status == "Working" then
 			local share = (state.Active[quest.Id] or 0) / Quests.target(quest)
-			show(giver, quest, quest.Title, taskText(quest), share)
+			show(giver, quest, `Quest: {quest.Title}`, taskText(quest), share)
 		end
 	end
 	if index == 0 then
@@ -435,11 +437,12 @@ local function buildTracker()
 	-- On phones it sits high, clear of the thumb stick. On computers it sits lower,
 	-- clear of the chat window.
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	-- On a phone held upright it goes under the event bar and the player list.
+	-- On a small phone, or one held upright, it goes under the event bar and the player list.
 	TopBar.onPlaced(function(_, narrow)
+		local tall = Ui.getScreen().AbsoluteSize.Y / Ui.getScale()
 		list.Position = if not phone
 			then UDim2.new(0, 12, 0.45, 0)
-			else UDim2.fromOffset(12, if narrow then 300 else 60)
+			else UDim2.fromOffset(12, if not narrow then 60 elseif tall < 700 then 190 else 300)
 	end)
 	list.Size = UDim2.fromOffset(340, ROW_HEIGHT * Config.Quests.MaxActive + 12)
 	list.BackgroundTransparency = 1

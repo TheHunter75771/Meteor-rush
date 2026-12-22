@@ -477,7 +477,7 @@ local function refreshButtons(plot: Model, state: State?)
 				-- Reads right for someone who comes in from the ore drop.
 				local at = base * CFrame.new(spot.X, 0.15, spot.Y) * CFrame.Angles(0, math.pi, 0)
 				local price = Rebirths.price(piece.Price, state.Rebirths)
-				ButtonBuilder.piece(parent, at, piece.DisplayName, price, Config.Building.BonusPerPiece)
+				ButtonBuilder.piece(parent, at, piece.DisplayName, price, `+{Config.Building.BonusPerPiece}% Coins`)
 			end
 		end
 	end

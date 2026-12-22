@@ -21,7 +21,10 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
+local Drones = require(ReplicatedStorage.Shared.Drones)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BuySound = require(script.Parent.Parent.BuySound)
 local CosmeticIcons = require(script.Parent.Parent.CosmeticIcons)
 local CosmeticPicture = require(script.Parent.Parent.CosmeticPicture)
 local Look = require(script.Parent.Parent.Look)
@@ -124,7 +127,7 @@ local function describe(item: Cosmetics.Item): string
 		return "For your warehouse"
 	elseif item.Kind == "Drone" then
 		return if player:GetAttribute("Drones") == 0
-			then `First drone at rebirth {Config.Drones.FirstRebirth}`
+			then Drones.howToStart(Rebirths.of(player))
 			else "For all your drones"
 	end
 	return "No Coin bonus"
@@ -775,6 +778,9 @@ function CosmeticsController.init()
 			openCrate()
 		else
 			local ok, message = ask(what, id)
+			if ok and what == "Buy" then
+				BuySound.bought()
+			end
 			HudController.notify(message, if ok then "good" else "bad")
 		end
 		busy = false

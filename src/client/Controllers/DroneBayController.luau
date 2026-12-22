@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BuySound = require(script.Parent.Parent.BuySound)
 local DroneModel = require(script.Parent.Parent.DroneModel)
 local HudController = require(script.Parent.HudController)
 local PromptLock = require(script.Parent.Parent.PromptLock)
@@ -32,7 +33,7 @@ local SIDE = 270 -- width of the picture
 local TEAL = Color3.fromRGB(34, 156, 196)
 local GRAY = Color3.fromRGB(120, 122, 168)
 local UNLIT = Color3.fromRGB(58, 58, 92)
-local FREE = Config.Drones.StudioFreeUpgrades and RunService:IsStudio()
+local FREE = Config.Drones.StudioFree and RunService:IsStudio()
 
 -- The same colors as the lights on the bay's board.
 local COLORS: { [string]: Color3 } = {
@@ -257,6 +258,9 @@ local function build(): Frame
 				return Remotes.get().UpgradeDrones:InvokeServer(id, attribute("Drone" .. id))
 			end)
 			busy = false
+			if worked and ok == true then
+				BuySound.bought()
+			end
 			HudController.notify(
 				if worked then tostring(message) else "That didn't go through. Please try again.",
 				if worked and ok == true then "good" else "bad"
@@ -272,9 +276,7 @@ local function build(): Frame
 		local levels, rebirths, coins = levelsNow(), Rebirths.of(player), attribute("Coins")
 		local drones = attribute("Drones")
 		count.Text = if drones == 1 then "1 drone" else `{drones} drones`
-		note.Text = if drones == 0
-			then `First drone at rebirth {Config.Drones.FirstRebirth}`
-			else "Upgrades work on all, and stay for good"
+		note.Text = if drones == 0 then Drones.howToStart(rebirths) else "Upgrades work on all, and stay for good"
 		for _, id in Drones.UpgradeIds do
 			local row = rows[id]
 			local level = Drones.levelOf(levels, id)

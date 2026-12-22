@@ -22,19 +22,21 @@ local function setThickness(stroke: UIStroke, thickness: number)
 end
 
 Ui.Colors = {
-	Panel = Color3.fromRGB(62, 58, 168),
-	PanelLight = Color3.fromRGB(92, 104, 226),
+	Panel = Color3.fromRGB(58, 63, 94),
+	PanelLight = Color3.fromRGB(86, 98, 140),
 	Accent = Color3.fromRGB(255, 176, 46),
 	Good = Color3.fromRGB(80, 210, 120),
 	Bad = Color3.fromRGB(235, 80, 80),
 	Info = Color3.fromRGB(74, 164, 255),
 	Text = Color3.new(1, 1, 1),
 	Muted = Color3.fromRGB(205, 212, 255),
-	-- The chunky look: bright cards with a thick dark outline.
-	Card = Color3.fromRGB(92, 104, 226),
-	CardDeep = Color3.fromRGB(62, 58, 168),
-	Well = Color3.fromRGB(42, 38, 116), -- sunken boxes inside a card
-	Outline = Color3.fromRGB(26, 20, 58),
+	-- The refinery look: painted steel plates with a bare metal rim.
+	Card = Color3.fromRGB(78, 88, 128),
+	CardDeep = Color3.fromRGB(56, 61, 92),
+	Well = Color3.fromRGB(33, 34, 54), -- sunken boxes inside a card
+	Outline = Color3.fromRGB(17, 16, 30),
+	Steel = Color3.fromRGB(196, 206, 228), -- rims, bolts and frames
+	Hazard = Color3.fromRGB(255, 190, 40), -- with Outline between: warning stripes
 	Gold = Color3.fromRGB(255, 205, 60),
 	Soft = Color3.fromRGB(205, 212, 255), -- quiet text on a card
 }
@@ -79,11 +81,137 @@ function Ui.shade(parent: Instance, darkest: number?)
 	g.Parent = parent
 end
 
--- Gives a box the chunky look: round corners, a thick dark outline and shading.
+local function gray(at: number, light: number): ColorSequenceKeypoint
+	return ColorSequenceKeypoint.new(at, Color3.new(light, light, light))
+end
+
+-- Light and dark bands at a slant, like brushed steel. It only shades, so the
+-- plate can be any color.
+local BRUSHED = ColorSequence.new({
+	gray(0, 1),
+	gray(0.16, 0.9),
+	gray(0.22, 0.99),
+	gray(0.27, 0.9),
+	gray(0.46, 0.82),
+	gray(0.52, 0.93),
+	gray(0.56, 0.95),
+	gray(0.62, 0.8),
+	gray(0.8, 0.72),
+	gray(0.85, 0.8),
+	gray(1, 0.64),
+})
+-- Bare metal catching the light from above.
+local RIM = ColorSequence.new({ gray(0, 1), gray(0.35, 0.62), gray(0.55, 0.78), gray(1, 0.34) })
+
+local STRIPES = 9
+local function hazardStripes(): ColorSequence
+	local points = {}
+	for i = 0, STRIPES - 1 do
+		local color = if i % 2 == 0 then Ui.Colors.Hazard else Ui.Colors.Outline
+		table.insert(points, ColorSequenceKeypoint.new(i / STRIPES + (if i == 0 then 0 else 0.004), color))
+		table.insert(points, ColorSequenceKeypoint.new((i + 1) / STRIPES, color))
+	end
+	return ColorSequence.new(points)
+end
+
+-- Gives a box the refinery look: round corners, a thick dark outline, brushed
+-- steel shading and a metal rim just inside the edge. The rim is a child with
+-- ZIndex 0, so it stays under whatever the box holds.
 function Ui.chunky(parent: Instance, radius: number?, thickness: number?)
-	Ui.corner(parent, radius or 18)
-	Ui.stroke(parent, Ui.Colors.Outline, thickness or 4)
-	Ui.shade(parent)
+	local round, edge = radius or 18, thickness or 4
+	Ui.corner(parent, round)
+	Ui.stroke(parent, Ui.Colors.Outline, edge)
+	local shade = Instance.new("UIGradient")
+	shade.Color = BRUSHED
+	shade.Rotation = 105
+	shade.Parent = parent
+	local inset = if edge >= 4 then 4 else 2
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.AnchorPoint = Vector2.new(0.5, 0.5)
+	rim.Position = UDim2.fromScale(0.5, 0.5)
+	rim.Size = UDim2.new(1, -2 * inset, 1, -2 * inset)
+	rim.BackgroundTransparency = 1
+	rim.ZIndex = 0
+	rim.Parent = parent
+	Ui.corner(rim, math.max(2, round - inset))
+	Ui.stroke(rim, Ui.Colors.Steel, if edge >= 4 then 2.5 else 1.5)
+	local light = Instance.new("UIGradient")
+	light.Color = RIM
+	light.Rotation = 90
+	light.Parent = rim:FindFirstChild("Border")
+end
+
+-- A bolt head, `at` its middle.
+function Ui.bolt(parent: Instance, at: UDim2, size: number?)
+	local bolt = Instance.new("Frame")
+	bolt.Name = "Bolt"
+	bolt.AnchorPoint = Vector2.new(0.5, 0.5)
+	bolt.Position = at
+	bolt.Size = UDim2.fromOffset(size or 9, size or 9)
+	bolt.BackgroundColor3 = Ui.Colors.Steel
+	bolt.ZIndex = 0
+	bolt.Parent = parent
+	Ui.corner(bolt, 9)
+	Ui.stroke(bolt, Ui.Colors.Outline, 1.5)
+	Ui.shade(bolt, 0.45)
+	local slot = Instance.new("Frame")
+	slot.Name = "Slot"
+	slot.AnchorPoint = Vector2.new(0.5, 0.5)
+	slot.Position = UDim2.fromScale(0.5, 0.5)
+	slot.Size = UDim2.new(0.7, 0, 0, 1.5)
+	slot.Rotation = -35
+	slot.BackgroundColor3 = Ui.Colors.Outline
+	slot.BorderSizePixel = 0
+	slot.Parent = bolt
+end
+
+-- A bolt in every corner of a box.
+function Ui.bolts(parent: Instance, inset: number?, size: number?)
+	local d = inset or 12
+	Ui.bolt(parent, UDim2.fromOffset(d, d), size)
+	Ui.bolt(parent, UDim2.new(1, -d, 0, d), size)
+	Ui.bolt(parent, UDim2.new(0, d, 1, -d), size)
+	Ui.bolt(parent, UDim2.new(1, -d, 1, -d), size)
+end
+
+-- A strip of warning stripes, as on the refinery's gates.
+function Ui.hazard(parent: Instance, size: UDim2, position: UDim2, anchor: Vector2?): Frame
+	local strip = Instance.new("Frame")
+	strip.Name = "Hazard"
+	strip.Size = size
+	strip.Position = position
+	strip.AnchorPoint = anchor or Vector2.zero
+	strip.BackgroundColor3 = Color3.new(1, 1, 1)
+	strip.BorderSizePixel = 0
+	strip.ZIndex = 0
+	strip.Parent = parent
+	Ui.corner(strip, 4)
+	Ui.stroke(strip, Ui.Colors.Outline, 2)
+	local stripes = Instance.new("UIGradient")
+	stripes.Color = hazardStripes()
+	stripes.Rotation = 45
+	stripes.Parent = strip
+	return strip
+end
+
+-- The striped bar bolted onto the top edge of windows and warnings.
+function Ui.topper(parent: Instance, width: number)
+	local bar = Ui.hazard(parent, UDim2.fromOffset(width, 13), UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0.5))
+	bar.Name = "Topper"
+	for side = 0, 1 do
+		local plate = Instance.new("Frame")
+		plate.Name = "Clamp"
+		plate.AnchorPoint = Vector2.new(0.5, 0.5)
+		plate.Position = UDim2.fromScale(side, 0.5)
+		plate.Size = UDim2.fromOffset(20, 19)
+		plate.BackgroundColor3 = Color3.fromRGB(128, 138, 164)
+		plate.Parent = bar
+		Ui.corner(plate, 5)
+		Ui.stroke(plate, Ui.Colors.Outline, 2)
+		Ui.shade(plate, 0.6)
+		Ui.bolt(plate, UDim2.fromScale(0.5, 0.5))
+	end
 end
 
 -- A round gold coin to put next to prices.
@@ -107,6 +235,29 @@ function Ui.coin(props: { Size: number, Position: UDim2, AnchorPoint: Vector2?, 
 	inner.Parent = coin
 	Ui.corner(inner, props.Size)
 	Ui.stroke(inner, Color3.fromRGB(214, 146, 24), 2)
+	-- A star stamped in the middle, and a glint on the edge.
+	for turn = 0, 45, 45 do
+		local point = Instance.new("Frame")
+		point.Name = "Star"
+		point.AnchorPoint = Vector2.new(0.5, 0.5)
+		point.Position = UDim2.fromScale(0.5, 0.5)
+		point.Size = UDim2.fromScale(0.56, 0.56)
+		point.Rotation = turn
+		point.BackgroundColor3 = Color3.fromRGB(232, 156, 28)
+		point.BorderSizePixel = 0
+		point.Parent = inner
+	end
+	local glint = Instance.new("Frame")
+	glint.Name = "Glint"
+	glint.AnchorPoint = Vector2.new(0.5, 0.5)
+	glint.Position = UDim2.fromScale(0.27, 0.22)
+	glint.Size = UDim2.fromScale(0.24, 0.1)
+	glint.Rotation = -42
+	glint.BackgroundColor3 = Color3.new(1, 1, 1)
+	glint.BackgroundTransparency = 0.15
+	glint.BorderSizePixel = 0
+	glint.Parent = coin
+	Ui.corner(glint, 4)
 	return coin
 end
 
@@ -145,6 +296,10 @@ function Ui.bagIcon(props: IconProps): Frame
 	shape(f, 0.5, 0.56, 0.78, 0.76, Color3.fromRGB(206, 128, 66))
 	shape(f, 0.5, 0.36, 0.86, 0.32, Color3.fromRGB(232, 158, 90))
 	shape(f, 0.5, 0.72, 0.46, 0.28, Color3.fromRGB(168, 98, 48))
+	shape(f, 0.5, 0.52, 0.16, 0.2, Color3.fromRGB(255, 205, 60)) -- the buckle
+	-- Ore peeking out of the top
+	shape(f, 0.3, 0.16, 0.2, 0.2, Color3.fromRGB(190, 120, 255), 45)
+	shape(f, 0.68, 0.14, 0.17, 0.17, Color3.fromRGB(120, 220, 255), 30)
 	return f
 end
 
@@ -176,7 +331,7 @@ function Ui.gearIcon(props: IconProps): Frame
 		shape(f, 0.5, 0.5, 0.24, 1, steel, turn)
 	end
 	Ui.corner(shape(f, 0.5, 0.5, 0.7, 0.7, steel), 40)
-	Ui.corner(shape(f, 0.5, 0.5, 0.3, 0.3, Color3.fromRGB(92, 104, 226)), 40)
+	Ui.corner(shape(f, 0.5, 0.5, 0.3, 0.3, Color3.fromRGB(255, 176, 46)), 40)
 	return f
 end
 
@@ -185,6 +340,37 @@ function Ui.meteorIcon(props: IconProps): Frame
 	shape(f, 0.68, 0.24, 0.62, 0.16, Color3.fromRGB(255, 205, 60), -42)
 	shape(f, 0.74, 0.42, 0.46, 0.14, Color3.fromRGB(255, 130, 50), -42)
 	Ui.corner(shape(f, 0.38, 0.62, 0.62, 0.62, Color3.fromRGB(150, 112, 104)), 40)
+	Ui.corner(shape(f, 0.28, 0.54, 0.17, 0.17, Color3.fromRGB(104, 72, 74)), 40)
+	Ui.corner(shape(f, 0.48, 0.72, 0.2, 0.2, Color3.fromRGB(255, 130, 50)), 40)
+	return f
+end
+
+function Ui.friendsIcon(props: IconProps): Frame
+	local f = iconBox("FriendsIcon", props)
+	for side, color in { Color3.fromRGB(90, 160, 255), Color3.fromRGB(120, 220, 255) } do
+		local x = if side == 1 then 0.68 else 0.36
+		Ui.corner(shape(f, x, 0.8, 0.52, 0.4, color), 8)
+		Ui.corner(shape(f, x, 0.36, 0.38, 0.38, Color3.fromRGB(255, 214, 170)), 40)
+	end
+	return f
+end
+
+function Ui.crownIcon(props: IconProps): Frame
+	local f = iconBox("CrownIcon", props)
+	local gold = Color3.fromRGB(255, 226, 110)
+	shape(f, 0.2, 0.46, 0.26, 0.5, gold, -18)
+	shape(f, 0.8, 0.46, 0.26, 0.5, gold, 18)
+	shape(f, 0.5, 0.42, 0.3, 0.6, gold)
+	shape(f, 0.5, 0.78, 0.86, 0.26, Color3.fromRGB(255, 180, 50))
+	return f
+end
+
+function Ui.heartIcon(props: IconProps): Frame
+	local f = iconBox("HeartIcon", props)
+	local red = Color3.fromRGB(255, 96, 120)
+	Ui.corner(shape(f, 0.3, 0.36, 0.48, 0.48, red), 40)
+	Ui.corner(shape(f, 0.7, 0.36, 0.48, 0.48, red), 40)
+	shape(f, 0.5, 0.52, 0.5, 0.5, red, 45)
 	return f
 end
 
@@ -313,7 +499,11 @@ function Ui.button(
 	lip.Rotation = 90
 	lip.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.84, Color3.new(0.93, 0.93, 0.93)),
+		ColorSequenceKeypoint.new(0.09, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.1, Color3.new(0.9, 0.9, 0.9)),
+		ColorSequenceKeypoint.new(0.45, Color3.new(0.95, 0.95, 0.95)),
+		ColorSequenceKeypoint.new(0.46, Color3.new(0.88, 0.88, 0.88)),
+		ColorSequenceKeypoint.new(0.84, Color3.new(0.84, 0.84, 0.84)),
 		ColorSequenceKeypoint.new(0.85, Color3.new(0.66, 0.66, 0.66)),
 		ColorSequenceKeypoint.new(1, Color3.new(0.66, 0.66, 0.66)),
 	})
@@ -469,12 +659,14 @@ function Ui.onScaled(listener: () -> ())
 	table.insert(scaledListeners, listener)
 end
 
--- Keeps a window with a fixed size inside the screen, however small that is.
+-- For every window: bolts on its frame, and keeps it at a fixed size inside the screen, however small that is.
 function Ui.fit(frame: Frame)
 	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
 	assert(gui, "a window must be on a screen before Ui.fit")
 	local pop = getPop(frame)
 	pop.Fits = true
+	Ui.bolts(frame, 13)
+	Ui.topper(frame, 170)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fitWindow(frame, pop)
 	end)

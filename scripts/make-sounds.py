@@ -95,8 +95,9 @@ def even(sound):
 def footstep(kind, rng):
     t = seconds(STEP_TIME)
     out = np.zeros(len(t))
-    toe_at = rng.uniform(0.085, 0.12)
-    for start, weight in ((0.004, 1.0), (toe_at, rng.uniform(0.45, 0.65))):
+    # Close behind the heel and much softer, or a run sounds like twice as many steps.
+    toe_at = rng.uniform(0.032, 0.05)
+    for start, weight in ((0.004, 1.0), (toe_at, rng.uniform(0.22, 0.34))):
         n = lambda low, high: int(rng.uniform(low, high) * (0.5 + weight / 2))  # noqa: E731
         if kind == "Grass":
             part = 0.55 * even(thump(t, start, 85, 0.028))
@@ -219,6 +220,27 @@ def space(rng, length):
     return out * np.clip((length - t) / 2.5, 0, 1)
 
 
+def buy(length):
+    """Two bright coin notes, the second higher, with a soft pop in front."""
+    t = seconds(length)
+    out = 0.5 * thump(t, 0.004, 330, 0.018)
+    for start, pitch, fall in ((0.02, 1046.5, 0.07), (0.105, 1568.0, 0.17)):
+        x = np.clip(t - start, 0, None)
+        # The higher notes of a small bell fade sooner than the main one.
+        for times, loud in ((1, 1), (2, 0.32), (2.76, 0.16), (5.4, 0.05)):
+            out += loud * np.sin(2 * np.pi * pitch * times * x) * bump(t, start, 0.002, fall / times**0.7)
+    return out
+
+
+def place(rng, length):
+    """A crate set down on a solid floor: short and dull, with nothing like a blast."""
+    t = seconds(length)
+    out = 0.8 * even(thump(t, 0.004, 105, 0.035))
+    out += 0.7 * even(ring(rng, t, 0.004, [(164, 1, 0.05), (262, 0.6, 0.045), (431, 0.35, 0.03), (690, 0.15, 0.02)]))
+    out += 0.12 * even(band(rng.normal(0, 1, len(t)), 500, 2200) * bump(t, 0.004, 0.001, 0.008))
+    return out
+
+
 def finish(sound, level):
     """Fades the ends and brings every sound to the same loudness."""
     fade = int(0.004 * RATE)
@@ -257,6 +279,10 @@ def main():
     put("Launch", finish(launch(rng, 18.0), 0.32))
     put("Clunk", finish(clunk(rng, 1.4), 0.3))
     put("Space", finish(space(rng, 9.0), 0.12))
+
+    put("Buy", finish(buy(0.8), 0.14))
+    for k in range(3):
+        put("Place", finish(place(np.random.default_rng(90 + k), 0.45), 0.16))
 
     data = np.clip(np.concatenate(pieces), -0.98, 0.98)
     with tempfile.TemporaryDirectory() as folder:

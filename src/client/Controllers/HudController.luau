@@ -47,6 +47,11 @@ function HudController.notify(text: string, kind: string?)
 	padding.PaddingLeft = UDim.new(0, 16)
 	padding.PaddingRight = UDim.new(0, 16)
 	padding.Parent = toast
+	-- The padding pushes the rim in too, so push it back out to the edge.
+	local rim = toast:FindFirstChild("Rim")
+	if rim and rim:IsA("Frame") then
+		rim.Size = UDim2.new(1, 32 - 4, 1, 14 - 4)
+	end
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.6
 	pop.Parent = toast
@@ -92,7 +97,7 @@ function HudController.init()
 	coinsBox.Size = UDim2.new(0, 160, 1, 0)
 	coinsBox.BackgroundColor3 = Ui.Colors.Well
 	coinsBox.Parent = top
-	Ui.chunky(coinsBox, 24, 3)
+	Ui.chunky(coinsBox, 16, 3)
 	Ui.coin({
 		Size = 39,
 		Position = UDim2.new(0, 4, 0.5, 0),
@@ -112,11 +117,11 @@ function HudController.init()
 
 	local bagBox = Instance.new("Frame")
 	bagBox.Name = "Backpack"
-	bagBox.Position = UDim2.fromOffset(168, 0)
+	bagBox.Position = UDim2.fromOffset(173, 0)
 	bagBox.Size = UDim2.new(0, 190, 1, 0)
 	bagBox.BackgroundColor3 = Ui.Colors.Well
 	bagBox.Parent = top
-	Ui.chunky(bagBox, 24, 3)
+	Ui.chunky(bagBox, 16, 3)
 	-- The bar inside, which fills up as you mine.
 	local bagBar = Instance.new("Frame")
 	bagBar.Name = "Bar"
@@ -134,6 +139,18 @@ function HudController.init()
 	bagFill.Parent = bagBar
 	Ui.corner(bagFill, 12)
 	Ui.shade(bagFill)
+	-- Marks along the bar, like on a gauge.
+	for i = 1, 4 do
+		local mark = Instance.new("Frame")
+		mark.Name = "Mark"
+		mark.AnchorPoint = Vector2.new(0.5, 1)
+		mark.Position = UDim2.fromScale(i / 5, 1)
+		mark.Size = UDim2.new(0, 2, if i % 2 == 0 then 0.45 else 0.28, 0)
+		mark.BackgroundColor3 = Ui.Colors.Steel
+		mark.BackgroundTransparency = 0.45
+		mark.BorderSizePixel = 0
+		mark.Parent = bagBar
+	end
 	Ui.bagIcon({
 		Size = 37,
 		Position = UDim2.new(0, 8, 0.5, 0),
@@ -218,12 +235,17 @@ function HudController.init()
 			bagScale.Scale = 1
 		end
 		wasFull = full
-		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)}`
+		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)} ore`
 		bagFill.BackgroundColor3 = if full then Ui.Colors.Bad else Color3.fromRGB(178, 98, 255)
 		TweenService
 			:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(math.clamp(ore / capacity, 0, 1), 1) })
 			:Play()
-		refineryLabel.Text = if queue > 0 then `Refinery: {queue} ore left` else ""
+		-- The line under the row: what to do now, or what is going on.
+		refineryLabel.TextColor3 = if full then Ui.Colors.Gold else Ui.Colors.Soft
+		refineryLabel.Text = if full
+			then "Take your ore to your base!"
+			elseif queue > 0 then `Your refinery: {Ui.formatNumber(queue)} ore to go`
+			else ""
 	end
 
 	for _, name in { "Coins", "Ore", "Capacity", "RefineryQueue" } do

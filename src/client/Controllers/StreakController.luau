@@ -228,7 +228,7 @@ function StreakController.init()
 		end
 		-- The week on show: this one, until tomorrow, even right after its last day.
 		local taken = if ready then Streaks.step(count) - 1 else Streaks.step(count - 1)
-		local income = attribute("RefineryIncome")
+		local income = attribute("FreeIncome")
 		for day, tile in tiles do
 			local got = day <= taken
 			local isNext = day == taken + 1
@@ -243,8 +243,8 @@ function StreakController.init()
 			tile.amount.Text = short(Streaks.coins(day, income))
 		end
 		story.Text = if count > 0
-			then `{count}-day streak! Rewards grow with your refinery.`
-			else "Come back each day. Rewards grow with your refinery."
+			then `{count}-day streak! Rewards grow as you mine and upgrade.`
+			else "Come back each day. Rewards grow as you mine and upgrade."
 		if busy then
 			claim.Text = "..."
 			claim.BackgroundColor3 = GRAY
@@ -264,6 +264,7 @@ function StreakController.init()
 
 	entry = MenuBar.add({
 		Name = "Daily",
+		Label = "Daily",
 		Order = 30,
 		Color = RED,
 		Icon = Ui.calendarIcon,
@@ -291,7 +292,7 @@ function StreakController.init()
 		refresh()
 	end)
 
-	for _, name in { "StreakLast", "RefineryIncome" } do
+	for _, name in { "StreakLast", "FreeIncome" } do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	refresh()

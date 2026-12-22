@@ -390,6 +390,21 @@ function RefineryService.incomeCoins(player: Player, data: DataService.PlayerDat
 	return math.floor(RefineryService.coinsPerSecond(player, data) * minutes * 60 / 10 + 0.5) * 10
 end
 
+-- What free rewards (offline earnings, the daily streak, codes) count as a player's
+-- income per second. A new refinery could run far faster than its owner can feed it,
+-- so this is held to a share of what they really earned (Config.FreeCoins). Free
+-- rewards are left out of Stats.CoinsEarned, or they would raise their own limit.
+function RefineryService.freeCoinsPerSecond(player: Player, data: DataService.PlayerData): number
+	local perMinute =
+		math.max(Config.FreeCoins.MinPerMinute, data.Stats.CoinsEarned * Config.FreeCoins.EarnedPercent / 100)
+	return math.min(RefineryService.coinsPerSecond(player, data), perMinute / 60)
+end
+
+-- Coins for this many minutes of a free reward, to the nearest 10.
+function RefineryService.freeCoins(player: Player, data: DataService.PlayerData, minutes: number): number
+	return math.floor(RefineryService.freeCoinsPerSecond(player, data) * minutes * 60 / 10 + 0.5) * 10
+end
+
 -- The Pocket Beacon pass: sends the ore home from anywhere. PassService checks who may.
 function RefineryService.beamHome(player: Player): boolean
 	return deposit(player, true)

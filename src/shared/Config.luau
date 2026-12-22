@@ -45,7 +45,8 @@ Config.Meteor = {
 	MinSize = 5, -- studs (diameter) of a MinHealth meteor
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
-	NearMinimum = 2, -- waves top up meteors near each player's plot until at least this many are there
+	NearShare = 0.75, -- how many of all meteors (showers too) land near a player's plot (0 to 1); the rest land anywhere
+	NearMinimum = 4, -- a plot with fewer than this near it gets the next ones first (fewer when the server is full)
 	NearZoneWidth = 90, -- "near" meteors land within this many studs of the edge of a plot
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
 	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub
@@ -157,11 +158,13 @@ export type BuildingPiece = {
 Config.Building = {
 	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
-	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
-	-- and the highest parts start DropSpread seconds after the lowest.
-	DropHeight = 14,
-	DropTime = 0.7,
-	DropSpread = 0.6,
+	-- The parts of a new piece fly in from this high up and this far out (studs).
+	-- Each part takes DropTime seconds, and the highest parts start DropSpread
+	-- seconds after the lowest.
+	DropHeight = 12,
+	DropSide = 12,
+	DropTime = 1.1,
+	DropSpread = 0.7,
 	Pieces = {
 		{ Id = "Fence", DisplayName = "Fence and gate", Price = 100 },
 		{ Id = "Frame", DisplayName = "Steel frame", Price = 250 },
@@ -672,8 +675,9 @@ Config.Village = {
 }
 
 -- Mining drones --------------------------------------------------------------------
--- Rebirths give drones that mine meteors on their own. They pay Coins, don't use
--- up the meteor, and are never sold.
+-- Drones mine meteors on their own. Rebirths unlock them, and players then buy them
+-- with Coins on a step-on button in front of the warehouse. They pay Coins, don't use
+-- up the meteor, stay through rebirths and are never sold for Robux.
 
 export type DroneUpgradeConfig = {
 	Order: number,
@@ -683,8 +687,11 @@ export type DroneUpgradeConfig = {
 }
 
 Config.Drones = {
-	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
+	FirstRebirth = 3, -- the rebirth that puts the first drone up for sale; each one after it adds another
 	MaxCount = 4, -- drones a player can have
+	-- Coins for the first drone, the second and so on (one entry per drone). The rebirth
+	-- discount applies, so right after rebirths 3 to 6 they cost 85k, 240k, 750k and 1.75M.
+	Prices = { 100000, 300000, 1000000, 2500000 },
 	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
 	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
 	Upgrades = {
@@ -713,7 +720,7 @@ Config.Drones = {
 	StarHaul = 3, -- a star haul pays this many times what the trip would
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
 	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
-	StudioFreeUpgrades = true, -- drone upgrades cost nothing in Studio, for testing
+	StudioFree = true, -- drones and their upgrades cost nothing in Studio, for testing (never saved)
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 5, -- seconds, even for a meteor right by the base
@@ -733,9 +740,19 @@ Config.Drones = {
 	HumVolume = 0.12, -- loudness right next to one (0 = silent)
 }
 
+-- Free Coins ----------------------------------------------------------------------
+-- Offline earnings, the daily streak and codes pay in minutes of the player's own
+-- refinery income. A new player can't keep even the first refinery busy, so this
+-- keeps those rewards small until they have earned a lot of Coins themselves.
+
+Config.FreeCoins = {
+	EarnedPercent = 1, -- one minute of a free reward is worth at most this % of all the Coins the player earned by playing
+	MinPerMinute = 10, -- and at least this many Coins, so someone brand new still gets something
+}
+
 -- Offline earnings ---------------------------------------------------------------
 -- The refinery keeps making some Coins while a player is away. Paid in minutes of
--- their own refinery's income, so it stays worth coming back for.
+-- their own refinery's income (see FreeCoins), so it stays worth coming back for.
 
 Config.Offline = {
 	MinutesPerHour = 2, -- minutes of refinery income for each hour away
@@ -1376,6 +1393,14 @@ Config.GamePasses = {
 		Color = Color3.fromRGB(255, 208, 110),
 	},
 	{
+		Key = "Teleport",
+		Id = 0,
+		Robux = 199,
+		DisplayName = "Teleport",
+		Description = "Warp home, to the village or launch site",
+		Color = Color3.fromRGB(180, 130, 255),
+	},
+	{
 		Key = "PocketBeacon",
 		Id = 0,
 		Robux = 249,
@@ -1399,7 +1424,17 @@ Config.PassPerks = {
 	OreMultiplier = 2, -- Double Ore: ore from meteors
 	RefineryMultiplier = 2, -- Double Ore: refinery speed. Without this, the refinery would hold the extra ore back
 	BeamCooldown = 30, -- seconds between uses of the Pocket Beacon
+	TeleportCooldown = 20, -- seconds between uses of Teleport
 	VipColor = Color3.fromRGB(255, 208, 110),
+}
+
+-- Where the Teleport pass can take its owner, in the order of its menu. WarpService
+-- (server) knows the exact spots. Never list a place that players have to find or earn
+-- first, such as the rebirth portal or the planet.
+Config.TeleportPlaces = {
+	{ Key = "Refinery", DisplayName = "My refinery", Color = Color3.fromRGB(240, 150, 50) },
+	{ Key = "Village", DisplayName = "Village", Color = Color3.fromRGB(80, 190, 110) },
+	{ Key = "LaunchSite", DisplayName = "Launch site", Color = Color3.fromRGB(80, 150, 240) },
 }
 
 -- Things players can buy again and again. Ids and prices work like the passes above.
@@ -2023,7 +2058,7 @@ Config.Sounds = {
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	Click = "rbxasset://sounds/volume_slider.ogg", -- any button in the UI
-	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
+	BuildThud = "rbxasset://sounds/action_jump_land.mp3", -- a new rocket piece or the press hammer lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
@@ -2052,14 +2087,29 @@ Config.AmbientVolume = {
 	Stream = 0.1, -- right next to the water
 }
 
+-- How see-through bought pieces are while they fly into place (see client/FlyIn).
+-- AppearBy and SolidFrom are parts of the way: 0 = start, 1 = in place.
+Config.FlyIn = {
+	Ghost = 0.72, -- 0 = solid, 1 = invisible
+	AppearBy = 0.15,
+	SolidFrom = 0.55,
+}
+
+-- The coin notes when you buy something, and the knock when a new piece lands.
+-- Until the newest World.ogg is uploaded, Sounds.Purchase and Sounds.BuildThud play.
+Config.PurchaseSounds = {
+	Volume = 0.6,
+	LandVolume = 0.5,
+}
+
 -- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
 -- upload-meshes.cmd once to get them. Until then Roblox's plain step is tuned.
 Config.Footsteps = {
 	Volume = 0.45, -- your own steps
 	OtherPlayers = 0.7, -- other players' steps, compared to your own
 	Range = 70, -- studs from which steps can be heard
-	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
-	MinTime = 0.13, -- shortest time between two steps, in seconds
+	-- Steps per second, for the legs and the sound. Lower is calmer, with longer strides.
+	Pace = { Walk = 3.1, Sprint = 4 },
 	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
 	Loudness = {
 		Grass = 0.75,

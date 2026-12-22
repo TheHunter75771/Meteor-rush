@@ -101,7 +101,10 @@ local function plate(parent: Instance, at: CFrame, price: number?)
 	local gui = WorldParts.surfaceScreen(button, "Paint", Enum.NormalId.Top)
 	gui.MaxDistance = 70
 	local dark = Color3.fromRGB(18, 22, 24)
-	if price then
+	if price == 0 then
+		text(gui, "Price", "FREE", 0.05, 0.2, 0.9, 0.36, dark, Enum.Font.FredokaOne)
+		text(gui, "Coins", "IN STUDIO", 0.15, 0.58, 0.7, 0.2, dark, Enum.Font.FredokaOne)
+	elseif price then
 		text(gui, "Price", commas(price), 0.05, 0.2, 0.9, 0.36, dark, Enum.Font.FredokaOne)
 		text(gui, "Coins", "COINS", 0.2, 0.58, 0.6, 0.2, dark, Enum.Font.FredokaOne)
 	else
@@ -180,8 +183,8 @@ function ButtonBuilder.machine(parent: Instance, at: CFrame, reach: number, info
 end
 
 -- A building piece's button, with a small sign behind it that reads from both
--- sides. `at` is the middle of the button on the floor.
-function ButtonBuilder.piece(parent: Instance, at: CFrame, title: string, price: number, bonus: number)
+-- sides. `at` is the middle of the button on the floor. `gives` is what you get.
+function ButtonBuilder.piece(parent: Instance, at: CFrame, title: string, price: number, gives: string)
 	plate(parent, at, price)
 	local post = at * CFrame.new(0, 0, 3)
 	for _, x in { -2.2, 2.2 } do
@@ -192,9 +195,24 @@ function ButtonBuilder.piece(parent: Instance, at: CFrame, title: string, price:
 		local out = if face == Enum.NormalId.Front then -0.1 else 0.1
 		local gui = screen(parent, post * CFrame.new(0, 4.3, out), Vector3.new(5.3, 2.6, 0.08), GOLD, face)
 		text(gui, "Title", title:upper(), 0.04, 0.08, 0.92, 0.36, WHITE, Enum.Font.FredokaOne)
-		text(gui, "Bonus", `+{bonus}% Coins`, 0.04, 0.47, 0.92, 0.17, GREEN)
+		text(gui, "Bonus", gives, 0.04, 0.47, 0.92, 0.17, GREEN)
 		text(gui, "Price", `{commas(price)} COINS`, 0.04, 0.68, 0.92, 0.24, GOLD, Enum.Font.FredokaOne)
 	end
+end
+
+-- The same, with a low sign that leans back, for places where a tall one would hide
+-- what is behind it.
+function ButtonBuilder.low(parent: Instance, at: CFrame, title: string, price: number, gives: string)
+	plate(parent, at, price)
+	local sign = at * CFrame.new(0, 1.35, 2.75) * CFrame.Angles(math.rad(20), 0, 0)
+	for _, x in { -1.7, 1.7 } do
+		add(parent, "SignPost", Vector3.new(0.24, 0.9, 0.24), at * CFrame.new(x, 0.45, 2.85), HOUSING, METAL)
+	end
+	add(parent, "SignBack", Vector3.new(4.7, 1.9, 0.14), sign, HOUSING, METAL)
+	local gui = screen(parent, sign * CFrame.new(0, 0, -0.1), Vector3.new(4.5, 1.7, 0.08), GOLD, Enum.NormalId.Front)
+	text(gui, "Title", title:upper(), 0.04, 0.08, 0.92, 0.36, WHITE, Enum.Font.FredokaOne)
+	text(gui, "Bonus", gives, 0.04, 0.47, 0.92, 0.17, GREEN)
+	text(gui, "Price", `{commas(price)} COINS`, 0.04, 0.68, 0.92, 0.24, GOLD, Enum.Font.FredokaOne)
 end
 
 return ButtonBuilder

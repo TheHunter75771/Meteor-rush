@@ -501,6 +501,7 @@ function BookController.init()
 	build()
 	entry = MenuBar.add({
 		Name = "BookButton",
+		Label = "Book",
 		Order = 10,
 		Color = Color3.fromRGB(255, 186, 74),
 		Icon = BookIcons.book,

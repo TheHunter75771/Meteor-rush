@@ -77,6 +77,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
+| Change how small free Coins (away, daily, codes) stay for new players | `Config.FreeCoins` |
 | Change what players earn while away | `Config.Offline` |
 | Change the daily rewards | `Config.Streak` |
 | Add a code for players to type in | Not in this file: see [Codes](#codes) |
@@ -85,7 +86,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
 | Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
-| Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
+| Keep more meteors close to each plot | `Config.Meteor.NearShare` / `NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
@@ -200,7 +201,7 @@ Roblox turns uploaded pieces half way around, so `MeshTurn` under
 `Config.Refinery` turns them back. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
-The footstep and thunder sounds are in `meshes/sounds/World.ogg`, made by
+The footstep, thunder and purchase sounds are in `meshes/sounds/World.ogg`, made by
 `scripts/make-sounds.py`. The same `upload-meshes.cmd` uploads that file. Roblox
 allows 10 sound uploads a month (100 if your account is ID-verified), which is why
 every sound is in one file. Until it is uploaded, the plain Roblox footstep plays.
@@ -235,13 +236,15 @@ Never rename a quest: players' saves remember them by name.
 
 ## The mining drones
 
-The first drone comes with the third rebirth. Its painted model, one more for every drone
+The third rebirth puts the first drone up for sale, on a step-on button in front of the
+warehouse; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
+before that. A drone's painted model, one more for every drone
 skin, and its moving pieces are in `meshes/drones`: double-click `upload-meshes.cmd`, then
 **Push origin**. Until then a simpler drone stands in.
 
 | To change | Edit |
 |---|---|
-| Pay, speed, how many, which rebirth | `Config.Drones` |
+| Price, pay, speed, how many, which rebirth | `Config.Drones` |
 | The propeller and the cargo | `scripts/make-drone-kit.py`, then run it and upload again |
 | The paint of a skin | `scripts/paint-drones.py`, then run it and upload again |
 | Horns, wings and other ornaments of a skin | `src/client/DroneDecor.luau` |
@@ -461,7 +464,7 @@ Players type codes in the Daily rewards window (the calendar button). You add co
 2. The first time, click **Create config**. Name it `Codes`, exactly like that, and choose the type **string**. After that, click **Edit** on it.
 3. Write the codes with commas between them, for example: `LAUNCH 10, STORM 5 2027-01-31`
    - First the code (letters and numbers only).
-   - Then how many minutes of the player's own refinery income it pays (at most 14).
+   - Then how many minutes of the player's own refinery income it pays (at most 14). New players get less: `LAUNCH 10` pays a brand new player 100 Coins.
    - Then, if you like, the last day it works, as year-month-day.
 4. Click **Publish now**. It reaches players within a few minutes.
 
