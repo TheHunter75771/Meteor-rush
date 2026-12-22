@@ -23,6 +23,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Chips = require(script.Parent.Chips)
 
 local MeteorDamage = {}
 
@@ -302,10 +303,6 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 	local rock = state.rock
 	local size = math.min(extent(rock) * Config.Cracks.ChunkSize, Config.Cracks.MaxChunkSize)
 		* random:NextNumber(0.7, 1.3)
-	local chunk = Instance.new("Part")
-	chunk.Name = "BrokenChunk"
-	chunk.Size = Vector3.new(size, size * random:NextNumber(0.6, 0.9), size * random:NextNumber(0.7, 1.1))
-	chunk.Material = Enum.Material.Basalt
 	-- Painted rock meshes report a plain Color, so use a dark stone color,
 	-- except on Golden and rare meteors (gold, ice) and part-built ones (their own color).
 	local kind = meteor:GetAttribute("Kind")
@@ -313,15 +310,19 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 		or kind == "Planet"
 		or (typeof(kind) == "string" and Config.RareMeteors[kind] ~= nil)
 	local plainRock = rock == meteor or ownRock
-	chunk.Color = if plainRock then rock.Color else Color3.fromRGB(55, 42, 38)
-	chunk.CanQuery = false
-	chunk.CanTouch = false
-	chunk.CFrame = CFrame.new(point + normal * size * 0.5)
-		* CFrame.Angles(random:NextNumber(0, 6.28), random:NextNumber(0, 6.28), random:NextNumber(0, 6.28))
+	local chunk = Chips.make(
+		effectsFolder,
+		size,
+		if plainRock then rock.Color else Color3.fromRGB(55, 42, 38),
+		if meteor:GetAttribute("Obsidian") == true then Enum.Material.SmoothPlastic else Enum.Material.Basalt,
+		CFrame.new(point + normal * size * 0.5)
+			* CFrame.Angles(random:NextNumber(0, 6.28), random:NextNumber(0, 6.28), random:NextNumber(0, 6.28))
+	)
 	-- A glowing underside, like it was torn out of the hot core.
 	local ember = Instance.new("Part")
 	ember.Name = "Ember"
-	ember.Size = chunk.Size * Vector3.new(0.92, 0.3, 0.92)
+	ember.Size = chunk.Size * Vector3.new(0.6, 0.3, 0.6)
+	ember.Shape = Enum.PartType.Ball
 	ember.Material = Enum.Material.Neon
 	ember.Color = glowColor(meteor)
 	ember.CanCollide = false
@@ -336,7 +337,6 @@ local function crumble(meteor: BasePart, state: State, point: Vector3, normal: V
 	ember.Parent = chunk
 	chunk.AssemblyLinearVelocity = normal * random:NextNumber(6, 10) + Vector3.new(0, random:NextNumber(5, 9), 0)
 	chunk.AssemblyAngularVelocity = random:NextUnitVector() * 8
-	chunk.Parent = effectsFolder
 	TweenService:Create(ember, TweenInfo.new(2), { Color = Color3.fromRGB(40, 30, 28) }):Play()
 	Debris:AddItem(chunk, Config.Cracks.ChunkLifetime)
 end
