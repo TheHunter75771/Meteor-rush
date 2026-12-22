@@ -113,19 +113,22 @@ Config.Guide = {
 	Hover = 2.2, -- above the ground, so tall grass doesn't hide it
 	Bob = 0.12, -- how far the dots float up and down
 	BobSpeed = 2,
-	NearPixels = 20, -- how wide a dot's glow is on the screen, near the camera...
-	FarPixels = 13, -- ...and at the far end. The bright middle is about half of it.
+	NearPixels = 23, -- how wide a dot's glow is on the screen, near the camera...
+	FarPixels = 15, -- ...and at the far end. The bright middle is about half of it.
 	CameraFadeFrom = 5, -- invisible this close to the camera...
 	CameraFadeTo = 11, -- ...and fully visible from here
 	-- The glow: circles on top of each other, as shares of its width.
 	Rings = {
-		{ Size = 1, Strength = 0.07, White = 0 },
-		{ Size = 0.84, Strength = 0.1, White = 0 },
-		{ Size = 0.69, Strength = 0.16, White = 0 },
-		{ Size = 0.55, Strength = 0.28, White = 0.05 },
-		{ Size = 0.42, Strength = 0.45, White = 0.15 },
-		{ Size = 0.28, Strength = 0.7, White = 0.35 },
+		{ Size = 1, Strength = 0.09, White = 0 },
+		{ Size = 0.84, Strength = 0.14, White = 0 },
+		{ Size = 0.69, Strength = 0.24, White = 0 },
+		{ Size = 0.55, Strength = 0.42, White = 0.05 },
+		{ Size = 0.42, Strength = 0.65, White = 0.15 },
+		{ Size = 0.28, Strength = 0.95, White = 0.35 },
 	},
+	TreeReach = 12, -- branches this close to a trunk don't hide the dots
+	TreeEvery = 1, -- seconds between looking up which trees are near
+	BodyWidth = 2.5, -- keeps dots behind your own character hidden
 	RootHeight = 3, -- from the middle of a character down to its feet
 	LookUp = 5, -- looks for ground from this far above the last known height
 	LookDown = 40,
@@ -978,7 +981,38 @@ Config.Rocket = {
 	LowerHeight = 36,
 	LowerTime = 3.2,
 	LowerGap = 1.4,
-	-- The launch. Times are in seconds and add up to about 26.
+	-- The launch. Times are in seconds and add up to about 47.
+	-- The physics of the trip to Vesper (Shared/Flight). Distances are studs, times are
+	-- seconds of the film. Speeds and forces come out of these; nothing else sets them.
+	Physics = {
+		EarthGravity = 13, -- 9.8 meters at the rocket's scale, 1 stud = 75 cm
+		VesperGravity = 4.1, -- as much weaker as it is for players there
+		Climb = {
+			Time = 12, -- a little longer than the film shows
+			Thrust = 1.24, -- the engines' push, compared to the full rocket's weight
+			Burn = 0.055, -- share of the full weight burned each second
+			Drag = 0.0024,
+			AirDepth = 90, -- every so many studs up, the air is 2.7 times thinner
+			TurnAt = 3.6, -- it leans over a little, and gravity does the rest
+			TurnTime = 0.9,
+			Turn = math.rad(5),
+		},
+		Fall = {
+			Height = 665, -- where it starts, a little above what the film shows
+			Speed = 300,
+			Lean = math.rad(45), -- how flat it comes in, 0 = straight down
+			Drag = 0.0171,
+			AirDepth = 138,
+			Engine = 8.8, -- how much speed the engine takes off each second
+			EngineStart = 0.25, -- until it burns at full power
+			MostLean = 0.6, -- how far the engine may tip it to stop it going sideways
+			Straighten = 1.4, -- how quickly it straightens up as that speed goes
+			TouchSpeed = 4.5,
+			Rock = 0.55, -- how fast it rocks in the wind
+			LegSpring = 7.5, -- how stiff its legs are
+			LegDamping = 0.35,
+		},
+	},
 	Launch = {
 		-- true lets players launch in the live game. Keep it false until there is a
 		-- planet to land on. In Studio launching always works while StudioTest is on.

@@ -21,9 +21,12 @@ export type Shot = {
 	Outward: Vector3, -- from the item toward the customer
 	Size: Vector2, -- width and height to fit, in studs
 	Area: Rect, -- the free part of the screen, in pixels
+	Right: number?, -- studs the camera may slide to each side before it meets a wall
+	Left: number?,
 }
 
 local STEP_NAME = "ShopCamera"
+local WALL_GAP = 1.2 -- studs the camera stays away from a wall
 local GIVE_UP = 2 -- seconds: hand the camera back even if the glide hasn't quite landed
 
 local mode: "Off" | "Shop" | "Leaving" = "Off"
@@ -70,8 +73,14 @@ function ShopCamera.frame(what: Shot, screen: Vector2): (Vector3, Vector3, numbe
 	local middleX = (what.Area.Min.X + what.Area.Max.X) / screen.X - 1
 	local middleY = 1 - (what.Area.Min.Y + what.Area.Max.Y) / screen.Y
 	local right = (-what.Outward):Cross(Vector3.yAxis).Unit
-	local slide = right * (-middleX * distance * tall * aspect) + Vector3.yAxis * (-middleY * distance * tall)
-	return what.At + what.Outward * distance + slide, what.At + slide, math.deg(2 * math.atan(tall))
+	local across = -middleX * distance * tall * aspect
+	local allowed = math.clamp(across, -(what.Left or math.huge), what.Right or math.huge)
+	local up = Vector3.yAxis * (-middleY * distance * tall)
+	-- Next to a wall there is no room for all of it, so turn a little for the rest.
+	local turn = math.atan(across / distance) - math.atan(allowed / distance)
+	local from = what.At + what.Outward * distance + right * allowed + up
+	local ahead = -what.Outward * math.cos(turn) + right * math.sin(turn)
+	return from, from + ahead * distance, math.deg(2 * math.atan(tall))
 end
 
 local function finish()
@@ -120,6 +129,17 @@ local function step(dt: number)
 	camera.FieldOfView = fov
 end
 
+-- How far the camera can go to one side of an item before it is too close to a wall.
+local function room(what: Shot, side: Vector3): number
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	local character = Players.LocalPlayer.Character
+	params.FilterDescendantsInstances = if character then { character } else {}
+	local reach = Config.ShopView.MaxDistance
+	local hit = Workspace:Raycast(what.At + what.Outward * reach * 0.8, side * reach, params)
+	return if hit then math.max(0, hit.Distance - WALL_GAP) else reach
+end
+
 -- Glides to an item. Call again to move on to another one.
 function ShopCamera.aim(what: Shot)
 	local camera = Workspace.CurrentCamera
@@ -127,6 +147,8 @@ function ShopCamera.aim(what: Shot)
 	if camera == nil or root == nil then
 		return
 	end
+	local right = (-what.Outward):Cross(Vector3.yAxis).Unit
+	what.Right, what.Left = room(what, right), room(what, -right)
 	shot = what
 	if mode == "Off" then
 		position, positionSpeed = camera.CFrame.Position, Vector3.zero

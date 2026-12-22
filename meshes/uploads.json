@@ -304,6 +304,34 @@
                     },
                     {
                         "kind":  "nature",
+                        "name":  "Block1",
+                        "file":  "nature/Block1.glb",
+                        "hash":  "ae447abfc184cfbb23436e82ecbc4594e0917d1a646a808c9cf8bebadae36ec2",
+                        "modelId":  "102525239056255"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Block2",
+                        "file":  "nature/Block2.glb",
+                        "hash":  "b00952ffdd0ef033b8fc34bbbd22a753d5785093b47f7c13c160e33267906630",
+                        "modelId":  "76482873285923"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Block3",
+                        "file":  "nature/Block3.glb",
+                        "hash":  "a335e2b4469dd05d5a96d976ff36b9d9fcfbe54279d44fdb2cb5cf9aea1f9c71",
+                        "modelId":  "121361558368004"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Block4",
+                        "file":  "nature/Block4.glb",
+                        "hash":  "0735173448aef6162e36e3770b5bfa9820200ee45a5cc6b5398b9f7fb43625c2",
+                        "modelId":  "128302151592890"
+                    },
+                    {
+                        "kind":  "nature",
                         "name":  "Board1",
                         "file":  "nature/Board1.glb",
                         "hash":  "2bd66e3a21d24854384cf95da90864bba77e596dcc08f3c9a95ba505c0fb7dcb",
@@ -315,6 +343,20 @@
                         "file":  "nature/Board2.glb",
                         "hash":  "3e14b5c585348b6a9db11aef2e864888ac0d3adec5a9ac1fc480fca37873f99c",
                         "modelId":  "112821815420931"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "BoatHull",
+                        "file":  "nature/BoatHull.glb",
+                        "hash":  "d82f7aaf34231bdc5ce81ec085944045b368712bed201051e862ef590543b9ce",
+                        "modelId":  "123177437939275"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "BoatWood",
+                        "file":  "nature/BoatWood.glb",
+                        "hash":  "1a6b8054e87de53a5b673037350a00f6f0898714be425a1f745acc19091ca33d",
+                        "modelId":  "136188361596067"
                     },
                     {
                         "kind":  "nature",
@@ -462,6 +504,20 @@
                         "file":  "nature/FallFront.glb",
                         "hash":  "3aef75443687748f388772b139edff1cbf605ec24cd15b99cfa244caaea92a77",
                         "modelId":  "105350092671349"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "FarPine1",
+                        "file":  "nature/FarPine1.glb",
+                        "hash":  "5cfdd52709df736e3cc209b9a247922cb40541463f37708c929e58d2cab16c12",
+                        "modelId":  "116249134057439"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "FarPine2",
+                        "file":  "nature/FarPine2.glb",
+                        "hash":  "3600729610a56ca448dba0a02e4609666fc6610024c0ac762ed175d97759912e",
+                        "modelId":  "93274675473667"
                     },
                     {
                         "kind":  "nature",
@@ -955,59 +1011,199 @@
                     },
                     {
                         "kind":  "nature",
+                        "name":  "Range01",
+                        "file":  "nature/Range01.glb",
+                        "hash":  "13ff521ca3153a606f1f4a8d205845518752db0adf09c80833df75c83aab8414",
+                        "modelId":  "87629740339222"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range02",
+                        "file":  "nature/Range02.glb",
+                        "hash":  "ccf4552876aeae7775d36a86a50dc496d48595858a6445f21f0dc24dd211e13c",
+                        "modelId":  "104373999826771"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range03",
+                        "file":  "nature/Range03.glb",
+                        "hash":  "6a7210737790b8b098b2262fbd9b25fe0ee77ea4ca0ea24aa70b980a477fff24",
+                        "modelId":  "108839077807477"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range04",
+                        "file":  "nature/Range04.glb",
+                        "hash":  "1aa80c643eb4a558e4114f0f637eaa5a2a705db3f6e6ff6277d31b75f5b9d39b",
+                        "modelId":  "100340374895875"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range05",
+                        "file":  "nature/Range05.glb",
+                        "hash":  "55d75c6c6fff8b8e69ffd53fc504c330900dc31fd7af1e6bd97e11d4481e2cb1",
+                        "modelId":  "137221908876406"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range06",
+                        "file":  "nature/Range06.glb",
+                        "hash":  "19f2e3ec9db2fef028650cdef22263e4c5cced627c8ec6e42dada35328228415",
+                        "modelId":  "88055750732555"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range07",
+                        "file":  "nature/Range07.glb",
+                        "hash":  "a06f0ce231d6a1bbaf2bff877d0df60f7f94f2caa1d66766fb90cac54ee4540e",
+                        "modelId":  "91558205970890"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range08",
+                        "file":  "nature/Range08.glb",
+                        "hash":  "a35d7dcb5a057daf3a30472fef113a2046723c7e49f8966d8c8cff2543221325",
+                        "modelId":  "84419275668442"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range09",
+                        "file":  "nature/Range09.glb",
+                        "hash":  "8540d86d3863cc37d3523b6f85bfef3574266bd5b26b3430a490c50423030ccb",
+                        "modelId":  "78228044617567"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range10",
+                        "file":  "nature/Range10.glb",
+                        "hash":  "5bad5969c85cf63af5e0fcd5112872d8004ebffe7ed9c987c77dbc1df4ead683",
+                        "modelId":  "72446398101323"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range11",
+                        "file":  "nature/Range11.glb",
+                        "hash":  "b43cbf586f6c60530d3916e8d2d0a5ddccea1d970fc02e95a54d7dc2e59c6544",
+                        "modelId":  "134766601750606"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range12",
+                        "file":  "nature/Range12.glb",
+                        "hash":  "73890a550751543dc2360dc817b80bb51cf18ff45221808875f8bf257a6b497b",
+                        "modelId":  "106925236553755"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range13",
+                        "file":  "nature/Range13.glb",
+                        "hash":  "230b2ee4123d636280556f12a0d0868b5d0db6d89f7f999ce4c345f2b1a7c3b6",
+                        "modelId":  "95396637860077"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range14",
+                        "file":  "nature/Range14.glb",
+                        "hash":  "bcecb569e1bb900ef43cfd461583181e857211c68acd9f3df7c5b3b0ede56cfa",
+                        "modelId":  "88495201140074"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range15",
+                        "file":  "nature/Range15.glb",
+                        "hash":  "59f093d3b14a05b41de45b0ae586f052c26ee90e541e484835b2646ab07883a7",
+                        "modelId":  "128943216715621"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "Range16",
+                        "file":  "nature/Range16.glb",
+                        "hash":  "4a25a10058a598766224faac6efbf0aa6153a0e7f2ec991ac8707805c09ac59a",
+                        "modelId":  "94544951249480"
+                    },
+                    {
+                        "kind":  "nature",
                         "name":  "Reeds1Blades",
                         "file":  "nature/Reeds1Blades.glb",
-                        "hash":  "034a106ea7774537c0f1e974a42767fcc03192ee0bf05740ee34fb8f7ce6df6f",
-                        "modelId":  "81668653723253"
+                        "hash":  "9c0a4905c5a132a1ae54d0708532ae9653fc39b781947f6ec688286854d0e776",
+                        "modelId":  "118546540677901"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Reeds1Tails",
                         "file":  "nature/Reeds1Tails.glb",
-                        "hash":  "5623f2fc3df4142c78f0035edaef33c4400412b5c1a8b159fcaf973a54ea19bc",
-                        "modelId":  "136347566563214"
+                        "hash":  "65ecc907b8093e31ab7e8214a68f01445d74c71a663f2ccbd2454d400e196b75",
+                        "modelId":  "115601247636060"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Reeds2Blades",
                         "file":  "nature/Reeds2Blades.glb",
-                        "hash":  "64108a203582548b26bc55e25fdae5c2426d8ec9f891ad46d7d05baa5a0e2a31",
-                        "modelId":  "91827185880503"
+                        "hash":  "88ce9be63edc07359c98881d386ff9a4239da7729ca558edc93f33281ae9fa3f",
+                        "modelId":  "100767682736911"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Reeds2Tails",
                         "file":  "nature/Reeds2Tails.glb",
-                        "hash":  "d2a1d7293b29bbd320867e89d4c70e56f3b3498c7bfd4849d03a0e861fd8a7b3",
-                        "modelId":  "126228410402569"
+                        "hash":  "dfe7af54e88d0f99d90da803dbc426d0f578db49fc8f2e32efc1c92558fa546a",
+                        "modelId":  "102892331933646"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Rock1",
                         "file":  "nature/Rock1.glb",
-                        "hash":  "22052b9878c205fb4ab13b91dabd673866444fb71b9e6e03dd894f122ee38a9a",
-                        "modelId":  "129981062866258"
+                        "hash":  "897ebfde59a073e6229c6d660c184de92f4f1cbec37ae3ef92060bb008a92952",
+                        "modelId":  "99111824688222"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Rock2",
                         "file":  "nature/Rock2.glb",
-                        "hash":  "8a1527e4ef6f113c51447e6571146085016d9449c7dad9bed71ca21ff3bda6fa",
-                        "modelId":  "132756506748167"
+                        "hash":  "186e38fd139abcf1bc04a7eb1debd7bb959ef67095f4aae10319d70b1ff3ee04",
+                        "modelId":  "117317309429797"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Rock3",
                         "file":  "nature/Rock3.glb",
-                        "hash":  "21aab9ef571264ab699064fe9f342183e6f0c8abca5f5eaff40eeca12583da91",
-                        "modelId":  "84228692927373"
+                        "hash":  "2f6ddc098f698e4fc9078d72209169b37c2ce7d6695cf6f8fbd8d18bfd898cb2",
+                        "modelId":  "102459316894245"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Rock4",
                         "file":  "nature/Rock4.glb",
-                        "hash":  "1af2f1265589033edeb3fe708246f62d6e199d5c011afcf3f8be105737e2c8ff",
-                        "modelId":  "112845080113479"
+                        "hash":  "5d2e40d97cce05c768b22f0a4e8055ee564bb0e22fd15d50cb79e76376abcc05",
+                        "modelId":  "131293666862124"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "RockMoss1",
+                        "file":  "nature/RockMoss1.glb",
+                        "hash":  "1d22c15005ca860b2ad9d514c1578077df15f58f3c8c05b93db2d0a23644d0b7",
+                        "modelId":  "96196494100106"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "RockMoss2",
+                        "file":  "nature/RockMoss2.glb",
+                        "hash":  "c3eeefacc766099fd3301cbe153fac4a0bc6875f1e3ae5dc3463ecd3848b539c",
+                        "modelId":  "107115009525270"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "RockMoss3",
+                        "file":  "nature/RockMoss3.glb",
+                        "hash":  "4d586741e09d5a8cc3dde8227f05f3979eb20df9eeaa61e04ad9831871f836c7",
+                        "modelId":  "106404154488948"
+                    },
+                    {
+                        "kind":  "nature",
+                        "name":  "RockMoss4",
+                        "file":  "nature/RockMoss4.glb",
+                        "hash":  "9e0a2103ba1cdfbab6986dff3fa0cc86c9ace8dbe61d60e1e2a9b4bfabd6f58a",
+                        "modelId":  "78462123416998"
                     },
                     {
                         "kind":  "nature",
@@ -1104,15 +1300,15 @@
                         "kind":  "nature",
                         "name":  "Stone1",
                         "file":  "nature/Stone1.glb",
-                        "hash":  "3b0379c887d4db9c95993a7512641867236a283696d7af0ae24054b102b079d2",
-                        "modelId":  "135416734188848"
+                        "hash":  "7f23e1735cf7b61b3709e1849e0d22e469e6d5b9d040b937a2565e77f1041f4c",
+                        "modelId":  "109470297644005"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Stone2",
                         "file":  "nature/Stone2.glb",
-                        "hash":  "f45d0d2c972c69b3b1755dce87754eb07fc13d847736ce718835f5b9bd111c02",
-                        "modelId":  "81869135741605"
+                        "hash":  "839d8f6cb518915edbd28aacb3f82d7dde58b592a68ecf988d3a87c9e8dd6ee1",
+                        "modelId":  "71997553224814"
                     },
                     {
                         "kind":  "nature",
@@ -3790,6 +3986,41 @@
                     },
                     {
                         "kind":  "rocket",
+                        "name":  "CabinDash",
+                        "file":  "rocket/CabinDash.glb",
+                        "hash":  "fd36d2dcf751f0d2f3dd42bc5d53fe678e7803f773decbeedc563b741d53538e",
+                        "modelId":  "89587514443293"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "CabinFrame",
+                        "file":  "rocket/CabinFrame.glb",
+                        "hash":  "3f67274dec98fd3bd93345737a152d8bd052e86899166de82737d778b55ceb1b",
+                        "modelId":  "114191879668849"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "CabinSeat",
+                        "file":  "rocket/CabinSeat.glb",
+                        "hash":  "c5ad188a355ffcfbd72124d97057d1c46c0df5dd230e2eab8cfe8962afd67c6c",
+                        "modelId":  "116457366261436"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "CabinStraps",
+                        "file":  "rocket/CabinStraps.glb",
+                        "hash":  "b773e216ba386758bfe40f0e523fe439f69a9a7b09454ddcd4bb60696e7a130d",
+                        "modelId":  "124857292622333"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "CabinWall",
+                        "file":  "rocket/CabinWall.glb",
+                        "hash":  "7cafac8a9f0df9d39b6db62ea6a6e3293946f242318ec15c57e755c4ad372233",
+                        "modelId":  "80826902403396"
+                    },
+                    {
+                        "kind":  "rocket",
                         "name":  "CableRun",
                         "file":  "rocket/CableRun.glb",
                         "hash":  "c57a4382c70d569a4cd6aac3362aaf57c1d0ec6e63bd4aeb5ce79f68b1a4f0e6",
@@ -3895,6 +4126,34 @@
                     },
                     {
                         "kind":  "rocket",
+                        "name":  "EarthTile1",
+                        "file":  "rocket/EarthTile1.glb",
+                        "hash":  "432b8627fd21b6025088b745811394b758a6dae64ba11355f15e56cbcface26f",
+                        "modelId":  "71420588328968"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "EarthTile2",
+                        "file":  "rocket/EarthTile2.glb",
+                        "hash":  "9cb3a763e187569f7307b3dc41705e893b82753afdabbe0d2afbcc285eb8bf3e",
+                        "modelId":  "140618184605293"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "EarthTile3",
+                        "file":  "rocket/EarthTile3.glb",
+                        "hash":  "30f5a76e4fde7ad9aa7f295d01dcd2306e27a22047712dd9d2f5ef0b9f6dc6df",
+                        "modelId":  "75683892699059"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "EarthTile4",
+                        "file":  "rocket/EarthTile4.glb",
+                        "hash":  "d7b1a5c40806778a31207942f6dccda6d12d75f115afceecdec5712cbc47fbc4",
+                        "modelId":  "122177327597201"
+                    },
+                    {
+                        "kind":  "rocket",
                         "name":  "EngineBands",
                         "file":  "rocket/EngineBands.glb",
                         "hash":  "94cfb5efc6dced5380a2298608e60fb0c1257d19ba564bdb97b11a42416f527f",
@@ -3955,6 +4214,13 @@
                         "file":  "rocket/GateFrame.glb",
                         "hash":  "35cdc02119271fd881d09850cd9856b92dd0b34f6c3ba2d1776555baec2a64d9",
                         "modelId":  "112492536552692"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "Halo",
+                        "file":  "rocket/Halo.glb",
+                        "hash":  "ce6a37ffc5677b4a055d1a7e5a6a367243ebf29ff5f32b0dc0e683376ece7db4",
+                        "modelId":  "71022903745183"
                     },
                     {
                         "kind":  "rocket",
@@ -4151,6 +4417,34 @@
                         "file":  "rocket/Umbilicals.glb",
                         "hash":  "32b66e7b282e621ef3da5c8cd5c2508faadf0c9d8c884edccf6cfcd0c2a0e34b",
                         "modelId":  "111008868007334"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "VesperTile1",
+                        "file":  "rocket/VesperTile1.glb",
+                        "hash":  "c2435807ff4f31efec0ad4930730177ff6f9cb0c7e2f1f56f230b68c2e0393db",
+                        "modelId":  "84440964824422"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "VesperTile2",
+                        "file":  "rocket/VesperTile2.glb",
+                        "hash":  "e5a70fcb92c57b43e18293f40374a43da57ccbd147b02264ecc3cdf76262fe1a",
+                        "modelId":  "120928885775072"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "VesperTile3",
+                        "file":  "rocket/VesperTile3.glb",
+                        "hash":  "b3bd9bdfea5d24dce1f9087f3b2ea9415386617bb2390a382c711922fda85385",
+                        "modelId":  "109641151786634"
+                    },
+                    {
+                        "kind":  "rocket",
+                        "name":  "VesperTile4",
+                        "file":  "rocket/VesperTile4.glb",
+                        "hash":  "b459793731333859e2b07ce5c8692d135d0987a76fd784bb91337fe814841d19",
+                        "modelId":  "126249425714642"
                     },
                     {
                         "kind":  "skin",
@@ -4366,225 +4660,302 @@
                         "kind":  "sound",
                         "name":  "World",
                         "file":  "sounds/World.ogg",
-                        "hash":  "ff4a5678e7de22ea93a275fa29f1631e692fbd43ce649465ba2bc0e02f13fb0f",
-                        "modelId":  "93083002911798"
+                        "hash":  "bddbb2b844175adaa4e7906e22274cda95ec1438dba872c3117ec877f75aadc3",
+                        "modelId":  "124989451185739"
                     },
                     {
                         "kind":  "village",
                         "name":  "AwningStripe",
                         "file":  "village/AwningStripe.glb",
-                        "hash":  "884e4e45cc54834b1c32953e50dbc8ff5582fd95bf87a152f965f28829b0e3b8",
-                        "modelId":  "90527902578913"
+                        "hash":  "8e83dbda3e2d6f5084915b7d1c1b285c103751b40f4784d182a3aa7739973dbc",
+                        "modelId":  "93525865276792"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "BareBricks",
+                        "file":  "village/BareBricks.glb",
+                        "hash":  "ee7a801e974a6479cf947017253cbde651014b455a7d34d2bd4b65a5f1cf463c",
+                        "modelId":  "112163576374289"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "BareBricksB",
+                        "file":  "village/BareBricksB.glb",
+                        "hash":  "f4ac664487bab3c9688717049799b31c9de52118a48dc19fb8478b5254af8a9f",
+                        "modelId":  "111193419116182"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "BareBricksC",
+                        "file":  "village/BareBricksC.glb",
+                        "hash":  "5954dd00f8af5f1f354b3eb3d72e5f3fac4e864346e5f25638d3015b9ba58864",
+                        "modelId":  "96643489987146"
                     },
                     {
                         "kind":  "village",
                         "name":  "Barrel",
                         "file":  "village/Barrel.glb",
-                        "hash":  "f3d6c7353b041fdb237a486ab80db5a813908f025df5c44eb4c46f6207626aa5",
-                        "modelId":  "97100355669887"
+                        "hash":  "46af62c6b3b60f195782380fc7be0cf4d470fda9ccc526cdbbc596ca3d61bb70",
+                        "modelId":  "71976244855063"
                     },
                     {
                         "kind":  "village",
                         "name":  "BarrelHoops",
                         "file":  "village/BarrelHoops.glb",
-                        "hash":  "994270e090f3e4f1c436a8dc918cd83cb8684add0d9a2c0ae39a9dd9d09b3a9c",
-                        "modelId":  "136194852415780"
+                        "hash":  "11fb6223d9f36f8c277ba28aed49848b030459fa3032f94cb7ea330c3437586b",
+                        "modelId":  "109520680985900"
                     },
                     {
                         "kind":  "village",
                         "name":  "Basket",
                         "file":  "village/Basket.glb",
-                        "hash":  "9edcc10a6c54729afaed50d82547b02873bc9bfb56410496887cd4994935bd4e",
-                        "modelId":  "73514045732034"
+                        "hash":  "cbfe981445168f7db3c8e1f51f1b0107d17a2b09464807960edbe56391fea63c",
+                        "modelId":  "105074901953342"
                     },
                     {
                         "kind":  "village",
                         "name":  "Bell",
                         "file":  "village/Bell.glb",
-                        "hash":  "5dd9aad538c65f29a52b6ea5f53c7f7a4ac304071d8dac235052e4251b94c568",
-                        "modelId":  "120596634220855"
+                        "hash":  "09f7eecc08a9976227e7f6fee602ecd5278cee297521da54d83ba65f92a06803",
+                        "modelId":  "99957829173600"
                     },
                     {
                         "kind":  "village",
                         "name":  "Bench",
                         "file":  "village/Bench.glb",
-                        "hash":  "6894deea45276b38c261e542dddec383ecda92e3652d92200647bc079700a574",
-                        "modelId":  "114062720804554"
+                        "hash":  "74ab813b98c46df04fab125748763d41beea4eb89da730439584c4b2cd5b1d91",
+                        "modelId":  "124017897608539"
                     },
                     {
                         "kind":  "village",
                         "name":  "BenchIron",
                         "file":  "village/BenchIron.glb",
-                        "hash":  "6b2a341cfcc100dcadde6c8aa8c1e7cc604ad0726473caf9844624219c4e3bcd",
-                        "modelId":  "119538928674495"
+                        "hash":  "97214b685fd14b29efbbc74dc7739e406f6d37dab1a0090a38b8b1accc8fcfa7",
+                        "modelId":  "86189792028189"
                     },
                     {
                         "kind":  "village",
                         "name":  "Boards",
                         "file":  "village/Boards.glb",
-                        "hash":  "97fdbb43cc2770752c44e749454ab323faf4853a92cfa0f20cbc98a14661b0ab",
-                        "modelId":  "121345895010718"
+                        "hash":  "22ea524c751e618acb4b461eaea070ad1353afe0b3d1b708cf442700283a4c3d",
+                        "modelId":  "122165917657943"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Books",
+                        "file":  "village/Books.glb",
+                        "hash":  "80432c150daf1f6dcfd5a22214a8489a5c645fc3a6a26c6a412d217fa3d7f3d6",
+                        "modelId":  "79448073725930"
                     },
                     {
                         "kind":  "village",
                         "name":  "BoxBlooms",
                         "file":  "village/BoxBlooms.glb",
-                        "hash":  "ff86dd83e474af791afaa91fe04c7a9b1c0497c49204b03a3b668d28463e5197",
-                        "modelId":  "115838571645746"
+                        "hash":  "5df7442500755455733b3729c51da856d57766873c620d3d4cb85114131443e0",
+                        "modelId":  "125891086184550"
                     },
                     {
                         "kind":  "village",
                         "name":  "BoxLeaves",
                         "file":  "village/BoxLeaves.glb",
-                        "hash":  "3586f4ff29a46b0fe141d09c020270607f68d80b8970bdc7f5ca19ffc0b5e700",
-                        "modelId":  "114489352784781"
+                        "hash":  "87c1f2ea15ab0d2cf40aaf09a6871970b37caec62083eb85265f49d0e0084bf1",
+                        "modelId":  "123155959683546"
                     },
                     {
                         "kind":  "village",
                         "name":  "BreadHeap",
                         "file":  "village/BreadHeap.glb",
-                        "hash":  "0caa870b59cf8d2a71b22f2f1a93cfa5e64252c4dd53bc8e118b66d8d9797575",
-                        "modelId":  "116591292673590"
+                        "hash":  "4ab8adcb8a1fac1723b2b158be5b1d1d54539a759aab848509cee0f5ca693d78",
+                        "modelId":  "87575152001775"
                     },
                     {
                         "kind":  "village",
                         "name":  "Cabbage",
                         "file":  "village/Cabbage.glb",
-                        "hash":  "875d82365c9e10b672dd06c1fdf1626c3eb9a2ef505aca4da25cfea360cd7394",
-                        "modelId":  "133422668115336"
+                        "hash":  "db9d6be55c895bf86ea91db6f3c8900e81b3dc41e7ae009b3d31da428db69fe5",
+                        "modelId":  "93187897839818"
                     },
                     {
                         "kind":  "village",
                         "name":  "CartBody",
                         "file":  "village/CartBody.glb",
-                        "hash":  "49d5282821bdd7930e18aa33fbc4fbf1c81aae1a5ace13bc8d265f3594a82dfd",
-                        "modelId":  "136011529635191"
+                        "hash":  "3429e0b75f53f46dfc0ee65980ce4381435be2307017d7e33f4e8e2df9581491",
+                        "modelId":  "107814392243969"
                     },
                     {
                         "kind":  "village",
                         "name":  "ChimneyPot",
                         "file":  "village/ChimneyPot.glb",
-                        "hash":  "01f554f7c7d3e8a44044b93bec8d52ad2126f7e28ad1d43b5f8f22b4006fe622",
-                        "modelId":  "94944493809349"
+                        "hash":  "6bddcf1d858ab351dcffb3ce4dac90460fe73970d8810b1857cdf1209843a16c",
+                        "modelId":  "115707702713117"
                     },
                     {
                         "kind":  "village",
                         "name":  "ChimneyStack",
                         "file":  "village/ChimneyStack.glb",
-                        "hash":  "ddf59c5f54be8e20e66a8eeb4ab673b289327f703f83b1910a137bb8416aea02",
-                        "modelId":  "79151405953683"
+                        "hash":  "b07d79556666a9b6f3aa5f3f881ecf5de53bace354e5e87a4138019c36927111",
+                        "modelId":  "126121967356190"
                     },
                     {
                         "kind":  "village",
                         "name":  "ChimneyTop",
                         "file":  "village/ChimneyTop.glb",
-                        "hash":  "9f0b6508553c766ca1853528ca8d41de9602c44b2d4e14592685634fb80fda08",
-                        "modelId":  "88662481675215"
+                        "hash":  "c32755783f9442f8d3638ae4883602e9cedd309741a994e1ed47e9a7de043085",
+                        "modelId":  "86477120624312"
                     },
                     {
                         "kind":  "village",
                         "name":  "ClockRim",
                         "file":  "village/ClockRim.glb",
-                        "hash":  "8c76e60882461245135a2bbc9ebae2f1193b9b3381c057d8a18e27c6e1a2fc7c",
-                        "modelId":  "98473558443027"
+                        "hash":  "b39520bc659691cbfa06965360dbcf6984bc9193da0363172bb564774ce380b7",
+                        "modelId":  "97437209072887"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "ClothBolts",
+                        "file":  "village/ClothBolts.glb",
+                        "hash":  "51fbf88afdd89d0ed8395f09a2a5efda4991c38be2f81c21c52dd15b47f3faad",
+                        "modelId":  "74808318430887"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Cog",
+                        "file":  "village/Cog.glb",
+                        "hash":  "cd45456e92b479c30586358aa5276265e99d6835d843445a3021225a1f02db14",
+                        "modelId":  "79144999842030"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "CoinHeap",
+                        "file":  "village/CoinHeap.glb",
+                        "hash":  "264527fbc086be9fa99fb9927be1951372fc0951827e88b0c9a623c1b52905ac",
+                        "modelId":  "115516464509768"
                     },
                     {
                         "kind":  "village",
                         "name":  "ConeTiles",
                         "file":  "village/ConeTiles.glb",
-                        "hash":  "c2a91e062ad831147995678e223edfc2f9287fd3d721095445050c060d8fe8e9",
-                        "modelId":  "72901001910500"
+                        "hash":  "2a4e7733c374c7a4d80bc282fec982cda2c0f481e431579a9c31c9eb2213aa09",
+                        "modelId":  "72085810030651"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Cracks",
+                        "file":  "village/Cracks.glb",
+                        "hash":  "c905d2accb02f56952a7175edc93b6dbc4a0ac018595807f5dcba82372efd8ae",
+                        "modelId":  "128672308372467"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Curtain",
+                        "file":  "village/Curtain.glb",
+                        "hash":  "fd9fcc5ecbb85710b5d23cd7690beb7528a74104d885561021e4f59e9668e079",
+                        "modelId":  "140439411983979"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Damp",
+                        "file":  "village/Damp.glb",
+                        "hash":  "92b900247a4fb2ae0c1a1677b0b06bc2b1ec92cbf42c14d66d5cd1e1da18840c",
+                        "modelId":  "115596847858322"
                     },
                     {
                         "kind":  "village",
                         "name":  "DoorFrame",
                         "file":  "village/DoorFrame.glb",
-                        "hash":  "f81f3c64147616ffaeb2962b49f861c105f64736ffa147e2dbe5c808bd1767fd",
-                        "modelId":  "131636016588545"
+                        "hash":  "76b590ba0b39cbb1ec3259c1f775cd5eefe27e1ce5691c7544d6cbbaca722c7d",
+                        "modelId":  "122937556892875"
                     },
                     {
                         "kind":  "village",
                         "name":  "DoorIron",
                         "file":  "village/DoorIron.glb",
-                        "hash":  "fd69963c5cae00b41f12651fa9d5ec29d0f66c4296a37d426b65e325d8fd2273",
-                        "modelId":  "101368900414171"
+                        "hash":  "46d70163fc823a5c19ae3e5d093993a5987b14eb4980b88d39e0370a953771ee",
+                        "modelId":  "121324901519667"
                     },
                     {
                         "kind":  "village",
                         "name":  "DoorLeaf",
                         "file":  "village/DoorLeaf.glb",
-                        "hash":  "7b34e7ad85625a4eb2d244fc3bbf9bc5112fc26d99215f95a4227694c1ce3406",
-                        "modelId":  "75313698646702"
+                        "hash":  "0fe7d4510d615deff687fca830ae9d59b1e515b3c58b72afe4d9fb2dfad49cda",
+                        "modelId":  "89048505693853"
                     },
                     {
                         "kind":  "village",
                         "name":  "Duck",
                         "file":  "village/Duck.glb",
-                        "hash":  "521095c082604e4078e04f78135bad2c4946990bef34b3ff27f21122436ddde6",
-                        "modelId":  "134240252133299"
+                        "hash":  "de27a6df15738967a08dca3e9e443ab0143907811ebc013d55d89a2ccf3c30bb",
+                        "modelId":  "77377947187871"
                     },
                     {
                         "kind":  "village",
                         "name":  "DuckBill",
                         "file":  "village/DuckBill.glb",
-                        "hash":  "82a143b5d5bf3e8b10b9c259d189589ea5c4a10f0513e224cc70a411353cea49",
-                        "modelId":  "73526816552158"
+                        "hash":  "89bb68058140851ad17a9dee49b014c8bfdd97c22d0e584150fd4c5cc9b35ec2",
+                        "modelId":  "71190596438343"
                     },
                     {
                         "kind":  "village",
                         "name":  "EdgeStones",
                         "file":  "village/EdgeStones.glb",
-                        "hash":  "200c2f5681a22073f10476f969ac844922d24cd4bd8f9205af41b5e6375a0fc1",
-                        "modelId":  "85027390157550"
+                        "hash":  "c2acc4281cc712d5668b202b70e6dc5fd8a92cbe0fad6f77f547a044b708d935",
+                        "modelId":  "76077741971589"
                     },
                     {
                         "kind":  "village",
                         "name":  "Fence",
                         "file":  "village/Fence.glb",
-                        "hash":  "344af38d19f639560da15b4827d05439182376eb7233b3dd679f29231ec456b6",
-                        "modelId":  "138216916384898"
+                        "hash":  "7b25b28f3b78df064d344f081a12f901fc597101da2478a1630c14af921e27db",
+                        "modelId":  "102409920182458"
                     },
                     {
                         "kind":  "village",
                         "name":  "Firewood",
                         "file":  "village/Firewood.glb",
-                        "hash":  "1ed15f670425c7d9cec0ffa399ed4d2118351875f3863d03adbd9325eff021f0",
-                        "modelId":  "104691754670652"
+                        "hash":  "723061e5d7cd50eaf5370010e7ad05b014bba57bff42a56c021cc7a1f1713fa9",
+                        "modelId":  "103819938402404"
                     },
                     {
                         "kind":  "village",
                         "name":  "FlowerBox",
                         "file":  "village/FlowerBox.glb",
-                        "hash":  "ca911c29f14d00e69042a5a8eb2f5d719747067ce5c498d9865a9a730a1e939c",
-                        "modelId":  "106797458798110"
+                        "hash":  "71e9549149b2abfb791568ac983060dd5a652133493a83c9b98cd522a4f70853",
+                        "modelId":  "100676560004276"
                     },
                     {
                         "kind":  "village",
                         "name":  "FlowerHeads",
                         "file":  "village/FlowerHeads.glb",
-                        "hash":  "6a5d71bc846d7c8139b481081273e5c6b2ede09336f7c9574bc907326e858665",
-                        "modelId":  "91627786932277"
+                        "hash":  "0c374918f860f278c492301572174eef419f017abecf0f82b9956b8fab297d1d",
+                        "modelId":  "81439308670537"
                     },
                     {
                         "kind":  "village",
                         "name":  "FlowerStems",
                         "file":  "village/FlowerStems.glb",
-                        "hash":  "0a2d2d50c8e607355910093a31f4d0f45492880c167f7eaf67f0ccc5bfea91f2",
-                        "modelId":  "138931906674496"
+                        "hash":  "357c101a94b62b0ce834196ea8ff2d35e4c9a3b8f7232a26962ba47d35953a6c",
+                        "modelId":  "112774771035047"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "FoldedCloth",
+                        "file":  "village/FoldedCloth.glb",
+                        "hash":  "2324dc284dfb95848dc6b3e5300719f366a52efddfaa922a2ef4bb801b68c7ab",
+                        "modelId":  "114592940266553"
                     },
                     {
                         "kind":  "village",
                         "name":  "FountainBowl",
                         "file":  "village/FountainBowl.glb",
-                        "hash":  "bf98b0f8afee83ea3d7d5d7a340e5693d09fe9a1a22a9587ff689741e2b632c8",
-                        "modelId":  "84334680159506"
+                        "hash":  "10b20c79853b9bbe62f3cb2dc5ee411d37adda79ca3d90b53fae1af809ef6129",
+                        "modelId":  "137267033729727"
                     },
                     {
                         "kind":  "village",
                         "name":  "FountainRim",
                         "file":  "village/FountainRim.glb",
-                        "hash":  "d9f1a3457dcac69e3bcf63927bdf18e7259c54db3dcb2e17dbdf2dc47378a439",
-                        "modelId":  "72805673325009"
+                        "hash":  "d949d91631f361d2893ccb981bd3145e257c511651c63f357f1debc2bc10ce29",
+                        "modelId":  "138525073921387"
                     },
                     {
                         "kind":  "village",
@@ -4597,50 +4968,64 @@
                         "kind":  "village",
                         "name":  "FrostPickGrip",
                         "file":  "village/FrostPickGrip.glb",
-                        "hash":  "e22e4ed0ee472fbf7d518904434988857bf4d7443d8a6d124be2b0631cbb997e",
-                        "modelId":  "139621688127859"
+                        "hash":  "2b2248125c862e8079e5b849f6432013a2c31fcf732b02eca72dc145974399c3",
+                        "modelId":  "104822085398480"
                     },
                     {
                         "kind":  "village",
                         "name":  "FrostPickHead",
                         "file":  "village/FrostPickHead.glb",
-                        "hash":  "83fa251581630a9dbec28448831ff600ccf745dab828a17e554b795bd14dc918",
-                        "modelId":  "76543040063728"
+                        "hash":  "807399d83ecc4d948844714635664276e6180669592ff08adbc3b66a1b4253b5",
+                        "modelId":  "132012004522573"
                     },
                     {
                         "kind":  "village",
                         "name":  "FruitHeap",
                         "file":  "village/FruitHeap.glb",
-                        "hash":  "fe77910713aba46476ae63c227c71c6e5c7ff92c324d2971246251de57e00df6",
-                        "modelId":  "132698302633934"
+                        "hash":  "3357bae44cb07617089246a07277efbc416c53d2f5b2bc425f6c9b7dd50c2206",
+                        "modelId":  "120488849816031"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "GemHeap",
+                        "file":  "village/GemHeap.glb",
+                        "hash":  "6c7322ea2d084294943082b719d3fdaeaa71e2fb61d1817440dd2944fe790bba",
+                        "modelId":  "82323390515033"
                     },
                     {
                         "kind":  "village",
                         "name":  "HayBale",
                         "file":  "village/HayBale.glb",
-                        "hash":  "8cc0c30f2f443b52505576ba6bd004f07e235c9da19d3b22c9b63be3c2682b3e",
-                        "modelId":  "104164229663108"
+                        "hash":  "6a6a28fb417de66813cd25e8eb850991b5edd5a030976fa6e8da1b033690d055",
+                        "modelId":  "84446849617210"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Ingots",
+                        "file":  "village/Ingots.glb",
+                        "hash":  "6ae97f669abca55bc3a6afb9418338f468826d3cf9de1b0bf2694b9771b6fb7d",
+                        "modelId":  "83485677898199"
                     },
                     {
                         "kind":  "village",
                         "name":  "Ivy",
                         "file":  "village/Ivy.glb",
-                        "hash":  "ab61644d972b51ebf083e3de2842fa8850a3616e3d2759c07eb5ef8b69ab1ff6",
-                        "modelId":  "135161247027101"
+                        "hash":  "6e77e7c8dfb6907786b12d6be1203f096cca2602013e6d6f8eff75797aafd59d",
+                        "modelId":  "97657766894381"
                     },
                     {
                         "kind":  "village",
                         "name":  "LampPost",
                         "file":  "village/LampPost.glb",
-                        "hash":  "4551735a455e5f00458d6f826fc87f698d725f2be0b04685925ce4dd74420368",
-                        "modelId":  "97104880394639"
+                        "hash":  "05fc8e60c3a915ce47e5ca8d990e714f140e104151a3e35cd3b047b381d3941c",
+                        "modelId":  "74744337886598"
                     },
                     {
                         "kind":  "village",
                         "name":  "Lantern",
                         "file":  "village/Lantern.glb",
-                        "hash":  "4b607b6f84baff7f231c65ff46e289905d52e5765e0efd0f172956731ebadd3e",
-                        "modelId":  "119479043474964"
+                        "hash":  "b4c69db0de5ce65e0dab0750c7d8fd2ee06175577e43926a7d4e21f02f6cca73",
+                        "modelId":  "91958018630772"
                     },
                     {
                         "kind":  "village",
@@ -4651,10 +5036,31 @@
                     },
                     {
                         "kind":  "village",
+                        "name":  "Ledger",
+                        "file":  "village/Ledger.glb",
+                        "hash":  "ccb60f1bb3a81791cda5b3cf05ab5151447da87ef89b7b6320c8a0a9ec6db811",
+                        "modelId":  "127158931035155"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "LightBulbs",
+                        "file":  "village/LightBulbs.glb",
+                        "hash":  "5ef08661e9013cc7e2f8eff05dd98fd19b4853494a869ab905b3a975686c6c27",
+                        "modelId":  "128485404115973"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "LightCable",
+                        "file":  "village/LightCable.glb",
+                        "hash":  "f3461e3977f88d56444c8e3296503474acf2d8cc8a78ba894d419c10ba28110d",
+                        "modelId":  "83204764394538"
+                    },
+                    {
+                        "kind":  "village",
                         "name":  "LogSeat",
                         "file":  "village/LogSeat.glb",
-                        "hash":  "fa6253d62ee12da3692eb8fcf879d81dddfa2f7592eb71040883ae44f2635c0f",
-                        "modelId":  "133144231302397"
+                        "hash":  "1eac677e3e73f932d1ae4e690b3eecc014a75b9d987badd4e7f2243ee4e1c94a",
+                        "modelId":  "106904379264034"
                     },
                     {
                         "kind":  "village",
@@ -4667,29 +5073,29 @@
                         "kind":  "village",
                         "name":  "MagmaPickGrip",
                         "file":  "village/MagmaPickGrip.glb",
-                        "hash":  "835d7a385dd0dc8b4737a7c7b096bb10cdc66e4b185e27f830386997736f480d",
-                        "modelId":  "83661213601299"
+                        "hash":  "aa9b71547a73ec3315fbbb8e439d749911dfa2ea985cb455c93b54c318390013",
+                        "modelId":  "87480159701225"
                     },
                     {
                         "kind":  "village",
                         "name":  "MagmaPickHead",
                         "file":  "village/MagmaPickHead.glb",
-                        "hash":  "490a0b7fdce5c79a4c1f5a2a3a80c2d2a12b66cdcc540512baaced9133816467",
-                        "modelId":  "120273356958816"
+                        "hash":  "173e9aa9f050564dd3555744c92c3b46d6508db50072af78c7632bafec4d3121",
+                        "modelId":  "97161396377477"
                     },
                     {
                         "kind":  "village",
                         "name":  "Meteor",
                         "file":  "village/Meteor.glb",
-                        "hash":  "6537423e1929d3a8c0b3b07d5469c25287cb078dfd6e4a55b02ebd1d18e331b7",
-                        "modelId":  "135185466331401"
+                        "hash":  "94a8c50fc6c5e4eea85b70c39697dd46e179ae3be2c9c73e7e1b9a6e0aaaa0e9",
+                        "modelId":  "79309615844283"
                     },
                     {
                         "kind":  "village",
                         "name":  "MeteorBottom",
                         "file":  "village/MeteorBottom.glb",
-                        "hash":  "2f80daf09b5027f41668d97d62b4f1990524585cf708d2bfa05d16515b8da608",
-                        "modelId":  "122882360117301"
+                        "hash":  "aade2313f243eca0bc01bda983bf1e69ee6d9f824a3b873657a64132a846ad02",
+                        "modelId":  "71552626543835"
                     },
                     {
                         "kind":  "village",
@@ -4709,50 +5115,50 @@
                         "kind":  "village",
                         "name":  "MeteorDebris",
                         "file":  "village/MeteorDebris.glb",
-                        "hash":  "7d845cc7a977a3bcf025d1d95567dbd1e53ec959490e0f768244d5458b602459",
-                        "modelId":  "113036973576346"
+                        "hash":  "5400b8cbe66e336e9c53878b1d7b005a3afdff345ac725f23869583fd5ccff3f",
+                        "modelId":  "128717576754957"
                     },
                     {
                         "kind":  "village",
                         "name":  "MeteorRing",
                         "file":  "village/MeteorRing.glb",
-                        "hash":  "da2e4348f1395972ba10c24835fdb8b0a6509fbface25af210aae163c1fc2fc9",
-                        "modelId":  "104930609057714"
+                        "hash":  "dddc6f727c4c09e164ea273b63633da28bd5e5c96bf5b7b3cb39f76998a0b3a7",
+                        "modelId":  "137986980076158"
                     },
                     {
                         "kind":  "village",
                         "name":  "MeteorShard",
                         "file":  "village/MeteorShard.glb",
-                        "hash":  "6bba68268103b10e91e28e2fdba78b547dc82fd39e528b2c53beb438e3f1b44d",
-                        "modelId":  "73824775638868"
+                        "hash":  "5e06f85769af9e34abe2ba1aa27af6f7141e2140cae1dc4211369e1d0c2cc22b",
+                        "modelId":  "114795310340559"
                     },
                     {
                         "kind":  "village",
                         "name":  "MeteorTop",
                         "file":  "village/MeteorTop.glb",
-                        "hash":  "9ab1e5e0dd84a09e40835f58ce65e6631d13493ad4fa0fd1404cb9ae145a8bc8",
-                        "modelId":  "123774437715522"
+                        "hash":  "8755dec8134e56ab4fa51e2ea6c9901dd9c007205424a0a2d2c67f81533dfe89",
+                        "modelId":  "120629269871756"
                     },
                     {
                         "kind":  "village",
                         "name":  "MillCloth",
                         "file":  "village/MillCloth.glb",
-                        "hash":  "610bf1b912b037750dd25ea17edd3aa57aef278c78b241969761860a5a2b636b",
-                        "modelId":  "71373108382562"
+                        "hash":  "9bb64cefe673fdb7e235a8d04f9aaf7e110cc41dfff2bb1eb8fc9d051ae2348e",
+                        "modelId":  "116139476550427"
                     },
                     {
                         "kind":  "village",
                         "name":  "MillSail",
                         "file":  "village/MillSail.glb",
-                        "hash":  "a10761b179288726b914721ff8bdca4cc15c0f612c77a5b6907e874c2e55564a",
-                        "modelId":  "71368934624034"
+                        "hash":  "e16db1e8cbe74d7402cd7ae8e02646c965f447b50a217e7fc87497d3215e79c4",
+                        "modelId":  "96526666765002"
                     },
                     {
                         "kind":  "village",
                         "name":  "MonumentClaw",
                         "file":  "village/MonumentClaw.glb",
-                        "hash":  "1760edda74c9d3ee55300375ac1970ef02c7643ce1ea76362f5209df8561e146",
-                        "modelId":  "74263511257485"
+                        "hash":  "fa8e38de1d485d1a308b50d3361033c28e42898688a8bb66c3b804322636f234",
+                        "modelId":  "71933835026488"
                     },
                     {
                         "kind":  "village",
@@ -4765,141 +5171,204 @@
                         "kind":  "village",
                         "name":  "ObsidianPickGrip",
                         "file":  "village/ObsidianPickGrip.glb",
-                        "hash":  "7286908f773579ed3356b962655dd3b10a84d2b25b34ab241e1b53228691c594",
-                        "modelId":  "82057765435145"
+                        "hash":  "1d5e9882c642f972d8840dc789ddcf75e68677c589bd872636a564cb6c0dd800",
+                        "modelId":  "93540729968517"
                     },
                     {
                         "kind":  "village",
                         "name":  "ObsidianPickHead",
                         "file":  "village/ObsidianPickHead.glb",
-                        "hash":  "83db69d4cf3cfbb0baa1841f64888f8ed266d53421678d51eddb446fe7646e9a",
-                        "modelId":  "116505378815816"
+                        "hash":  "15c69c493723ae22cca05beb37d51ab42091ed23a97e564017bb289355044f6f",
+                        "modelId":  "75810316807383"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "PaperInk",
+                        "file":  "village/PaperInk.glb",
+                        "hash":  "3cd062fc9ba5ed5942f1eff03dbb6f6eefac9ee62e7ed69a22aa874a389f089b",
+                        "modelId":  "76007579597345"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Papers",
+                        "file":  "village/Papers.glb",
+                        "hash":  "3e0beca878a4e914e38316442270f097883027d9c5ae2991cc5a8066b2a045e7",
+                        "modelId":  "80721198632475"
                     },
                     {
                         "kind":  "village",
                         "name":  "PavingRing",
                         "file":  "village/PavingRing.glb",
-                        "hash":  "3d1236b75eebfe906871b18999140f257e9840ff661de3eff28c48f1d140aa23",
-                        "modelId":  "83971636282904"
+                        "hash":  "8081d68f09c0490dc52dabe90fc9811e6e1f0c87ce6e89537471a28b3d68e1eb",
+                        "modelId":  "104012720894717"
                     },
                     {
                         "kind":  "village",
                         "name":  "Pedestal",
                         "file":  "village/Pedestal.glb",
-                        "hash":  "d4213dfa178130f16c18b43515f23dcb2b93def076915ef8f7aad81a3a215f88",
-                        "modelId":  "124910811935960"
+                        "hash":  "f3c1df42e2c627868380558316220ebf5f64b1e7656b90cb9a16e8254ec56f7c",
+                        "modelId":  "135139911612209"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "PlasterEdge",
+                        "file":  "village/PlasterEdge.glb",
+                        "hash":  "a24afe8ab79835b37ae778eea8ad3ef72d25d37e59977d9cda59a05efb9122ac",
+                        "modelId":  "76802427267817"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "PlasterEdgeB",
+                        "file":  "village/PlasterEdgeB.glb",
+                        "hash":  "197ac92a59d156106e196c9d35e7c76338fd4f359a58d8a9791cc60a24b2c76f",
+                        "modelId":  "72481548820218"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "PlasterEdgeC",
+                        "file":  "village/PlasterEdgeC.glb",
+                        "hash":  "79a1e920763c36956e65ec1cdd860fbef4a9bd35832bf180542101c943110593",
+                        "modelId":  "89705785360084"
                     },
                     {
                         "kind":  "village",
                         "name":  "Pumpkin",
                         "file":  "village/Pumpkin.glb",
-                        "hash":  "46c7ff89f4c47d81efcfb1028326cba47e37e7fd53043d3615fb36b3bf3fb7e0",
-                        "modelId":  "103111686321468"
+                        "hash":  "4285266b111438c89b2aba3f8551767972638999e0c0d634258d4b25db9bcb9b",
+                        "modelId":  "72460758229252"
                     },
                     {
                         "kind":  "village",
                         "name":  "Quoins",
                         "file":  "village/Quoins.glb",
-                        "hash":  "651139ca4e2f12c416219deb347ae307ddc43374b9324138f3072c82ac986361",
-                        "modelId":  "103877676955185"
+                        "hash":  "ade3d0d499ebfb0080637279ae11ca50fcde784a2ad55b41aa052927f3313582",
+                        "modelId":  "136719863619856"
                     },
                     {
                         "kind":  "village",
                         "name":  "RidgeTiles",
                         "file":  "village/RidgeTiles.glb",
-                        "hash":  "e2e0b12b01d8ecc4b5f5afa4906870b075e67f37b012468bc121098d359b088b",
-                        "modelId":  "140615835171254"
+                        "hash":  "56f815e9d26ccf13e3e859692aa0c15e8347471a4ce29575bcafa0228b59ef80",
+                        "modelId":  "89739480902034"
                     },
                     {
                         "kind":  "village",
                         "name":  "RoadStones",
                         "file":  "village/RoadStones.glb",
-                        "hash":  "33fde5db17c509a1c1e36d2e095d39ae46d8d0e5926744895e8115cfa937ecb1",
-                        "modelId":  "122298597450782"
+                        "hash":  "008de2281a5ba889cf90d9f7d21dbb33a79def5b747f765668e107ab129655a8",
+                        "modelId":  "71084139045305"
                     },
                     {
                         "kind":  "village",
                         "name":  "RoadStonesB",
                         "file":  "village/RoadStonesB.glb",
-                        "hash":  "419e5de46bd78c4c6f6f6a1d826c24fe1c9281d03ee65b7d308ec34cb30678aa",
-                        "modelId":  "72343434070653"
+                        "hash":  "370a2888702e7a140dd7186559857f95e4dc8f81587eb82d47b552440920251a",
+                        "modelId":  "111371609933678"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "RoofMoss",
+                        "file":  "village/RoofMoss.glb",
+                        "hash":  "c3ced5928002407b87eb349ad33dbfffcbeee17215399182375eb9532cc983e6",
+                        "modelId":  "85730507863365"
                     },
                     {
                         "kind":  "village",
                         "name":  "RoofTiles",
                         "file":  "village/RoofTiles.glb",
-                        "hash":  "2ef534b6055490cd845b64a6975f7f05bc97f6ff09159d2b4c87e01d04408f4e",
-                        "modelId":  "100039644020737"
+                        "hash":  "e639c099ff6b98817fac578f45818a708dd81bae00ae195fc115df4a921ad123",
+                        "modelId":  "105975491287457"
                     },
                     {
                         "kind":  "village",
                         "name":  "RoofTilesB",
                         "file":  "village/RoofTilesB.glb",
-                        "hash":  "3fb8332184a93db3015d823875ac95ddef668d17a4e55acf728e872f46410dca",
-                        "modelId":  "118948248454551"
+                        "hash":  "5cb737b0699dcfb59dca645f0561d924a50a54978dd3d91e17f9fea6879f9efa",
+                        "modelId":  "70374560843185"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "RopeCoil",
+                        "file":  "village/RopeCoil.glb",
+                        "hash":  "fc3bad9c6a444a4bb5ee87a02a9ed6ed6024138255459204f6a94a47baa07748",
+                        "modelId":  "74247343402929"
                     },
                     {
                         "kind":  "village",
                         "name":  "Sack",
                         "file":  "village/Sack.glb",
-                        "hash":  "881fb6601c97b9ffee4b1f2302b9a10ccc3789190a773da1371be83b902a825f",
-                        "modelId":  "113524546753572"
+                        "hash":  "a81c429cb93534b35fd457fe500d5d893f181c6f9c4fb6c33d0c68a45a0f26a1",
+                        "modelId":  "119496706222137"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Scales",
+                        "file":  "village/Scales.glb",
+                        "hash":  "2d0c5846af2858367530b15ff040177a3005c2fa26775f163ca928f54351588a",
+                        "modelId":  "90074682413636"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Shard",
+                        "file":  "village/Shard.glb",
+                        "hash":  "aac780272d3f74cdc36d936e000beb40f407c8098ae9c114afbf3a80ab9310b1",
+                        "modelId":  "97126755788538"
                     },
                     {
                         "kind":  "village",
                         "name":  "SheepSkin",
                         "file":  "village/SheepSkin.glb",
-                        "hash":  "2e4644a467fff894b98268123408da1243dbd3a181239bc1b1d572020cc4d961",
-                        "modelId":  "104886743233709"
+                        "hash":  "d6c2e74edeb3d9b891e307b694909a8b2dea7b1483d9cce5a70f47c1acd916ff",
+                        "modelId":  "91712270582556"
                     },
                     {
                         "kind":  "village",
                         "name":  "SheepWool",
                         "file":  "village/SheepWool.glb",
-                        "hash":  "91ec46455a29c63c02f32d24923c6691bd9108d0c67e44afce680210d2a2d808",
-                        "modelId":  "134833824151981"
+                        "hash":  "d5d9f1c7899b627daaaae34a69c72c763d2cd335fa8906ae404daf58a605c6bf",
+                        "modelId":  "134848480002691"
                     },
                     {
                         "kind":  "village",
                         "name":  "Shutter",
                         "file":  "village/Shutter.glb",
-                        "hash":  "e1926720738561d7e76dfd79bf7ffd7bfc1bf4aff42552a08c3a2f9c1b2aa97e",
-                        "modelId":  "83423577296617"
+                        "hash":  "2c55e0beb87c17ad7af48547d2a5183b7981fa7c638995d2b89513670e1e9461",
+                        "modelId":  "107446766468564"
                     },
                     {
                         "kind":  "village",
                         "name":  "SignBracket",
                         "file":  "village/SignBracket.glb",
-                        "hash":  "69aa087520b5c43d697b99f6cb35e047ff471b73c3017806c99111c35089188f",
-                        "modelId":  "107461789120470"
+                        "hash":  "6db16a8519b9604f19cc337530f536fdbb2b0673f2b5a8705e8445f59cea8968",
+                        "modelId":  "129334890680786"
                     },
                     {
                         "kind":  "village",
                         "name":  "SignFrame",
                         "file":  "village/SignFrame.glb",
-                        "hash":  "626768d114b5b7c8cadac8981a8dc510de303ba3eae853c38a8aec9f7662f013",
-                        "modelId":  "137787814162082"
+                        "hash":  "e3270f74e66280d987c3cc0383fadafa9c41e01f190901807498c377d87a7c08",
+                        "modelId":  "97460541373958"
                     },
                     {
                         "kind":  "village",
                         "name":  "SpireTiles",
                         "file":  "village/SpireTiles.glb",
-                        "hash":  "9ceb3da5e5b8bf1409f1940c0d2981352eaa56b26d3cf6673c8d61dbe93c4a9c",
-                        "modelId":  "138644750968296"
+                        "hash":  "9fe69996996ad91308db566faa82c3bfaae3b8f700cf43049087956aaae605c0",
+                        "modelId":  "99111212145459"
                     },
                     {
                         "kind":  "village",
                         "name":  "StallFrame",
                         "file":  "village/StallFrame.glb",
-                        "hash":  "262718c6ed8d9aea2d9fca92565a24fea3998d1ffff71e12d4c415cc38a52e44",
-                        "modelId":  "103257421801971"
+                        "hash":  "6547bf8c423f86e186e4afbcaa4de2a4e83fefd45f921cfbf3dbde72a09ea8c3",
+                        "modelId":  "138073537626293"
                     },
                     {
                         "kind":  "village",
                         "name":  "StallStripe",
                         "file":  "village/StallStripe.glb",
-                        "hash":  "eeb6b911e577735f1022e56a97186ce553b68d7dbdd83c4f4afca16c636ef738",
-                        "modelId":  "120713008454893"
+                        "hash":  "df66754aa441ff44555c6abf9bde37fb28d5fa8d64cae45542161dedbae65e10",
+                        "modelId":  "119526842615644"
                     },
                     {
                         "kind":  "village",
@@ -4912,22 +5381,22 @@
                         "kind":  "village",
                         "name":  "StarforgedPickGrip",
                         "file":  "village/StarforgedPickGrip.glb",
-                        "hash":  "74c512a97638fb57696a177a605ee23de068eca3d2ccc1c4a41fe6968fcc495b",
-                        "modelId":  "140022752333704"
+                        "hash":  "2460de50ccffd2a9dcdba9dde5ce3f37ee24a1698b838453e106e902ff40b851",
+                        "modelId":  "107843152342907"
                     },
                     {
                         "kind":  "village",
                         "name":  "StarforgedPickHead",
                         "file":  "village/StarforgedPickHead.glb",
-                        "hash":  "e13f2b4df35fe801abdf1100e0b3d02792e2ed37db5f37101a7460fc96cf67ed",
-                        "modelId":  "111251719553566"
+                        "hash":  "f26d6c710448a52bdefe62bc71155f94b71b9b9753f39e9756d6dac83aba4071",
+                        "modelId":  "81052487819933"
                     },
                     {
                         "kind":  "village",
                         "name":  "StarPlaque",
                         "file":  "village/StarPlaque.glb",
-                        "hash":  "d2542fe1157513655810c41c2f0366f283c7014b303ecc0111bc24057c438ccd",
-                        "modelId":  "131269424273312"
+                        "hash":  "5051ae00689b39b7e852d2b3389d19ea6e97d814f90d54ea864ed3d317ecab82",
+                        "modelId":  "126520804379471"
                     },
                     {
                         "kind":  "village",
@@ -4940,85 +5409,113 @@
                         "kind":  "village",
                         "name":  "SteelPickGrip",
                         "file":  "village/SteelPickGrip.glb",
-                        "hash":  "9a93fb778f46dec1ac8ad7b61f237c1cbbff3539ac9bb5a05c1879b7c2bfc7dd",
-                        "modelId":  "87505868921200"
+                        "hash":  "21a76997ee5b1868df4e4e733a3741bda20a86d87c675b2f8fcd74e0660153c5",
+                        "modelId":  "77807582468954"
                     },
                     {
                         "kind":  "village",
                         "name":  "SteelPickHead",
                         "file":  "village/SteelPickHead.glb",
-                        "hash":  "76f7858280c9c985abbff5d62c3f2fbbbef23d29b0122b01c8e660382a2e9a6d",
-                        "modelId":  "106266770824709"
+                        "hash":  "ef81abc64e389da3590476e2d08a0a5cd4f6cd4d3e583d3ee78a5797a6284056",
+                        "modelId":  "74819707593322"
                     },
                     {
                         "kind":  "village",
                         "name":  "StoneBase",
                         "file":  "village/StoneBase.glb",
-                        "hash":  "dc20f0134d4aa6bf0f16e5eb4856948c45208b2ce8ca232104a9a1a3da2df1e0",
-                        "modelId":  "106866482861575"
+                        "hash":  "4e1aed26ab999f5e058014bbbbbc43231f4d7468de2572d791c7ade7358ecde9",
+                        "modelId":  "115763073749060"
                     },
                     {
                         "kind":  "village",
                         "name":  "StoneFace",
                         "file":  "village/StoneFace.glb",
-                        "hash":  "521ce9d0f667283d0c3f858e3c6f8d7b0e9be7742d937465d965477a9d8fd21b",
-                        "modelId":  "89054237087436"
+                        "hash":  "163e79d752897af26cc32858906dfadb9c44a613a5adc7a297b14abfe520d853",
+                        "modelId":  "85442296158831"
                     },
                     {
                         "kind":  "village",
                         "name":  "StonePier",
                         "file":  "village/StonePier.glb",
-                        "hash":  "6f39d5d0a4901053e8b75f6ced2495b25f9712d56b427a49f2d438186c457d25",
-                        "modelId":  "90495248104365"
+                        "hash":  "d172525ece506721e21eef0d20e18812cb067300c40712d5c0a7c56ced4163e0",
+                        "modelId":  "131761589085233"
                     },
                     {
                         "kind":  "village",
                         "name":  "StoneWall",
                         "file":  "village/StoneWall.glb",
-                        "hash":  "85ccfeedfeb01ddfc077a1d941ed1af17801457f315fd7016d0f10846ca94bbd",
-                        "modelId":  "82024801714680"
+                        "hash":  "007e6d687b17dcf9a4f45a9a85f20e25cc945e024deec76e95c739de7eade745",
+                        "modelId":  "140510104995361"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Streaks",
+                        "file":  "village/Streaks.glb",
+                        "hash":  "29d1bc5168591521730ba26b2a2a48c3b78c617834e28a3791bf31f7f5047c72",
+                        "modelId":  "100778488050962"
                     },
                     {
                         "kind":  "village",
                         "name":  "Timber",
                         "file":  "village/Timber.glb",
-                        "hash":  "bc5af0eec32ed5a12d46d771d63e443cb8300d974695565de98c45ff40afda93",
-                        "modelId":  "103642161743406"
+                        "hash":  "8456a0ed2ea91e676c5f919025e192c469adcf7e18357bf16887ae4b54b80473",
+                        "modelId":  "109073417256970"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "ToolHeads",
+                        "file":  "village/ToolHeads.glb",
+                        "hash":  "e95fdd1a8e4b115c4e051a1b26c0126a65c4b06aba9eb69d4ef4a474bffc3dec",
+                        "modelId":  "139003776585667"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "ToolRail",
+                        "file":  "village/ToolRail.glb",
+                        "hash":  "fe0e1a0357ad72b8777a414f26e7c4e75f7b182ee0e4c88b3e52d1c75de8795c",
+                        "modelId":  "91025954964230"
                     },
                     {
                         "kind":  "village",
                         "name":  "TowerStones",
                         "file":  "village/TowerStones.glb",
-                        "hash":  "a733296438b21ac6da65bae18afb8ea189a9d52406c2592d77c29cef78db8e81",
-                        "modelId":  "96018421120723"
+                        "hash":  "f38044bffcada8a9dcd24eaf55d9161e38b2b8d392273200f5053e8c85662675",
+                        "modelId":  "104535373135414"
                     },
                     {
                         "kind":  "village",
                         "name":  "Tray",
                         "file":  "village/Tray.glb",
-                        "hash":  "20f34cc33b834fb1e1ce5ae928cffee7a956aeae0638c0610bdf1e64d7b11725",
-                        "modelId":  "92104510287219"
+                        "hash":  "f932560456e2da3b9575d978a5665bc0bc58758e0c6ef0cd485ac1cfdfd5f423",
+                        "modelId":  "121424602091342"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "Trophy",
+                        "file":  "village/Trophy.glb",
+                        "hash":  "e7b8a9e947c308fc35d6fc7326318723fbfbf0d97390eb11e1ad6c9c9b499bd7",
+                        "modelId":  "78093759476929"
                     },
                     {
                         "kind":  "village",
                         "name":  "Trough",
                         "file":  "village/Trough.glb",
-                        "hash":  "168f2ad6df46ce274d7d9466324ff322c51604656d2e810485172bcea24ead32",
-                        "modelId":  "121187871544543"
+                        "hash":  "65d97e4eddee4c947988d0f56450b95b9c09b8585b8cace86bed94bd473368d1",
+                        "modelId":  "120619215776936"
                     },
                     {
                         "kind":  "village",
                         "name":  "TroughBlooms",
                         "file":  "village/TroughBlooms.glb",
-                        "hash":  "854a6e2c19cc5d5321cfe3f1d99ec2e0ea4e917c7db9a55f3f51de489da8de05",
-                        "modelId":  "71208587598575"
+                        "hash":  "bdde56be9a2f749a0be729a1f9fe3b9b79a09d584ef766461a6e32c7fd9ee6be",
+                        "modelId":  "127224680896718"
                     },
                     {
                         "kind":  "village",
                         "name":  "TroughLeaves",
                         "file":  "village/TroughLeaves.glb",
-                        "hash":  "395cc298c0669fc497231ef52a70e8ad2ea86356d8fee02b7b575a982ee75ffc",
-                        "modelId":  "83360101391565"
+                        "hash":  "87b134704cf56a64ce8bdd6e08f5e895930fef57d50cb6e57f995b6556bde2de",
+                        "modelId":  "94679331530883"
                     },
                     {
                         "kind":  "village",
@@ -5031,897 +5528,904 @@
                         "kind":  "village",
                         "name":  "VoidPickGrip",
                         "file":  "village/VoidPickGrip.glb",
-                        "hash":  "5c3e3120e95bbb047628b8cfe4b21ef1da3e610de9d22b27ef6a5488df660424",
-                        "modelId":  "113739756801778"
+                        "hash":  "20b6e3cb9232c0292f03c66165f31e0afeadb171bc22abe8672775e8ee8b455f",
+                        "modelId":  "129354526660064"
                     },
                     {
                         "kind":  "village",
                         "name":  "VoidPickHead",
                         "file":  "village/VoidPickHead.glb",
-                        "hash":  "0d631038deb2010ca670ce2d81462c82ffb080519c7f58dd8065753b09c7d95d",
-                        "modelId":  "131589557209025"
+                        "hash":  "e4aab517c51179162794a9d384103df07e4386a83f7247aba843bdb83bff3058",
+                        "modelId":  "133755235694894"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "WallJars",
+                        "file":  "village/WallJars.glb",
+                        "hash":  "13f2b6c4626745f3cedd029e9ecc9216241d4b5e4224d75b7b07ad1ea97851e3",
+                        "modelId":  "120975705951648"
                     },
                     {
                         "kind":  "village",
                         "name":  "Wheat",
                         "file":  "village/Wheat.glb",
-                        "hash":  "fbfd21f2046a658c41e8cb74b4e5720cdd553ed4ceef0c1bf0dd5845c70dd59b",
-                        "modelId":  "114302166868657"
+                        "hash":  "dc438aa7e6e4dde884b87db06b75511755ef5994514e798608c1a54398b91a23",
+                        "modelId":  "91467134056173"
                     },
                     {
                         "kind":  "village",
                         "name":  "Wheel",
                         "file":  "village/Wheel.glb",
-                        "hash":  "7082efa74e539ddf484000e4611c55118f971df1515a51542082c71c7a132054",
-                        "modelId":  "114328800738904"
+                        "hash":  "655fcbc5fd164498b349eae4ddad8221fd7698da54440e8c4653160cd5345deb",
+                        "modelId":  "100672902205874"
                     },
                     {
                         "kind":  "village",
                         "name":  "WindowFrame",
                         "file":  "village/WindowFrame.glb",
-                        "hash":  "120ece648a22b7d313deabc934881316f034618ed56bccb18a3a3f16b80e4625",
-                        "modelId":  "85273466158395"
+                        "hash":  "91fcf6bec6433f4d1432bc1b67ff8ea25f8944577557ece2d3e47dbb4049693d",
+                        "modelId":  "87246473377524"
                     },
                     {
                         "kind":  "village",
                         "name":  "WoodCrate",
                         "file":  "village/WoodCrate.glb",
-                        "hash":  "355fea3453bb257c613bf3cb82a187fb187a4bab2fa692235c42d0ff31258c0e",
-                        "modelId":  "83970350748332"
+                        "hash":  "77f830d1e4dd7017c21ee3ff02ce04502f6541e23f9a2b4b8755feed45092c1d",
+                        "modelId":  "96339277414541"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "ApronBib",
                         "file":  "villagers/ApronBib.glb",
-                        "hash":  "f6b8cc69da9f98ec4fbc3fe733b9fb8591532bfabcaac1f73f34816d21a8cd9f",
-                        "modelId":  "83490896654337"
+                        "hash":  "ddb81e2247384c398b63e9183d167f93c5a5596d460f624a9b134dadb4ce234c",
+                        "modelId":  "130209649597290"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "ApronLong",
                         "file":  "villagers/ApronLong.glb",
-                        "hash":  "4d403ac1694418da5e7140426a1107f884f937c49d3292c7bcad13e687de51e7",
-                        "modelId":  "110597381968635"
+                        "hash":  "a5f7213221e138da600769e324cd37ee6f5a0d0686cb97c53dcb54875dadacb5",
+                        "modelId":  "111676321707766"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "ApronShort",
                         "file":  "villagers/ApronShort.glb",
-                        "hash":  "55bf06ece4aafef64a6a0a6eeab0f08db0334e48086b0d233c73e8e9bca0751d",
-                        "modelId":  "80328172289916"
+                        "hash":  "fff0f6d9dc58fd82d6e4b6dcec86b94f8f57a8a3b786955ce547db98bc6cf3b1",
+                        "modelId":  "100451617072013"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BasketGoods",
                         "file":  "villagers/BasketGoods.glb",
-                        "hash":  "5788977022c0a82bdf2b31954a4d615801f58ef9d9d198056e8cf27f61859117",
-                        "modelId":  "105833747826457"
+                        "hash":  "3f6ffd4271623efc1b9b842810ec4fa725574fa19fa7d81fe9167b7671b97724",
+                        "modelId":  "132014936374611"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BeardLong",
                         "file":  "villagers/BeardLong.glb",
-                        "hash":  "91def74999709847f32e3ec142a5628cbc83a3d02a0c3775df42971be2094d2f",
-                        "modelId":  "133464289011812"
+                        "hash":  "c9fa6eb9ebd21cb225f7da442ecf12b1985be952bd8228393feb37c49fb98ce8",
+                        "modelId":  "83373422479939"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BeardShort",
                         "file":  "villagers/BeardShort.glb",
-                        "hash":  "ae693807a3b9a53065d81113e60261d91367c77ea8b2b828db5576ea54750949",
-                        "modelId":  "139315791787118"
+                        "hash":  "a5638b188a897a787b95993ae47a09f292431fa42f0665342909abb527ba4f89",
+                        "modelId":  "94315477830261"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Belt",
                         "file":  "villagers/Belt.glb",
-                        "hash":  "a8140195164f846a84138e2c0fc593eac5c895ead03fa9ce397cb0834c3f4f70",
-                        "modelId":  "97882567083812"
+                        "hash":  "6456e51c7af8747cfd0518da3d16e41fd7f1153f3fd8654eb36d52ca22be7f5a",
+                        "modelId":  "74703512733842"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Boot",
                         "file":  "villagers/Boot.glb",
-                        "hash":  "5f6aee3733fcc909c2f6b7a9b0a86c83b5651695f5593f89a22e1f2ced283f15",
-                        "modelId":  "124322296808539"
+                        "hash":  "cdff737b4a768fb4877b003a7b793958ff9ff9230b4361e57e0141e8a2597e0b",
+                        "modelId":  "119638706637711"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BroomStraw",
                         "file":  "villagers/BroomStraw.glb",
-                        "hash":  "585a0dedea25c691468b03a0647faabefe74c44d612440f2f35686eb26f3e9da",
-                        "modelId":  "130004805060541"
+                        "hash":  "ab7a7c539cb0d17437ecc61a1d561b7ae3ee4ac088ea08483153b1cd42d1bd9b",
+                        "modelId":  "117047849089914"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BroomTies",
                         "file":  "villagers/BroomTies.glb",
-                        "hash":  "26ec653afa7d0b4af08b6777cdacb2ca4783ffd20d8b7593ab8d5f3a7002ccef",
-                        "modelId":  "110919362624627"
+                        "hash":  "359b81f11c0506e71c4df83d74e0e56915e5be10605783ba52ac2c6fb0fba8b0",
+                        "modelId":  "83200342888572"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Brows",
                         "file":  "villagers/Brows.glb",
-                        "hash":  "a6248b1870ce2331d12146d561bf7525878ad2ea3b1472e37f05450e1b701ab8",
-                        "modelId":  "79504875247719"
+                        "hash":  "fcc89b6c6656858a9e6451a06aa9bc6a62ced7a84c107b4a9ff92be89570f84d",
+                        "modelId":  "137296433827258"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "BrowsThick",
                         "file":  "villagers/BrowsThick.glb",
-                        "hash":  "117f50a2d597f9d4b17fcc65da4b85c03c981567ea9602eedb821fa384191ce2",
-                        "modelId":  "131712738117398"
+                        "hash":  "f061030815173c7398508f51cf7fda960ad8b231e0db17ad211e0794cde8623e",
+                        "modelId":  "86709641275025"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Buckle",
                         "file":  "villagers/Buckle.glb",
-                        "hash":  "31c7441ded6c77ab1df847dcd40fd8a5115c487a519e4b52bf4d29343cc72138",
-                        "modelId":  "89331027436874"
+                        "hash":  "5d1008e2eb2774714fc16e361db9609518d2e4435089e3bb747c8ece3067ae86",
+                        "modelId":  "84571598746540"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Buttons",
                         "file":  "villagers/Buttons.glb",
-                        "hash":  "73a9159c9dd9664c0741fa1e969dbe2093be8ecc6abdc42844d605db399d41bc",
-                        "modelId":  "112446999839544"
+                        "hash":  "e21a4aaa473b0c72e2468bd6eca354d4dbc019448f9f7f1ab37b8b8b10b452b7",
+                        "modelId":  "121039593298202"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Collar",
                         "file":  "villagers/Collar.glb",
-                        "hash":  "ac9779be80b8db89484f5fc62a2dcf650ec7b4309ef1b032985a6129352d14d5",
-                        "modelId":  "135898474648627"
+                        "hash":  "f846e320dc80e91f91b3c902ff997a1f1a1c2f309142da21c8ae83881ac086cc",
+                        "modelId":  "82916832160422"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Eyelids",
                         "file":  "villagers/Eyelids.glb",
-                        "hash":  "9aa34119a190f823fdc95e88af6796b19915223495bc0401a5c45092305a9319",
-                        "modelId":  "99306467575790"
+                        "hash":  "86b1e15df863d01f6969a4cf3cd80b938c5f386c8c773d01d8599e29c320ff44",
+                        "modelId":  "103514371140110"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "EyeShine",
                         "file":  "villagers/EyeShine.glb",
-                        "hash":  "8a8680be3c8211db65052a1326253152bc625166ac1fbd55cdfe464e19bd6cba",
-                        "modelId":  "139810237123042"
+                        "hash":  "bb33b649f427b5f8cf16959db5aeea4e285d1f7e506d0fbb71c979960da61e76",
+                        "modelId":  "97797167800650"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "EyeWhites",
                         "file":  "villagers/EyeWhites.glb",
-                        "hash":  "6418d37eaafd43154417e4133210ffa5fe4ecbb89c5b84a39be4e71e248e1594",
-                        "modelId":  "84668570851279"
+                        "hash":  "172e7f69be60541b16dd6d463ca1e14c5be22223187e9a32bd8e0c02823ecd09",
+                        "modelId":  "133279709508812"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Forearm",
                         "file":  "villagers/Forearm.glb",
-                        "hash":  "6d467c27983fca98b9fbe1c8914e4565c8ccc0bf94241667b9f1579a80ef07ed",
-                        "modelId":  "70878701363707"
+                        "hash":  "748e1d038f0406b27189bd5e82a354c8b81d615687fdbee165bfd685514a8227",
+                        "modelId":  "98944851309709"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairBob",
                         "file":  "villagers/HairBob.glb",
-                        "hash":  "012dce2add802dab1d25cfcd9cca42c9e8ac37cb4f9304e81dbc66d59ab0e535",
-                        "modelId":  "96470142649123"
+                        "hash":  "11e7d76d3a087183e4465dbb5746a6dd81f4f68529b3847004f9f7c7d63384a3",
+                        "modelId":  "109853362083928"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairBraid",
                         "file":  "villagers/HairBraid.glb",
-                        "hash":  "d6e1b61f46f836f3cb69c0594abaa4d132ce2b5fdd466bb4fc540b51609d3ea7",
-                        "modelId":  "121630603692826"
+                        "hash":  "7ae810fb748ace5890197692390a662dcba067780b671153e09524433e1c0fdf",
+                        "modelId":  "140337270116609"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairBun",
                         "file":  "villagers/HairBun.glb",
-                        "hash":  "b3458ff7c315b7f3c330449cda5b8d966fd51257e3aa3fbc35dd3165dee57bd9",
-                        "modelId":  "137257499476470"
+                        "hash":  "e26f95f53368c17cc7c1471662c5a2b4d24ff3f61095c7f197353862f52eae6a",
+                        "modelId":  "106352692235417"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairCurly",
                         "file":  "villagers/HairCurly.glb",
-                        "hash":  "60372652507cb857f45edae14cd38562bbe9a9f59642ac240fef84cdecb34392",
-                        "modelId":  "106315693565452"
+                        "hash":  "61363cea69b6fe1b79841ff4bf70fdd6971e1ee75f4c453447e11ec0db61b99a",
+                        "modelId":  "134463249572357"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairLong",
                         "file":  "villagers/HairLong.glb",
-                        "hash":  "89653c6470d16f77274b860689474fbe4553028abcf775d21981a943c2912de2",
-                        "modelId":  "135219231768062"
+                        "hash":  "19a3d3963c536199868c4cd3ac43cc9ed0a08504ae845b32dbcd6205f296c3be",
+                        "modelId":  "76936269973079"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairMop",
                         "file":  "villagers/HairMop.glb",
-                        "hash":  "1b939cdd8b8982988a16f763e8eb7c40316492ff9e4bb43741c131c162739302",
-                        "modelId":  "129194862523739"
+                        "hash":  "c30af41bbe36a4848c9773c6f8e0202bcd75b8dd82bef911a3b11d30e335aaa8",
+                        "modelId":  "90565115216409"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairPigtails",
                         "file":  "villagers/HairPigtails.glb",
-                        "hash":  "ec1e96a170052bef72d9a5d19f4a79b08cfd4f038eeb4b202d52cd16d82027c0",
-                        "modelId":  "91783645774476"
+                        "hash":  "a8bd8f8b34edc4ce40286eb41367789ec1f3bcbb75f145fcdc7191d2f3347b3f",
+                        "modelId":  "128394091256920"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairPonytail",
                         "file":  "villagers/HairPonytail.glb",
-                        "hash":  "95dabd2adbb7761a597b8f3a1e3fe973fded0724e8ff9c88abf80ae42f8e7f9f",
-                        "modelId":  "116071264657788"
+                        "hash":  "508d23414f37fbf7cd8342d1e24b2005f7903169a3d4ffeb72eb1ef378f4c596",
+                        "modelId":  "99465951279488"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairPuff",
                         "file":  "villagers/HairPuff.glb",
-                        "hash":  "79c0c518f5a9593cb746503b3805d7e5a96529b4859f10f774fc4e4c6dbc81bc",
-                        "modelId":  "118061191602722"
+                        "hash":  "342a24761d95b617720a908df182e3576021c5695fd5e5fc0b0344381518cf4d",
+                        "modelId":  "89276073939101"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairQuiff",
                         "file":  "villagers/HairQuiff.glb",
-                        "hash":  "1d50f2c7ed72e8be2f23123e2984746d15a86b12388725ca0a2a5948f0529b02",
-                        "modelId":  "89001391227540"
+                        "hash":  "3b303cbf3eed2363dc8c4af78cd078f7cd2c26b613c729fe2fd78bc1fa358787",
+                        "modelId":  "105575627565357"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairRing",
                         "file":  "villagers/HairRing.glb",
-                        "hash":  "91a5134f457a03df539fe579f7f245f6e5aa008dac09836af15d532549e5e582",
-                        "modelId":  "102027258219418"
+                        "hash":  "59e708dbb68f8627288b33a2f1bcdef628b40cf971ec874edd9c5d45059811c9",
+                        "modelId":  "126461967527135"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HairShort",
                         "file":  "villagers/HairShort.glb",
-                        "hash":  "6635dbcf1b4e3c940180f2c715082148717390f2465cec1be24357219cef28c5",
-                        "modelId":  "135162545296144"
+                        "hash":  "b62edd532b57303e76824103b66c0002bd250e5e1e759193c5aa6ab44db5ac82",
+                        "modelId":  "74229124904979"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HammerHandle",
                         "file":  "villagers/HammerHandle.glb",
-                        "hash":  "a99ed476e1f3fd33a7017330a4ca11dedcda3c9fa779781518f07b4607ce572d",
-                        "modelId":  "105115550635439"
+                        "hash":  "1b1b6cebaf704434a6b4ecc78cd0ba7cd7db8dd3e3e7fe80226408883d9944b9",
+                        "modelId":  "130640658648016"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HammerHead",
                         "file":  "villagers/HammerHead.glb",
-                        "hash":  "d76fff50094a7fd13534c3b96f1c15b49c173fd7bcdb01fd863dc4977aadad8d",
-                        "modelId":  "108296746289593"
+                        "hash":  "93614cf78e9c485cfe725d64e8a7293bf1fa6478ed0da89aa179715db2bf62ef",
+                        "modelId":  "82213748921891"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HandBasket",
                         "file":  "villagers/HandBasket.glb",
-                        "hash":  "85438be1444b813954cb9739d8e3cb5d4437f81bc1c7827cad361e47e03bdb15",
-                        "modelId":  "119946098970836"
+                        "hash":  "c668fc63a4be12abb85cf39cd3da8304f4e0f557101b9be64a439486384319bd",
+                        "modelId":  "83773321457105"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HandGripL",
                         "file":  "villagers/HandGripL.glb",
-                        "hash":  "08467097c179d2834ddeaa14ebbc70d20c765d982005a46d614b2d0ad0459fe9",
-                        "modelId":  "120949595723424"
+                        "hash":  "52e39f6de15a97d9d6cfedd83b134b466727d73aeb8ba358d36b007b4e9d7ba9",
+                        "modelId":  "132659133219642"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HandGripR",
                         "file":  "villagers/HandGripR.glb",
-                        "hash":  "4ca4270e6542326030877b92a2ef353bd46a0faf9cd1dc90cedaef3c088f0ac9",
-                        "modelId":  "79580214381672"
+                        "hash":  "84ef1511449a245eb15e6aef818977f03dc2d06ce6a23dc5a6a59c40aabdfcdf",
+                        "modelId":  "137686926216590"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HandOpenL",
                         "file":  "villagers/HandOpenL.glb",
-                        "hash":  "c51ec9e628b3db627002302b1d083c45e14fea755238f520f29c23b121f4cf25",
-                        "modelId":  "84557695650137"
+                        "hash":  "998daa90325255d6decabec4147790b547b09b9d32978c87bf99f4514e946059",
+                        "modelId":  "78182802447496"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HandOpenR",
                         "file":  "villagers/HandOpenR.glb",
-                        "hash":  "ae82e6c332e2f82d1628475d3ed00cdc12c69ce9fb6ba2f685e6037c3010727d",
-                        "modelId":  "96703030839412"
+                        "hash":  "e26400b25878fe6532d485e8b145b54a6da2139d646f8f416dd43760e2f94a73",
+                        "modelId":  "119341680871663"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HatBaker",
                         "file":  "villagers/HatBaker.glb",
-                        "hash":  "ae30d4aaf33ae19e6ddde033f1efb0f535df5f9e5c1f282f1ef09edf52ebd453",
-                        "modelId":  "103217507149268"
+                        "hash":  "f85b491e5c8d9413510f4ee06df9c1be76161611f8b31697fb7055e6b3f9bfb8",
+                        "modelId":  "106115245227927"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HatBand",
                         "file":  "villagers/HatBand.glb",
-                        "hash":  "883ace6fdc9ee8621e892cec244eb35b40dce8d51979754728e3162c243d9583",
-                        "modelId":  "101062593525574"
+                        "hash":  "1f7dce0abdd4027e5aa9a3a2944a3f6bbc0c1439396b613a3bfc8cc61877898d",
+                        "modelId":  "86290573611997"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HatCap",
                         "file":  "villagers/HatCap.glb",
-                        "hash":  "ced3df6f0728f3dbc58c5a9e739f9287f6f00b9db0ba255c4904ad9239b473ee",
-                        "modelId":  "98071520749333"
+                        "hash":  "088b061e1980f5973362474e17ac3d135662a6832723f38b04af0ab242017b45",
+                        "modelId":  "121622591027222"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HatStraw",
                         "file":  "villagers/HatStraw.glb",
-                        "hash":  "945f15cd66048276b3cdbe2d77fd1b5ae44e9aff363008e60901b601f4c05bae",
-                        "modelId":  "98196242031048"
+                        "hash":  "177098214e2334fa4741fe498abad8afc02c15075c9fe5c38b6d462ae00b06cb",
+                        "modelId":  "104271019992200"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HeadBroad",
                         "file":  "villagers/HeadBroad.glb",
-                        "hash":  "dcdcb2b1fc7b6d5ab4b13f7070e8fdde2a36dd83e73aa281ac608d08a43b5049",
-                        "modelId":  "99676514986721"
+                        "hash":  "0b1771c70f2e7f69fc13a599599a572d4ef21a62615c4166f84404104b5c17c4",
+                        "modelId":  "99770288046246"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HeadChild",
                         "file":  "villagers/HeadChild.glb",
-                        "hash":  "b12e7859db0e57fb2242765b4fa6239d6e3607a1e7e188a3ee81d52b834f715a",
-                        "modelId":  "74971936203504"
+                        "hash":  "ba491f8205d23e7fc6d674447a94f55e1e7d1ef351a13cb11c388dac272f412f",
+                        "modelId":  "101346748213062"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HeadMan",
                         "file":  "villagers/HeadMan.glb",
-                        "hash":  "bef99efde6618378c81bd8516e74b853378a9f294c30ba22c60b769a8adf212b",
-                        "modelId":  "138072695393800"
+                        "hash":  "4671a5d188c564553afec2048e15255aa53377d6171f4e7aa1d2586037725124",
+                        "modelId":  "75056726640237"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HeadOld",
                         "file":  "villagers/HeadOld.glb",
-                        "hash":  "a9dcd6f9710cb2d3832d3b581f393c7393a0b39ddacc716578cf74f0a1929d0d",
-                        "modelId":  "82803903610898"
+                        "hash":  "619058e92266f0f560b8ba6f6b46002b871a760febf933bcdaa5862656be01b1",
+                        "modelId":  "133536675749932"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HeadWoman",
                         "file":  "villagers/HeadWoman.glb",
-                        "hash":  "425b5e2b59a5f2afaec2651067420a2e744a2d2ac9e14255e5b08e1d936eb7d2",
-                        "modelId":  "112259154215627"
+                        "hash":  "64a9bfdfd50b6832dfc2d1766527145f69bca7dea0d4873fcfb04adc3f2ba648",
+                        "modelId":  "98376560013768"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Hips",
                         "file":  "villagers/Hips.glb",
-                        "hash":  "6149fbf67d4a8c455baf403ad97b300f6a3b68d492155fa2d27f9c37fc728c46",
-                        "modelId":  "72216257442349"
+                        "hash":  "dd2f83c7572478613c1f457bbd7d4cfe6db1df91a26ee451a84c2c6b32b71cbd",
+                        "modelId":  "78424041320450"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "HoeBlade",
                         "file":  "villagers/HoeBlade.glb",
-                        "hash":  "01bebaba7e31181e619f9fdf5aa1aea1c3ab8ebdbf9e8d1e72fa7a4dbb99d9b3",
-                        "modelId":  "137941924654056"
+                        "hash":  "8eca0539683abbda26095503866652868748571520df1d0460e27c72e472b564",
+                        "modelId":  "133538510994847"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Iris",
                         "file":  "villagers/Iris.glb",
-                        "hash":  "246373b471ac1e9026ae432815bf401269721bdae53750738554042602749272",
-                        "modelId":  "135962539584524"
+                        "hash":  "412b49e406aaa4933a566d64586644231f41b36aa270d7cbc528ce87faf1b39b",
+                        "modelId":  "96080373137578"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Kerchief",
                         "file":  "villagers/Kerchief.glb",
-                        "hash":  "d266d641cb9d972402176a73e06daeced5e6777ee63fc6737af3d3db33eefc9c",
-                        "modelId":  "86202031050486"
+                        "hash":  "a82c6da11908d2d8f16d7fa889dcd2d2868a1a1396e70f4f8bc4a83bd7096c04",
+                        "modelId":  "78580088554679"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Lashes",
                         "file":  "villagers/Lashes.glb",
-                        "hash":  "3da87d461632c8a44afe108619f124bab9f30b2c88d30ff75a03cc3c970ea956",
-                        "modelId":  "95347023754695"
+                        "hash":  "031f314f86da3001279bbe14a7d242c5d17aa7008f31f52f8c3c8688eb72ff04",
+                        "modelId":  "110736726976298"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Moustache",
                         "file":  "villagers/Moustache.glb",
-                        "hash":  "cdf1ea70a1c5baa69e8eaccbe6d2a678950032633b46f8ccf8ea27acc334caa2",
-                        "modelId":  "74268553902728"
+                        "hash":  "750619e90ca653d6ed1df6a7a15e9bf02e79589e399d1932c4034b519587bab6",
+                        "modelId":  "130982620189869"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Mouth",
                         "file":  "villagers/Mouth.glb",
-                        "hash":  "fe3ac1190ed1b3ca91a3f5fdcc7cdb5d30751fd6bf83cfbbeab1e7465cabe304",
-                        "modelId":  "91440092936532"
+                        "hash":  "6b9a51311f8e37e07dc8a329e27e9e509806496e59ffde4b0a4ddb924377a1ea",
+                        "modelId":  "135682844295401"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "MouthWide",
                         "file":  "villagers/MouthWide.glb",
-                        "hash":  "4b18ca6bc7de0de92f2d1fe92bf33608e8d4ff1915136f954851cee5143fea0f",
-                        "modelId":  "85085036147677"
+                        "hash":  "8e8ed64481b6004f61829b6a92ec9e5cd5ca3ea86820032ace6ca04ab8b2453d",
+                        "modelId":  "96593285519246"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Mug",
                         "file":  "villagers/Mug.glb",
-                        "hash":  "a2288fca944173354b6cd8e5f7be6a9143348ea2c07b466cc9a65c8d4caa091e",
-                        "modelId":  "133380140683271"
+                        "hash":  "34a0cb8008221904dd167fe491e47d5056e75a4aec5ea290ad0c581b4e1f369c",
+                        "modelId":  "106359564694763"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "MugFoam",
                         "file":  "villagers/MugFoam.glb",
-                        "hash":  "b3f77eba471b510a01c3b2f3f111ade354f941630774eeb11c8efb9e5e004220",
-                        "modelId":  "92385270169708"
+                        "hash":  "57bd0c9303a163bdd4d58ca233241034f20a0a38fc1f5fb186beb4bf2c388434",
+                        "modelId":  "125946340348718"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Pupils",
                         "file":  "villagers/Pupils.glb",
-                        "hash":  "28fd75702a6789e70e3582551972c94c0619b8efeb234aada2bc9e1dc4333fa2",
-                        "modelId":  "116195791889743"
+                        "hash":  "edbc70fd9a3dd9b9f3adfaa4d3a4e08eadd99d9d5166821f37abf762f27325d9",
+                        "modelId":  "120013370232534"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Rod",
                         "file":  "villagers/Rod.glb",
-                        "hash":  "b694ab16a396960a91b8bc7ac522e0bc2ea32f2794b795e5cc18cbbffc92fa5e",
-                        "modelId":  "93582457677137"
+                        "hash":  "8be7a87d5675d0d0126b7349f84d86a6efdd8fd41fdc3f9ecf3b59cceebfac9c",
+                        "modelId":  "97495397348146"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Satchel",
                         "file":  "villagers/Satchel.glb",
-                        "hash":  "2355816e75d6ad69cf7e98559c24b05e00f3b268df686c83a0dd5e4d479ad7b7",
-                        "modelId":  "129964090590664"
+                        "hash":  "13a51eb0b644ca189abe4adaaae621978681dff181a5e2f03f5d1a19b4e5cdd7",
+                        "modelId":  "131100215163955"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "SatchelStrap",
                         "file":  "villagers/SatchelStrap.glb",
-                        "hash":  "b25efd1f8ddc1afac6a1b4361949d6108b926c7a300c9826c9e13bf9731001af",
-                        "modelId":  "120837298881711"
+                        "hash":  "15520aa2c9f6eb11729e410d37823298f92972d8493aae2ef2efff2e99c3833a",
+                        "modelId":  "138016938262187"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Scarf",
                         "file":  "villagers/Scarf.glb",
-                        "hash":  "43c6f19e53671e5621b98556eaccac348e95563b6ac1f9292c47d9ee92f82c75",
-                        "modelId":  "119130151689531"
+                        "hash":  "88f3563842705e06c9f059c41b8710e408f6b8150e8dbbc45eaf8e00d171104a",
+                        "modelId":  "127143393846798"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Shawl",
                         "file":  "villagers/Shawl.glb",
-                        "hash":  "638346b0eda1040c608831ed67f84066e7d592bc307ebfa93d46e7057bbe0ad3",
-                        "modelId":  "99501509819997"
+                        "hash":  "59068e8e07375ac905ebe3b58bbc853c24944204b22636f57e763bcd73270dd1",
+                        "modelId":  "110908579514851"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Shin",
                         "file":  "villagers/Shin.glb",
-                        "hash":  "8edeb98e90432f4367af4f6578a92c9467aa78a023f1b65cc4483eb39e6fa60a",
-                        "modelId":  "86061152422422"
+                        "hash":  "1029fed9957a31aecd13337c949c273271b609287f80a017b106b100ee795f0c",
+                        "modelId":  "113917193737332"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Skirt",
                         "file":  "villagers/Skirt.glb",
-                        "hash":  "28693a5685d308c88ccf5ef98efd86cf94e6c507a73c702fc5e6000dc16aab17",
-                        "modelId":  "132726475040404"
+                        "hash":  "8262c58ff06265b516bb170eb572a9f403de50b4d0b6b40e990b7dd7c3055583",
+                        "modelId":  "89445439243321"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Sleeve",
                         "file":  "villagers/Sleeve.glb",
-                        "hash":  "ee7185535f21ce3b1c50968d7e2255a42e18b3490e5b33112b966b4e380c16ab",
-                        "modelId":  "115064015409914"
+                        "hash":  "cbb491342d778ec834c7789d6ba77146830243f3a86d3fe042aa262c759707c8",
+                        "modelId":  "90364810184100"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "SleeveRoll",
                         "file":  "villagers/SleeveRoll.glb",
-                        "hash":  "8c922b3ce1104fe5d61f25b3d4f12b21184997b213621e633fe44d60075a557b",
-                        "modelId":  "132209478390275"
+                        "hash":  "eecf1ca13d638f2ca51ebcd8acfcafc0bca612d4fd77c34f1e2e66a0ea56003e",
+                        "modelId":  "86309440745094"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Staff",
                         "file":  "villagers/Staff.glb",
-                        "hash":  "0f2ec1beb4d03bfa301a2dce74dc76684005fb6387ce4d6d3ef6b70d58952be0",
-                        "modelId":  "113285783671682"
+                        "hash":  "1ba3d25f95282bf205e14349222cdb40acbfa9697f80c399556724e5bb36767a",
+                        "modelId":  "95981282277259"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Suspenders",
                         "file":  "villagers/Suspenders.glb",
-                        "hash":  "a2a1e5e3db1fed896c2e2bb4fcc057fb3b47c105e0a81903c926455e9557b3ea",
-                        "modelId":  "114314118538535"
+                        "hash":  "6628fe4b186a48109fd74ee5605c3159a91f3c98f4dad3c3b65bdce866a0466f",
+                        "modelId":  "72100694434561"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "Thigh",
                         "file":  "villagers/Thigh.glb",
-                        "hash":  "8d54ee3c9149df573c9a38d6e66ad4dcb4c750ec8c979c5e52864e726b2d5c2b",
-                        "modelId":  "97975909772099"
+                        "hash":  "d3d710a1c755876bf8082d195f339a7ca586114b06adebe71c6884b140cd3b24",
+                        "modelId":  "101640762720834"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TorsoMan",
                         "file":  "villagers/TorsoMan.glb",
-                        "hash":  "9a8123a7c990b998a109f5d1d9858f82771732a3e78326e966fd6dfdd379d7bc",
-                        "modelId":  "97110784009067"
+                        "hash":  "2f2102b0a6373e2803d09e863ff3f8e37d936ece68463eda1cc7fa7cb0fec887",
+                        "modelId":  "94584560040978"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TorsoWoman",
                         "file":  "villagers/TorsoWoman.glb",
-                        "hash":  "b348d4cf61f3835065df8c5ae5f2d911136a5891f1bcc6929e80f7586cd2cb5a",
-                        "modelId":  "119157065674874"
+                        "hash":  "62e3ef9b6c7d7a2d98c7215649f47191a4cb2ad10d450b83d4d5148984635fc5",
+                        "modelId":  "90326834340622"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimApronLong",
                         "file":  "villagers/TrimApronLong.glb",
-                        "hash":  "86de4c93c5b2c84b5fcd73f070295b3ee4d7d395772167dfd28b15adf484f374",
-                        "modelId":  "86341121712858"
+                        "hash":  "2f21de57b4ccadf06abc04d4eff1b7d3f88b76146dc0a2a0d839c621430cb5f1",
+                        "modelId":  "137174061255803"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimApronShort",
                         "file":  "villagers/TrimApronShort.glb",
-                        "hash":  "8a8575ba0036f758abe3e71a96295d68788b811b8f9a0d23b7e3a0310f9b9d66",
-                        "modelId":  "110753321758248"
+                        "hash":  "9034e63e63cdeb7a047e987fc2b75f1fc6b2acfc99f5d4eb4cd4a5b9c9b136ea",
+                        "modelId":  "95332284921261"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimBeltLoops",
                         "file":  "villagers/TrimBeltLoops.glb",
-                        "hash":  "fee3fd0b2dbeef0ecd798cd2b1e53eaae83ba3b0e02d1bc6d37bad7df6cb0ae7",
-                        "modelId":  "131192855926830"
+                        "hash":  "adc3534e41152597473251049ac18e990738271607dc13b382d2804ce9f892bc",
+                        "modelId":  "130636959280066"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimBib",
                         "file":  "villagers/TrimBib.glb",
-                        "hash":  "e50f2c2fc933217bf95d9466d49740f4effb34d021f4f40c7eb8e4af321a9ef9",
-                        "modelId":  "121345951773947"
+                        "hash":  "4f3128e2b912c084f684841e15a569632da3e4ec259f9cc873e2076b2867ac92",
+                        "modelId":  "109979092110309"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimBraces",
                         "file":  "villagers/TrimBraces.glb",
-                        "hash":  "83262b8b45b71312374aaa8cee1abe851132c238f4a0448d18a0692170d1707a",
-                        "modelId":  "131527428257414"
+                        "hash":  "db6eb72411c698772f3c6dfd90e5b8a9cf5558e09dc58dee32962b043685b18c",
+                        "modelId":  "121672111829180"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCap",
                         "file":  "villagers/TrimCap.glb",
-                        "hash":  "44b7e49122af531797d74cd13fb6aaf22d6caa8c6ad6dff6c13a10b41cd172d5",
-                        "modelId":  "130852310361875"
+                        "hash":  "fd93ae6753fdee33095666d4694eff4ac6142df61fc4f901667ea04394378bd9",
+                        "modelId":  "71601934099491"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCheckMan",
                         "file":  "villagers/TrimCheckMan.glb",
-                        "hash":  "76d1257667f03d0eaaebee1b442c802b37eaedfd099e81c7ff2d807afde10867",
-                        "modelId":  "71872656555695"
+                        "hash":  "d9a315e7910feef039251be43d23f18f8d0eb0f00e63ad219d26d943195ad260",
+                        "modelId":  "105554382438439"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCheckSleeve",
                         "file":  "villagers/TrimCheckSleeve.glb",
-                        "hash":  "261a4a7c3cd872bc94d2a5b3ec2306d6f9e59b70bfc380428ba995dc447d0385",
-                        "modelId":  "122484914854958"
+                        "hash":  "1e8a10a23f1f76dc495412fa455236387517bbad774f1e2cbc3529515817ea7a",
+                        "modelId":  "127924568939673"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCheckUpperArm",
                         "file":  "villagers/TrimCheckUpperArm.glb",
-                        "hash":  "6b83d1b168f816a9cf3f4e32c2e0fa85b999cb04afa530ad8d165f69ed85e2d9",
-                        "modelId":  "140157985564053"
+                        "hash":  "bcbdaa4d38769b16b8f73136105efd26b729fdd8557554e88253280c2206c601",
+                        "modelId":  "94579703843341"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCheckWoman",
                         "file":  "villagers/TrimCheckWoman.glb",
-                        "hash":  "401fe5d0efa96114c722d154be4a5b399d80c5ed15385f95d22e440fa6743490",
-                        "modelId":  "137291010290505"
+                        "hash":  "5fb1b4d568e7ceeb69cbce9c6171e3d47bedfb57168a197919849b039d38e06f",
+                        "modelId":  "119099168248008"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimCuff",
                         "file":  "villagers/TrimCuff.glb",
-                        "hash":  "89d38417a897ea5e57b17f210805b7695ed7890b1778a7398c6ed8b7e9e8df44",
-                        "modelId":  "121054417349258"
+                        "hash":  "5e6083fcfaa99e715c1c6f8855769a18735f2f33cd0b2f67520efdb5a1e98223",
+                        "modelId":  "105187438524035"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimEarrings",
                         "file":  "villagers/TrimEarrings.glb",
-                        "hash":  "866e83c2e483c1c02a983fd6a2c1d71ded72bb807c9469ee135063b492322b0f",
-                        "modelId":  "73980852606967"
+                        "hash":  "abfbde6dfade56311a1f3b6e2d0e761fd451c6f109b5c3bc34251e6ecd795c59",
+                        "modelId":  "132344225169281"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimFeather",
                         "file":  "villagers/TrimFeather.glb",
-                        "hash":  "425e3f3b506bbdc92f1893f3a808af0130d0d91b9c0475fa2be9d0c1698a7e8b",
-                        "modelId":  "83507177470424"
+                        "hash":  "7fd851e2abded2ebeb63c44437225e36848f6b3760c096adabe04c5747a43b05",
+                        "modelId":  "85252529446302"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimFreckles",
                         "file":  "villagers/TrimFreckles.glb",
-                        "hash":  "27ba0d783748a092087cec4db7534f039ae3d7703962811cf1150ddc80d4cdd6",
-                        "modelId":  "99657299477990"
+                        "hash":  "bd9379b2fcfc03fb442c55a9d371312197dbd64a04cca7adef93d0b597d127a8",
+                        "modelId":  "118507098768845"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimHips",
                         "file":  "villagers/TrimHips.glb",
-                        "hash":  "e8d974794be9e9d2241336433f1544c35c60949c3887ddbc96398ff8474fc1c5",
-                        "modelId":  "117845084110808"
+                        "hash":  "75b879889cdfcbd8b205efb1ec7acc39f4d91261dbdb726924ae2747bff29590",
+                        "modelId":  "89057102502563"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimIris",
                         "file":  "villagers/TrimIris.glb",
-                        "hash":  "6a7223c371625c6e88c98b4f23ea7246bae2e74890b280554c6a67ee63b242d2",
-                        "modelId":  "131099370554531"
+                        "hash":  "d3ef6a716d616c8fafcc5f0ee25c50b4e928928d67ebf7c7157088f08ca676ed",
+                        "modelId":  "135784762354398"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimKerchief",
                         "file":  "villagers/TrimKerchief.glb",
-                        "hash":  "75e82a9b735585b0727a56ccfc5f1c021d5e7cb66c5e569c0375354ac4e40c86",
-                        "modelId":  "86363157539758"
+                        "hash":  "e0dec25a5f4e0f9743c8dcb2503b3542d5d9ffa988e711fc8922bf2ca2efe013",
+                        "modelId":  "127416231726983"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimLaces",
                         "file":  "villagers/TrimLaces.glb",
-                        "hash":  "73846599ee6c7ac4e1c27bdd462af3cc27c4c240d0116594ba5361ada272072a",
-                        "modelId":  "136904991514789"
+                        "hash":  "a6a1e476b159d6d62af19ea8060e918eab570c10c7fd00f5544286d3d45644ba",
+                        "modelId":  "84462313270507"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimMouthLine",
                         "file":  "villagers/TrimMouthLine.glb",
-                        "hash":  "98519e83beac9b6897fdaa469b719c29cc1779e2a0a865612181e1d6fddf8d86",
-                        "modelId":  "114368423588394"
+                        "hash":  "d3e5eab9c3f4641f0c3ed4092ac8b10efd358b958c338c5e4a5b44ab5072ed56",
+                        "modelId":  "73983387154104"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimNailsGripL",
                         "file":  "villagers/TrimNailsGripL.glb",
-                        "hash":  "b5b8b362de88cb4bfcca75a98bda58e09cddfdc7a49279277e7b2d43a2310a6a",
-                        "modelId":  "131716024532218"
+                        "hash":  "d1ea15b7974cc3023671ca81aa4570b371760ec76d99d8a76dc627686879c61b",
+                        "modelId":  "134916938082476"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimNailsGripR",
                         "file":  "villagers/TrimNailsGripR.glb",
-                        "hash":  "06b60e7db98871f76c731304a43b5317ac3a1cbd092f81fdfc80b60636963e4d",
-                        "modelId":  "78523001646096"
+                        "hash":  "6d1133ce9a86657ee20d158048fe4e75cc53c2a974556a46f86b67770d516785",
+                        "modelId":  "102514351428829"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimNailsOpenL",
                         "file":  "villagers/TrimNailsOpenL.glb",
-                        "hash":  "f954230484d810ab3bbbb00017333c54d005fe5438c4d3cf820692f89473c36f",
-                        "modelId":  "113755311446689"
+                        "hash":  "5e92e296eeca63b2dcb4b71f827a47c081395b21291e5f11a4fdde51dc235036",
+                        "modelId":  "87789316991480"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimNailsOpenR",
                         "file":  "villagers/TrimNailsOpenR.glb",
-                        "hash":  "c5631d7fdb1e9f873c7efeb404f07a0d7d82a473ca8f4a3c9ca6137a03126a5d",
-                        "modelId":  "132094408812188"
+                        "hash":  "8b79c51abea2b67135b62bed11b2aaf08cbc56e9a95218cbf40b267fcb53717d",
+                        "modelId":  "140369933747813"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimNecklace",
                         "file":  "villagers/TrimNecklace.glb",
-                        "hash":  "808d5c7e3f8a5a2bf605cdbe4cef0caf023298cc984a8104700293693cf767b5",
-                        "modelId":  "79888832397759"
+                        "hash":  "e2f51ec2781cef39abbe8debef6a586ca9474c5a45c064b8557ce9a0b3ec3204",
+                        "modelId":  "83569587841726"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimPatch",
                         "file":  "villagers/TrimPatch.glb",
-                        "hash":  "282694e91836a7a1dcfbd954b651d89bd4b488d2e6715e6a9b96ea2fd080e642",
-                        "modelId":  "86245969751053"
+                        "hash":  "4466055d0b2c1fec24a5ee3c344977583464350b843cf7cf3e4201efba7a7332",
+                        "modelId":  "119097618898867"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimPatchStitch",
                         "file":  "villagers/TrimPatchStitch.glb",
-                        "hash":  "11cc9b692d9daf60f93374fbe6ba43da815f6f3f56f61614e18b59b61ff7449c",
-                        "modelId":  "71116387982788"
+                        "hash":  "49dd11002ac855f4b30fe22bd65f45d709fdd6a26e239dadd0b39fbbbd6b7598",
+                        "modelId":  "135273384477381"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimPetticoat",
                         "file":  "villagers/TrimPetticoat.glb",
-                        "hash":  "46e7f7570581dcc3248d2348d35aa63d526816f3cf63adbe33e3382182debd14",
-                        "modelId":  "92808589663060"
+                        "hash":  "a34c78e50f3ebacf16922654f47bc318763b30f52b9d72b1b0611f3b6bc295c9",
+                        "modelId":  "93709132524899"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimPocket",
                         "file":  "villagers/TrimPocket.glb",
-                        "hash":  "4c9df7dc61c5cfd68879830158ba127523d04e70df0f054434fd10479469a08b",
-                        "modelId":  "86629139730044"
+                        "hash":  "f54fecbfeceb8d832837d340cf19f29374f9d2de3cdfd5998b7b06911ad70c30",
+                        "modelId":  "114030331776009"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimPocketStitch",
                         "file":  "villagers/TrimPocketStitch.glb",
-                        "hash":  "8e56c5e6a256a15df51a7e0b9bafe56dd72c674c03e034fa6b2c0c0254715744",
-                        "modelId":  "122356759300008"
+                        "hash":  "54ca2097ae6c467a7eb3c6eae90d478569a0f1c615bbf10bf752cc4fed0e8149",
+                        "modelId":  "75669975067032"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimRivets",
                         "file":  "villagers/TrimRivets.glb",
-                        "hash":  "8bd6bd72f06158d5fb6764973b206cd752085ebe477b94bd3bf9a9747e5fd8f3",
-                        "modelId":  "111237122019887"
+                        "hash":  "d3ce88e42ff5b37748fefdf07082f90803aa39f4cf8051ad8eb6c47be340d8a1",
+                        "modelId":  "127140770396697"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSatchel",
                         "file":  "villagers/TrimSatchel.glb",
-                        "hash":  "ddcff967a6b10ac83ddb519854692110bebdf7f7c6765350b010eca4a1ee2dca",
-                        "modelId":  "129741673426092"
+                        "hash":  "5ddd3e211e276b2c4944e90e17726b3f59d6635b2f2835389747ddb63f7c7c8d",
+                        "modelId":  "92152221732862"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSatchelBuckle",
                         "file":  "villagers/TrimSatchelBuckle.glb",
-                        "hash":  "d504b0795fc28e5ee2495cda406d423a47472fc24ceb2435351a1ecf33a99ea6",
-                        "modelId":  "125980600292121"
+                        "hash":  "615b71f5ad7047b96a12f822a87c65e6b33c8757d24b4740a725028e85a7a548",
+                        "modelId":  "126474059900809"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimScarf",
                         "file":  "villagers/TrimScarf.glb",
-                        "hash":  "d65d3ce82daeb599f7c1bb6f1a421a9140b07015191ad01b20683828ad0eeeba",
-                        "modelId":  "86602973469816"
+                        "hash":  "363f616a6643af2ba18c6a62fabc19edbff40961eef2e2089a5a3ac094601e2b",
+                        "modelId":  "78146962734584"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSeamMan",
                         "file":  "villagers/TrimSeamMan.glb",
-                        "hash":  "beaaefbf21911cdd8f4f04305fabc974ec2a3432a2feb3b1ff99f8147206116b",
-                        "modelId":  "108382871905187"
+                        "hash":  "df3a5a32b009b149713b49def3342dbd5f3acb82dd18ec3d9a7664e09f6e122f",
+                        "modelId":  "117444357510931"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSeamWoman",
                         "file":  "villagers/TrimSeamWoman.glb",
-                        "hash":  "5ad226fefecc9c2530a2f49ae388cab5713655a3e836b7167d8212d188b53abc",
-                        "modelId":  "93849968491431"
+                        "hash":  "83335cce2eeb27d47e44098c4deaf62597d433238a67ad71590f1561fd2958bf",
+                        "modelId":  "108308950826307"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimShawl",
                         "file":  "villagers/TrimShawl.glb",
-                        "hash":  "1cd97b62f53185d0332af95695daeee1d4375a3d6b13ab13bf33ce1e8a17ce62",
-                        "modelId":  "113251165258467"
+                        "hash":  "a2938c5cdae05a9cd0d3b903fcd4e9ef8063c794cf2e4d655d2550fb422778b0",
+                        "modelId":  "108506236669235"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimShin",
                         "file":  "villagers/TrimShin.glb",
-                        "hash":  "00c27ade4e342c14e10d7f590fbeb640517cbdd0b89a0754de8a2b288d35994b",
-                        "modelId":  "85450381969852"
+                        "hash":  "b1a21d49ed5cc9ba6c813a8ed18893ed8d61d763509369d5f07b8279d9f2314f",
+                        "modelId":  "108534994845189"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSkirt",
                         "file":  "villagers/TrimSkirt.glb",
-                        "hash":  "a706143d9d8383ebc3d9221daac338fe3cbcd63a3474cbcd097076ec1218664a",
-                        "modelId":  "102453208257953"
+                        "hash":  "c2aa11cd6033e4690f90ce32ba926dd71e8a189a8825f44f62969ce620f43b40",
+                        "modelId":  "82719984517045"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimSole",
                         "file":  "villagers/TrimSole.glb",
-                        "hash":  "60e0dab1ab3bf2f4e8a6066c0be64cbce7e57bac464c07621d5f486dcc571f06",
-                        "modelId":  "118537504914137"
+                        "hash":  "22ff5e1a690006a15fb55293034a834c2d29f21058b5e2ae411770a2f31cd239",
+                        "modelId":  "134435238517985"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimStraw",
                         "file":  "villagers/TrimStraw.glb",
-                        "hash":  "5ae8a7dce0b0c03e4ae592daf87bad9b4e6caa59bd39ccd0bbe048a2ad8026ec",
-                        "modelId":  "111108860144189"
+                        "hash":  "fb9256156b885627e3d20ea9f50744d3cdd8ba05dc1426db7142d926ff46c611",
+                        "modelId":  "85001372142041"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimStripeMan",
                         "file":  "villagers/TrimStripeMan.glb",
-                        "hash":  "d095bf71ac05f90eda44eaf278c71bc40509eeab8eb92af4cf5dea49753c0f4a",
-                        "modelId":  "85871756743462"
+                        "hash":  "1ea35f55f1332478d55d22025405c6268807ab98639b9e444235fde3b4c17fd7",
+                        "modelId":  "112593809109672"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimStripeSleeve",
                         "file":  "villagers/TrimStripeSleeve.glb",
-                        "hash":  "e9ad157f77361524a06cbe4e540dfe7f32dce7bbeda8e9fd506552ea2bac6fbb",
-                        "modelId":  "98278060428224"
+                        "hash":  "5bd882151db10d590a6c48650a324f4c7b8ce4eee67044e2157272369e81104a",
+                        "modelId":  "117511488140399"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimStripeUpperArm",
                         "file":  "villagers/TrimStripeUpperArm.glb",
-                        "hash":  "2bada8c5ab920282f718e98db1771bc4a06cade2eea472e9d14bdb8735e51b60",
-                        "modelId":  "114145628982555"
+                        "hash":  "e82c65bb16f4a768914eed6deb463ffb64f8b7ecc11cfe2d28c9e69bd8dfbf22",
+                        "modelId":  "72923204924736"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimStripeWoman",
                         "file":  "villagers/TrimStripeWoman.glb",
-                        "hash":  "f210c052e98b05636024d53306b42abff2697007c5b4405a862174ed5b68a692",
-                        "modelId":  "120777323567287"
+                        "hash":  "3dc8f06266d22073c3f133cefe1218915cb654187899768fcedfb8adedbfef1b",
+                        "modelId":  "130618356050909"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimThigh",
                         "file":  "villagers/TrimThigh.glb",
-                        "hash":  "d3c3aaa56aa196d1c6afee47b94a2946d87b124582dab933e4a2aab7b1d2a76b",
-                        "modelId":  "140283601991797"
+                        "hash":  "9a36dac07a44276fb24cbe92095d3286fb9d4c460c4004b524fa400934f2c2de",
+                        "modelId":  "131975565884285"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimVestButtons",
                         "file":  "villagers/TrimVestButtons.glb",
-                        "hash":  "86a322c298c7bb71ec5747d4d0eed4b1d37adaa80a7c0c804715e51100967a6d",
-                        "modelId":  "95263642043074"
+                        "hash":  "cdf4b5cb3f050584e476670d99a841bad08f2501ac477c73abcc96d528ef5733",
+                        "modelId":  "124073598720208"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "TrimVestMan",
                         "file":  "villagers/TrimVestMan.glb",
-                        "hash":  "8abee8cde3486d145a0cdfc5418b9df284befd756f529cd7ec5ef22fcc0e5888",
-                        "modelId":  "120474823886852"
+                        "hash":  "bbf102645e269c98adcb55fe3d0b5a2a769a3a6bd7bd28739ba1f812e6ba2b93",
+                        "modelId":  "73742360591098"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "UpperArm",
                         "file":  "villagers/UpperArm.glb",
-                        "hash":  "f957e2c0e24d67944a7d079b367e03d3ef5978bb0a17436c1b7d84956bf86424",
-                        "modelId":  "84732011540042"
+                        "hash":  "c09900ac6e1f8d32c99eb8efeb4273c64c34cc49b845673812b1a2722a14318c",
+                        "modelId":  "89913180530157"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "VestMan",
                         "file":  "villagers/VestMan.glb",
-                        "hash":  "b00bd08ebacb0660f63e589b18dd8cd6962ce3f416968e7ea81c9332d0303147",
-                        "modelId":  "132305407905709"
+                        "hash":  "f7b36cc418c20ba2c966b8aae18f19c01001df481cf271a25a5026ceaf914d7e",
+                        "modelId":  "107679420088090"
                     },
                     {
                         "kind":  "villagers",
                         "name":  "VestWoman",
                         "file":  "villagers/VestWoman.glb",
-                        "hash":  "1de2ed2eb7bff44f59b0b0d18f0e7460bd1bcddb22b28b579d947e6512356358",
-                        "modelId":  "114379560645013"
+                        "hash":  "f9dc896ddf6f3beff5569778d8f904e6aa67c4a068178b3db78f49ac4ecf9063",
+                        "modelId":  "103269523202363"
                     },
                     {
                         "kind":  "wildlife",
