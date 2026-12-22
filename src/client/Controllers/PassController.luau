@@ -20,6 +20,7 @@ local StarterController = require(script.Parent.StarterController)
 local Look = require(script.Parent.Parent.Look)
 local RobuxPrice = require(script.Parent.Parent.RobuxPrice)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -142,6 +143,8 @@ local function addRow(
 			look()
 		elseif offer.Id ~= 0 or RunService:IsStudio() then
 			Remotes.get().BuyPass:FireServer(offer.Key)
+		else
+			UiSound.play("Bad") -- opening soon
 		end
 	end)
 

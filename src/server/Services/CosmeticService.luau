@@ -223,7 +223,7 @@ local function openCrate(player: Player, data: DataService.PlayerData): (boolean
 		-- Once their own crate is open, so it isn't given away.
 		task.delay(Config.Cosmetics.CrateOpenTime + 0.5, function()
 			Remotes.get().Notify
-				:FireAllClients(`{player.DisplayName} found the {skin.DisplayName} skin in a crate!`, "good")
+				:FireAllClients(`{player.DisplayName} found the {skin.DisplayName} skin in a crate!`, "good", "Info")
 		end)
 	end
 	if again then

@@ -25,6 +25,7 @@ local QuestController = require(script.Parent.QuestController)
 local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -168,7 +169,10 @@ end
 
 local function press()
 	local cost = Rebirths.cost(Rebirths.of(player))
-	if busy or cost == nil or not canPay(cost) then
+	if busy then
+		return
+	elseif cost == nil or not canPay(cost) then
+		UiSound.play("Bad")
 		return
 	end
 	local now = os.clock()
@@ -187,6 +191,7 @@ local function press()
 	busy = false
 	if worked and ok == true then
 		RebirthController.close()
+		UiSound.play("Rebirth")
 		celebrate(Rebirths.of(player))
 	else
 		HudController.notify(if worked then tostring(message) else "That didn't go through. Please try again.", "bad")
@@ -346,7 +351,8 @@ local function tellWhenReady()
 		if isAwake()
 			then "You can pay for a rebirth! The ring is behind the waterfall."
 			else "You can pay for a rebirth! Elder Maren knows where to find one.",
-		"good"
+		"good",
+		"Info"
 	)
 end
 

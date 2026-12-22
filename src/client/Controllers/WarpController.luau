@@ -17,6 +17,7 @@ local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -94,6 +95,8 @@ function WarpController.init()
 			if canWarp() and waitLeft() == 0 then
 				Remotes.get().Teleport:FireServer(place.Key)
 				Ui.setOpen(panel, false)
+			else
+				UiSound.play("Bad")
 			end
 		end)
 		table.insert(rows, { Button = row, Color = place.Color })
@@ -130,7 +133,11 @@ function WarpController.init()
 	local function toggle()
 		if Ui.isOpen(panel) then
 			Ui.setOpen(panel, false)
-		elseif canWarp() and waitLeft() == 0 then
+		elseif not canWarp() then
+			return
+		elseif waitLeft() > 0 then
+			UiSound.play("Bad")
+		else
 			Ui.setOpen(panel, true)
 		end
 	end

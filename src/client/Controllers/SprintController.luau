@@ -25,6 +25,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -131,6 +132,7 @@ local function buildButton()
 	})
 	b.Activated:Connect(function()
 		toggled = not toggled
+		UiSound.play(if toggled then "SwitchOn" else "SwitchOff")
 		apply()
 	end)
 	-- Keyboard players have Shift; only show the button on touch screens.

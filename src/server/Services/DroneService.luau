@@ -401,7 +401,7 @@ local function checkButton(player: Player, data: DataService.PlayerData, plot: M
 	if standing[player] ~= index then
 		standing[player] = index
 		local ok, message = buyDrone(player, data, price)
-		Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+		Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad", if ok then "Buy" else nil)
 	end
 end
 
@@ -412,7 +412,7 @@ local function announce(player: Player, data: DataService.PlayerData)
 	unlocked[player] = allowed
 	if before and allowed > before and nextPrice(player, data) then
 		Remotes.get().Notify
-			:FireClient(player, "A mining drone is for sale beside your plot, by the back gate!", "good")
+			:FireClient(player, "A mining drone is for sale beside your plot, by the back gate!", "good", "Info")
 	end
 end
 

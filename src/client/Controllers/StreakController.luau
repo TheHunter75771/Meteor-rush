@@ -22,6 +22,7 @@ local MenuBar = require(script.Parent.Parent.MenuBar)
 local OfflineController = require(script.Parent.OfflineController)
 local QuestController = require(script.Parent.QuestController)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -134,7 +135,10 @@ local function buildCodes(panel: Frame)
 	local busy = false
 	local function send()
 		local code = box.Text
-		if busy or code == "" then
+		if busy then
+			return
+		elseif code == "" then
+			UiSound.play("Bad")
 			return
 		end
 		busy = true
@@ -150,7 +154,8 @@ local function buildCodes(panel: Frame)
 		end
 		HudController.notify(
 			if worked then tostring(message) else "That didn't go through. Please try again.",
-			if good then "good" else "bad"
+			if good then "good" else "bad",
+			if good then "Collect" else nil
 		)
 	end
 	redeem.Activated:Connect(send)
@@ -159,13 +164,14 @@ local function buildCodes(panel: Frame)
 	-- up until the box sits near the top.
 	local middle = panel.Position
 	box.Focused:Connect(function()
+		UiSound.play("Pick")
 		if UserInputService.TouchEnabled then
 			panel.Position = UDim2.new(0.5, 0, 0.2, panel.Size.Y.Offset / 2 - top - 22)
 		end
 	end)
 	box.FocusLost:Connect(function(enterPressed)
 		panel.Position = middle
-		if enterPressed then
+		if enterPressed and box.Text ~= "" then
 			send()
 		end
 	end)
@@ -273,7 +279,10 @@ function StreakController.init()
 		setOpen(false)
 	end)
 	claim.Activated:Connect(function()
-		if busy or not Streaks.canClaim(attribute("StreakLast"), Streaks.today()) then
+		if busy then
+			return
+		elseif not Streaks.canClaim(attribute("StreakLast"), Streaks.today()) then
+			UiSound.play("Bad")
 			return
 		end
 		busy = true
@@ -284,7 +293,8 @@ function StreakController.init()
 		busy = false
 		HudController.notify(
 			if worked then tostring(message) else "That didn't go through. Please try again.",
-			if worked and ok == true then "good" else "bad"
+			if worked and ok == true then "good" else "bad",
+			if worked and ok == true then "Collect" else nil
 		)
 		refresh()
 	end)
@@ -316,7 +326,7 @@ function StreakController.init()
 				task.wait(1)
 			end
 			if attribute("StreakLast") <= 0 then
-				HudController.notify("Your first daily reward is ready! Open Daily at the top.", "good")
+				HudController.notify("Your first daily reward is ready! Open Daily at the top.", "good", "Info")
 			end
 		end)
 	end

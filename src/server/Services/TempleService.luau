@@ -177,7 +177,7 @@ local function deposit(player: Player, lot: Model, data: DataService.PlayerData,
 	local count = lot:GetAttribute("DepositCount")
 	lot:SetAttribute("DepositCount", (if typeof(count) == "number" then count else 0) + 1)
 	local worth = math.floor((amount + extra) / amount * 10 + 0.5) / 10
-	Remotes.get().Notify:FireClient(player, `Deposited {amount} planet ore, worth {worth}x Coins`, "good")
+	Remotes.get().Notify:FireClient(player, `Deposited {amount} planet ore, worth {worth}x Coins`, "good", "None")
 end
 
 -- Pays for the ore that has reached the vault. Returns true if any did.
@@ -319,7 +319,7 @@ local function checkButtons(player: Player, lot: Model, data: DataService.Player
 	else
 		ok, message = buyMachine(data, id)
 	end
-	Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+	Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad", if ok then "Buy" else nil)
 	if ok then
 		DataService.sync(player)
 		refreshLot(player, id)
