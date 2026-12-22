@@ -127,7 +127,10 @@ local function add(part: BasePart, map: Instance)
 	end
 	local size = lookSize(part)
 	local look = if size < rules.AlwaysDrawn then math.floor(size / BAND) else nil
-	local shadow = if part.CastShadow and size < rules.AlwaysShadow then math.floor(size / BAND) else nil
+	-- Rocks are heavy to draw, and lie so low that their shadow is hard to see.
+	local isRock = part.Name:match("^Rock%d") or part.Name:match("^Block%d")
+	local dark = if isRock then size * rules.RockShadow else size
+	local shadow = if part.CastShadow and dark < rules.AlwaysShadow then math.floor(dark / BAND) else nil
 	if look == nil and shadow == nil then
 		return
 	end

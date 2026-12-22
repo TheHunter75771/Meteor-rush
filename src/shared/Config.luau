@@ -267,6 +267,7 @@ Config.FarDetail = {
 	Thin = 0.5, -- a thin post or beam counts as at least this share of its length
 	Glowing = 3, -- lights and other glowing pieces count as this many times bigger
 	Skyline = 3, -- so do the pieces of the lookout tower, windmill and observatory
+	RockShadow = 0.5, -- rocks count as this many times their size when it comes to shadows
 	Sign = 3, -- studs: pieces with writing on them count as at least this big
 	Inside = 1.7, -- studs: what stands inside a warehouse counts as no bigger than this
 }

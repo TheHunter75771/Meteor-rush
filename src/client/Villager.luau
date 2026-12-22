@@ -30,6 +30,7 @@ export type Villager = {
 	limbs: { string }, -- which limb each part belongs to
 	upTo: { { BasePart } }, -- the parts to move at each level of detail
 	level: number, -- 1 = body only, 2 = with details, 3 = with the finest ones too
+	hair: { BasePart }, -- casts a shadow only up close, since the head has nearly the same one
 	eyelids: BasePart?,
 	eyeShine: BasePart?,
 	blink: number, -- when the next blink starts
@@ -59,6 +60,7 @@ function Villager.new(look: Look, parent: Instance): Villager
 		limbs = {},
 		upTo = {},
 		level = 3,
+		hair = {},
 		eyelids = nil,
 		eyeShine = nil,
 		blink = 0,
@@ -96,6 +98,8 @@ function Villager.new(look: Look, parent: Instance): Villager
 				part.Transparency = 1
 			elseif part.Name == "EyeShine" then
 				villager.eyeShine = part
+			elseif part.CastShadow and (part.Name:sub(1, 4) == "Hair" or part.Name:sub(1, 5) == "Beard") then
+				table.insert(villager.hair, part)
 			end
 			addPart(limb, part, offset, detail, fine)
 		end)
@@ -138,6 +142,9 @@ function Villager.setLevel(villager: Villager, level: number)
 		return
 	end
 	villager.level = level
+	for _, part in villager.hair do
+		part.CastShadow = level == 3
+	end
 	for i = #villager.upTo[math.min(was, level)] + 1, #villager.upTo[math.max(was, level)] do
 		local part = villager.parts[i]
 		-- Open eyes: blinkEyes shuts the lids.

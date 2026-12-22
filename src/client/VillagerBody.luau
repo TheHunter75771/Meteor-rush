@@ -94,6 +94,22 @@ function VillagerBody.ready(): boolean
 	return #kit:GetChildren() >= (kit:GetAttribute("Pieces") :: number? or math.huge)
 end
 
+-- These lie so close to the body that their shadow falls inside its shadow.
+local IN_BODY_SHADOW: { [string]: boolean } = {
+	ApronBib = true,
+	BasketGoods = true,
+	Belt = true,
+	Collar = true,
+	Hips = true,
+	Moustache = true,
+	SatchelStrap = true,
+	Scarf = true,
+	SleeveRoll = true,
+	Suspenders = true,
+	VestMan = true,
+	VestWoman = true,
+}
+
 function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.AddPart)
 	local kit = ReplicatedStorage:FindFirstChild("VillagerKit") :: Instance
 
@@ -112,7 +128,7 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		p.Size = info.Size * by
 		p.Color = color
 		p.Material = material or CLOTH
-		p.CastShadow = not detail and info.Size.Magnitude > 1
+		p.CastShadow = not detail and info.Size.Magnitude > 1 and not IN_BODY_SHADOW[piece]
 		local fine = detail and piece:sub(1, 4) == "Trim" and not PATTERNS[piece]
 		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail, fine)
 		return p
