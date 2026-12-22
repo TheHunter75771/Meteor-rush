@@ -336,7 +336,18 @@ local function buildArch(parent: Instance, degrees: number, plot: number?)
 			)
 		end
 	end
-	block(parent, "ArchBeam", Vector3.new(reach * 2 + 4, 1.2, 1.4), at * CFrame.new(0, 13.6, 0), C.DarkTimber, M.Wood)
+	local beam = block(
+		parent,
+		"ArchBeam",
+		Vector3.new(reach * 2 + 4, 1.2, 1.4),
+		at * CFrame.new(0, 13.6, 0),
+		C.DarkTimber,
+		M.Wood
+	)
+	-- The guide dots go through the opening instead of the walls beside it.
+	beam:SetAttribute("Opening", reach - 3)
+	beam:SetAttribute("Walls", reach + 15)
+	CollectionService:AddTag(beam, "VillageGate")
 	Kit.roof(
 		parent,
 		4,

@@ -160,6 +160,39 @@ local function behindBranches(eye: Vector3, spot: Vector3, body: Vector3): boole
 	return false
 end
 
+-- The straight way from `from` to `goal` can cut through the walls beside a village
+-- gate. Then this is the spot to go through first: the near side of the opening, or
+-- around the end of the wall if that is closer. Nil when the way is clear.
+function GuideDots.around(from: Vector3, goal: Vector3, gate: CFrame, opening: number, walls: number): Vector3?
+	local a, b = gate:PointToObjectSpace(from), gate:PointToObjectSpace(goal)
+	if (a.Z > 0) == (b.Z > 0) then
+		return nil -- both on the same side
+	end
+	local across = a.X + (b.X - a.X) * a.Z / (a.Z - b.Z)
+	local out = math.abs(across)
+	if out <= opening or out >= walls then
+		return nil
+	end
+	local x = if out - opening <= walls - out then opening else walls
+	return gate * Vector3.new(if across < 0 then -x else x, 0, 0)
+end
+
+local function findDetour(from: Vector3, goal: Vector3): Vector3?
+	local best: Vector3? = nil
+	local bestAway = Config.Guide.Length -- the dots don't reach any farther
+	for _, gate in CollectionService:GetTagged("VillageGate") do
+		local opening, walls = gate:GetAttribute("Opening"), gate:GetAttribute("Walls")
+		if gate:IsA("BasePart") and typeof(opening) == "number" and typeof(walls) == "number" then
+			local spot = GuideDots.around(from, goal, gate.CFrame, opening, walls)
+			local away = if spot then ((spot - from) * FLAT).Magnitude else math.huge
+			if away < bestAway then
+				best, bestAway = spot, away
+			end
+		end
+	end
+	return best
+end
+
 local function forgetGround()
 	for _, dot in dots do
 		dot.Ground = nil
@@ -192,9 +225,16 @@ local function step(dt: number)
 	local goal = target or lastTarget
 	lastTarget = goal
 	local from = root.Position
-	local flat = (goal - from) * FLAT
-	local distance = flat.Magnitude
-	local direction = if distance > 0.1 then flat / distance else Vector3.zero
+	-- One straight line, or two with a corner in the opening of a village gate.
+	local corner = findDetour(from, goal) or goal
+	local first, second = (corner - from) * FLAT, (goal - corner) * FLAT
+	local toCorner = first.Magnitude
+	local distance = toCorner + second.Magnitude
+	local direction = if toCorner > 0.1 then first / toCorner else Vector3.zero
+	local onward = if second.Magnitude > 0.1 then second.Unit else direction
+	local function pathAt(along: number): Vector3
+		return from + direction * math.min(along, toCorner) + onward * math.max(along - toCorner, 0)
+	end
 	local feet = from.Y - guide.RootHeight
 	local eye = camera.CFrame.Position
 	rayParams.FilterDescendantsInstances = { character :: Instance }
@@ -209,7 +249,7 @@ local function step(dt: number)
 	-- A few dots look for the ground each frame; the others keep what they know.
 	for _ = 1, math.min(guide.LookupsPerFrame, #dots) do
 		local dot = dots[nextLookup]
-		dot.Ground = if dot.Ground then groundBelow(from + direction * dot.Along, dot.Ground, feet) else nil
+		dot.Ground = if dot.Ground then groundBelow(pathAt(dot.Along), dot.Ground, feet) else nil
 		if dot.Glow.Enabled then
 			dot.Glow.AlwaysOnTop = behindBranches(eye, dot.Spot.Position, from)
 		end
@@ -226,13 +266,13 @@ local function step(dt: number)
 		end
 		if dot.Ground == nil then
 			-- The trail just appeared: look at once, so no dot starts inside a hill.
-			dot.Height = groundBelow(from + direction * dot.Along, feet, feet)
+			dot.Height = groundBelow(pathAt(dot.Along), feet, feet)
 			dot.Ground = dot.Height
 		end
 		local ground = dot.Ground or feet
 		dot.Height += (ground - dot.Height) * math.min(1, dt * guide.Follow)
 
-		local spot = from + direction * dot.Along
+		local spot = pathAt(dot.Along)
 		local bob = math.sin(os.clock() * guide.BobSpeed + index) * guide.Bob
 		local position = Vector3.new(spot.X, dot.Height + guide.Hover + bob, spot.Z)
 		local away = (position - eye).Magnitude
