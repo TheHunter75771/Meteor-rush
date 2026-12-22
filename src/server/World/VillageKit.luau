@@ -395,7 +395,7 @@ function VillageKit.lantern(parent: Instance, cframe: CFrame, alwaysOn: boolean?
 	if Meshes.place(parent, "Lantern", cframe, C.Iron, M.Metal) then
 		local pane = Meshes.place(parent, "LanternGlass", cframe, C.Glow, if alwaysOn then M.Neon else M.Glass)
 		if pane and alwaysOn then
-			WorldParts.light(pane, C.Glow, 14, 0.9)
+			WorldParts.light(pane, C.Glow, 24, 1.1)
 		elseif pane then
 			VillageKit.nightLight(pane, 18, 1.2)
 		end
@@ -413,7 +413,7 @@ function VillageKit.lantern(parent: Instance, cframe: CFrame, alwaysOn: boolean?
 	)
 	deco(parent, "LanternBase", Vector3.new(0.9, 0.2, 0.9), cframe * CFrame.new(0, -2, 0), C.Iron, M.Metal)
 	if alwaysOn then
-		WorldParts.light(glass, C.Glow, 14, 0.9)
+		WorldParts.light(glass, C.Glow, 24, 1.1)
 	else
 		VillageKit.nightLight(glass, 18, 1.2)
 	end
