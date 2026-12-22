@@ -85,7 +85,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
 | Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
-| Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
+| Keep more meteors close to each plot | `Config.Meteor.NearShare` / `NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |
@@ -200,7 +200,7 @@ Roblox turns uploaded pieces half way around, so `MeshTurn` under
 `Config.Refinery` turns them back. To change a piece, edit `scripts/make-refinery-kit.py` and
 run it with Python 3.13 after `pip install bpy`, then upload again.
 
-The footstep and thunder sounds are in `meshes/sounds/World.ogg`, made by
+The footstep, thunder and purchase sounds are in `meshes/sounds/World.ogg`, made by
 `scripts/make-sounds.py`. The same `upload-meshes.cmd` uploads that file. Roblox
 allows 10 sound uploads a month (100 if your account is ID-verified), which is why
 every sound is in one file. Until it is uploaded, the plain Roblox footstep plays.

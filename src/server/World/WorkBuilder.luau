@@ -391,7 +391,7 @@ local MACHINES: { [string]: Make } = {
 			Life = 0.55,
 			Glow = true,
 		})
-		sound(point, "Press", Config.Sounds.BuildThud, 1.7, 0.8)
+		sound(point, "Press", Config.Sounds.BuildThud, 0.5, 0.8)
 	end,
 
 	BeltMotor = function(parent, at, z, color)

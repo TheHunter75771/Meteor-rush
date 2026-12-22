@@ -218,12 +218,17 @@ function HudController.init()
 			bagScale.Scale = 1
 		end
 		wasFull = full
-		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)}`
+		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)} ore`
 		bagFill.BackgroundColor3 = if full then Ui.Colors.Bad else Color3.fromRGB(178, 98, 255)
 		TweenService
 			:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(math.clamp(ore / capacity, 0, 1), 1) })
 			:Play()
-		refineryLabel.Text = if queue > 0 then `Refinery: {queue} ore left` else ""
+		-- The line under the row: what to do now, or what is going on.
+		refineryLabel.TextColor3 = if full then Ui.Colors.Gold else Ui.Colors.Soft
+		refineryLabel.Text = if full
+			then "Take your ore to your base!"
+			elseif queue > 0 then `Your refinery: {Ui.formatNumber(queue)} ore to go`
+			else ""
 	end
 
 	for _, name in { "Coins", "Ore", "Capacity", "RefineryQueue" } do

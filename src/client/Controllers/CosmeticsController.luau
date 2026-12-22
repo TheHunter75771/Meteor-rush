@@ -24,6 +24,7 @@ local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BuySound = require(script.Parent.Parent.BuySound)
 local CosmeticIcons = require(script.Parent.Parent.CosmeticIcons)
 local CosmeticPicture = require(script.Parent.Parent.CosmeticPicture)
 local Look = require(script.Parent.Parent.Look)
@@ -777,6 +778,9 @@ function CosmeticsController.init()
 			openCrate()
 		else
 			local ok, message = ask(what, id)
+			if ok and what == "Buy" then
+				BuySound.bought()
+			end
 			HudController.notify(message, if ok then "good" else "bad")
 		end
 		busy = false

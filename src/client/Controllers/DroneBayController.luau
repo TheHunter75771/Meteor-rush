@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local BuySound = require(script.Parent.Parent.BuySound)
 local DroneModel = require(script.Parent.Parent.DroneModel)
 local HudController = require(script.Parent.HudController)
 local PromptLock = require(script.Parent.Parent.PromptLock)
@@ -257,6 +258,9 @@ local function build(): Frame
 				return Remotes.get().UpgradeDrones:InvokeServer(id, attribute("Drone" .. id))
 			end)
 			busy = false
+			if worked and ok == true then
+				BuySound.bought()
+			end
 			HudController.notify(
 				if worked then tostring(message) else "That didn't go through. Please try again.",
 				if worked and ok == true then "good" else "bad"

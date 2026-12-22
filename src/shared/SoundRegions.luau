@@ -93,4 +93,12 @@ return {
 	Space = {
 		NumberRange.new(88.840, 97.840),
 	},
+	Buy = {
+		NumberRange.new(97.960, 98.760),
+	},
+	Place = {
+		NumberRange.new(98.880, 99.330),
+		NumberRange.new(99.450, 99.900),
+		NumberRange.new(100.020, 100.470),
+	},
 } :: { [string]: { NumberRange } }

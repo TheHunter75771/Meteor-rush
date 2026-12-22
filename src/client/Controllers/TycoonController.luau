@@ -4,7 +4,8 @@
 
 	- Buttons on your own plot (and your lot on the planet) are green when you can afford them and red when
 	  you can't. Buttons on other plots stay gray.
-	- Something that was just bought drops into place, with dust and a thud.
+	- Something that was just bought drops into place, with dust and a soft knock. If
+	  it is yours, you hear the purchase sound too.
 
 	Only for show: TycoonService on the server decides what is bought.
 ]]
@@ -18,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BuySound = require(script.Parent.Parent.BuySound)
 
 local player = Players.LocalPlayer
 
@@ -61,21 +63,6 @@ end
 
 type Falling = { part: BasePart, home: CFrame, delay: number, collides: boolean }
 
-local function playSound(position: Vector3, id: string, volume: number, speed: number)
-	local spot = Instance.new("Attachment")
-	spot.WorldPosition = position
-	spot.Parent = Workspace.Terrain
-	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed
-	sound.RollOffMinDistance = 25
-	sound.RollOffMaxDistance = 260
-	sound.Parent = spot
-	sound:Play()
-	Debris:AddItem(spot, 5)
-end
-
 -- A cloud of dust along the ground under a box of this size.
 local function puff(center: CFrame, size: Vector3)
 	local ground = Instance.new("Part")
@@ -115,6 +102,9 @@ local function dropIn(group: Instance)
 	local floor = plot and plot:FindFirstChild("Floor")
 	if floor == nil or not floor:IsA("BasePart") then
 		return
+	end
+	if plot and plot:GetAttribute("Index") == player:GetAttribute("PlotIndex") then
+		BuySound.bought()
 	end
 	local tuning = Config.Building
 	local falling: { Falling } = {}
@@ -182,8 +172,7 @@ local function dropIn(group: Instance)
 		local middle = (low + high) / 2
 		local spot = floor.CFrame * CFrame.new(middle.X, floor.Size.Y / 2, middle.Z)
 		puff(spot, high - low)
-		playSound(spot.Position, Config.Sounds.BuildThud, 0.7, 1.15)
-		playSound(spot.Position, Config.Sounds.BuildClank, 0.9, 0.7)
+		BuySound.landed(spot.Position, 260)
 	end)
 end
 
