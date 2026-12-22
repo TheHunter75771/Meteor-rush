@@ -411,7 +411,8 @@ local LISTS: { [string]: { Item } } = {
 	Skin = Cosmetics.Skins :: any,
 	Trail = Cosmetics.Trails :: any,
 	Paint = Cosmetics.Paints :: any,
-	Drone = Cosmetics.Drones :: any,
+	-- While they are off nobody can see, buy or own one.
+	Drone = if Config.Cosmetics.DroneSkins then Cosmetics.Drones :: any else {},
 }
 
 local byId: { [string]: Item } = {}

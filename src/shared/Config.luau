@@ -1144,6 +1144,7 @@ export type RarityConfig = {
 }
 
 Config.Cosmetics = {
+	DroneSkins = false, -- drone skins at the Skin Stall; on once their painted models are ready
 	Rarities = {
 		Common = {
 			Order = 1,

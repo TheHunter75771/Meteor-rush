@@ -172,7 +172,7 @@ local function build(): Frame
 	})
 	Ui.label({
 		Name = "Skins",
-		Text = "Drone skins: Skin Stall, village market",
+		Text = if Config.Cosmetics.DroneSkins then "Drone skins: Skin Stall, village market" else "",
 		Size = UDim2.new(1, -20, 0, 20),
 		Position = UDim2.new(0, 10, 1, -30),
 		Color = Ui.Colors.Soft,

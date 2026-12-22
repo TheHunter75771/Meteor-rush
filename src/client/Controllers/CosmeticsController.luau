@@ -2,7 +2,7 @@
 --[[
 	CosmeticsController: the Skin Stall screen.
 
-	Five tabs. The crate tab shows the odds of a Star Crate and opens one. The others
+	Up to five tabs. The crate tab shows the odds of a Star Crate and opens one. The others
 	(skins, trails, paint, drone skins) have cards on the left and a big preview of the picked one on
 	the right, with one button that buys it, puts it on or takes it off. Only asks the
 	server (CosmeticService); what you own and wear comes back as Attributes. What a
@@ -45,8 +45,10 @@ local TABS: { { Kind: Tab, Text: string } } = {
 	{ Kind = "Skin", Text = "Skins" },
 	{ Kind = "Trail", Text = "Trails" },
 	{ Kind = "Paint", Text = "Paint" },
-	{ Kind = "Drone", Text = "Drones" },
 }
+if Config.Cosmetics.DroneSkins then
+	table.insert(TABS, { Kind = "Drone" :: Tab, Text = "Drones" })
+end
 
 local panel: Frame? = nil
 local onOpen: () -> () = function() end

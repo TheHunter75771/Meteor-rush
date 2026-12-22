@@ -52,6 +52,8 @@ export type View = {
 	Step: (clock: number) -> (), -- turns the drone; call it every frame
 }
 
+type Colors = { Body: Color3, Trim: Color3, Frame: Color3 }
+
 local MINE = Color3.fromRGB(80, 220, 255) -- your own drones
 local OTHERS = Color3.fromRGB(255, 170, 70)
 local BODY = Color3.fromRGB(232, 236, 242)
@@ -122,16 +124,11 @@ local function addBlurs(root: BasePart, scale: number)
 	end
 end
 
-local function buildDetailed(kit: Instance, body: BasePart, drone: Drone, color: Color3, scale: number)
+-- `body` is the painted model. Without it the drone is put together from colored pieces.
+local function buildDetailed(kit: Instance, body: BasePart?, drone: Drone, colors: Colors, scale: number)
 	local root = drone.Root
 	root.Size = Vector3.one
 	root.Transparency = 1
-
-	local shell = body:Clone()
-	shell.Size = Shape.BodySize * scale
-	quiet(shell)
-	shell.CastShadow = true
-	attach(root, shell, "Shell", CFrame.new(Shape.BodyMiddle * scale) * TURN)
 
 	local function add(
 		name: string,
@@ -149,10 +146,24 @@ local function buildDetailed(kit: Instance, body: BasePart, drone: Drone, color:
 		quiet(p)
 		return p, attach(root, p, name, at * offset), offset
 	end
+	if body then
+		local shell = body:Clone()
+		shell.Size = Shape.BodySize * scale
+		quiet(shell)
+		shell.CastShadow = true
+		attach(root, shell, "Shell", CFrame.new(Shape.BodyMiddle * scale) * TURN)
+	else
+		local shell = add("DroneShell", CFrame.identity, colors.Body, Enum.Material.SmoothPlastic)
+		shell.CastShadow = true
+		add("DroneTrim", CFrame.identity, colors.Trim, Enum.Material.SmoothPlastic)
+		add("DroneFrame", CFrame.identity, colors.Frame, Enum.Material.Metal)
+		add("DroneGlow", CFrame.identity, drone.Glow, Enum.Material.Neon)
+	end
 	for _, motor in Shape.Motors do
 		local home = CFrame.new(motor * scale)
 		-- The piece was made for a guard with a radius of 1.17.
-		local p, weld, offset = add("DroneRotor", home, color, Enum.Material.SmoothPlastic, Shape.RotorRadius / 1.17)
+		local p, weld, offset =
+			add("DroneRotor", home, colors.Frame, Enum.Material.SmoothPlastic, Shape.RotorRadius / 1.17)
 		table.insert(drone.Rotors, { Part = p, Weld = weld, Home = home, Offset = offset })
 	end
 	local cargoAt = CFrame.new(Shape.Cargo * scale)
@@ -161,7 +172,8 @@ local function buildDetailed(kit: Instance, body: BasePart, drone: Drone, color:
 	drone.Cargo = { rock, crystals }
 end
 
-local function buildPlain(drone: Drone, body: Color3, trim: Color3, dark: Color3, scale: number)
+local function buildPlain(drone: Drone, colors: Colors, scale: number)
+	local body, trim, dark = colors.Body, colors.Trim, colors.Frame
 	local root = drone.Root
 	root.Size = Vector3.new(2.6, 1.3, 3.4) * scale
 	root.Color = body
@@ -225,13 +237,12 @@ function DroneModel.build(look: Look): Drone
 		Glow = if skin then skin.Glow else mark,
 	}
 	local kit = ReplicatedStorage:FindFirstChild("DroneKit")
-	local body = kit and (kit:FindFirstChild(look.Skin) or kit:FindFirstChild("DroneBody"))
-	if kit and body and body:IsA("BasePart") then
-		buildDetailed(kit, body, drone, if skin then skin.Frame else DARK, scale)
-	elseif skin then
-		buildPlain(drone, skin.Body, skin.Trim, skin.Frame, scale)
+	local colors: Colors = skin or { Body = BODY, Trim = mark, Frame = DARK }
+	if kit then
+		local body = kit:FindFirstChild(look.Skin) or kit:FindFirstChild("DroneBody")
+		buildDetailed(kit, if body and body:IsA("BasePart") then body else nil, drone, colors, scale)
 	else
-		buildPlain(drone, BODY, mark, DARK, scale)
+		buildPlain(drone, colors, scale)
 	end
 	addBlurs(root, scale)
 
