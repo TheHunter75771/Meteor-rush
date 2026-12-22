@@ -19,6 +19,7 @@ MainMenu.run() -- waits until the player has picked a save and stands in the wor
 
 require(Controllers.HudController).init()
 require(Controllers.PlayerListController).init()
+require(Controllers.KeyHintsController).init()
 require(Controllers.BeaconController).init()
 require(Controllers.SwingController).init()
 require(Controllers.MiningController).init()

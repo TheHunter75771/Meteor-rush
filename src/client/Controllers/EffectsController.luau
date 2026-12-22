@@ -581,10 +581,6 @@ local function watchEconomy()
 		lastOre = ore
 	end)
 
-	player:GetAttributeChangedSignal("OwnedPickaxes"):Connect(function()
-		playUi(Config.Sounds.Purchase, 0.8)
-	end)
-
 	-- Batch refinery income into one pop-up every so often.
 	task.spawn(function()
 		while true do

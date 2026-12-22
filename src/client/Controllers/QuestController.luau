@@ -357,10 +357,10 @@ local function refreshTracker()
 	for _, giver in Quests.Givers do
 		local status, quest = QuestController.status(giver)
 		if quest and status == "Ready" then
-			show(giver, quest, quest.Title, `Go back to {giver.Name}`, 1)
+			show(giver, quest, `Quest: {quest.Title}`, `Go back to {giver.Name}`, 1)
 		elseif quest and status == "Working" then
 			local share = (state.Active[quest.Id] or 0) / Quests.target(quest)
-			show(giver, quest, quest.Title, taskText(quest), share)
+			show(giver, quest, `Quest: {quest.Title}`, taskText(quest), share)
 		end
 	end
 	if index == 0 then

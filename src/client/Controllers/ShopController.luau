@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Shops = require(ReplicatedStorage.Shared.Shops)
+local BuySound = require(script.Parent.Parent.BuySound)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local ShopCamera = require(script.Parent.Parent.ShopCamera)
 local ShopItems = require(script.Parent.Parent.ShopItems)
@@ -325,6 +326,9 @@ local function act()
 		if not called then
 			HudController.notify("That didn't go through. Try again.", "bad")
 			return
+		end
+		if ok == true then
+			BuySound.bought()
 		end
 		if ok == true and isOpen and items[index] == item then
 			ShopStage.celebrate(true)

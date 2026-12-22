@@ -45,7 +45,8 @@ Config.Meteor = {
 	MinSize = 5, -- studs (diameter) of a MinHealth meteor
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
-	NearMinimum = 2, -- waves top up meteors near each player's plot until at least this many are there
+	NearShare = 0.75, -- how many of all meteors (showers too) land near a player's plot (0 to 1); the rest land anywhere
+	NearMinimum = 4, -- a plot with fewer than this near it gets the next ones first (fewer when the server is full)
 	NearZoneWidth = 90, -- "near" meteors land within this many studs of the edge of a plot
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
 	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub
@@ -2019,7 +2020,7 @@ Config.Sounds = {
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	Click = "rbxasset://sounds/volume_slider.ogg", -- any button in the UI
-	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
+	BuildThud = "rbxasset://sounds/action_jump_land.mp3", -- a new rocket piece or the press hammer lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
@@ -2046,6 +2047,13 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- The coin notes when you buy something, and the knock when a new piece lands.
+-- Until the newest World.ogg is uploaded, Sounds.Purchase and Sounds.BuildThud play.
+Config.PurchaseSounds = {
+	Volume = 0.6,
+	LandVolume = 0.5,
 }
 
 -- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
