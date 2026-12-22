@@ -50,6 +50,7 @@ end
 function Look.shine(parent: GuiObject): Frame
 	local shine = Look.box("Shine", UDim2.new(1, -28, 0, 5), UDim2.fromOffset(14, 6), Ui.Colors.Text, parent)
 	shine.BackgroundTransparency = 0.6
+	shine.ZIndex = 0 -- under the words and pictures
 	Ui.corner(shine, 3)
 	return shine
 end

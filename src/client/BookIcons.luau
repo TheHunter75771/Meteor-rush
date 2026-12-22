@@ -1,18 +1,10 @@
 --!strict
--- Small pictures for the collection book, built from plain shapes: meteors, ores
--- and the book itself. Something not found yet is drawn as a dark shape.
+-- Small flat pictures for the collection book, built from plain shapes: the book
+-- itself and one for each page. The finds are 3D (see BookModels).
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Book = require(ReplicatedStorage.Shared.Book)
-local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(script.Parent.Ui)
 
 local BookIcons = {}
-
-local UNKNOWN = Color3.fromRGB(26, 22, 74)
-local WHITE = Color3.new(1, 1, 1)
-local BLACK = Color3.new(0, 0, 0)
 
 local function box(name: string, props: Ui.IconProps): Frame
 	local f = Instance.new("Frame")
@@ -34,8 +26,7 @@ local function shape(
 	h: number,
 	color: Color3,
 	turn: number?,
-	round: number?,
-	outlined: boolean?
+	round: number?
 )
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -46,70 +37,7 @@ local function shape(
 	f.Rotation = turn or 0
 	f.Parent = parent
 	Ui.corner(f, round or 5)
-	if outlined ~= false then
-		Ui.stroke(f, Ui.Colors.Outline, 2)
-	end
-end
-
-local function meteor(parent: Frame, color: Color3, known: boolean, id: string)
-	local function paint(c: Color3): Color3
-		return if known then c else UNKNOWN
-	end
-	local size = if id == "Giant" then 0.76 else 0.6
-	if id ~= "Obsidian" then -- obsidian has gone cold, so it has no flames
-		shape(parent, 0.7, 0.26, 0.6, 0.17, paint(color:Lerp(WHITE, 0.35)), -45)
-		shape(parent, 0.76, 0.44, 0.42, 0.14, paint(color), -45)
-		shape(parent, 0.56, 0.22, 0.42, 0.14, paint(color), -45)
-	end
-	local rock = if id == "Golden"
-			or id == "Obsidian"
-			or Config.RareMeteors[id]
-		then color
-		else Color3.fromRGB(116, 86, 84):Lerp(color, 0.25)
-	shape(parent, 0.4, 0.6, size, size, paint(rock), 0, 60)
-	if known then
-		shape(parent, 0.34, 0.52, 0.16, 0.14, rock:Lerp(BLACK, 0.35), 0, 20, false)
-		shape(parent, 0.5, 0.7, 0.13, 0.12, rock:Lerp(BLACK, 0.35), 0, 20, false)
-		shape(parent, 0.3, 0.72, 0.09, 0.08, color:Lerp(WHITE, 0.4), 0, 20, false)
-	end
-end
-
-local function ore(parent: Frame, color: Color3, known: boolean, rarity: Book.Rarity)
-	local function paint(shade: number): Color3
-		if not known then
-			return UNKNOWN
-		end
-		return if shade >= 0 then color:Lerp(WHITE, shade) else color:Lerp(BLACK, -shade)
-	end
-	if rarity == "Common" then
-		-- A small heap of rough stones.
-		shape(parent, 0.33, 0.62, 0.42, 0.4, paint(-0.25), 14, 7)
-		shape(parent, 0.7, 0.66, 0.36, 0.34, paint(-0.12), -18, 7)
-		shape(parent, 0.52, 0.42, 0.46, 0.44, paint(0), 28, 8)
-	elseif rarity == "Rare" then
-		-- One cut gem.
-		shape(parent, 0.5, 0.5, 0.58, 0.58, paint(0), 45, 6)
-	else
-		-- A star with a gem in it.
-		shape(parent, 0.5, 0.5, 0.6, 0.6, paint(-0.15), 0, 5)
-		shape(parent, 0.5, 0.5, 0.6, 0.6, paint(0), 45, 5)
-	end
-	if known then
-		if rarity ~= "Common" then
-			shape(parent, 0.5, 0.5, 0.3, 0.3, paint(0.4), 45, 3, false)
-		end
-		shape(parent, 0.42, 0.36, 0.13, 0.08, paint(0.75), -45, 4, false)
-	end
-end
-
-function BookIcons.find(find: Book.Find, known: boolean, props: Ui.IconProps): Frame
-	local f = box("FindIcon", props)
-	if find.Rarity then
-		ore(f, find.Color, known, find.Rarity)
-	else
-		meteor(f, find.Color, known, find.Id)
-	end
-	return f
+	Ui.stroke(f, Ui.Colors.Outline, 2)
 end
 
 function BookIcons.book(props: Ui.IconProps): Frame
@@ -119,6 +47,41 @@ function BookIcons.book(props: Ui.IconProps): Frame
 	shape(f, 0.5, 0.44, 0.82, 0.72, Color3.fromRGB(224, 84, 84))
 	shape(f, 0.18, 0.44, 0.16, 0.72, Color3.fromRGB(180, 62, 70))
 	shape(f, 0.6, 0.43, 0.3, 0.3, Ui.Colors.Gold, 45, 3)
+	return f
+end
+
+local PAGES: { [string]: (Frame) -> () } = {
+	Forest = function(f)
+		shape(f, 0.5, 0.84, 0.18, 0.3, Color3.fromRGB(140, 88, 52), 0, 3)
+		shape(f, 0.5, 0.58, 0.56, 0.56, Color3.fromRGB(58, 150, 84), 45, 4)
+		shape(f, 0.5, 0.34, 0.42, 0.42, Color3.fromRGB(96, 196, 104), 45, 4)
+	end,
+	Lake = function(f)
+		shape(f, 0.5, 0.6, 0.7, 0.7, Color3.fromRGB(74, 170, 240), 0, 40)
+		shape(f, 0.5, 0.34, 0.42, 0.42, Color3.fromRGB(150, 220, 255), 45, 4)
+	end,
+	Canyon = function(f)
+		shape(f, 0.34, 0.52, 0.42, 0.8, Color3.fromRGB(206, 104, 62), 0, 4)
+		shape(f, 0.72, 0.68, 0.4, 0.5, Color3.fromRGB(240, 164, 104), 0, 4)
+		shape(f, 0.34, 0.3, 0.46, 0.2, Color3.fromRGB(240, 164, 104), 0, 3)
+	end,
+	Meadow = function(f)
+		for i = 0, 4 do
+			local a = i * math.pi * 2 / 5
+			shape(f, 0.5 + math.sin(a) * 0.27, 0.5 - math.cos(a) * 0.27, 0.42, 0.42, Color3.new(1, 1, 1), 0, 40)
+		end
+		shape(f, 0.5, 0.5, 0.36, 0.36, Ui.Colors.Gold, 0, 40)
+	end,
+}
+
+-- The picture on a page's tab.
+function BookIcons.page(id: string, props: Ui.IconProps): Frame
+	local draw = PAGES[id]
+	if draw == nil then
+		return Ui.meteorIcon(props)
+	end
+	local f = box("PageIcon", props)
+	draw(f)
 	return f
 end
 
