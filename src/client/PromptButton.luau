@@ -80,7 +80,7 @@ function PromptButton.show(
 		Name = "Press",
 		Text = if icon then "" else words.Action,
 		Size = UDim2.fromOffset(SIZE, SIZE),
-		Position = UDim2.new(0.5, 0, 0, 0),
+		Position = UDim2.fromScale(0.5, 0),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Color = words.Color or Ui.Colors.Good,
 		Parent = all,
