@@ -65,7 +65,7 @@ function EarthMountains.build(folder: Folder)
 			part.Size = info.Size
 			part.CFrame = CFrame.new(info.Middle) * TURN
 			part.Color = Color3.new(1, 1, 1)
-			part.Material = Enum.Material.SmoothPlastic
+			part.Material = Enum.Material.Plaster -- matte: smooth plastic shines like satin
 			part.Anchored = true
 			part.CanCollide = false
 			part.CanQuery = false

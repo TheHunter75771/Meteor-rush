@@ -407,15 +407,16 @@ local function meshTree(
 	local sunny: Color3
 	local shady: Color3
 	if kind == "Pine" then
-		sunny = Color3.fromRGB(random:NextInteger(66, 86), random:NextInteger(102, 120), random:NextInteger(58, 72))
-		shady = Color3.fromRGB(60, 88, 58)
+		sunny = Color3.fromRGB(random:NextInteger(84, 106), random:NextInteger(124, 144), random:NextInteger(72, 88))
+		shady = Color3.fromRGB(88, 122, 82) -- Studio shows shaded needles far darker than this
 	else
 		local base = leafColor(kind, random)
 		sunny = base:Lerp(Color3.fromRGB(255, 240, 160), 0.1)
 		shady = base:Lerp(Color3.fromRGB(24, 44, 26), 0.42)
 	end
 	mesh(tree, piece .. "Shade", at, scale, shady, Enum.Material.Grass, true)
-	mesh(tree, piece .. "Sun", at, scale, shade(random, sunny, 0.1), Enum.Material.Grass, true)
+	-- The outer needles of a pine let the light through, or the woods get black.
+	mesh(tree, piece .. "Sun", at, scale, shade(random, sunny, 0.1), Enum.Material.Grass, kind ~= "Pine")
 	if kind == "Apple" then
 		for k = 1, 9 do
 			local a = k * 2.4
