@@ -587,7 +587,7 @@ local function refreshButtons(folder: Folder, base: CFrame, state: State?)
 				local spot = Temple.PieceSpots[i]
 				local at = base * CFrame.new(spot.X, DECK, spot.Y) * ABOUT
 				local price = Rebirths.price(piece.Price, rebirths)
-				ButtonBuilder.piece(group, at, piece.DisplayName, price, settings.BonusPerPiece)
+				ButtonBuilder.piece(group, at, piece.DisplayName, price, `+{settings.BonusPerPiece}% Coins`)
 			end)
 		end
 	end

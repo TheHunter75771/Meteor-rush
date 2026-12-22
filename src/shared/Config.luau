@@ -673,8 +673,9 @@ Config.Village = {
 }
 
 -- Mining drones --------------------------------------------------------------------
--- Rebirths give drones that mine meteors on their own. They pay Coins, don't use
--- up the meteor, and are never sold.
+-- Drones mine meteors on their own. Rebirths unlock them, and players then buy them
+-- with Coins on a step-on button in front of the warehouse. They pay Coins, don't use
+-- up the meteor, stay through rebirths and are never sold for Robux.
 
 export type DroneUpgradeConfig = {
 	Order: number,
@@ -684,8 +685,11 @@ export type DroneUpgradeConfig = {
 }
 
 Config.Drones = {
-	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
+	FirstRebirth = 3, -- the rebirth that puts the first drone up for sale; each one after it adds another
 	MaxCount = 4, -- drones a player can have
+	-- Coins for the first drone, the second and so on (one entry per drone). The rebirth
+	-- discount applies, so right after rebirths 3 to 6 they cost 85k, 240k, 750k and 1.75M.
+	Prices = { 100000, 300000, 1000000, 2500000 },
 	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
 	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
 	Upgrades = {
@@ -714,7 +718,7 @@ Config.Drones = {
 	StarHaul = 3, -- a star haul pays this many times what the trip would
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
 	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
-	StudioFreeUpgrades = true, -- drone upgrades cost nothing in Studio, for testing
+	StudioFree = true, -- drones and their upgrades cost nothing in Studio, for testing (never saved)
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 5, -- seconds, even for a meteor right by the base
