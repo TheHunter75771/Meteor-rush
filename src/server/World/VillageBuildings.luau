@@ -244,7 +244,8 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		deco(parent, "ShelfFront", Vector3.new(38, 3.4, 0.4), back * CFrame.new(0, 2.6, -3.4), C.Timber, M.WoodPlanks)
 		deco(parent, "Shelf", Vector3.new(38, 0.5, 3), back * CFrame.new(0, 9.2, -1.6), C.Plank, M.WoodPlanks)
 		for x = -18, 18, 9 do
-			deco(parent, "ShelfBrace", Vector3.new(0.4, 1.4, 2.2), back * CFrame.new(x, 8.3, -1.2), C.Timber, M.Wood)
+			-- Posts at the wall, from the lower shelf up to the higher one.
+			deco(parent, "ShelfPost", Vector3.new(0.5, 4.3, 0.5), back * CFrame.new(x, 6.8, -0.4), C.Timber, M.Wood)
 		end
 		for level = 1, levels do
 			local top = level > below

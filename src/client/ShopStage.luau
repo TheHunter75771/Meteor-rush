@@ -20,6 +20,8 @@ local BOUNCE_TIME = 0.45
 
 local copy: Model? = nil
 local middle, outward = Vector3.zero, Vector3.zero
+local size = 1 -- the copy's own scale: bags on the shelf are bigger than the ones players wear
+local stands = false -- a bag turns on its stand, a pickaxe steps off the wall and floats
 local rest = CFrame.new() -- the copy's pivot, measured from its middle
 local shownAt, bouncedAt = 0, -math.huge
 local sparks: ParticleEmitter? = nil
@@ -69,15 +71,12 @@ local function step()
 	local view = Config.ShopView
 	local now = os.clock()
 	local age = now - shownAt
-	local forward = view.StepForward * (1 - math.exp(-age * 5))
+	local forward = if stands then 0 else view.StepForward * (1 - math.exp(-age * 5))
+	local float = if stands then 0 else 0.08 * math.sin(age * 2)
 	local yaw = math.rad(view.TurnDegrees) * math.sin(age * 2 * math.pi / view.TurnTime)
 	local bounce = (now - bouncedAt) / BOUNCE_TIME
-	model:ScaleTo(if bounce < 1 then 1 + 0.18 * math.sin(bounce * math.pi) else 1)
-	model:PivotTo(
-		CFrame.new(middle + outward * forward + Vector3.new(0, 0.08 * math.sin(age * 2), 0))
-			* CFrame.Angles(0, yaw, 0)
-			* rest
-	)
+	model:ScaleTo(size * (if bounce < 1 then 1 + 0.18 * math.sin(bounce * math.pi) else 1))
+	model:PivotTo(CFrame.new(middle + outward * forward + Vector3.new(0, float, 0)) * CFrame.Angles(0, yaw, 0) * rest)
 end
 
 function ShopStage.clear()
@@ -100,9 +99,13 @@ function ShopStage.clear()
 	table.clear(undo)
 end
 
-function ShopStage.show(model: Model, toward: Vector3, color: Color3)
+function ShopStage.show(model: Model, toward: Vector3, color: Color3, onStand: boolean)
 	ShopStage.clear()
 	middle = model:GetBoundingBox().Position
+	local bag = if onStand then model:FindFirstChild("Mesh", true) else nil
+	if bag and bag:IsA("BasePart") then
+		middle = bag.Position -- turns round its own middle, not round the hidden stand's
+	end
 	outward = toward
 	shownAt = os.clock()
 	bouncedAt = -math.huge
@@ -120,6 +123,8 @@ function ShopStage.show(model: Model, toward: Vector3, color: Color3)
 	end
 	clone:SetAttribute("ShopItem", nil)
 	hide(model)
+	size = clone:GetScale()
+	stands = onStand
 	rest = CFrame.new(middle):ToObjectSpace(clone:GetPivot())
 	clone.Name = "ShopStageItem"
 	clone.Parent = Workspace
