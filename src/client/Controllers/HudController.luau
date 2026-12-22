@@ -152,7 +152,7 @@ function HudController.init()
 	local refineryLabel = Ui.label({
 		Name = "Refinery",
 		Text = "",
-		Size = UDim2.new(0, 358, 0, 22),
+		Size = UDim2.fromOffset(358, 22),
 		Position = UDim2.new(0, 0, 1, 6),
 		Color = Ui.Colors.Soft,
 		Parent = top,

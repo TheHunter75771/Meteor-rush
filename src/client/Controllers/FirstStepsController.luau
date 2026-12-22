@@ -40,7 +40,7 @@ type Device = "Touch" | "Keys" | "Gamepad"
 local TIPS: { [string]: { [Device]: string } } = {
 	Elder1 = {
 		Touch = "Hold the MINE button when you're next to a meteor.",
-		Keys = "Hold E, or the MINE button, when you're next to a meteor.",
+		Keys = "Walk up to a meteor, then hold the left mouse button to mine it.",
 		Gamepad = "Hold the right trigger when you're next to a meteor.",
 	},
 	Elder4 = {

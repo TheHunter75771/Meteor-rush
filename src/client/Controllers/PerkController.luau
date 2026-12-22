@@ -2,7 +2,7 @@
 --[[
 	PerkController: what some game passes, products and friends add to the screen.
 
-	- Auto Mine: an AUTO switch above the MINE button.
+	- Auto Mine: an AUTO switch above the MINE button, or in the corner on computers.
 	- Pocket Beacon: a BEAM button above the SPRINT button. It counts down until it
 	  can be used again. Computers can also press B.
 	- 2x Coins: a timer on the right while the boost runs.
@@ -50,7 +50,6 @@ local function buildAuto()
 		Name = "AutoButton",
 		Text = "AUTO OFF",
 		Size = UDim2.fromOffset(76, 48),
-		Position = UDim2.new(1, -40, 1, -308),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
 		Parent = Ui.getScreen(),
@@ -59,6 +58,9 @@ local function buildAuto()
 		autoOn = not autoOn
 		button.Text = if autoOn then "AUTO ON" else "AUTO OFF"
 		button.BackgroundColor3 = if autoOn then AUTO_COLOR else OFF_COLOR
+	end)
+	Ui.onTouch(function(touching)
+		button.Position = if touching then UDim2.new(1, -40, 1, -308) else UDim2.new(1, -24, 1, -36)
 	end)
 	showWhileOwned(button, "AutoMine")
 
@@ -92,13 +94,15 @@ local function buildBeam()
 		Name = "BeamButton",
 		Text = "BEAM",
 		Size = UDim2.fromOffset(72, 72),
-		Position = UDim2.new(1, -146, 1, -258),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = BEAM_COLOR,
 		Parent = Ui.getScreen(),
 	})
 	Ui.corner(button, 36)
 	button.Activated:Connect(beam)
+	Ui.onTouch(function(touching)
+		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -24)
+	end)
 	showWhileOwned(button, "PocketBeacon")
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.B then

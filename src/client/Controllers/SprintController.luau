@@ -135,11 +135,8 @@ local function buildButton()
 		apply()
 	end)
 	-- Keyboard players have Shift; only show the button on touch screens.
-	b.Visible = UserInputService.TouchEnabled
-	UserInputService.LastInputTypeChanged:Connect(function(inputType)
-		if inputType == Enum.UserInputType.Touch then
-			b.Visible = true
-		end
+	Ui.onTouch(function(touching)
+		b.Visible = touching
 	end)
 	button = b
 end

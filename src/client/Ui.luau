@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -547,6 +548,33 @@ function Ui.setFocused(on: boolean)
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
 	end
+end
+
+-- Runs now and whenever the player starts or stops using the touch screen. The round
+-- thumb buttons are only there for touch: a computer has keys and a mouse for them.
+local touching: boolean? = nil
+local touchListeners: { (boolean) -> () } = {}
+function Ui.onTouch(listener: (touching: boolean) -> ())
+	if touching == nil then
+		touching = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		UserInputService.LastInputTypeChanged:Connect(function(last)
+			local now = touching
+			if last == Enum.UserInputType.Touch then
+				now = true
+			elseif last == Enum.UserInputType.Keyboard or last == Enum.UserInputType.MouseButton1 then
+				-- A phone without a keyboard always keeps its buttons.
+				now = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			end
+			if now ~= touching then
+				touching = now
+				for _, each in touchListeners do
+					task.spawn(each, now == true)
+				end
+			end
+		end)
+	end
+	table.insert(touchListeners, listener)
+	listener(touching == true)
 end
 
 function Ui.isFocused(): boolean
