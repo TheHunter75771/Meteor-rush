@@ -46,14 +46,14 @@ end
 
 function StarterController.open()
 	if panel and StarterController.isOffered() then
-		panel.Visible = true
+		Ui.setOpen(panel, true)
 		onOpen()
 	end
 end
 
 function StarterController.close()
 	if panel then
-		panel.Visible = false
+		Ui.setOpen(panel, false)
 	end
 end
 
@@ -201,7 +201,7 @@ function StarterController.init()
 		Color = TEAL,
 		Icon = CosmeticIcons.gift,
 		Activated = function()
-			if frame.Visible then
+			if Ui.isOpen(frame) then
 				StarterController.close()
 			else
 				StarterController.open()

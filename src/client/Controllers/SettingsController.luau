@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local Options = require(script.Parent.Parent.Options)
 local SoundMix = require(script.Parent.Parent.SoundMix)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -209,13 +210,13 @@ end
 
 function SettingsController.open()
 	if window then
-		window.Visible = true
+		Ui.setOpen(window, true)
 	end
 end
 
 function SettingsController.close()
 	if window then
-		window.Visible = false
+		Ui.setOpen(window, false)
 	end
 end
 
@@ -224,20 +225,20 @@ local function buildGear()
 	local gear = Ui.button({
 		Name = "SettingsButton",
 		Text = "",
-		Size = UDim2.fromOffset(42, 42),
-		Position = UDim2.new(0.5, 184, 0, 10),
+		Size = UDim2.fromOffset(TopBar.HEIGHT, TopBar.HEIGHT),
+		Position = UDim2.fromOffset(TopBar.WIDTH - TopBar.HEIGHT, 0),
 		Color = Ui.Colors.Card,
-		Parent = Ui.getScreen(),
+		Parent = TopBar.getRow(),
 	})
 	-- Inside the button's padding the middle sits a little high, so aim lower.
 	Ui.gearIcon({
-		Size = 28,
+		Size = 32,
 		Position = UDim2.fromScale(0.5, 0.56),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gear,
 	})
 	gear.Activated:Connect(function()
-		if window and window.Visible then
+		if window and Ui.isOpen(window) then
 			SettingsController.close()
 		else
 			SettingsController.open()

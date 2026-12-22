@@ -2,12 +2,16 @@
 --[[
 	MiningController: everything the player does to mine.
 
-	- Big MINE button (hold it to keep swinging). Mines the nearest meteor.
-	- Tap or click a meteor to mine that one.
+	- On a computer: hold the left mouse button. It mines the meteor you point at,
+	  or else the nearest one. E does the same as clicking beside a meteor.
+	- On a phone: a big MINE button (hold it to keep swinging) for the nearest
+	  meteor, or tap a meteor to mine that one. Computers don't show the button.
+	- On a gamepad: hold the right trigger.
 	- A guide beam: points to the nearest meteor, or, when your backpack is
 	  full, to whichever is closer: your base or a deposit beacon. On a new
 	  player's first quests it points to the shop and to Elder Maren too.
-	- A ring pulses around the MINE button while a new player learns to use it.
+	- While a new player learns to mine, a ring pulses around the MINE button, or on
+	  the meteor itself where there is no button.
 
 	The client only sends requests. The server checks range, cooldown and
 	backpack space (MiningService) and decides how much ore you get.
@@ -38,6 +42,10 @@ local lastHint = 0
 local guide: Vector3? = nil
 local teaching = false
 local mineRing: Frame? = nil
+local mineMark: BillboardGui? = nil -- the ring on the meteor, for players without the button
+local markText: TextLabel? = nil
+local touching = false -- playing on a touch screen
+local inReach = false -- a meteor you can mine is close enough
 
 local function getRoot(): BasePart?
 	local character = player.Character
@@ -129,7 +137,7 @@ function MiningController.setGuide(place: Vector3?)
 	guide = place
 end
 
--- While on, the MINE button pulses whenever there is a meteor in reach.
+-- While on, a ring shows where to press whenever there is a meteor in reach.
 function MiningController.setTeaching(on: boolean)
 	teaching = on
 end
@@ -147,7 +155,7 @@ end
 -- `quiet` leaves out the hints, for Auto Mine.
 local function requestMine(meteorId: string?, quiet: boolean?)
 	local now = os.clock()
-	if now - lastRequest < cooldown() then
+	if now - lastRequest < cooldown() or Ui.isFocused() then
 		return
 	end
 
@@ -209,7 +217,8 @@ local function meteorAtScreenPoint(screenPoint: Vector2): string?
 	if camera == nil then
 		return nil
 	end
-	local ray = camera:ViewportPointToRay(screenPoint.X, screenPoint.Y)
+	-- Input positions start under Roblox's top bar, as ScreenPointToRay expects.
+	local ray = camera:ScreenPointToRay(screenPoint.X, screenPoint.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { player.Character :: Instance }
@@ -223,10 +232,56 @@ local function meteorAtScreenPoint(screenPoint: Vector2): string?
 	return nil
 end
 
+local function isStanding(meteorId: string): boolean
+	for _, meteor in landedMeteors() do
+		if meteor:GetAttribute("MeteorId") == meteorId then
+			return true
+		end
+	end
+	return false
+end
+
+-- A gold ring that keeps growing out of its middle.
+local function pulse(ring: Frame, from: UDim2, to: UDim2)
+	ring.Size = from
+	TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1), { Size = to })
+		:Play()
+end
+
+local function buildMark()
+	local board = Instance.new("BillboardGui")
+	board.Name = "MineMark"
+	board.Size = UDim2.fromOffset(200, 200)
+	board.AlwaysOnTop = true
+	board.LightInfluence = 0
+	board.ResetOnSpawn = false
+	board.Enabled = false
+	board.Parent = player:WaitForChild("PlayerGui")
+	local ring = Instance.new("Frame")
+	ring.Name = "Ring"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.BackgroundTransparency = 1
+	ring.Parent = board
+	Ui.corner(ring, 100)
+	Ui.stroke(ring, Ui.Colors.Gold, 6)
+	pulse(ring, UDim2.fromOffset(70, 70), UDim2.fromOffset(130, 130))
+	markText = Ui.label({
+		Name = "Text",
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = board,
+	})
+	mineMark = board
+end
+
 local function buildMineButton()
 	local screen = Ui.getScreen()
 	-- Sits above the mobile jump button, in easy reach of the right thumb.
 	local button = Ui.button({
+		Quiet = true,
 		Name = "MineButton",
 		Text = "MINE",
 		Size = UDim2.fromOffset(108, 108),
@@ -255,33 +310,38 @@ local function buildMineButton()
 	ring.Name = "MineRing"
 	ring.AnchorPoint = Vector2.new(0.5, 0.5)
 	ring.Position = UDim2.new(1, -78, 1, -244) -- the middle of the button
-	ring.Size = UDim2.fromOffset(108, 108)
 	ring.BackgroundTransparency = 1
 	ring.Visible = false
 	ring.Parent = screen
 	Ui.corner(ring, 90)
 	Ui.stroke(ring, Ui.Colors.Gold, 6)
-	TweenService:Create(
-		ring,
-		TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1),
-		{ Size = UDim2.fromOffset(152, 152) }
-	):Play()
+	pulse(ring, UDim2.fromOffset(108, 108), UDim2.fromOffset(152, 152))
 	mineRing = ring
+	Ui.onTouch(function(on)
+		touching = on
+		button.Visible = on
+	end)
 
-	-- What is being held down right now: a finger, the mouse button, E or R2.
+	-- What is being held down right now: a finger on the button, the mouse button, E or R2.
 	local held: InputObject? = nil
 	local presses = 0
 	local function letGo()
 		held = nil
 		presses += 1 -- ends the loop of the last press
 	end
-	local function hold(input: InputObject)
+	-- `meteorId`: the meteor to mine until it is gone, then the nearest one.
+	-- `clicked`: a click can be meant for anything, so away from meteors it says nothing.
+	local function hold(input: InputObject, meteorId: string?, clicked: boolean?)
 		letGo()
 		held = input
 		local press = presses
 		task.spawn(function()
+			local id = meteorId
 			while presses == press do
-				requestMine(nil)
+				if id and not isStanding(id) then
+					id = nil
+				end
+				requestMine(id, clicked and id == nil and not inReach)
 				task.wait(0.05)
 			end
 		end)
@@ -297,8 +357,19 @@ local function buildMineButton()
 	end)
 	-- Keyboard players can also hold E, and gamepad players the right trigger.
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2) then
+		if processed then
+			return -- the click or tap hit a button
+		end
+		if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonR2 then
 			hold(input)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			hold(input, meteorAtScreenPoint(Vector2.new(input.Position.X, input.Position.Y)), true)
+		elseif input.UserInputType == Enum.UserInputType.Touch then
+			-- One swing: a finger on the world is mostly there to turn the camera.
+			local id = meteorAtScreenPoint(Vector2.new(input.Position.X, input.Position.Y))
+			if id then
+				requestMine(id)
+			end
 		end
 	end)
 	-- Heard for the whole screen, so sliding off the button before letting go also stops.
@@ -391,16 +462,31 @@ local function buildGuideBeam()
 			local target: Vector3? = nil
 			local guided = guide
 			local atGiant = false
-			local inReach = false
+			local closest: BasePart? = nil
+			local closestDistance = Config.Mining.Range
 			for _, meteor in landedMeteors() do
-				if surfaceDistance(meteor, root.Position) <= Config.Mining.Range then
+				local distance = surfaceDistance(meteor, root.Position)
+				if distance <= Config.Mining.Range then
 					atGiant = atGiant or isGiant(meteor)
-					inReach = inReach or canMine(meteor)
+					if distance <= closestDistance and canMine(meteor) then
+						closest, closestDistance = meteor, distance
+					end
 				end
 			end
+			inReach = closest ~= nil
+			local show = teaching and inReach and not isFull()
 			local ring = mineRing
 			if ring then
-				ring.Visible = teaching and inReach and not isFull()
+				ring.Visible = show and touching
+			end
+			local mark, words = mineMark, markText
+			if mark and words then
+				mark.Enabled = show and not touching and not Ui.isFocused()
+				if closest then
+					mark.Adornee = closest
+				end
+				local gamepad = string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+				words.Text = if gamepad then "Hold R2" else "Hold click"
 			end
 			if atGiant then
 				target = nil -- busy with the giant: no beam pulling you away
@@ -439,24 +525,9 @@ local function buildGuideBeam()
 end
 
 function MiningController.init()
+	buildMark()
 	buildMineButton()
 	buildGuideBeam()
-
-	-- Tap or click directly on a meteor.
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
-			return -- the tap hit a button
-		end
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			local id = meteorAtScreenPoint(Vector2.new(input.Position.X, input.Position.Y))
-			if id then
-				requestMine(id)
-			end
-		end
-	end)
 end
 
 return MiningController

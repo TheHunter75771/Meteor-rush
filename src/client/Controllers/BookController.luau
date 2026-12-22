@@ -322,11 +322,11 @@ local function openPage(page: Book.Page)
 end
 
 function BookController.close()
-	panel.Visible = false
+	Ui.setOpen(panel, false)
 end
 
 function BookController.open()
-	panel.Visible = true
+	Ui.setOpen(panel, true)
 	entry.setBadge(false)
 	openPage(current)
 end
@@ -505,7 +505,7 @@ function BookController.init()
 		Color = Color3.fromRGB(255, 186, 74),
 		Icon = BookIcons.book,
 		Activated = function()
-			if panel.Visible then
+			if Ui.isOpen(panel) then
 				BookController.close()
 			else
 				BookController.open()

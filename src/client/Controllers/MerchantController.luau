@@ -205,7 +205,7 @@ end
 function MerchantController.close()
 	counter = nil
 	if window then
-		window.Visible = false
+		Ui.setOpen(window, false)
 	end
 	PromptLock.set("Merchant", false)
 end
@@ -216,7 +216,7 @@ local function open(part: BasePart)
 		return
 	end
 	counter = part
-	frame.Visible = true
+	Ui.setOpen(frame, true)
 	PromptLock.set("Merchant", true)
 	if wordsLabel then
 		-- The same line for the whole visit, and for everybody.

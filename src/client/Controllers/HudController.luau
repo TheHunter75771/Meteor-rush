@@ -11,13 +11,15 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
 
 local HudController = {}
 
-local MESSAGES_TOP = 82 -- just under the top bar
+local messagesTop = 24 -- just under the top bar
+local messageDrop = 0
 
 local toastFrame: Frame
 
@@ -30,14 +32,14 @@ function HudController.notify(text: string, kind: string?)
 	local color = if kind == "good" then Ui.Colors.Good elseif kind == "bad" then Ui.Colors.Bad else Ui.Colors.Info
 
 	local toast = Instance.new("TextLabel")
-	toast.Size = UDim2.new(1, 0, 0, 34)
+	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = color
 	toast.TextColor3 = Ui.Colors.Text
 	toast.Font = Ui.Font
 	toast.TextScaled = true
 	toast.Text = text
 	toast.Parent = toastFrame
-	Ui.chunky(toast, 17, 3)
+	Ui.chunky(toast, 20, 3)
 	Ui.outline(toast)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, 7)
@@ -77,29 +79,22 @@ end
 
 -- Moves the messages down when something else sits under the top bar.
 function HudController.setMessageDrop(pixels: number)
-	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP + pixels)
+	messageDrop = pixels
+	toastFrame.Position = UDim2.new(0.5, 0, 0, messagesTop + messageDrop)
 end
 
 function HudController.init()
-	local screen = Ui.getScreen()
-
 	-- Top bar: Coins and backpack ----------------------------------------
-	local top = Instance.new("Frame")
-	top.Name = "TopBar"
-	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.new(0.5, 0, 0, 10)
-	top.Size = UDim2.fromOffset(350, 42)
-	top.BackgroundTransparency = 1
-	top.Parent = screen
+	local top = TopBar.getRow()
 
 	local coinsBox = Instance.new("Frame")
 	coinsBox.Name = "Coins"
-	coinsBox.Size = UDim2.fromScale(0.44, 1)
+	coinsBox.Size = UDim2.new(0, 160, 1, 0)
 	coinsBox.BackgroundColor3 = Ui.Colors.Well
 	coinsBox.Parent = top
-	Ui.chunky(coinsBox, 21, 3)
+	Ui.chunky(coinsBox, 24, 3)
 	Ui.coin({
-		Size = 34,
+		Size = 39,
 		Position = UDim2.new(0, 4, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = coinsBox,
@@ -107,8 +102,8 @@ function HudController.init()
 	local coinsLabel = Ui.label({
 		Name = "Value",
 		Text = "0",
-		Size = UDim2.new(1, -58, 0, 28),
-		Position = UDim2.new(0, 46, 0.5, 0),
+		Size = UDim2.new(1, -62, 0, 32),
+		Position = UDim2.new(0, 50, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Color = Ui.Colors.Gold,
 		Parent = coinsBox,
@@ -117,18 +112,17 @@ function HudController.init()
 
 	local bagBox = Instance.new("Frame")
 	bagBox.Name = "Backpack"
-	bagBox.AnchorPoint = Vector2.new(1, 0)
-	bagBox.Position = UDim2.fromScale(1, 0)
-	bagBox.Size = UDim2.fromScale(0.53, 1)
+	bagBox.Position = UDim2.fromOffset(168, 0)
+	bagBox.Size = UDim2.new(0, 190, 1, 0)
 	bagBox.BackgroundColor3 = Ui.Colors.Well
 	bagBox.Parent = top
-	Ui.chunky(bagBox, 21, 3)
+	Ui.chunky(bagBox, 24, 3)
 	-- The bar inside, which fills up as you mine.
 	local bagBar = Instance.new("Frame")
 	bagBar.Name = "Bar"
 	bagBar.AnchorPoint = Vector2.new(0, 0.5)
-	bagBar.Position = UDim2.new(0, 46, 0.5, 0)
-	bagBar.Size = UDim2.new(1, -56, 0, 24)
+	bagBar.Position = UDim2.new(0, 50, 0.5, 0)
+	bagBar.Size = UDim2.new(1, -62, 0, 29)
 	bagBar.BackgroundColor3 = Ui.Colors.Outline
 	bagBar.BorderSizePixel = 0
 	bagBar.Parent = bagBox
@@ -141,7 +135,7 @@ function HudController.init()
 	Ui.corner(bagFill, 12)
 	Ui.shade(bagFill)
 	Ui.bagIcon({
-		Size = 33,
+		Size = 37,
 		Position = UDim2.new(0, 8, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = bagBox,
@@ -149,7 +143,7 @@ function HudController.init()
 	local bagLabel = Ui.label({
 		Name = "Value",
 		Text = "0 / 0",
-		Size = UDim2.new(1, -12, 0, 21),
+		Size = UDim2.new(1, -12, 0, 25),
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = bagBar,
@@ -158,8 +152,8 @@ function HudController.init()
 	local refineryLabel = Ui.label({
 		Name = "Refinery",
 		Text = "",
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 1, 8),
+		Size = UDim2.fromOffset(358, 22),
+		Position = UDim2.new(0, 0, 1, 6),
 		Color = Ui.Colors.Soft,
 		Parent = top,
 	})
@@ -168,10 +162,13 @@ function HudController.init()
 	toastFrame = Instance.new("Frame")
 	toastFrame.Name = "Toasts"
 	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
-	toastFrame.Position = UDim2.new(0.5, 0, 0, MESSAGES_TOP)
-	toastFrame.Size = UDim2.fromOffset(360, 118)
+	toastFrame.Size = UDim2.fromOffset(400, 136)
 	toastFrame.BackgroundTransparency = 1
 	toastFrame.Parent = Ui.getMessageScreen()
+	TopBar.onPlaced(function(below)
+		messagesTop = below
+		HudController.setMessageDrop(messageDrop)
+	end)
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 8)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center

@@ -24,6 +24,7 @@ local Planet = require(ReplicatedStorage.Shared.Planet)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local MiningController = require(script.Parent.MiningController)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -39,7 +40,7 @@ export type Status =
 
 local NEW_COLOR = Color3.fromRGB(255, 204, 60)
 local READY_COLOR = Color3.fromRGB(110, 230, 120)
-local ROW_HEIGHT = 62
+local ROW_HEIGHT = 74
 local MARKER_HEIGHT = 2.5 -- studs above the middle of the head
 local LOOK_EVERY = 0.4 -- seconds between looking again for the nearest meteor and so on
 
@@ -266,7 +267,7 @@ local function makeRow(parent: Instance, order: number): Row
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.new(1, -66, 0, 20),
+		Size = UDim2.new(1, -72, 0, 24),
 		Position = UDim2.fromOffset(10, 6),
 		Color = NEW_COLOR,
 		Parent = frame,
@@ -275,16 +276,16 @@ local function makeRow(parent: Instance, order: number): Row
 	local task_ = Ui.label({
 		Name = "Task",
 		Text = "",
-		Size = UDim2.new(1, -66, 0, 17),
-		Position = UDim2.fromOffset(10, 26),
+		Size = UDim2.new(1, -72, 0, 21),
+		Position = UDim2.fromOffset(10, 31),
 		Parent = frame,
 	})
 	task_.TextXAlignment = Enum.TextXAlignment.Left
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -156, 0, 9)
-	back.Position = UDim2.fromOffset(10, 48)
+	back.Size = UDim2.new(1, -164, 0, 10)
+	back.Position = UDim2.fromOffset(10, 58)
 	back.BackgroundColor3 = Ui.Colors.Outline
 	back.BorderSizePixel = 0
 	back.Parent = frame
@@ -299,8 +300,8 @@ local function makeRow(parent: Instance, order: number): Row
 	local count = Ui.label({
 		Name = "Count",
 		Text = "",
-		Size = UDim2.fromOffset(84, 14),
-		Position = UDim2.new(1, -60, 0, 45),
+		Size = UDim2.fromOffset(84, 19),
+		Position = UDim2.new(1, -66, 0, 52),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Muted,
 		Parent = frame,
@@ -310,7 +311,7 @@ local function makeRow(parent: Instance, order: number): Row
 		Name = "Arrow",
 		Text = "▲",
 		Size = UDim2.fromOffset(28, 28),
-		Position = UDim2.new(1, -28, 0, 20),
+		Position = UDim2.new(1, -33, 0, 24),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = NEW_COLOR,
 		Parent = frame,
@@ -318,8 +319,8 @@ local function makeRow(parent: Instance, order: number): Row
 	local distance = Ui.label({
 		Name = "Distance",
 		Text = "",
-		Size = UDim2.fromOffset(48, 14),
-		Position = UDim2.new(1, -28, 0, 46),
+		Size = UDim2.fromOffset(58, 19),
+		Position = UDim2.new(1, -33, 0, 58),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = Ui.Colors.Muted,
 		Parent = frame,
@@ -429,8 +430,13 @@ local function buildTracker()
 	-- On phones it sits high, clear of the thumb stick. On computers it sits lower,
 	-- clear of the chat window.
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	list.Position = if phone then UDim2.fromOffset(16, 118) else UDim2.new(0, 16, 0.45, 0)
-	list.Size = UDim2.fromOffset(310, ROW_HEIGHT * Config.Quests.MaxActive + 12)
+	-- On a phone held upright it goes under the event bar and the player list.
+	TopBar.onPlaced(function(_, narrow)
+		list.Position = if not phone
+			then UDim2.new(0, 12, 0.45, 0)
+			else UDim2.fromOffset(12, if narrow then 300 else 60)
+	end)
+	list.Size = UDim2.fromOffset(340, ROW_HEIGHT * Config.Quests.MaxActive + 12)
 	list.BackgroundTransparency = 1
 	list.Parent = Ui.getScreen()
 	local layout = Instance.new("UIListLayout")

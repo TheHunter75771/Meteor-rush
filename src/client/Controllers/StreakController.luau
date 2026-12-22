@@ -173,6 +173,7 @@ function StreakController.init()
 	panel.ZIndex = 10
 	panel.Parent = Ui.getScreen()
 	Ui.chunky(panel, 22, 4)
+	Ui.fit(panel)
 	Ui.label({
 		Name = "Title",
 		Text = "Daily rewards",
@@ -257,7 +258,7 @@ function StreakController.init()
 	end
 
 	local function setOpen(on: boolean)
-		panel.Visible = on
+		Ui.setOpen(panel, on)
 		refresh()
 	end
 
@@ -267,7 +268,7 @@ function StreakController.init()
 		Color = RED,
 		Icon = Ui.calendarIcon,
 		Activated = function()
-			setOpen(not panel.Visible)
+			setOpen(not Ui.isOpen(panel))
 		end,
 	})
 	close.Activated:Connect(function()

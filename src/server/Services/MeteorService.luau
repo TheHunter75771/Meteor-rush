@@ -248,7 +248,8 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HealthBar"
 	-- Sized in studs, so it shrinks with distance like part of the meteor.
-	gui.Size = UDim2.fromScale(math.max(4, radius * 1.5), 1.1)
+	gui.Size = UDim2.fromScale(math.max(5, radius * 1.5), 1.4)
+	gui.AlwaysOnTop = true -- or the player who is mining stands in front of it
 	gui.StudsOffset = Vector3.new(0, radius + 2, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 70
@@ -294,7 +295,7 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	label.Name = "Value"
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
@@ -913,8 +914,8 @@ function MeteorService.spawn(
 		end
 		local label = Instance.new("BillboardGui")
 		label.Name = "KindLabel"
-		label.Size = UDim2.fromScale(9, 1.8)
-		label.StudsOffset = Vector3.new(0, radius + 3.5, 0)
+		label.Size = UDim2.fromScale(12, 2.2)
+		label.StudsOffset = Vector3.new(0, radius + 4.2, 0)
 		label.LightInfluence = 0
 		label.MaxDistance = 180
 		label.Parent = part
@@ -1262,8 +1263,8 @@ function MeteorService.harden(meteor: Meteor): boolean
 
 	local label = Instance.new("BillboardGui")
 	label.Name = "KindLabel"
-	label.Size = UDim2.fromScale(10, 2)
-	label.StudsOffset = Vector3.new(0, meteor.Radius + 3.5, 0)
+	label.Size = UDim2.fromScale(13, 2.8)
+	label.StudsOffset = Vector3.new(0, meteor.Radius + 4.6, 0)
 	label.LightInfluence = 0
 	label.MaxDistance = 140
 	local text = Instance.new("TextLabel")
