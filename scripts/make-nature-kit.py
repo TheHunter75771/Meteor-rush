@@ -601,12 +601,18 @@ def ball(steps):
     return points, faces
 
 
-def rock(name, size, cuts, rough, steps=3):
-    """A ball with flat slabs broken off it, then roughened, like split stone."""
-    rng = seeded(name)
+def rock(name, size, cuts, rough, steps=3, layers=0.0, moss=None, seed=None):
+    """A ball with flat slabs broken off it, then roughened, like split stone.
+
+    `layers` wears ledges and cracks into it. `moss` names a second piece: a thin
+    green cover for the parts that face the sky.
+    """
+    rng = seeded(seed or name)
     points, faces = ball(steps)
     planes = [(anywhere(rng), rng.uniform(0.5, 0.82)) for _ in range(cuts)]
     waves = [(mul(anywhere(rng), rng.uniform(2, 7)), rng.uniform(0, 6)) for _ in range(7)]
+    bed = unit((rng.uniform(-0.35, 0.35), 1, rng.uniform(-0.35, 0.35)))
+    cracks = [(unit((rng.uniform(-1, 1), rng.uniform(-0.3, 0.3), rng.uniform(-1, 1))), rng.uniform(-0.4, 0.4)) for _ in range(3)]
     shaped = []
     for p in points:
         reach = 1.0
@@ -614,7 +620,15 @@ def rock(name, size, cuts, rough, steps=3):
             facing = dot(p, normal)
             if facing > 0.01:
                 reach = min(reach, away / facing)
-        reach *= 1 + rough * sum(math.sin(dot(p, w) + s) for w, s in waves) / 3 + rng.uniform(-rough, rough) * 0.35
+        reach *= 1 + rough * sum(math.sin(dot(p, w) + s) for w, s in waves) / 3 + rng.uniform(-rough, rough) * 0.35 / 2 ** (steps - 3)
+        if layers:
+            # Ledges: each layer of stone sticks out a little, then steps back.
+            wander = sum(math.sin(dot(p, w) * 0.6 + s) for w, s in waves[:3]) * 0.22
+            ledge = (dot(p, bed) * 3.4 + wander) % 1
+            reach *= 1 + layers * (0.5 - ledge) * min(1, ledge * 7)
+            for normal, away in cracks:
+                near = abs(dot(p, normal) - away + 0.05 * math.sin(dot(p, waves[4][0]) + waves[4][1]))
+                reach *= 1 - layers * 0.9 * max(0, 1 - near / 0.055)
         shaped.append((p[0] * reach * size[0] / 2, p[1] * reach * size[1] / 2 + size[1] * 0.3, p[2] * reach * size[2] / 2))
     # Smooth across gentle bends, sharp over edges.
     normals = [cross(sub(shaped[b], shaped[a]), sub(shaped[c], shaped[a])) for a, b, c in faces]
@@ -633,6 +647,34 @@ def rock(name, size, cuts, rough, steps=3):
             ids.append(mesh.vertex(shaped[v], total))
         mesh.triangles.append(tuple(ids))
     save(name, mesh)
+    if moss is None:
+        return
+    # Smooth normals, so the cover looks soft and its rim sinks into the stone.
+    soft = []
+    for v in range(len(shaped)):
+        total = (0, 0, 0)
+        for j in touching[v]:
+            total = add(total, normals[j])
+        soft.append(unit(total))
+
+    def cover(v):
+        p, n = shaped[v], soft[v]
+        patchy = sum(math.sin(dot(points[v], w) * 1.7 + s) for w, s in waves[:5]) * 0.13
+        return n[1] + patchy + 0.25 * p[1] / size[1] - 0.72
+
+    thick = {v: cover(v) for v in range(len(shaped))}
+    green, index = Mesh(), {}
+    for face in faces:
+        if max(thick[v] for v in face) <= 0:
+            continue
+        ids = []
+        for v in face:
+            if v not in index:
+                height = max(-0.05, min(0.09, thick[v] * 0.5)) * size[0] / 6 * rng.uniform(0.8, 1.2)
+                index[v] = green.vertex(add(shaped[v], soft[v], height), soft[v])
+            ids.append(index[v])
+        green.triangles.append(tuple(ids))
+    save(moss, green)
 
 
 def paving(name, stones, spread):
@@ -854,24 +896,96 @@ def reeds(name):
     """A clump of tall reeds with cattails."""
     rng = seeded(name)
     blades, tails = Mesh(), Mesh()
-    for k in range(34):
+    for k in range(52):
         a, b = rng.uniform(0, math.tau), rng.uniform(0, math.tau)
         base = mul((math.cos(b), 0, math.sin(b)), 1.7 * rng.random() ** 0.5)
         base = (base[0], -0.6, base[2])
         out, side = (math.cos(a), 0, math.sin(a)), (-math.sin(a), 0, math.cos(a))
         tall, lean = rng.uniform(3, 5.4), rng.uniform(0.05, 0.3)
-        if k % 6 == 0:
+        if k % 7 == 0:
             top = add(add(base, (0, tall + 0.6, 0)), out, lean)
-            blades.tube([base, top], [0.05, 0.04], 4)
+            blades.tube([base, top], [0.035, 0.022], 4)
             low = add(top, sub(base, top), 0.2)
-            tails.tube([low, add(low, (0, 0.08, 0)), add(low, (0, 0.85, 0)), add(low, (0, 0.95, 0))], [0.05, 0.16, 0.16, 0.05], 8)
+            tails.tube([low, add(low, (0, 0.08, 0)), add(low, (0, 0.85, 0)), add(low, (0, 0.95, 0))], [0.03, 0.1, 0.095, 0.03], 7)
             continue
         knee = add(add(base, (0, tall * 0.6, 0)), out, tall * lean * 0.3)
         tip = add(add(base, (0, tall, 0)), out, tall * lean)
-        points = [add(base, side, 0.08), add(knee, side, 0.1), tip, add(knee, side, -0.1), add(base, side, -0.08)]
+        points = [add(base, side, 0.05), add(knee, side, 0.06), tip, add(knee, side, -0.06), add(base, side, -0.05)]
         blades.leaf(points, unit(add((0, 1, 0), out, 0.6)))
     for part, mesh in (("Blades", blades), ("Tails", tails)):
         mesh.anchor(3.4)
+        save(name + part, mesh)
+
+
+def rowboat(name):
+    """An old wooden rowboat: overlapping planks, ribs, seats and two oars. Bow at -z."""
+    rng = seeded(name)
+    hull, wood = Mesh(), Mesh()
+    steps, planks = 14, 5
+
+    def side_at(t, s, flare=0.0):
+        beam = 2.25 * (1 - max(0, (t - 0.42) / 0.58) ** 2.3) * (0.76 + 0.24 * min(1, t / 0.3))
+        rise = 0.55 * max(0, t - 0.55) ** 1.6 * 2.2 + 0.12 * (1 - t) ** 2
+        foot = 0.55 * max(0, t - 0.6) ** 2 * 3
+        y = -0.4 + foot + (1.75 + rise - foot) * s**1.35
+        return beam * (0.24 + 0.76 * s**0.62) + flare, y, 4.7 - 10.4 * t + 0.5 * (1 - s) * max(0, t - 0.7)
+
+    for turn in (-1, 1):
+        for k in range(planks):
+            low, high = k / planks, (k + 1) / planks
+            strip = []
+            for i in range(steps + 1):
+                t = i / steps
+                x0, y0, z0 = side_at(t, low, 0.07 if k else 0)
+                x1, y1, z1 = side_at(t, high)
+                strip.append(((turn * x0, y0, z0), (turn * x1, y1, z1)))
+            for (a, b), (c, d) in zip(strip, strip[1:]):
+                normal = cross(sub(b, a), sub(c, a))
+                if normal[0] * turn < 0:
+                    normal = mul(normal, -1)
+                hull.leaf([a, b, d, c], unit(normal))
+                if k:  # the lower edge of a plank, where it overlaps the one below
+                    inner = [(p[0] - turn * 0.07, p[1], p[2]) for p in (a, c)]
+                    hull.leaf([a, c, inner[1], inner[0]], (0, -1, 0))
+        rail = [side_at(i / steps, 1) for i in range(steps + 1)]
+        wood.tube([(turn * x, y + 0.03, z) for x, y, z in rail], [0.1] * (steps + 1), 6)
+        for t in (0.14, 0.3, 0.46, 0.62, 0.78):
+            rib = [side_at(t, s, -0.07) for s in (0.02, 0.2, 0.45, 0.72, 0.97)]
+            wood.tube([(turn * x, y, z) for x, y, z in rib], [0.06] * 5, 4)
+        # The oars rest across the seats, with their blades over the back.
+        grip, end = (turn * 0.7, 1.12, -2.3), (turn * 1.35, 1.75, 6.2)
+        wood.tube([grip, add(grip, sub(end, grip), 0.5), end], [0.07, 0.075, 0.06], 6)
+        out = unit(sub(end, grip))
+        wide = unit(cross(out, (0, 1, 0)))
+        tip = add(end, out, 1.5)
+        wood.leaf(
+            [add(end, wide, 0.09), add(add(end, out, 0.4), wide, 0.3), add(tip, wide, 0.27), add(tip, wide, -0.27), add(add(end, out, 0.4), wide, -0.3), add(end, wide, -0.09)],
+            unit(cross(wide, out)),
+        )
+    # The flat back, from the bottom planks up.
+    ring = [side_at(0, k / 8) for k in range(9)]
+    hull.leaf([(x, y, z) for x, y, z in ring] + [(-x, y, z) for x, y, z in reversed(ring)], (0, 0, 1))
+    # The keel and the post at the bow.
+    wood.tube([(0, side_at(i / steps, 0)[1] - 0.05, side_at(i / steps, 0)[2]) for i in range(steps + 1)], [0.1] * (steps + 1), 4)
+    wood.tube([(0, side_at(1, s)[1], side_at(1, s)[2] - 0.03) for s in (0, 0.3, 0.6, 1.08)], [0.11, 0.11, 0.11, 0.09], 5)
+
+    def board(x0, x1, y, z0, z1, thick):
+        a, b, c, d = (x0, y, z0), (x0, y, z1), (x1, y, z1), (x1, y, z0)
+        under = [(p[0], y - thick, p[2]) for p in (a, b, c, d)]
+        wood.flat(a, b, c, d)
+        wood.flat(*reversed(under))
+        for p, q, r, s in ((a, d, under[3], under[0]), (c, b, under[1], under[2]), (b, a, under[0], under[1]), (d, c, under[2], under[3])):
+            wood.flat(p, q, r, s)
+
+    for t, deep in ((0.12, 1.3), (0.4, 0.9), (0.68, 0.9)):
+        x, _, z = side_at(t, 0.6)
+        for half in (0, 1):
+            board(-x + 0.05, x - 0.05, 1.0 + rng.uniform(-0.02, 0.02), z - deep / 2 + half * deep / 2 + 0.02, z + half * deep / 2 - 0.02, 0.12)
+    for k in range(5):
+        x = -1.0 + k * 0.4
+        board(x + 0.02, x + 0.38, -0.12 + rng.uniform(-0.015, 0.015), -2.2, 4.4, 0.08)
+    for part, mesh in (("Hull", hull), ("Wood", wood)):
+        mesh.anchor(6.2)
         save(name + part, mesh)
 
 
@@ -1430,10 +1544,15 @@ def main():
     grass("Grass3", 50, 2.4, 0.7, 0.032)
     flowers("Daisy", 7, 1.1, 9, 0.34, 1.3)
     flowers("Poppy", 6, 1.2, 5, 0.4, 1.7)
-    rock("Rock1", (6, 4.6, 5), 9, 0.05)
-    rock("Rock2", (7, 3.4, 5.4), 11, 0.05)
-    rock("Rock3", (4.6, 6, 4.4), 10, 0.06)
-    rock("Rock4", (8, 5, 6.4), 14, 0.045)
+    rock("Rock1", (6, 4.6, 5), 9, 0.05, 4, 0.07, "RockMoss1")
+    rock("Rock2", (7, 3.4, 5.4), 11, 0.05, 4, 0.06, "RockMoss2")
+    rock("Rock3", (4.6, 6, 4.4), 10, 0.06, 4, 0.045, "RockMoss3")
+    rock("Rock4", (8, 5, 6.4), 14, 0.045, 4, 0.06, "RockMoss4")
+    # The same rocks without ledges: freshly broken ones around craters, and obsidian.
+    rock("Block1", (6, 4.6, 5), 9, 0.05, seed="Rock1")
+    rock("Block2", (7, 3.4, 5.4), 11, 0.05, seed="Rock2")
+    rock("Block3", (4.6, 6, 4.4), 10, 0.06, seed="Rock3")
+    rock("Block4", (8, 5, 6.4), 14, 0.045, seed="Rock4")
     rock("Stone1", (1.3, 0.8, 1), 6, 0.05, 1)
     rock("Stone2", (1, 0.7, 1.2), 7, 0.05, 1)
     paving("Paving1", 9, 3.4)
@@ -1464,6 +1583,7 @@ def main():
         twigs(f"Twigs{k}", 1 + k)
         litter(f"Litter{k}", 72, 2.6)
         clover(f"Clover{k}", 46, 1.7)
+    rowboat("Boat")
     far_pine("FarPine1", 26, 11)
     far_pine("FarPine2", 26, 9)
     drift_leaf("DriftLeaf1", 0.56, [0.03, 0.12, 0.1, 0.2, 0.15, 0.21, 0.13, 0.12, 0.05, 0])

@@ -27,6 +27,7 @@ local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local World = script.Parent.Parent.World
 local EarthDecor = require(World.EarthDecor)
 local EarthLandmarks = require(World.EarthLandmarks)
+local EarthMountains = require(World.EarthMountains)
 local EarthScenes = require(World.EarthScenes)
 local EarthShape = require(World.EarthShape)
 local EarthTerrain = require(World.EarthTerrain)
@@ -591,6 +592,9 @@ function MapService.init()
 		decor.Name = "Decor"
 		decor.Parent = map
 		stage("shared nature pieces", NatureKit.share)
+		stage("mountains", function()
+			EarthMountains.build(decor)
+		end)
 		stage("landmarks", function()
 			EarthLandmarks.build(decor)
 		end)

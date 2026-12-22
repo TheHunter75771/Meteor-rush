@@ -402,9 +402,14 @@ local function oreLook(ore: Config.PlanetOre): Look
 end
 
 -- A loose piece of rock with broken edges, about `size` studs wide. Decoration only.
+-- One of the four smooth, sharp-edged blocks (weathered rocks until they are uploaded).
+local function blockPiece(k: number): string
+	return if NatureKit.has("Block" .. k) then "Block" .. k else "Rock" .. k
+end
+
 local function brokenRock(size: number, at: CFrame, color: Color3, material: Enum.Material): BasePart
 	local folder = MapService.getMeteorFolder()
-	local piece = if size < 1 then "Stone" .. random:NextInteger(1, 2) else "Rock" .. random:NextInteger(1, 4)
+	local piece = if size < 1 then "Stone" .. random:NextInteger(1, 2) else blockPiece(random:NextInteger(1, 4))
 	local info = NaturePieces[piece]
 	local scale = size / math.max(info.Size.X, info.Size.Y, info.Size.Z)
 	local rock: BasePart? = NatureKit.place(folder, piece, at, Vector3.one * scale, color, material, size > 1)
@@ -1253,7 +1258,7 @@ local function obsidianBody(meteor: Meteor): boolean
 	local part, size = meteor.Part, meteor.Radius * 2
 	-- One big block, and smaller ones that break through its sides.
 	for i = 1, 5 do
-		local piece = "Rock" .. (if i == 1 then random:NextInteger(1, 2) * 3 - 2 else random:NextInteger(1, 4))
+		local piece = blockPiece(if i == 1 then random:NextInteger(1, 2) * 3 - 2 else random:NextInteger(1, 4))
 		local info = NaturePieces[piece]
 		local wide = size * (if i == 1 then 1.12 else random:NextNumber(0.4, 0.6))
 		local stretch = if i == 1 then Vector3.new(1, 1, 1) else Vector3.new(1, random:NextNumber(0.8, 1.5), 1)

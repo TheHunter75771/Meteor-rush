@@ -91,7 +91,9 @@ function NatureKit.place(
 	p.Size = info.Size * scale
 	p.CFrame = cframe * CFrame.new(info.Middle * scale) * TURN
 	p.Color = color
-	p.Material = material
+	-- Roblox's grass textures turn leaves nearly black, so leaves get a matte, even surface.
+	local leafy = material == Enum.Material.Grass or material == Enum.Material.LeafyGrass
+	p.Material = if leafy then Enum.Material.Plaster else material
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
@@ -405,8 +407,8 @@ local function meshTree(
 	local sunny: Color3
 	local shady: Color3
 	if kind == "Pine" then
-		sunny = Color3.fromRGB(random:NextInteger(62, 82), random:NextInteger(100, 120), random:NextInteger(58, 72))
-		shady = Color3.fromRGB(50, 78, 52)
+		sunny = Color3.fromRGB(random:NextInteger(66, 86), random:NextInteger(102, 120), random:NextInteger(58, 72))
+		shady = Color3.fromRGB(60, 88, 58)
 	else
 		local base = leafColor(kind, random)
 		sunny = base:Lerp(Color3.fromRGB(255, 240, 160), 0.1)
@@ -567,15 +569,19 @@ function NatureKit.fern(parent: Instance, ground: Vector3, random: Random)
 end
 
 -- A boulder about `size` studs wide, sunk a little into the ground.
+-- `mossy` = how likely moss grows on top of it (0 to 1).
 function NatureKit.rock(
 	parent: Instance,
 	ground: Vector3,
 	size: number,
 	color: Color3,
 	material: Enum.Material,
-	random: Random
+	random: Random,
+	mossy: number?
 )
-	local piece = "Rock" .. random:NextInteger(1, 4)
+	local kind = random:NextInteger(1, 4)
+	-- Small stones are smooth and light to draw, big ones have ledges and cracks.
+	local piece = (if size < 3 and NatureKit.has("Block" .. kind) then "Block" else "Rock") .. kind
 	if not NatureKit.has(piece) then
 		buildRock(parent, random, ground, size, color, material)
 		return
@@ -588,6 +594,10 @@ function NatureKit.rock(
 	if rock then
 		rock.CanCollide = true
 		rock.CanQuery = true
+	end
+	if mossy and size >= 3 and random:NextNumber() < mossy then
+		local green = Color3.fromRGB(84, 100, 50):Lerp(Color3.fromRGB(112, 114, 62), random:NextNumber())
+		mesh(parent, "RockMoss" .. kind, at, Vector3.one * scale, green, Enum.Material.LeafyGrass, false)
 	end
 end
 

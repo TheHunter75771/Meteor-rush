@@ -105,6 +105,14 @@ local HOLDS: { [string]: number } = {
 	Bench = 0.5,
 	WagonBed = 0.5,
 	Rock1 = 0.65,
+	Block1 = 0.65,
+	Block2 = 0.65,
+	Block3 = 0.65,
+	Block4 = 0.65,
+	RockMoss1 = 0.85,
+	RockMoss2 = 0.85,
+	RockMoss3 = 0.85,
+	RockMoss4 = 0.85,
 	Rock2 = 0.65,
 	Rock3 = 0.65,
 	Rock4 = 0.65,
@@ -143,6 +151,7 @@ local PLOT_HOLDS: { [string]: number } = {
 	DroneDeck = 0.6,
 }
 local PLANTS: { [Enum.Material]: boolean } = { [M.Grass] = true, [M.LeafyGrass] = true }
+local LEAVES = { "^%a+%dSun$", "Moss$", "Blades$", "Pads$", "Stems$", "^Fern%d", "^FarPine%d", "^Clover%d", "^Grass%d" }
 
 local function holdOf(part: BasePart, onPlot: boolean): number
 	if onPlot then
@@ -151,8 +160,16 @@ local function holdOf(part: BasePart, onPlot: boolean): number
 	local named = HOLDS[part.Name]
 	if named then
 		return named
+	elseif string.sub(part.Name, -5) == "Shade" then
+		return 0.42
 	elseif PLANTS[part.Material] then
-		return if string.sub(part.Name, -5) == "Shade" then 0.42 else 0.8
+		return 0.8
+	end
+	-- Leaves of the nature kit are known by name, without the number at the end.
+	for _, leaf in LEAVES do
+		if string.find(part.Name, leaf) then
+			return 0.8
+		end
 	end
 	return 0
 end

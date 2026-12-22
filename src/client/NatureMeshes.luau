@@ -43,7 +43,8 @@ function NatureMeshes.place(
 	p.Size = NaturePieces[piece].Size * scale
 	p.CFrame = cframe * NatureMeshes.offset(piece, scale)
 	p.Color = color
-	p.Material = material
+	-- The same as NatureKit on the server: Roblox's grass texture turns leaves nearly black.
+	p.Material = if material == Enum.Material.Grass then Enum.Material.Plaster else material
 	p.Parent = parent
 	return p
 end
