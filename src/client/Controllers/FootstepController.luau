@@ -201,8 +201,8 @@ local function tuneDefault(walker: Walker, ours: boolean)
 	equalizer.LowGain = tone.Low
 	equalizer.MidGain = tone.Mid
 	equalizer.HighGain = tone.High
-	local pace = walker.Humanoid.WalkSpeed / Config.Player.WalkSpeed
-	running.PlaybackSpeed = tone.Speed * (1 + (pace - 1) * 0.5)
+	local faster = walker.Humanoid.WalkSpeed / Config.Player.WalkSpeed
+	running.PlaybackSpeed = tone.Speed * (1 + (faster - 1) * 0.5)
 end
 
 local function build(character: Model): Walker?
