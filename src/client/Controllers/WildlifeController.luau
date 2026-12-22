@@ -4,7 +4,7 @@
 
 	- Birds fly in flocks by day (dark vultures over the canyon).
 	- Butterflies flutter over the grass by day.
-	- Deer and rabbits graze, wander, and run away when you get close.
+	- Deer and rabbits graze, wander, and run away when you get close (see Animals).
 	- Fish jump in lakes near you.
 	- Tumbleweeds roll through the canyon when it's windy.
 
@@ -22,8 +22,10 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
+local Animals = require(script.Parent.Parent.Animals)
 local NatureController = require(script.Parent.NatureController)
 local NatureMeshes = require(script.Parent.Parent.NatureMeshes)
+local WildlifeMeshes = require(script.Parent.Parent.WildlifeMeshes)
 local WeatherController = require(script.Parent.WeatherController)
 
 local WildlifeController = {}
@@ -335,15 +337,37 @@ end
 
 -- Butterflies -----------------------------------------------------------------------------
 
-type Butterfly = { Left: Part, Right: Part, Home: Vector3, Phase: number }
+type Butterfly = {
+	Right: WildlifeMeshes.Placed,
+	Left: WildlifeMeshes.Placed,
+	Body: WildlifeMeshes.Placed,
+	Home: Vector3,
+	Phase: number,
+	Size: number,
+}
 
 local butterflies: { Butterfly } = {}
-local BUTTERFLY_COLORS = {
-	Color3.fromRGB(255, 170, 60),
-	Color3.fromRGB(110, 170, 255),
-	Color3.fromRGB(255, 240, 130),
-	Color3.fromRGB(240, 130, 210),
-}
+local BUTTERFLIES = { "ButterflyWingMonarch", "ButterflyWingBlue", "ButterflyWingYellow" }
+local OTHER_SIDE = CFrame.Angles(0, 0, math.pi) -- a right wing turned over is a left wing
+
+local function makeButterfly(home: Vector3): Butterfly
+	local wing = BUTTERFLIES[random:NextInteger(1, #BUTTERFLIES)]
+	local size = random:NextNumber(0.9, 1.25)
+	return {
+		Right = WildlifeMeshes.make(folder, wing, size, false),
+		Left = WildlifeMeshes.make(folder, wing, size, false),
+		Body = WildlifeMeshes.make(folder, "ButterflyBody", size, false),
+		Home = home,
+		Phase = random:NextNumber(0, 60),
+		Size = size,
+	}
+end
+
+local function dropButterfly(b: Butterfly)
+	b.Right.Part:Destroy()
+	b.Left.Part:Destroy()
+	b.Body.Part:Destroy()
+end
 
 local function flyButterfly(b: Butterfly, now: number)
 	local t = now * 0.7 + b.Phase
@@ -355,154 +379,30 @@ local function flyButterfly(b: Butterfly, now: number)
 		)
 	local heading = Vector3.new(math.cos(t), 0, -math.sin(t * 0.8))
 	local frame = CFrame.lookAt(position, position + heading + UP * 0.2)
-	local flap = 0.3 + math.abs(math.sin(now * 12 + b.Phase)) * 1.1
-	move(b.Left, frame * CFrame.Angles(0, 0, -flap) * CFrame.new(-0.35, 0, 0))
-	move(b.Right, frame * CFrame.Angles(0, 0, flap) * CFrame.new(0.35, 0, 0))
+	-- A few quick beats, then a short glide on raised wings.
+	local gliding = math.sin(now * 1.9 + b.Phase * 3) > 0.7
+	local flap = if gliding then 0.45 else 0.55 + math.sin(now * 21 + b.Phase) * 0.85
+	local hinge = 0.02 * b.Size
+	move(b.Body.Part, frame * b.Body.Offset)
+	move(b.Right.Part, frame * CFrame.new(hinge, 0, 0) * CFrame.Angles(0, 0, flap) * b.Right.Offset)
+	move(b.Left.Part, frame * CFrame.new(-hinge, 0, 0) * CFrame.Angles(0, 0, -flap) * OTHER_SIDE * b.Left.Offset)
 end
 
 -- Deer and rabbits ---------------------------------------------------------------------------
 
-type Limb = { Part: Part, Offset: CFrame, Leg: number } -- Leg: 0 = body, 1 or -1 = legs that swing
-type Animal = {
-	Kind: "Deer" | "Rabbit",
-	Limbs: { Limb },
-	Position: Vector3,
-	Heading: number,
-	Target: Vector3?,
-	Speed: number,
-	RestUntil: number,
-	Stride: number,
-	Head: { Limb }, -- parts that dip down to graze
-	Graze: number,
-}
+local animals: { Animals.Animal } = {}
 
-local animals: { Animal } = {}
-
-local function makeAnimal(kind: "Deer" | "Rabbit", position: Vector3): Animal
-	local limbs: { Limb } = {}
-	local head: { Limb } = {}
-	local function add(list: { Limb }, size: Vector3, x: number, y: number, z: number, color: Color3, leg: number?)
-		local p = bit(size, color)
-		table.insert(list, { Part = p, Offset = CFrame.new(x, y, z), Leg = leg or 0 })
-	end
-	if kind == "Deer" then
-		local coat = Color3.fromRGB(random:NextInteger(150, 172), 108, 70)
-		local dark = coat:Lerp(Color3.new(0, 0, 0), 0.35)
-		local cream = Color3.fromRGB(238, 224, 200)
-		add(limbs, Vector3.new(1.7, 1.8, 3.8), 0, 3.4, 0, coat)
-		add(limbs, Vector3.new(1.3, 0.3, 3), 0, 2.5, 0, cream)
-		add(limbs, Vector3.new(0.6, 0.9, 0.4), 0, 3.9, 2, cream)
-		for _, x in { -0.55, 0.55 } do
-			for _, z in { -1.4, 1.4 } do
-				add(limbs, Vector3.new(0.42, 2.7, 0.42), x, 1.35, z, dark, if x * z > 0 then 1 else -1)
-			end
-		end
-		add(head, Vector3.new(0.75, 2, 0.8), 0, 4.8, -1.9, coat)
-		add(head, Vector3.new(0.95, 0.95, 1.7), 0, 5.9, -2.5, coat)
-		add(head, Vector3.new(0.5, 0.45, 0.35), 0, 5.75, -3.45, Color3.fromRGB(40, 32, 30))
-		for _, x in { -1, 1 } do
-			add(head, Vector3.new(0.65, 0.3, 0.2), x * 0.7, 6.4, -2, dark)
-		end
-		if random:NextNumber() < 0.5 then
-			for _, x in { -1, 1 } do
-				add(head, Vector3.new(0.18, 1.6, 0.18), x * 0.45, 7.1, -2.1, cream)
-				add(head, Vector3.new(0.8, 0.16, 0.16), x * 0.8, 7.4, -2.1, cream)
-			end
-		end
-	else
-		local shades = { Color3.fromRGB(168, 140, 112), Color3.fromRGB(232, 228, 220), Color3.fromRGB(120, 108, 100) }
-		local coat = shades[random:NextInteger(1, #shades)]
-		add(limbs, Vector3.new(0.95, 0.95, 1.5), 0, 0.7, 0, coat)
-		add(limbs, Vector3.new(0.45, 0.45, 0.45), 0, 0.9, 0.9, Color3.fromRGB(245, 242, 238))
-		for _, x in { -0.35, 0.35 } do
-			add(limbs, Vector3.new(0.3, 0.35, 0.8), x, 0.18, 0.4, coat)
-			add(head, Vector3.new(0.2, 0.95, 0.12), x * 0.6, 1.95, -0.75, coat)
-		end
-		add(head, Vector3.new(0.75, 0.7, 0.8), 0, 1.2, -0.95, coat)
-	end
-	return {
-		Kind = kind,
-		Limbs = limbs,
-		Position = position,
-		Heading = random:NextNumber(0, 6.28),
-		Target = nil,
-		Speed = 0,
-		RestUntil = os.clock() + random:NextNumber(1, 5),
-		Stride = 0,
-		Head = head,
-		Graze = 0,
-	}
-end
-
-local function dropAnimal(animal: Animal)
-	for _, list in { animal.Limbs, animal.Head } do
-		for _, limb in list do
-			limb.Part:Destroy()
+-- A small family: a doe first, then a buck, then a fawn beside them.
+local function makeDeer(others: number, spot: Vector3): Animals.Animal
+	local looks: { "Doe" | "Buck" | "Fawn" } = { "Doe", "Buck", "Fawn" }
+	for _, animal in animals do
+		if animal.Kind == "Deer" and animal.Mode ~= "Flee" then
+			local near = animal.Position + Vector3.new(random:NextNumber(-14, 14), 0, random:NextNumber(-14, 14))
+			spot = groundAt(near.X, near.Z, near.Y) or spot
+			break
 		end
 	end
-end
-
-local function stepAnimal(animal: Animal, player: Vector3, now: number, dt: number)
-	local deer = animal.Kind == "Deer"
-	local away = (animal.Position - player) * FLAT
-	local scared = away.Magnitude < Config.Life.FleeDistance * (if deer then 1.2 else 0.8)
-	if scared and animal.Speed < 10 then
-		-- Bolts away from you, a little to one side.
-		local direction = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
-		direction = CFrame.Angles(0, random:NextNumber(-0.6, 0.6), 0) * direction
-		animal.Target = animal.Position + direction * random:NextNumber(45, 75)
-		animal.Speed = if deer then 38 else 30
-	elseif animal.Target == nil and now > animal.RestUntil then
-		local angle = random:NextNumber(0, 6.28)
-		animal.Target = animal.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(8, 24)
-		animal.Speed = if deer then 5 else 9
-	end
-
-	local target = animal.Target
-	local hop = 0
-	if target then
-		local toTarget = (target - animal.Position) * FLAT
-		local step = animal.Speed * dt
-		local direction = if toTarget.Magnitude > 0.01 then toTarget.Unit else Vector3.zAxis
-		local nextSpot = animal.Position + direction * step
-		local ground = groundAt(nextSpot.X, nextSpot.Z, animal.Position.Y)
-		local inHub = (nextSpot * FLAT).Magnitude < Config.Map.HubRadius + 10
-		if toTarget.Magnitude < step + 0.5 or ground == nil or inHub then
-			-- Arrived, or water, a cliff or the village is in the way.
-			animal.Target = nil
-			animal.Speed = 0
-			animal.RestUntil = now + (if scared then 0 else random:NextNumber(3, 9))
-		else
-			animal.Position = ground
-			-- Turn smoothly towards where it is going.
-			local goal = math.atan2(-direction.X, -direction.Z)
-			local delta = (goal - animal.Heading + math.pi) % (2 * math.pi) - math.pi
-			animal.Heading += delta * math.min(1, dt * 9)
-			animal.Stride += step * (if deer then 0.75 else 0.9)
-			hop = math.abs(math.sin(animal.Stride)) * (if deer then animal.Speed / 30 else 0.4 + animal.Speed / 25)
-		end
-	end
-
-	-- Head down to eat while standing still.
-	local grazing = animal.Target == nil and math.sin(now * 0.7 + animal.Heading * 3) > -0.2
-	animal.Graze += ((if grazing then 1 else 0) - animal.Graze) * math.min(1, dt * 3)
-
-	local base = CFrame.new(animal.Position + UP * hop) * CFrame.Angles(0, animal.Heading, 0)
-	for _, limb in animal.Limbs do
-		if limb.Leg == 0 then
-			move(limb.Part, base * limb.Offset)
-		else
-			-- Legs swing from the hip.
-			local swing = if animal.Target then math.sin(animal.Stride) * 0.65 * limb.Leg else 0
-			local hip = UP * limb.Part.Size.Y / 2
-			move(limb.Part, base * limb.Offset * CFrame.new(hip) * CFrame.Angles(swing, 0, 0) * CFrame.new(-hip))
-		end
-	end
-	local neck = if deer then CFrame.new(0, 3.9, -1.6) else CFrame.new(0, 0.9, -0.6)
-	local dip = neck * CFrame.Angles(-animal.Graze * (if deer then 1.5 else 0.5), 0, 0) * neck:Inverse()
-	for _, limb in animal.Head do
-		move(limb.Part, base * dip * limb.Offset)
-	end
+	return Animals.deer(folder, looks[others % #looks + 1], spot)
 end
 
 -- Fish ------------------------------------------------------------------------------------------
@@ -539,10 +439,11 @@ local function jumpFish(lake: BasePart)
 	local from = lake.Position + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 	local turn = random:NextNumber(0, 6.28)
 	local direction = Vector3.new(math.cos(turn), 0, math.sin(turn))
-	local colors = { Color3.fromRGB(255, 150, 70), Color3.fromRGB(150, 180, 200), Color3.fromRGB(120, 200, 150) }
-	local color = colors[random:NextInteger(1, #colors)]
-	local body = bit(Vector3.new(0.55, 0.95, 2.1), color, nil, Enum.Material.Glass)
-	local tail = bit(Vector3.new(0.15, 1.1, 0.8), color:Lerp(Color3.new(0, 0, 0), 0.25))
+	local kind = if random:NextNumber() < 0.3 then "Koi" else "Trout"
+	local size = random:NextNumber(0.9, 1.3)
+	local body = WildlifeMeshes.make(folder, "FishBody" .. kind, size, false)
+	local tail = WildlifeMeshes.make(folder, "FishTail" .. kind, size, false)
+	local hinge = CFrame.new(WildlifeMeshes.joint("FishTail" .. kind) * size)
 	splash(from, 10)
 	local started = os.clock()
 	local connection: RBXScriptConnection
@@ -550,43 +451,40 @@ local function jumpFish(lake: BasePart)
 		local t = (os.clock() - started) / 0.95
 		if t >= 1 then
 			connection:Disconnect()
-			body:Destroy()
-			tail:Destroy()
+			body.Part:Destroy()
+			tail.Part:Destroy()
 			splash(from + direction * 7, 14)
 			return
 		end
 		local position = from + direction * 7 * t + UP * math.sin(t * math.pi) * 4.4
 		local slope = direction * 7 + UP * math.cos(t * math.pi) * 13.8
-		body.CFrame = CFrame.lookAt(position, position + slope)
-		tail.CFrame = body.CFrame * CFrame.Angles(0, math.sin(t * 30) * 0.5, 0) * CFrame.new(0, 0, 1.4)
+		-- It wriggles and rolls a little in the air.
+		local wriggle = math.sin(t * 30)
+		local place = CFrame.lookAt(position, position + slope) * CFrame.Angles(0, wriggle * 0.12, t * 0.9)
+		body.Part.CFrame = place * body.Offset
+		tail.Part.CFrame = place * hinge * CFrame.Angles(0, -wriggle * 0.55, 0) * tail.Offset
 	end)
 end
 
 -- Tumbleweeds --------------------------------------------------------------------------------------
 
-type Weed = { Parts: { Part }, Turns: { CFrame }, Position: Vector3, Roll: number, Size: number }
+type Weed = { Ball: WildlifeMeshes.Placed, Turn: CFrame, Position: Vector3, Roll: number, Size: number }
 
 local weeds: { Weed } = {}
 
 local function makeWeed(position: Vector3): Weed
 	local size = random:NextNumber(2.4, 3.8)
-	local parts: { Part } = {}
-	local turns: { CFrame } = {}
-	-- A tangle of thin hoops made from crossed sticks.
-	for i = 1, 7 do
-		table.insert(
-			parts,
-			bit(Vector3.new(0.22, size, size * 0.72), Color3.fromRGB(176, 142, 92), nil, Enum.Material.Grass)
-		)
-		table.insert(turns, CFrame.Angles(i * 0.9, i * 1.7, i * 0.4))
-	end
-	return { Parts = parts, Turns = turns, Position = position, Roll = 0, Size = size }
+	return {
+		Ball = WildlifeMeshes.make(folder, "Tumbleweed", size / 2, true),
+		Turn = CFrame.Angles(random:NextNumber(0, 6), random:NextNumber(0, 6), 0),
+		Position = position,
+		Roll = 0,
+		Size = size,
+	}
 end
 
 local function dropWeed(weed: Weed)
-	for _, p in weed.Parts do
-		p:Destroy()
-	end
+	weed.Ball.Part:Destroy()
 end
 
 -- Returns false when it got stuck.
@@ -603,9 +501,7 @@ local function rollWeed(weed: Weed, dt: number): boolean
 	local bounce = math.abs(math.sin(weed.Roll * 0.8)) * 1.4
 	local axis = UP:Cross(direction)
 	local base = CFrame.new(ground + UP * (weed.Size / 2 + bounce)) * CFrame.fromAxisAngle(axis, weed.Roll)
-	for i, p in weed.Parts do
-		move(p, base * weed.Turns[i])
-	end
+	move(weed.Ball.Part, base * weed.Turn * weed.Ball.Offset)
 	return true
 end
 
@@ -669,21 +565,14 @@ local function populate(player: Vector3)
 	for i = #butterflies, 1, -1 do
 		local b = butterflies[i]
 		if not flutter or (b.Home - player).Magnitude > 70 or i > wanted(Config.Life.Butterflies) then
-			b.Left:Destroy()
-			b.Right:Destroy()
+			dropButterfly(b)
 			table.remove(butterflies, i)
 		end
 	end
 	if flutter and #butterflies < wanted(Config.Life.Butterflies) then
 		local home = spotAround(player, 12, 48)
 		if home then
-			local color = BUTTERFLY_COLORS[random:NextInteger(1, #BUTTERFLY_COLORS)]
-			table.insert(butterflies, {
-				Left = bit(Vector3.new(0.7, 0.06, 0.8), color),
-				Right = bit(Vector3.new(0.7, 0.06, 0.8), color),
-				Home = home,
-				Phase = random:NextNumber(0, 60),
-			})
+			table.insert(butterflies, makeButterfly(home))
 		end
 	end
 
@@ -693,7 +582,7 @@ local function populate(player: Vector3)
 		local animal = animals[i]
 		local kind = animal.Kind
 		if (animal.Position - player).Magnitude > range * 1.35 or counts[kind] >= limits[kind] then
-			dropAnimal(animal)
+			Animals.destroy(animal)
 			table.remove(animals, i)
 		else
 			counts[kind] += 1
@@ -704,13 +593,13 @@ local function populate(player: Vector3)
 		if counts.Deer < limits.Deer and region ~= "Meadow" then
 			local spot = spotAround(player, range * 0.7, range)
 			if spot then
-				table.insert(animals, makeAnimal("Deer", spot))
+				table.insert(animals, makeDeer(counts.Deer, spot))
 			end
 		end
 		if counts.Rabbit < limits.Rabbit then
 			local spot = spotAround(player, range * 0.5, range * 0.8)
 			if spot then
-				table.insert(animals, makeAnimal("Rabbit", spot))
+				table.insert(animals, Animals.rabbit(folder, spot))
 			end
 		end
 	end
@@ -790,9 +679,7 @@ function WildlifeController.init()
 		for _, b in butterflies do
 			flyButterfly(b, now)
 		end
-		for _, animal in animals do
-			stepAnimal(animal, player, now, step)
-		end
+		Animals.step(animals, { Now = now, Player = player, Ground = groundAt, Move = move }, step)
 		for i = #weeds, 1, -1 do
 			if not rollWeed(weeds[i], step) then
 				dropWeed(weeds[i])
