@@ -15,6 +15,7 @@ require(Controllers.SkyController).init()
 require(Controllers.MeteorFallController).init()
 require(Controllers.WeatherController).init()
 require(Controllers.NatureController).init()
+require(Controllers.TreeFadeController).init()
 require(Controllers.WaterController).init()
 require(Controllers.VillageController).init()
 MainMenu.run() -- waits until the player has picked a save and stands in the world

@@ -141,6 +141,10 @@ function NatureKit.share()
 			"FoamStream",
 			"Puddle",
 			"Drift",
+			"Twigs",
+			"Litter",
+			"Clover",
+			"Mushrooms",
 			"Sandbag",
 			"Board",
 		}
@@ -402,7 +406,7 @@ local function meshTree(
 	local shady: Color3
 	if kind == "Pine" then
 		sunny = Color3.fromRGB(random:NextInteger(62, 82), random:NextInteger(100, 120), random:NextInteger(58, 72))
-		shady = Color3.fromRGB(38, 62, 44)
+		shady = Color3.fromRGB(50, 78, 52)
 	else
 		local base = leafColor(kind, random)
 		sunny = base:Lerp(Color3.fromRGB(255, 240, 160), 0.1)

@@ -1702,7 +1702,7 @@ Config.DayCycle = {
 	},
 	Night = {
 		Brightness = 1.7,
-		OutdoorAmbient = Color3.fromRGB(88, 96, 122), -- raise this if nights are too dark
+		OutdoorAmbient = Color3.fromRGB(112, 122, 150), -- raise this if nights are too dark
 		AtmosphereDensity = 0.2,
 		AtmosphereHaze = 0.4,
 		AtmosphereGlare = 0,
