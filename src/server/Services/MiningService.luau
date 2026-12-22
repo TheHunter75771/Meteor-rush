@@ -14,6 +14,8 @@
 	(1 normally, 2 for Shower meteors, 5 for Golden ones, more for obsidian).
 	Ore from the planet counts like any other in the backpack. What it is worth on top
 	of that is kept in data.Rich, which RefineryService pays out with it.
+	Now and then a swing is lucky and does more damage (Config.Mining.LuckyChance).
+	The server rolls it, and the clients only show it.
 	Giant meteors give no ore, so a full backpack doesn't matter there. GiantService
 	counts those hits and pays Coins.
 ]]
@@ -151,8 +153,10 @@ local function onMine(player: Player, meteorId: unknown)
 	local passMultiplier = Passes.oreMultiplier(player)
 	local eventMultiplier = WorldEvents.oreMultiplier(data.Charms)
 	local orePerDamage = pickaxe.OreYield * meteor.OreMultiplier * passMultiplier * eventMultiplier
-	local maxDamage = math.min(pickaxe.Damage, math.ceil(space / orePerDamage))
+	local power = if math.random() < Config.Mining.LuckyChance then Config.Mining.LuckyPower else 1
+	local maxDamage = math.min(pickaxe.Damage * power, math.ceil(space / orePerDamage))
 	local dealt, broken = MeteorService.damage(meteor, maxDamage, player)
+	local lucky = dealt > pickaxe.Damage -- not when there was too little rock or room left for it
 	-- Ore is always a whole number, and every hit gives some.
 	local ore = math.min(math.max(1, math.round(dealt * orePerDamage)), space)
 	data.Ore += ore
@@ -186,7 +190,7 @@ local function onMine(player: Player, meteorId: unknown)
 	end
 	DataService.sync(player)
 
-	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position)
+	Remotes.get().MeteorHit:FireAllClients(meteor.Id, player.UserId, ore, broken, meteor.Part.Position, lucky)
 
 	showSwing(player)
 	if broken and charge > 0 then

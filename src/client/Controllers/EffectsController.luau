@@ -4,8 +4,9 @@
 	state; it only reacts to what the server already decided.
 
 	- Meteor lands: shockwave ring, flying rocks, dust, camera shake, boom.
-	- Meteor hit: sparks, white flash, small "punch", thud. Your own hits
-	  also show "+N ore" and ore chunks flying into you.
+	- Meteor hit: sparks, white flash, small "punch", thud. The thud gets higher
+	  as the meteor gets closer to breaking. Your own hits also show "+N ore" and
+	  ore chunks flying into you. A lucky hit flashes gold and rings a bell.
 	- Meteor breaks: big burst.
 	- Pickaxe swing: see SwingController (hit effects wait for it to land).
 	- Refinery: "+Coins" pop-ups over your coin vault, deposit sound.
@@ -29,6 +30,7 @@ local Ui = require(script.Parent.Parent.Ui)
 local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local SwingController = require(script.Parent.SwingController)
 local MeteorDamage = require(script.Parent.Parent.MeteorDamage)
+local WorldSound = require(script.Parent.Parent.WorldSound)
 
 local player = Players.LocalPlayer
 
@@ -267,9 +269,11 @@ local function fadeOut(label: TextLabel, seconds: number)
 	end
 end
 
-local function showOrePopup(meteor: BasePart, amount: number)
+local function showOrePopup(meteor: BasePart, amount: number, lucky: boolean)
+	local seconds = if lucky then 1.2 else 0.8
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(150 * Ui.getScale(), 46 * Ui.getScale())
+	local size = if lucky then Vector2.new(250, 56) else Vector2.new(150, 46)
+	gui.Size = UDim2.fromOffset(size.X * Ui.getScale(), size.Y * Ui.getScale())
 	-- To one side and low, clear of the health bar and the messages at the top.
 	local side = if math.random() < 0.5 then -1 else 1
 	gui.StudsOffset = Vector3.new(side * (meteor.Size.X / 2 + 1.5), math.random(), 0)
@@ -278,14 +282,14 @@ local function showOrePopup(meteor: BasePart, amount: number)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local label = Ui.label({
 		Name = "Amount",
-		Text = `+{amount} ore`,
+		Text = if lucky then `LUCKY! +{amount} ore` else `+{amount} ore`,
 		Size = UDim2.fromScale(1, 1),
-		Color = Color3.fromRGB(220, 170, 255),
+		Color = if lucky then Ui.Colors.Gold else Color3.fromRGB(220, 170, 255),
 		Parent = gui,
 	})
-	TweenService:Create(gui, TweenInfo.new(0.8), { StudsOffset = gui.StudsOffset + Vector3.new(0, 2.5, 0) }):Play()
-	fadeOut(label, 0.8)
-	Debris:AddItem(gui, 0.85)
+	TweenService:Create(gui, TweenInfo.new(seconds), { StudsOffset = gui.StudsOffset + Vector3.new(0, 2.5, 0) }):Play()
+	fadeOut(label, seconds)
+	Debris:AddItem(gui, seconds + 0.05)
 end
 
 local function flyChunksToPlayer(from: Vector3, color: Color3)
@@ -345,6 +349,29 @@ local function kickCamera(strength: number)
 	end
 end
 
+-- The bell of your own lucky hits. Before the newest World.ogg is uploaded, a tick stands in.
+local luckyBell: Sound? = nil
+local function ringLucky()
+	local volume = Config.Effects.LuckyVolume
+	if WorldSound.has("Lucky") then
+		local bell = luckyBell or WorldSound.create(SoundService, 10, 100)
+		luckyBell = bell
+		WorldSound.play(bell, "Lucky", volume, 1)
+	else
+		playUi(Config.Sounds.Click, 2)
+	end
+end
+
+-- How much higher this hit sounds: 0 on a fresh meteor, up to HitPitchRise at the end.
+local function pitchRise(meteor: BasePart?): number
+	local health = meteor and meteor:GetAttribute("Health")
+	local most = meteor and meteor:GetAttribute("MaxHealth")
+	if typeof(health) ~= "number" or typeof(most) ~= "number" or most <= 0 then
+		return 0
+	end
+	return Config.Effects.HitPitchRise * (1 - math.clamp(health / most, 0, 1))
+end
+
 -- The real size of each meteor that is being squashed right now. Hits overlap when
 -- several people mine one, so the current size can't be trusted.
 local squashed: { [BasePart]: Vector3 } = {}
@@ -369,7 +396,14 @@ local function isInView(position: Vector3): boolean
 	return camera ~= nil and (position - camera.CFrame.Position).Magnitude < Config.Effects.ViewDistance
 end
 
-local function onMeteorHit(meteorId: string, minerUserId: number, amount: number, broken: boolean, position: Vector3)
+local function onMeteorHit(
+	meteorId: string,
+	minerUserId: number,
+	amount: number,
+	broken: boolean,
+	position: Vector3,
+	lucky: boolean
+)
 	local meteor = findMeteor(meteorId)
 	local miner = Players:GetPlayerByUserId(minerUserId)
 	local minerCharacter = miner and miner.Character
@@ -429,7 +463,10 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 	burst(hitPoint, SPARK_TEXTURE, Color3.fromRGB(255, 200, 120), 14, 30, 0.8, normal)
 	burst(hitPoint, DUST_TEXTURE, Color3.fromRGB(150, 120, 110), 6, 8, 1.6, normal)
 	burst(hitPoint, nil, oreColor, 6, 12, 0.6, normal)
-	playAt(Config.Sounds.MineHit, hitPoint, 0.9, 0.85 + math.random() * 0.35)
+	playAt(Config.Sounds.MineHit, hitPoint, 0.9, 0.85 + math.random() * 0.2 + pitchRise(meteor))
+	if lucky then
+		burst(hitPoint, SPARK_TEXTURE, Ui.Colors.Gold, 30, 42, 1.4, normal)
+	end
 
 	if meteor and not broken then
 		MeteorDamage.onHit(meteor, hitPoint, normal, effectsFolder)
@@ -439,7 +476,7 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 		-- Quick white flash and a little squash. Not on a giant: with several
 		-- players hitting it, something that big would flicker all the time.
 		local highlight = Instance.new("Highlight")
-		highlight.FillColor = Color3.new(1, 1, 1)
+		highlight.FillColor = if lucky then Ui.Colors.Gold else Color3.new(1, 1, 1)
 		highlight.FillTransparency = 0.5
 		highlight.OutlineTransparency = 1
 		highlight.Parent = meteor
@@ -466,10 +503,13 @@ local function onMeteorHit(meteorId: string, minerUserId: number, amount: number
 
 	if isMe and amount > 0 then
 		if meteor then
-			showOrePopup(meteor, amount)
+			showOrePopup(meteor, amount, lucky)
 		end
 		flyChunksToPlayer(hitPoint, oreColor)
-		kickCamera(Config.Effects.HitShake)
+		kickCamera(Config.Effects.HitShake * (if lucky then 2.5 else 1))
+		if lucky then
+			ringLucky()
+		end
 	end
 end
 
@@ -709,7 +749,14 @@ function EffectsController.init()
 		end
 	end)
 	remotes.MeteorHit.OnClientEvent:Connect(
-		function(meteorId: unknown, minerUserId: unknown, amount: unknown, broken: unknown, position: unknown)
+		function(
+			meteorId: unknown,
+			minerUserId: unknown,
+			amount: unknown,
+			broken: unknown,
+			position: unknown,
+			lucky: unknown
+		)
 			if
 				typeof(meteorId) == "string"
 				and typeof(minerUserId) == "number"
@@ -717,7 +764,7 @@ function EffectsController.init()
 				and typeof(broken) == "boolean"
 				and typeof(position) == "Vector3"
 			then
-				onMeteorHit(meteorId, minerUserId, amount, broken, position)
+				onMeteorHit(meteorId, minerUserId, amount, broken, position, lucky == true)
 			end
 		end
 	)
