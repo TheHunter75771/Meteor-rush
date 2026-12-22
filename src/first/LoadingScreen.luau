@@ -6,8 +6,8 @@
 	is being opened. It is in ReplicatedFirst, which arrives before everything
 	else, so it can't use the game's other modules.
 
-	Nobody can know how long loading takes, so the bar creeps toward the goal of
-	the current stage and only fills up when loading is really done.
+	The first stages only wait for the server, so there the bar creeps toward a goal.
+	Once things can be counted (see WorldLoader), it shows how many have arrived.
 ]]
 
 local Players = game:GetService("Players")
@@ -23,6 +23,7 @@ local LoadingScreen = {}
 local FADE_TIME = 0.35
 local TIP_TIME = 6 -- seconds each tip stays
 local CREEP = 0.9 -- how eagerly the bar moves toward its goal
+local FOLLOW = 6 -- the same while the goal is a real count
 local PANEL_WIDTH = 940
 
 local TIPS = {
@@ -55,6 +56,7 @@ type Screen = {
 
 local screen: Screen? = nil
 local goal, shown = 0, 0
+local pace = CREEP
 local stageText = ""
 local failed = false -- it stays on a message for good
 local step: RBXScriptConnection? = nil
@@ -281,7 +283,7 @@ local function animate(view: Screen)
 		if failed then
 			return
 		end
-		shown += (goal - shown) * math.min(1, dt * CREEP)
+		shown += (goal - shown) * math.min(1, dt * pace)
 		fillTo(view, shown)
 		view.stage.Text = stageText .. string.rep(".", math.floor((now - started) * 2) % 4)
 		if now - tipAt > TIP_TIME then
@@ -305,9 +307,11 @@ function LoadingScreen.show()
 end
 
 -- What is happening now, and how full the bar may get before the next stage (0 to 1).
-function LoadingScreen.setStage(what: string, upTo: number)
+-- `counted` means that number is how much has really arrived. The bar never goes back.
+function LoadingScreen.setStage(what: string, upTo: number, counted: boolean?)
 	stageText = what
-	goal = upTo
+	goal = math.max(shown, upTo)
+	pace = if counted then FOLLOW else CREEP
 end
 
 -- Swaps the bar and the tips for a message that stays. For when the game can't start.

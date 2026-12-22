@@ -26,6 +26,10 @@ local function onLoaded(player: Player)
 	if player.Character == nil then
 		player.CharacterAdded:Wait()
 	end
+	local giveUpAt = os.clock() + Config.FirstSteps.LandingWait
+	while player.Parent and player:GetAttribute("Landed") ~= true and os.clock() < giveUpAt do
+		task.wait(0.2) -- they can't see it yet
+	end
 	task.wait(Config.FirstSteps.MeteorDelay)
 	local index = player:GetAttribute("PlotIndex")
 	if player.Parent and typeof(index) == "number" then

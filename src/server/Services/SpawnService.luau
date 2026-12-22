@@ -8,6 +8,9 @@
 
 	Until a player has a character, Roblox doesn't know which part of the map to
 	send them. The menu shows the village, so that is what they get.
+
+	The player's attributes VillageStreamed and BaseStreamed say that the map around the
+	menu and around their first spawn has been sent. The loading page waits for them.
 ]]
 
 local Players = game:GetService("Players")
@@ -18,10 +21,30 @@ local MapService = require(script.Parent.MapService)
 
 local SpawnService = {}
 
+local STREAM_TIME = 30 -- seconds Roblox may take to send the map around a place
+local LAND_TIME = 0.2 -- seconds until PlotService has put a new character on its plot
 local CHECK_TIME = 3 -- seconds between checks for players left without a character
 
 local spawning: { [Player]: boolean } = {}
 local menuSpot: BasePart
+
+-- Sends the map around a place, and then says so with the attribute.
+local function stream(player: Player, position: Vector3, attribute: string)
+	pcall(function()
+		player:RequestStreamAroundAsync(position, STREAM_TIME)
+	end)
+	if player.Parent == Players then
+		player:SetAttribute(attribute, true)
+	end
+end
+
+local function streamBase(player: Player)
+	task.wait(LAND_TIME)
+	local character = player.Character
+	if character then
+		stream(player, character:GetPivot().Position, "BaseStreamed")
+	end
+end
 
 local function spawnPlayer(player: Player)
 	if spawning[player] or player.Parent ~= Players then
@@ -34,6 +57,9 @@ local function spawnPlayer(player: Player)
 	spawning[player] = nil
 	if ok then
 		player.ReplicationFocus = nil -- the map follows the character from here
+		if player:GetAttribute("BaseStreamed") == nil then
+			task.spawn(streamBase, player)
+		end
 	else
 		warn(`[SpawnService] Could not spawn {player.Name}: {problem}`) -- the check below tries again
 	end
@@ -47,6 +73,7 @@ end
 local function onPlayerAdded(player: Player)
 	if player.Character == nil then
 		player.ReplicationFocus = menuSpot
+		task.spawn(stream, player, menuSpot.Position, "VillageStreamed")
 	end
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)

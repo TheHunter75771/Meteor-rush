@@ -8,5 +8,5 @@ local PictureLoader = require(script.PictureLoader)
 
 LoadingScreen.show() -- asks for its own pictures first
 PictureLoader.start()
-LoadingScreen.setStage("Downloading the game", 0.4)
+LoadingScreen.setStage("Downloading the game", 0.2)
 ReplicatedFirst:RemoveDefaultLoadingScreen()
