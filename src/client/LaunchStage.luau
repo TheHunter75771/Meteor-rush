@@ -355,7 +355,7 @@ function LaunchStage.update(stage: Stage, t: number)
 	end
 
 	stage.Exhaust.CFrame = foot
-	stage.Glow.Brightness = 4 * thrust * (0.85 + 0.15 * math.noise(t * 14, 2.3))
+	stage.Glow.Brightness = thrust * (0.85 + 0.15 * math.noise(t * 14, 2.3))
 	-- On the pad there is no room for a long flame: it is a wide ball of fire at first.
 	LaunchParts.burn(
 		stage.Flame,

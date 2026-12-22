@@ -555,7 +555,7 @@ local function buildCabin(): Model
 	local cabin = Instance.new("Model")
 	cabin.Name = "Cabin"
 	local at = CFrame.identity
-	place(cabin, "CabinWall", at, Color3.fromRGB(206, 208, 204), M.SmoothPlastic)
+	place(cabin, "CabinWall", at, Color3.fromRGB(138, 141, 142), M.SmoothPlastic)
 	place(cabin, "CabinFrame", at, Color3.fromRGB(74, 80, 90), M.Metal)
 	place(cabin, "CabinDash", at, Color3.fromRGB(46, 52, 62), M.SmoothPlastic)
 	place(cabin, "CabinSeat", at, Color3.fromRGB(58, 62, 72), M.SmoothPlastic)
@@ -584,6 +584,16 @@ local function buildLander(): Model
 	for piece, color in parts do
 		PlanetKit.place(lander, piece, at, scale, color, M.Metal)
 	end
+	-- The mouth of the engine. Without it you look right into the empty hull from behind.
+	detail(
+		lander,
+		"LanderNozzle",
+		Vector3.new(0.12, 4.2, 4.2),
+		CFrame.new(0, 1.95, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color3.fromRGB(26, 25, 32),
+		M.SmoothPlastic,
+		{ Shape = Enum.PartType.Cylinder, Shadow = false }
+	)
 	PlanetKit.place(lander, "LanderGlass", at, scale, Color3.fromRGB(56, 90, 130), M.Glass)
 	PlanetKit.place(lander, "LanderGlow", at, scale, Color3.fromRGB(255, 206, 130), M.Neon)
 	return lander

@@ -99,8 +99,8 @@ function LaunchCabin.build(site: Instance): Cabin?
 			Color3.fromRGB(255, 240, 214)
 		)
 	end
-	lamp(folder, Vector3.new(0, 6.4, -0.6), Color3.fromRGB(255, 238, 214), 12, 2.2)
-	lamp(folder, Vector3.new(0, 3.7, -2.5), Color3.fromRGB(110, 220, 230), 7, 1.1)
+	lamp(folder, Vector3.new(0, 6.4, -0.6), Color3.fromRGB(255, 238, 214), 12, 1.1)
+	lamp(folder, Vector3.new(0, 3.7, -2.5), Color3.fromRGB(110, 220, 230), 7, 0.6)
 	local fire = lamp(folder, Vector3.new(0, 4.6, -4), Color3.fromRGB(255, 160, 84), 14, 0)
 
 	local loose: { BasePart } = {}
@@ -141,7 +141,7 @@ function LaunchCabin.update(cabin: Cabin, t: number, at: CFrame?, inside: boolea
 		part.Transparency = if (t * (0.7 + i % 5 * 0.33) + i * 0.37) % 1 < 0.7 then 0 else 0.75
 	end
 	local thrust = if t < Launch.Space then Launch.thrust(t) else 0
-	cabin.Fire.Brightness = 3.4 * thrust * (0.7 + 0.5 * math.noise(t * 13, 4.2))
+	cabin.Fire.Brightness = 1.1 * thrust * (0.7 + 0.5 * math.noise(t * 13, 4.2))
 	for i, part in cabin.Loose do
 		local floats = t > Launch.Space
 		part.Transparency = if floats then 0 else 1

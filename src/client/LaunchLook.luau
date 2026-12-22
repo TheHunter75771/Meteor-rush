@@ -26,9 +26,9 @@ function LaunchLook.build(): Look
 	if NatureController.quality() >= BLUR_QUALITY then
 		local bloom = Instance.new("BloomEffect")
 		bloom.Name = "LaunchBloom"
-		bloom.Intensity = 0.55
-		bloom.Size = 34
-		bloom.Threshold = 1.1
+		bloom.Intensity = 0.3
+		bloom.Size = 26
+		bloom.Threshold = 1.9 -- only fire and lamps glow, not white paint in the sun
 		bloom.Parent = Lighting
 		local blur = Instance.new("DepthOfFieldEffect")
 		blur.Name = "LaunchBlur"
@@ -47,6 +47,9 @@ function LaunchLook.update(look: Look, shot: Launch.Shot)
 	look.Grade.Brightness = if night then 0.07 else 0
 	-- High up, Vesper's air turns a plain bright blue. This keeps it violet.
 	look.Grade.TintColor = if night and shot.Eye.Y > 60 then HIGH_AIR else Color3.new(1, 1, 1)
+	if look.Bloom then
+		look.Bloom.Intensity = if shot.Place == "Cabin" then 0.1 else 0.3
+	end
 	local blur = look.Blur
 	if blur then
 		local far = (shot.Look - shot.Eye).Magnitude
