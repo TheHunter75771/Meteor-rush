@@ -183,6 +183,17 @@ local function steps(inside: number, ledge: number, count: number, rise: number)
 	return height, cliff
 end
 
+-- Pulls a slope into ledges with short cliffs between them, as if softer rock wore
+-- away faster. `worn` is how strongly (0 to 1).
+local LEDGE = 15 -- studs from one ledge to the next
+local function ledges(x: number, z: number, height: number, worn: number): number
+	local shift = math.noise(x / 90, z / 90, settings.Seed + 41) * 12 -- they rise and dip along the way
+	local at = (height + shift) / LEDGE
+	local whole = math.floor(at)
+	local stepped = (whole + smooth((at - whole - 0.42) / 0.5)) * LEDGE - shift
+	return height + (stepped - height) * worn
+end
+
 -- The height of the ground above Config.Planet.Ground, and what it is made of.
 function PlanetShape.at(x: number, z: number): (number, Ground)
 	local away = math.sqrt(x * x + z * z)
@@ -275,8 +286,8 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 	local flat = PlanetShape.flatDistance(x, z)
 	if flat < 26 then
 		height *= smooth(flat / 26)
-		if flat < 2 then
-			ground = "Dark"
+		if flat < 2 + fine * 5 then -- trodden bare, with sand blown over it
+			ground = if patch > 0.1 then "Pale" elseif patch > -0.12 then "Dust" else "Dark"
 		end
 	end
 
@@ -286,15 +297,21 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		ground = "Pale"
 	end
 
-	-- Jagged mountains all around, in layers of rock.
+	-- Worn mountains all around: long ridges with smaller ones on their backs, ledges
+	-- of rock, and loose stones that slid down to the foot.
 	local out = (away - settings.Radius) / EDGE
 	if out > -0.12 then
-		local ridge = 1 - math.abs(math.noise(x / 62, z / 62, seed + 21)) * 2
-		local peaks = 26 + ridge * ridge * 82 + math.noise(x / 21, z / 21, seed + 4) * 16
-		local up = smooth((out + 0.12) / 0.5)
-		height += peaks * up
-		if up > 0.1 then
+		local bent = math.noise(x / 75, z / 75, seed + 23) * 26
+		local long = 1 - math.abs(math.noise((x + bent) / 118, (z - bent) / 118, seed + 21)) * 2
+		local short = 1 - math.abs(math.noise((x - bent) / 47, (z + bent) / 47, seed + 27)) * 2
+		local peaks = 24 + long * long * 74 + long * short * short * 30
+		local up = smooth((out + 0.12) / 0.62)
+		local rise = peaks * up
+		height += ledges(x, z, rise, 0.75 * smooth((rise - 10) / 14))
+		if rise > 12 then
 			ground = layer(x, z, height)
+		elseif rise > 3 then
+			ground = if fine > 0.08 then "Dark" else "Dust"
 		end
 	end
 
@@ -311,15 +328,19 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 			land += 34 * smooth((bank - 8) / 8) * smooth((40 - bank) / 20) -- the cliff of the fall
 		end
 		height = RIVER_BED + (land - RIVER_BED) * smooth(bank / (if away > settings.Radius - 16 then 8 else 13))
-		if bank < 1 then
-			ground = "Ice"
-		elseif bank < 9 then
+		if bank < 9 then
 			ground = "Dark"
 		elseif bank < 19 + fine * 16 and trail > 0 and away < settings.Radius - 12 and ground ~= "Paving" then
 			ground = "Moss"
 		end
 	end
 	return height, ground
+end
+
+-- Whether there is water over the ground at a spot. A little past the edge too, so
+-- the water reaches into the bank instead of ending in front of it.
+function PlanetShape.isWet(x: number, z: number, height: number): boolean
+	return height < PlanetShape.RIVER_LEVEL + 3 and PlanetShape.riverDistance(x, z) < 12
 end
 
 return PlanetShape

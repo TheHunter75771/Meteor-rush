@@ -36,6 +36,7 @@ local function updateLook()
 	rain = WeatherController.rain()
 	local dark = DayCycle.darkness(DayCycle.hour())
 	terrain.WaterColor = settings.DayColor:Lerp(settings.RainColor, rain):Lerp(settings.NightColor, dark)
+	terrain.WaterReflectance = settings.Shine
 	terrain.WaterTransparency = settings.Clearness + (settings.RainClearness - settings.Clearness) * rain
 	local wind = math.clamp(WeatherController.gust(), 0, 1)
 	terrain.WaterWaveSize = settings.CalmWaves + (settings.WindyWaves - settings.CalmWaves) * wind
@@ -295,7 +296,7 @@ function WaterController.init()
 		makeStreaks()
 	end
 
-	local slow, fast = 1, 0
+	local slow, fast = 0.5, 0
 	RunService.RenderStepped:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
@@ -303,7 +304,16 @@ function WaterController.init()
 		end
 		local eye = camera.CFrame.Position
 		if Planet.isAt(eye) then
-			rings.Rate = 0
+			if slow < 1 then -- just arrived
+				local terrain = Workspace.Terrain
+				local water = Config.Planet.Water
+				terrain.WaterColor = water.Color
+				terrain.WaterTransparency = water.Clearness
+				terrain.WaterReflectance = water.Shine
+				terrain.WaterWaveSize = water.Waves
+				rings.Rate = 0
+				slow = 1 -- Earth's water is back at once when you are
+			end
 			return
 		end
 		slow += dt
