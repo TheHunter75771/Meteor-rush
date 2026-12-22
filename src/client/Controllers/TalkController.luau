@@ -164,8 +164,7 @@ local function talkAboutQuests(giver: Quests.Giver)
 				action = function()
 					request("HandIn", giver, function()
 						-- Worked out here, because the new progress may not have arrived yet.
-						local index = table.find(giver.Line, quest)
-						local nextQuest = if index then giver.Line[index + 1] else nil
+						local nextQuest = Quests.following(giver, quest)
 						if nextQuest then
 							offer(giver, nextQuest)
 						else

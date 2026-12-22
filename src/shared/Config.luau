@@ -818,6 +818,10 @@ Config.Quests = {
 		Elder3 = { Amount = 100, Coins = 75 },
 		Elder4 = { Coins = 100 },
 		Elder5 = { Amount = 4, Coins = 150, Title = "Stargazer" },
+		Ring1 = { Amount = 60, Coins = 300 },
+		Ring2 = { Coins = 300 },
+		Ring3 = { Amount = 10, Coins = 400 },
+		Ring4 = { Coins = 500, Title = "Ringfinder" }, -- finding the ring wakes the rebirth gate
 		Smith1 = { Amount = 8, Coins = 250 },
 		Smith2 = { Coins = 200 },
 		Smith3 = { Amount = 250, Coins = 400 },
@@ -881,12 +885,12 @@ Config.FirstSteps = {
 Config.Rebirth = {
 	FirstCost = 50000, -- Coins for the first rebirth
 	CostGrowth = 3, -- each one costs this many times the one before
-	Max = 10, -- most rebirths a player can have (the gate on the plot has a light for each)
+	Max = 10, -- most rebirths a player can have (the gate has a light for each)
 	-- Buffs per rebirth, all in percent. They add up: 3 rebirths = 3 times these.
 	CoinBonus = 50, -- more Coins from refined ore
 	SpeedBonus = 10, -- faster mining and a faster refinery
 	Discount = 5, -- cheaper pickaxes, backpacks, beacons, machines and building pieces (not the rocket)
-	-- In Studio a rebirth is free, and the save goes back to how it was the next
+	-- In Studio the gate is awake and a rebirth is free, and the save goes back to how it was the next
 	-- time the player joins. false = same rules as the live game.
 	StudioTest = true,
 }

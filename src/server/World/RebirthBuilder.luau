@@ -1,72 +1,57 @@
 --!strict
 --[[
-	RebirthBuilder: the rebirth gate in the front yard of every plot.
+	RebirthBuilder: the rebirth gate in the hidden cave (see RebirthCave).
 
-	A steel ring on a stepped base, with a glowing portal inside. The ring has a
-	light for every rebirth there is, and one lights up for each the owner has.
-	The sign says what the next one costs. RebirthService does the trade, and
-	RebirthController opens the window.
+	An old stone ring on a stepped base, with a portal inside. The ring has a light
+	for every rebirth there is. It is built asleep: dark, with no portal. Everyone
+	shares it, but each player's device wakes it up and lights it for that player
+	(RebirthController). RebirthService does the trade.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local WorldParts = require(script.Parent.WorldParts)
 
 local RebirthBuilder = {}
 
 local add = WorldParts.detail
 
-local METAL = Enum.Material.Metal
+local STONE = Enum.Material.Slate
 local PAINT = Enum.Material.SmoothPlastic
 local NEON = Enum.Material.Neon
 local CYLINDER = Enum.PartType.Cylinder
 
-local STEEL = Color3.fromRGB(62, 66, 74)
-local PALE = Color3.fromRGB(150, 155, 164)
+local DARK = Color3.fromRGB(66, 62, 76)
+local PALE = Color3.fromRGB(142, 136, 150)
 local SCREEN = Color3.fromRGB(14, 16, 22)
 local GLOW = Color3.fromRGB(176, 96, 255)
-local LIT = Color3.fromRGB(255, 214, 90)
+local ASLEEP = Color3.fromRGB(58, 46, 78) -- what glows once the gate is awake
+local GOLD = Color3.fromRGB(255, 214, 90)
 local UNLIT = Color3.fromRGB(44, 40, 58)
 local WHITE = Color3.new(1, 1, 1)
-local GREEN = Color3.fromRGB(120, 230, 130)
 
 local RING = 3.7 -- studs from the middle of the ring to the middle of its rim
 local RING_Y = 5.7 -- how high its middle is
 local SEGMENTS = 20
 local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- lays a cylinder on its end
 
-local function commas(n: number): string
-	local text = tostring(math.floor(n))
-	while true do
-		local changed, count = text:gsub("^(%d+)(%d%d%d)", "%1,%2")
-		text = changed
-		if count == 0 then
-			return text
-		end
-	end
-end
-
--- `base` is the plot's zero point (see RefineryLayout).
-function RebirthBuilder.build(plot: Model, base: CFrame)
-	local gate = Instance.new("Folder")
+-- `at` is the middle of its foot on the ground. The front is -Z.
+function RebirthBuilder.build(parent: Instance, at: CFrame): Model
+	local gate = Instance.new("Model")
 	gate.Name = "RebirthGate"
-	local spot = Layout.RebirthGate
-	-- Turned toward the front doors and the way in from the village.
-	local at = base * CFrame.new(spot.X, 0, spot.Y) * CFrame.Angles(0, math.rad(35), 0)
+	gate.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- a device gets all of it or none
 
 	-- The base: two steps with a lit edge.
-	add(gate, "Pad", Vector3.new(0.5, 9.4, 9.4), at * CFrame.new(0, 0.25, 0) * FLAT, STEEL, METAL, {
+	add(gate, "Pad", Vector3.new(0.5, 9.4, 9.4), at * CFrame.new(0, 0.25, 0) * FLAT, DARK, STONE, {
 		Shape = CYLINDER,
 		Solid = true,
 	})
-	add(gate, "PadEdge", Vector3.new(0.12, 8.5, 8.5), at * CFrame.new(0, 0.53, 0) * FLAT, GLOW, NEON, {
+	add(gate, "PadEdge", Vector3.new(0.12, 8.5, 8.5), at * CFrame.new(0, 0.53, 0) * FLAT, ASLEEP, PAINT, {
 		Shape = CYLINDER,
 	})
-	add(gate, "PadTop", Vector3.new(0.5, 8, 8), at * CFrame.new(0, 0.6, 0) * FLAT, PALE, Enum.Material.DiamondPlate, {
+	add(gate, "PadTop", Vector3.new(0.5, 8, 8), at * CFrame.new(0, 0.6, 0) * FLAT, PALE, Enum.Material.Cobblestone, {
 		Shape = CYLINDER,
 		Solid = true,
 	})
@@ -82,11 +67,11 @@ function RebirthBuilder.build(plot: Model, base: CFrame)
 			"Ring",
 			Vector3.new(0.9, length, if dark then 1.1 else 1.3),
 			around * CFrame.new(RING, 0, 0),
-			if dark then STEEL else PALE,
-			METAL,
+			if dark then DARK else PALE,
+			STONE,
 			{ Shadow = true }
 		)
-		add(gate, "RingGlow", Vector3.new(0.12, length, 0.5), around * CFrame.new(RING - 0.48, 0, 0), GLOW, NEON)
+		add(gate, "RingGlow", Vector3.new(0.12, length, 0.5), around * CFrame.new(RING - 0.48, 0, 0), ASLEEP, PAINT)
 	end
 	local portal = add(
 		gate,
@@ -95,18 +80,24 @@ function RebirthBuilder.build(plot: Model, base: CFrame)
 		middle * CFrame.Angles(0, math.rad(90), 0),
 		GLOW,
 		NEON,
-		{ Shape = CYLINDER, Transparency = 0.55 }
+		{ Shape = CYLINDER, Transparency = 1 }
 	)
-	WorldParts.light(portal, GLOW, 16, 1.2)
+	local shine = Instance.new("PointLight")
+	shine.Color = GLOW
+	shine.Range = 30
+	shine.Brightness = 2
+	shine.Enabled = false
+	shine.Parent = portal
 	local sparks = Instance.new("ParticleEmitter")
 	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sparks.Color = ColorSequence.new(GLOW, LIT)
+	sparks.Color = ColorSequence.new(GLOW, GOLD)
 	sparks.LightEmission = 1
 	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
 	sparks.Lifetime = NumberRange.new(1, 2)
 	sparks.Speed = NumberRange.new(0.5, 1.5)
 	sparks.SpreadAngle = Vector2.new(180, 180)
 	sparks.Rate = 8
+	sparks.Enabled = false
 	sparks.Parent = portal
 
 	-- One light per rebirth, on both sides, filling up from the left.
@@ -138,16 +129,16 @@ function RebirthBuilder.build(plot: Model, base: CFrame)
 			"Brace",
 			Vector3.new(0.8, 4.6, 1.7),
 			at * CFrame.new(side * 3.3, 2.4, 0) * CFrame.Angles(0, 0, math.rad(side * 14)),
-			STEEL,
-			METAL,
+			DARK,
+			STONE,
 			{ Solid = true, Shadow = true }
 		)
 	end
 
 	-- The sign on top of the ring reads from both sides.
 	local signAt = at * CFrame.new(0, RING_Y + RING + 2.3, 0)
-	add(gate, "SignPost", Vector3.new(0.5, 1.4, 0.5), signAt * CFrame.new(0, -1.7, 0), STEEL, METAL)
-	add(gate, "SignBack", Vector3.new(7.4, 2.9, 0.4), signAt, STEEL, METAL)
+	add(gate, "SignPost", Vector3.new(0.5, 1.4, 0.5), signAt * CFrame.new(0, -1.7, 0), DARK, STONE)
+	add(gate, "SignBack", Vector3.new(7.4, 2.9, 0.4), signAt, DARK, STONE)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local out = if face == Enum.NormalId.Front then -0.24 else 0.24
 		local screen =
@@ -158,11 +149,11 @@ function RebirthBuilder.build(plot: Model, base: CFrame)
 		local width = UDim2.fromScale(0.92, 0.38)
 		WorldParts.screenText(gui, "Title", "REBIRTH", UDim2.fromScale(0.04, 0.06), width, GLOW, bold)
 		local small = UDim2.fromScale(0.92, 0.2)
-		WorldParts.screenText(gui, "Count", "", UDim2.fromScale(0.04, 0.46), small, WHITE, plain)
-		WorldParts.screenText(gui, "Price", "", UDim2.fromScale(0.04, 0.7), small, LIT, bold)
+		WorldParts.screenText(gui, "Count", "The ring is asleep", UDim2.fromScale(0.04, 0.46), small, WHITE, plain)
+		WorldParts.screenText(gui, "Price", "", UDim2.fromScale(0.04, 0.7), small, GOLD, bold)
 	end
 
-	-- Only the owner's device leaves this on (RebirthController).
+	-- Each device turns this on once the gate is awake for its player.
 	local spotForPrompt = add(gate, "PromptSpot", Vector3.one, at * CFrame.new(0, 3.4, 0), WHITE, PAINT, {
 		Transparency = 1,
 		Shadow = false,
@@ -177,41 +168,9 @@ function RebirthBuilder.build(plot: Model, base: CFrame)
 	prompt.Enabled = false
 	prompt.Parent = spotForPrompt
 	CollectionService:AddTag(prompt, "RebirthPrompt")
-	gate.Parent = plot
-end
-
--- Lights the ring and writes the sign. Pass nil when the plot has no owner.
-function RebirthBuilder.show(plot: Model, count: number?)
-	local gate = plot:FindFirstChild("RebirthGate")
-	if gate == nil then
-		return
-	end
-	local done = count or 0
-	local cost = Rebirths.cost(done)
-	local coins = Rebirths.coins(done)
-	for _, thing in gate:GetChildren() do
-		local number = thing:GetAttribute("Number")
-		if thing:IsA("BasePart") and typeof(number) == "number" then
-			local lit = number <= done
-			thing.Color = if lit then LIT else UNLIT
-			thing.Material = if lit then NEON else PAINT
-		end
-		local gui = thing:FindFirstChild("Display")
-		if gui then
-			for _, label in gui:GetChildren() do
-				if not label:IsA("TextLabel") then
-					continue
-				elseif label.Name == "Count" then
-					label.Text = if done == 0
-						then "Start over with better buffs"
-						else `{done} of {Config.Rebirth.Max} done: x{coins} Coins`
-				elseif label.Name == "Price" then
-					label.Text = if cost then `{commas(cost)} COINS` else "ALL DONE"
-					label.TextColor3 = if cost then LIT else GREEN
-				end
-			end
-		end
-	end
+	CollectionService:AddTag(gate, "RebirthGate")
+	gate.Parent = parent
+	return gate
 end
 
 return RebirthBuilder

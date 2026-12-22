@@ -135,6 +135,9 @@ EarthShape.DuckPond = {
 }
 
 EarthShape.Waterfall = at(153, 800)
+-- The hidden cave behind the waterfall, dug by RebirthCave. `Depth` is how far
+-- behind the water its middle is, and `Reach` how near that counts as inside.
+EarthShape.Cave = { Depth = 40, Reach = 22, Floor = 4 } -- floods stop at about 2
 local RIVER_HALF_WIDTH = 9
 
 -- Turns a few points into a smooth curve (Catmull-Rom).

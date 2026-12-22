@@ -114,6 +114,11 @@ function QuestController.isDone(questId: string): boolean
 	return state.Done[questId] == true
 end
 
+-- Whether this player has woken the rebirth gate.
+function QuestController.isGateOpen(): boolean
+	return Quests.isGateOpen(state, Rebirths.of(player))
+end
+
 -- Runs `callback` whenever quest progress changes.
 function QuestController.onChanged(callback: () -> ())
 	table.insert(changed, callback)
