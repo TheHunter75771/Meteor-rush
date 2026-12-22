@@ -102,7 +102,7 @@ end
 
 -- Inside the capsule, with the pilot's face in view.
 local function faceShot(since: number, shake: number): Shot
-	return shot("Cabin", Vector3.new(-1.5 + since * 0.1, 4.75, -2.2), Vector3.new(0.35, 3.85, 1.6), 62, shake)
+	return shot("Cabin", Vector3.new(-1.9 + since * 0.12, 4.9, -2.75), Vector3.new(0.35, 4.35, 1.6), 66, shake)
 end
 
 local function siteShot(t: number): Shot
@@ -122,12 +122,12 @@ local function siteShot(t: number): Shot
 		return faceShot(t - Launch.Seated, 0)
 	elseif t < lift - 2 then -- the whole rocket from the foot of the pad
 		local k = (t - (lift - 3.6)) / 1.6
-		return shot("Site", Vector3.new(-21 + 3 * k, 5.5, -47 + 3 * k), Vector3.new(2, 41, 0), 76, 0)
+		return shot("Site", Vector3.new(-15 + 3 * k, 5, -38 + 2 * k), Vector3.new(3, 39, 0), 80, 0)
 	elseif t < lift + 1 then -- the engines light
 		local k = (t - (lift - 2)) / 3
 		return shot("Site", Vector3.new(-23 - 2 * k, 6, -19 - 2 * k), Vector3.new(0, 10.5 + up, 0), 64, shake * 1.3)
 	elseif t < lift + 4.4 then -- it rises, seen from behind the pad, where the smoke comes out
-		return shot("Site", Vector3.new(-40, 7, 62), Vector3.new(0, 36 + up * 0.92, 0), 70, shake)
+		return shot("Site", Vector3.new(-40, 10, 62), Vector3.new(0, 36 + up * 0.92, 0), 70, shake)
 	elseif t < lift + 6 then -- pressed into the seat
 		return faceShot(t - lift - 4.4, 1.8)
 	elseif t < lift + 8.2 then -- next to it, looking down at the land
@@ -235,9 +235,9 @@ local function spaceShot(s: number): Shot
 		local k = s - INSIDE
 		return shot(
 			"Cabin",
-			Vector3.new(1.85 - 0.1 * k, 5.75, 3.1 - 0.25 * k),
-			Vector3.new(-0.55, 4.2, -4),
-			66,
+			Vector3.new(2.7 - 0.1 * k, 6, 1.7 - 0.2 * k),
+			Vector3.new(-0.5, 3.8, -4),
+			70,
 			0.9 * Launch.rush(s)
 		)
 	elseif s < Launch.Arrive then -- the ship among the lines
@@ -277,7 +277,7 @@ end
 
 -- The glow of the hot air around it, 0 to 1.
 function Launch.heat(l: number): number
-	return 1 - ease(l, ENTRY - 0.8, ENTRY + 0.4)
+	return 1 - ease(l, ENTRY - 0.7, ENTRY)
 end
 
 -- How hard its engine brakes, 0 to 1.
@@ -304,8 +304,10 @@ local function landShot(l: number): Shot
 	if l < ENTRY then -- falling next to it, with the whole valley below
 		local k = l / ENTRY
 		return shot("Land", at + Vector3.new(24 - 6 * k, 15, 27), at + Vector3.new(4, 1, -8), 66, 1.5)
-	elseif l < CLOSE then -- from the platform's edge, up at the fire
-		return shot("Land", Vector3.new(17, 2.6, 27), at + Vector3.new(0, 5, 0), 62, 0.25 + 0.5 * ease(l, ENTRY, CLOSE))
+	elseif l < CLOSE then -- from the valley, with the mountains behind it
+		local shake = 0.25 + 0.5 * ease(l, ENTRY, CLOSE)
+		local look = Vector3.new(at.X * 0.8, 7 + at.Y * 0.8, at.Z)
+		return shot("Land", Vector3.new(-50, 9, -86), look, 26 + 10 * ease(l, ENTRY, CLOSE), shake)
 	elseif l < OUT then -- next to the feet
 		local k = (l - CLOSE) / (OUT - CLOSE)
 		local bump = 1.4 * pulse(l, Launch.Touch + 0.05, 0.05, 0.5)

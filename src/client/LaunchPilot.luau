@@ -24,6 +24,7 @@ local POSES = {
 	},
 }
 local SITTING = 1.35 -- how far the body's middle is above the seat
+local AWAY = CFrame.new(0, 6600, 0) -- above the space scene
 local WALK_SPEED = 0.62 -- a calm step
 
 export type Double = {
@@ -95,14 +96,11 @@ end
 
 -- `at` is the pilot's place in the world, or nil when nobody sees them.
 function LaunchPilot.update(double: Double, pose: string, at: CFrame?)
-	local model = double.Model
 	if at == nil then
-		model.Parent = nil
+		-- Out of sight, but still in the world, or its animations would stop working.
+		double.Root.CFrame = AWAY
 		double.Pose = ""
 		return
-	end
-	if model.Parent == nil then
-		model.Parent = Workspace
 	end
 	local up = if pose == "Sit" then SITTING * double.Root.Size.Y / 2 else double.Height
 	double.Root.CFrame = at * CFrame.new(0, up, 0)

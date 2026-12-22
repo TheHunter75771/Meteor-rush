@@ -537,6 +537,8 @@ local function buildSpace(): Folder
 		place(planet, "PlanetCrystals", CFrame.identity, Color3.fromRGB(110, 230, 255), M.Neon)
 		planet:SetAttribute("Radius", PLANET_SIZE)
 	end
+	-- LaunchSpace makes the thin air around both out of this.
+	place(folder, "Halo", CFrame.identity, Color3.new(1, 1, 1), M.Neon)
 	for _, model in { earth, planet } do
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") then

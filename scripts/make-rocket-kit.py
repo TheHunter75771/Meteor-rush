@@ -1066,6 +1066,12 @@ def PlanetCrystals(m, r):  # glowing crystals in some of the craters
             m.cyl(foot + d * tall * 0.6, foot + d * tall, tall * 0.16, 6, tall * 0.01)
 
 
+@piece
+def Halo(m, r):  # a ball turned inside out: only its rim shows around a world inside it
+    points, faces = globe(100, 5)
+    m.faces(points, [list(reversed(f)) for f in faces])
+
+
 # --- Inside the capsule: origin on the floor's middle, the pilot looks to -Z -------------
 
 CABIN = 4.6  # inside radius
@@ -1093,6 +1099,7 @@ def CabinWall(m, r):  # padded panels all around, leaning in toward the top, and
             wide = radius * math.radians(15) - 0.07
             rot = facing(a) @ Matrix.Rotation(-0.22 if mid > 3 else 0, 3, "X")
             m.box(spot(a, radius + 0.2, mid), (wide, high - low - 0.07, 0.4), 0.13, rot)
+            m.box(spot(a, radius + 0.45, mid), (wide + 0.24, high - low + 0.2, 0.1), 0, rot)  # no gaps
             if r.random() < 0.55 and not open_wall(a, mid - 1):  # a stitched dimple in the padding
                 m.box(spot(a, radius - 0.01, mid), (wide * 0.55, 0.05, 0.05), 0, rot)
     m.revolve([(0, 7.9), (1.6, 7.8), (3.7, 7.3), (4.1, 7.0), (4.4, 7.4), (0, 8.4), (0, 7.9)], sides=36)

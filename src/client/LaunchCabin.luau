@@ -99,7 +99,7 @@ function LaunchCabin.build(site: Instance): Cabin?
 			Color3.fromRGB(255, 240, 214)
 		)
 	end
-	lamp(folder, Vector3.new(0, 6.4, -0.6), Color3.fromRGB(255, 238, 214), 12, 1.5)
+	lamp(folder, Vector3.new(0, 6.4, -0.6), Color3.fromRGB(255, 238, 214), 12, 2.2)
 	lamp(folder, Vector3.new(0, 3.7, -2.5), Color3.fromRGB(110, 220, 230), 7, 1.1)
 	local fire = lamp(folder, Vector3.new(0, 4.6, -4), Color3.fromRGB(255, 160, 84), 14, 0)
 

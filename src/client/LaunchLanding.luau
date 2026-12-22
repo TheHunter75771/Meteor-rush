@@ -27,13 +27,14 @@ export type Landing = {
 	Still: { BasePart }, -- the lander that always stands there, hidden for now
 	Sign: BillboardGui?,
 	Heat: { LaunchParts.Flame },
-	HeatSparks: ParticleEmitter,
+	HeatTrail: { ParticleEmitter },
 	Fire: { LaunchParts.Flame },
 	FireSparks: ParticleEmitter,
 	Glow: PointLight,
 	Dust: { ParticleEmitter },
 	Steam: ParticleEmitter,
 	Door: PointLight,
+	Cooled: boolean,
 	Touched: boolean,
 }
 
@@ -77,9 +78,9 @@ function LaunchLanding.build(site: Instance): Landing?
 	-- The hot air it falls through, all around its belly and up behind it.
 	local belly = LaunchParts.hidden(folder, "Belly", Vector3.new(9, 1, 9), at)
 	local heat = {
-		LaunchParts.flame(folder, Color3.fromRGB(255, 96, 40), 0.72, 25, 92),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 160, 72), 0.6, 19, 56),
-		LaunchParts.flame(folder, Color3.fromRGB(255, 236, 196), 0.5, 15, 22),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 84, 36), 0.92, 17, 60),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 140, 60), 0.88, 14.5, 34),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 226, 180), 0.8, 13, 13),
 	}
 	local heatSparks = LaunchParts.emitter(belly, {
 		Texture = LaunchParts.SPARKS,
@@ -92,6 +93,20 @@ function LaunchLanding.build(site: Instance): Landing?
 		Speed = NumberRange.new(50, 110),
 		Spread = 16,
 		Rate = 70,
+		Side = Enum.NormalId.Bottom,
+		Glow = 1,
+	})
+	local heatFire = LaunchParts.emitter(belly, {
+		Texture = LaunchParts.FIRE,
+		From = Color3.fromRGB(255, 210, 140),
+		To = Color3.fromRGB(255, 80, 30),
+		Small = 9,
+		Big = 4,
+		Clear = 0.6,
+		Life = NumberRange.new(0.4, 1),
+		Speed = NumberRange.new(60, 95),
+		Spread = 7,
+		Rate = 110,
 		Side = Enum.NormalId.Bottom,
 		Glow = 1,
 	})
@@ -126,15 +141,16 @@ function LaunchLanding.build(site: Instance): Landing?
 		local from = at * CFrame.Angles(0, math.rad(i * 45 + 22), 0) * CFrame.new(0, 0.6, -5)
 		dust[i + 1] = LaunchParts.emitter(LaunchParts.hidden(folder, "Dust", Vector3.new(6, 0.4, 1), from), {
 			Texture = LaunchParts.PUFF,
-			From = DUST:Lerp(Color3.fromRGB(255, 190, 130), 0.35),
+			From = DUST:Lerp(Color3.fromRGB(255, 200, 150), 0.12),
 			To = DUST,
 			Small = 2,
-			Big = 12,
-			Clear = 0.4,
+			Big = 15,
+			Clear = 0.2,
+			Fade = 0.2,
 			Life = NumberRange.new(1.6, 3.4),
 			Speed = NumberRange.new(26, 44),
 			Spread = 7,
-			Rate = 22,
+			Rate = 30,
 			Side = Enum.NormalId.Front,
 			Drag = 1.1,
 			Lift = 0.8,
@@ -170,13 +186,14 @@ function LaunchLanding.build(site: Instance): Landing?
 		Still = still,
 		Sign = sign,
 		Heat = heat,
-		HeatSparks = heatSparks,
+		HeatTrail = { heatSparks, heatFire },
 		Fire = fire,
 		FireSparks = fireSparks,
 		Glow = glow,
 		Dust = dust,
 		Steam = steam,
 		Door = door,
+		Cooled = false,
 		Touched = false,
 	}
 end
@@ -201,7 +218,13 @@ function LaunchLanding.update(landing: Landing, l: number)
 		LaunchParts.burn(landing.Heat, foot, 0, 1, l)
 		belly.CFrame = foot * CFrame.new(0, 1.6, 0)
 	end
-	landing.HeatSparks.Enabled = heat > 0.3
+	LaunchParts.switch(landing.HeatTrail, heat > 0)
+	if heat == 0 and not landing.Cooled then
+		landing.Cooled = true
+		for _, item in landing.HeatTrail do
+			item:Clear() -- the view has cut away from it
+		end
+	end
 
 	local brake = Launch.brake(l)
 	local height = spot.Position.Y

@@ -70,6 +70,7 @@ export type Look = {
 	Glow: number?, -- 1 = shines by itself
 	Drag: number?,
 	Lift: number?,
+	Fade: number?, -- how much of it is gone halfway through its life
 }
 
 function LaunchParts.emitter(parent: Instance, look: Look): ParticleEmitter
@@ -80,7 +81,7 @@ function LaunchParts.emitter(parent: Instance, look: Look): ParticleEmitter
 	made.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.08, look.Clear),
-		NumberSequenceKeypoint.new(0.5, look.Clear + (1 - look.Clear) * 0.35),
+		NumberSequenceKeypoint.new(0.5, look.Clear + (1 - look.Clear) * (look.Fade or 0.35)),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	made.Lifetime = look.Life

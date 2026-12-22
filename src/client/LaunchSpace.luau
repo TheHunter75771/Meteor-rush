@@ -18,7 +18,7 @@ local LaunchSpace = {}
 
 local MIDDLE = Vector3.new(0, 5000, 0)
 local ROOM = 1000 -- studs from the middle to each black wall
-local STARS = 420
+local STARS = 600
 local LINES = 90 -- stars that turn into lines during the crossing
 local TURN = CFrame.Angles(0, math.rad(180), 0)
 
@@ -87,13 +87,17 @@ local function shrink(parent: Instance, site: Instance, groups: { string }, foot
 	return model
 end
 
--- Air around a world: a few thin shells, so its rim glows softly.
-local function air(parent: Instance, radius: number, color: Color3, shells: number, thick: number)
-	for i = 1, shells do
-		local size = Vector3.one * radius * 2 * (1 + thick * (i / shells) ^ 1.6)
-		local shell = plain(parent, "Air", size, CFrame.identity, color)
-		shell.Shape = Enum.PartType.Ball
-		shell.Transparency = 0.9 + 0.055 * i / shells
+-- Air around a world. The halo is a ball turned inside out, so only its rim shows.
+-- A few of them, each a bit bigger, fade out into space.
+local function air(parent: Instance, halo: BasePart?, radius: number, color: Color3, shells: number, thick: number)
+	for i = 1, if halo then shells else 0 do
+		local shell = (halo :: BasePart):Clone()
+		shell.Name = "Air"
+		shell.Size = Vector3.one * radius * 2 * (1 + thick * (i / shells) ^ 1.8)
+		shell.CFrame = CFrame.identity
+		shell.Color = color
+		shell.Transparency = 0.86 + 0.08 * i / shells
+		shell.Parent = parent
 	end
 end
 
@@ -106,15 +110,15 @@ end
 -- A soft band of far light across the sky: big faint clouds that never move.
 local function milkyWay(folder: Instance, at: CFrame, random: Random)
 	local tilt = at * CFrame.Angles(math.rad(24), math.rad(20), math.rad(28))
-	for i = 1, 26 do
-		local angle = math.rad(-200 + i * 8.5)
-		local spot = tilt * CFrame.Angles(0, angle, 0) * CFrame.new(0, random:NextNumber(-50, 50), -ROOM + 60)
+	for i = 1, 120 do
+		local angle = math.rad(-200 + i * 1.95)
+		local spot = tilt * CFrame.Angles(0, angle, 0) * CFrame.new(0, random:NextNumber(-1, 1) ^ 3 * 130, -ROOM + 60)
 		local holder = LaunchParts.hidden(folder, "FarLight", Vector3.one, spot)
 		local cloud = LaunchParts.emitter(holder, {
 			Texture = LaunchParts.SMOKE,
 			From = Color3.fromRGB(150, 160, 220):Lerp(Color3.fromRGB(220, 170, 190), random:NextNumber()),
 			To = Color3.fromRGB(140, 150, 214),
-			Small = random:NextNumber(170, 300),
+			Small = random:NextNumber(140, 380),
 			Big = 300,
 			Clear = 0.9,
 			Life = NumberRange.new(60),
@@ -124,7 +128,7 @@ local function milkyWay(folder: Instance, at: CFrame, random: Random)
 			Side = Enum.NormalId.Front,
 			Glow = 1,
 		})
-		cloud.Transparency = NumberSequence.new(0.9)
+		cloud.Transparency = NumberSequence.new(0.975)
 		cloud.RotSpeed = NumberRange.new(0)
 		cloud:Emit(1)
 	end
@@ -165,7 +169,7 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 	end
 	local random = Random.new(11)
 	for _ = 1, STARS do
-		local size = 1.5 + 3.6 * random:NextNumber() ^ 4
+		local size = 1.7 + 4.2 * random:NextNumber() ^ 4
 		local star = plain(
 			folder,
 			"Star",
@@ -180,16 +184,20 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 	local planet: Model? = nil
 	local globes = site:FindFirstChild("Space")
 	if globes then
+		local halo = globes:FindFirstChildWhichIsA("BasePart")
 		for _, original in globes:GetChildren() do
-			local copy = original:Clone() :: Model
+			if not original:IsA("Model") then
+				continue
+			end
+			local copy = original:Clone()
 			if copy.Name == "Earth" then
 				earth = copy
 				resize(copy, Launch.EarthRadius)
-				air(copy, Launch.EarthRadius, Color3.fromRGB(104, 172, 255), 5, 0.045)
+				air(copy, halo, Launch.EarthRadius, Color3.fromRGB(112, 180, 255), 9, 0.05)
 			else
 				planet = copy
 				resize(copy, Launch.PlanetRadius)
-				air(copy, Launch.PlanetRadius, Color3.fromRGB(168, 160, 230), 3, 0.035)
+				air(copy, halo, Launch.PlanetRadius, Color3.fromRGB(150, 150, 236), 6, 0.05)
 			end
 			copy.Parent = folder
 		end
@@ -238,9 +246,9 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 		Texture = LaunchParts.SMOKE,
 		From = Color3.fromRGB(236, 242, 250),
 		To = Color3.fromRGB(236, 242, 250),
-		Small = 0.5,
-		Big = 4,
-		Clear = 0.5,
+		Small = 2,
+		Big = 9,
+		Clear = 0.45,
 		Life = NumberRange.new(0.6, 1.5),
 		Speed = NumberRange.new(4, 10),
 		Spread = 88,
@@ -374,8 +382,8 @@ function LaunchSpace.update(space: Space, s: number)
 
 	if not space.Split and s >= Launch.Split then
 		space.Split = true
-		space.Puff:Emit(46)
-		space.Bits:Emit(30)
+		space.Puff:Emit(80)
+		space.Bits:Emit(60)
 	end
 end
 
