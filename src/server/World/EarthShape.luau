@@ -233,6 +233,7 @@ local wet = buffer.create(N * N) -- 1 = part of a lake or river
 local tall = buffer.create(N * N) -- 1 = canyon mesa or mountain (nobody can walk up)
 local trailDistance = buffer.create(N * N * 4)
 local waterDistance = buffer.create(N * N * 4)
+local gullies = buffer.create(N * N) -- on mountains: 1 on a ridge up to 255 in a gully
 local FAR = 1000
 
 local function indexOf(x: number, z: number): number
@@ -398,6 +399,24 @@ local function plan()
 			local peak = 78 + noise(x, z, 95, 7) * 34 + math.abs(noise(x, z, 40, 8)) * 26
 			local rim = smooth(ARENA - 32, ARENA + 72, r)
 			local fallDistance = math.sqrt((x - fall.x) ^ 2 + (z - fall.z) ^ 2)
+			local gully = 0 -- 0 on a ridge, 1 in the bottom of a gully
+			if r > ARENA - 32 and fallDistance > 60 then
+				-- Sharp ridges with gullies between them, like rock worn down by water.
+				-- (Not at the waterfall: the hidden cave is dug to fit the cliff there.)
+				local bentX = x + noise(x, z, 58, 22) * 20
+				local bentZ = z + noise(x, z, 58, 23) * 20
+				local spine = 1 - math.abs(noise(bentX, bentZ, 96, 24))
+				local rib = 1 - math.abs(noise(bentX, bentZ, 44, 25))
+				local edge = 1 - math.abs(noise(bentX, bentZ, 20, 26))
+				local sharp = 52 + spine ^ 2 * 62 + rib ^ 1.6 * 27 * spine + edge ^ 2 * 9
+				-- Gullies cut deeper into the range than the ridges between them.
+				local cut = (1 - rib) * 26 + (1 - spine) * 14
+				local ridged = math.clamp((r - cut - (ARENA - 26)) / 98, 0, 1) ^ 1.25
+				local wild = smooth(60, 120, fallDistance)
+				peak = lerp(peak, sharp, wild)
+				rim = lerp(rim, ridged, wild)
+				gully = math.clamp((1 - rib) * 1.5, 0, 1) * wild
+			end
 			local cliff = smooth(ARENA + 1, ARENA + 9, r)
 			rim = lerp(cliff * 0.72, rim, smooth(26, 56, fallDistance))
 			local mountain = rim * peak
@@ -449,10 +468,10 @@ local function plan()
 			local patch = noise(x, z, 30, 10)
 			local fray = noise(x, z, 7, 11) -- frays the edges of trails
 			local material = G.Grass
-			if mountain > 78 + patch * 8 then
-				material = G.Snow
-			elseif mountain > 10 + patch * 5 then
+			if mountain > 10 + patch * 5 then
+				-- Finished below, once the ground around it is known.
 				material = G.Rock
+				buffer.writeu8(gullies, i, 1 + math.floor(gully * 254))
 			elseif fromCrater < 1.08 then
 				material = if fromCrater < 0.45 then G.Scorched else G.Rock
 			elseif water < 5 + patch * 2 then
@@ -486,7 +505,52 @@ local function plan()
 	end
 end
 
+-- What covers the mountains depends on how steep they are: grass climbs the gentle
+-- slopes at the foot, loose stones lie above it, steep faces are bare rock, and snow
+-- stays on the heights, reaching lower down the gullies.
+local function coverMountains()
+	for cz = 1, N - 2 do
+		local z = ORIGIN + (cz + 0.5) * CELL
+		for cx = 1, N - 2 do
+			local i = cz * N + cx
+			local mark = buffer.readu8(gullies, i)
+			if mark == 0 then
+				continue
+			end
+			local x = ORIGIN + (cx + 0.5) * CELL
+			local h = buffer.readf32(heights, i * 4)
+			local east = buffer.readf32(heights, (i + 1) * 4)
+			local west = buffer.readf32(heights, (i - 1) * 4)
+			local south = buffer.readf32(heights, (i + N) * 4)
+			local north = buffer.readf32(heights, (i - N) * 4)
+			if math.min(east, west, south, north) < -50 then
+				continue -- the outer edge of the world, which nobody sees
+			end
+			local slope = math.sqrt((east - west) ^ 2 + (south - north) ^ 2) / (CELL * 2)
+			local gully = (mark - 1) / 254
+			local wide = noise(x, z, 34, 27)
+			local fine = noise(x, z, 9, 28)
+			local canyon = select(3, regionWeights(x, z))
+			local snowLine = 88 - gully * 24 + wide * 9 + fine * 5
+			local grassLine = 40 + gully * 16 + wide * 14 + fine * 5
+			local material = G.Rock
+			if h > snowLine and slope < 2.1 + fine * 0.5 then
+				material = G.Snow
+			elseif canyon > 0.5 + wide * 0.15 then
+				-- Red rock behind the canyon.
+				material = if h < 62 + wide * 16 then G.Sandstone else G.Rock
+			elseif h < grassLine and slope < 1.35 + fine * 0.3 then
+				material = if wide > 0.1 then G.Grass else G.LeafyGrass
+			elseif h < grassLine + 16 and slope < 1.2 + fine * 0.4 then
+				material = G.Trail -- bare soil and loose stones above the grass
+			end
+			buffer.writeu8(materials, i, material)
+		end
+	end
+end
+
 plan()
+coverMountains()
 
 -- Lookups ---------------------------------------------------------------------------
 
