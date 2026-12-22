@@ -39,7 +39,7 @@ local function setColors()
 	terrain:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(78, 99, 50))
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(134, 110, 82))
 	terrain:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(90, 74, 56))
-	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(120, 118, 115))
+	terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(150, 148, 144)) -- Studio shows it at about half this
 	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(184, 162, 124))
 	terrain:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(172, 108, 76))
 	terrain:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(196, 158, 124))
