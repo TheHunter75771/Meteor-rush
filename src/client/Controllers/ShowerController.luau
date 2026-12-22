@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local ShowerController = {}
@@ -102,11 +103,11 @@ function ShowerController.init()
 	-- Countdown pill ------------------------------------------------------
 	local pill = Instance.new("Frame")
 	pill.Name = "ShowerTimer"
-	pill.Position = UDim2.fromOffset(12, 7)
-	pill.Size = UDim2.fromOffset(192, 40)
+	pill.Position = UDim2.fromOffset(0, 6)
+	pill.Size = UDim2.fromOffset(TopBar.TIMER, 44)
 	pill.BackgroundColor3 = IDLE_COLOR
-	pill.Parent = screen
-	Ui.chunky(pill, 20, 3)
+	pill.Parent = TopBar.getLeft()
+	Ui.chunky(pill, 16, 3)
 	Ui.meteorIcon({
 		Size = 32,
 		Position = UDim2.new(0, 6, 0.5, 0),

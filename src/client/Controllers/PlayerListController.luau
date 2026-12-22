@@ -3,23 +3,28 @@
 	PlayerListController: who is on this server, in the game's own style. It takes
 	the place of Roblox's list, which MainMenu keeps switched off.
 
+	Built like a notice board on the refinery gate: a steel frame with bolts, warning
+	stripes, and a metal plate for every player with their pickaxe on it.
+
 	Most rebirths first, then most Coins. Tap the header, or press Tab, to fold it
 	away. It starts folded on phones, where the room is needed.
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Look = require(script.Parent.Parent.Look)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
 local PlayerListController = {}
 
-local ROW, GAP, EDGE = 50, 6, 8
+local ROW, GAP, EDGE = 58, 7, 11
 local WIDTH = TopBar.COLUMN
-local MOST_ROWS, MOST_ROWS_SMALL = 7, 3 -- before the list scrolls
+local MOST_ROWS, MOST_ROWS_SMALL = 7, 2 -- before the list scrolls
 local FOLD = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local MEDALS = { Color3.fromRGB(255, 196, 46), Color3.fromRGB(176, 190, 214), Color3.fromRGB(212, 134, 78) }
 
@@ -27,9 +32,11 @@ type Row = {
 	Frame: Frame,
 	Place: TextLabel,
 	Medal: Frame,
+	Crown: Frame,
 	Name: TextLabel,
 	Rebirths: TextLabel,
 	Coins: TextLabel,
+	Pickaxe: TextLabel,
 }
 
 local me = Players.LocalPlayer
@@ -44,43 +51,77 @@ end
 
 local function makeRow(parent: Instance, player: Player): Row
 	local mine = player == me
+	local wide = WIDTH - 2 * EDGE - 4
 	local frame = Look.box(
 		player.Name,
-		UDim2.new(1, 0, 0, ROW),
+		UDim2.new(1, -4, 0, ROW),
 		UDim2.new(),
-		if mine then Ui.Colors.Card else Ui.Colors.Well,
+		if mine then Color3.fromRGB(122, 92, 44) else Ui.Colors.Panel,
 		parent
 	)
-	Ui.corner(frame, 14)
-	Ui.stroke(frame, if mine then Ui.Colors.Gold else Ui.Colors.Outline, 2)
-	local medal, place = Look.badge(frame, "", 28, Vector2.new(7, 11), Ui.Colors.CardDeep)
+	Ui.chunky(frame, 13, 2)
+	if mine then
+		Ui.stroke(frame, Ui.Colors.Gold, 2)
+	end
+	-- A strip in the color of the place, down the left side.
+	local medal = Look.box("Strip", UDim2.new(0, 28, 1, -8), UDim2.fromOffset(4, 4), Ui.Colors.CardDeep, frame)
+	Ui.corner(medal, 9)
+	Ui.stroke(medal, Ui.Colors.Outline, 2)
+	Ui.shade(medal, 0.6)
+	local crown = Ui.crownIcon({
+		Size = 20,
+		Position = UDim2.new(0.5, 0, 0, 13),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = medal,
+	})
+	local place = Ui.label({
+		Name = "Place",
+		Text = "",
+		Size = UDim2.fromOffset(26, 24),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = medal,
+	})
 
 	local face = Instance.new("ImageLabel")
 	face.Name = "Face"
-	face.Size = UDim2.fromOffset(38, 38)
-	face.Position = UDim2.fromOffset(42, 6)
+	face.Size = UDim2.fromOffset(42, 42)
+	face.Position = UDim2.fromOffset(40, 8)
 	face.BackgroundColor3 = Look.Night
 	face.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=48&h=48`
 	face.Parent = frame
-	Ui.corner(face, 19)
-	Ui.stroke(face, Ui.Colors.Outline, 2)
+	Ui.corner(face, 10)
+	Ui.stroke(face, Ui.Colors.Steel, 2)
 
-	local name = Look.leftLabel(frame, "PlayerName", Vector2.new(134, 23), Vector2.new(87, 4))
+	local name = Look.leftLabel(frame, "PlayerName", Vector2.new(wide - 91 - 84, 24), Vector2.new(91, 6))
 	name.Text = player.DisplayName
 	-- A long name is cut off with dots, not shrunk until nobody can read it.
 	name.TextScaled = false
-	name.TextSize = 18
+	name.TextSize = 19
 	name.TextTruncate = Enum.TextTruncate.AtEnd
-	local rebirths = Look.leftLabel(frame, "Rebirths", Vector2.new(134, 18), Vector2.new(87, 27), Ui.Colors.Soft)
 	Ui.coin({
 		Size = 22,
-		Position = UDim2.new(1, -78, 0.5, 0),
-		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(wide - 80, 7),
 		Parent = frame,
 	})
-	local coins =
-		Look.leftLabel(frame, "Coins", Vector2.new(46, 22), Vector2.new(WIDTH - 2 * EDGE - 51, 14), Ui.Colors.Gold)
-	return { Frame = frame, Place = place, Medal = medal, Name = name, Rebirths = rebirths, Coins = coins }
+	local coins = Look.leftLabel(frame, "Coins", Vector2.new(50, 22), Vector2.new(wide - 55, 7), Ui.Colors.Gold)
+	local rebirths = Look.leftLabel(frame, "Rebirths", Vector2.new(80, 18), Vector2.new(91, 33), Ui.Colors.Soft)
+	local pick = Look.leftLabel(frame, "Pickaxe", Vector2.new(104, 18), Vector2.new(wide - 109, 33))
+	Ui.pickIcon({
+		Size = 18,
+		Position = UDim2.fromOffset(wide - 132, 33),
+		Parent = frame,
+	})
+	return {
+		Frame = frame,
+		Place = place,
+		Medal = medal,
+		Crown = crown,
+		Name = name,
+		Rebirths = rebirths,
+		Coins = coins,
+		Pickaxe = pick,
+	}
 end
 
 function PlayerListController.init()
@@ -92,6 +133,7 @@ function PlayerListController.init()
 	panel.Active = true
 	panel.Parent = TopBar.getColumn()
 	Ui.chunky(panel, 18, 3)
+	Ui.bolts(panel, 12)
 
 	local header = Ui.button({
 		Name = "Header",
@@ -105,7 +147,14 @@ function PlayerListController.init()
 		padding:Destroy()
 	end
 	Ui.corner(header, 18)
-	local title = Look.leftLabel(header, "Title", Vector2.new(130, 28), Vector2.new(16, 8))
+	Ui.friendsIcon({
+		Size = 28,
+		Position = UDim2.fromOffset(12, 7),
+		Parent = header,
+	})
+	local title = Look.leftLabel(header, "Title", Vector2.new(88, 27), Vector2.new(46, 8))
+	-- Only seen while the list is open: the folded header ends before it.
+	Ui.hazard(header, UDim2.fromOffset(124, 16), UDim2.fromOffset(178, 13))
 	local arrow = Ui.label({
 		Name = "Arrow",
 		Text = "▲",
@@ -117,7 +166,7 @@ function PlayerListController.init()
 
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
-	list.Position = UDim2.fromOffset(EDGE, TopBar.HEIGHT + EDGE)
+	list.Position = UDim2.fromOffset(EDGE, TopBar.HEIGHT + EDGE - 1)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 4
@@ -142,11 +191,12 @@ function PlayerListController.init()
 		list.Size = UDim2.new(1, -2 * EDGE, 0, height(math.min(count, most)))
 		local size = if opened
 			then UDim2.fromOffset(WIDTH, TopBar.HEIGHT + 2 * EDGE + height(math.min(count, most)))
-			else UDim2.fromOffset(172, TopBar.HEIGHT)
+			else UDim2.fromOffset(TopBar.FOLDED, TopBar.HEIGHT)
 		if size == shownSize then
 			return
 		end
 		shownSize = size
+		TopBar.setFolded(not opened)
 		if quick then
 			panel.Size = size
 		else
@@ -177,10 +227,16 @@ function PlayerListController.init()
 			end
 			row.Frame.LayoutOrder = i
 			row.Place.Text = tostring(i)
+			row.Place.Position = UDim2.fromScale(0.5, if i == 1 then 0.68 else 0.5)
+			row.Crown.Visible = i == 1
 			row.Medal.BackgroundColor3 = MEDALS[i] or Ui.Colors.CardDeep
 			local ready = player:GetAttribute("DataLoaded") == true
 			local count = number(player, "Rebirths")
 			row.Rebirths.Text = if not ready then "Joining..." elseif count == 1 then "1 rebirth" else `{count} rebirths`
+			local equipped = player:GetAttribute("EquippedPickaxe")
+			local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
+			row.Pickaxe.Text = if pickaxe then pickaxe.DisplayName else ""
+			row.Pickaxe.TextColor3 = if pickaxe then pickaxe.Color:Lerp(Ui.Colors.Text, 0.45) else Ui.Colors.Soft
 			row.Coins.Text = Ui.shortNumber(number(player, "Coins"))
 		end
 		for player, row in rows do

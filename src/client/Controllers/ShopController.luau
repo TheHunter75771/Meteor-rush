@@ -495,8 +495,9 @@ local function buildCard(root: Frame)
 		Parent = root,
 	})
 	card.Active = true -- a tap on the card must not count as a tap on the item behind it
-	Ui.stroke(card, Ui.Colors.Outline, 4)
-	Ui.shade(card, 0.72)
+	Ui.chunky(card, 24, 4)
+	Ui.bolts(card, 13)
+	Ui.topper(card, 150)
 	local cardScale = Instance.new("UIScale")
 	cardScale.Parent = card
 
@@ -508,8 +509,7 @@ local function buildCard(root: Frame)
 		Corner = 18,
 		Parent = card,
 	})
-	Ui.stroke(header, Ui.Colors.Outline, 3)
-	Ui.shade(header, 0.7)
+	Ui.chunky(header, 18, 3)
 	local CENTER = Enum.TextXAlignment.Center
 	local name = text(header, "Name", UDim2.new(1, -24, 0, 34), UDim2.fromOffset(12, 6), CENTER)
 	local tag = text(header, "Tag", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 43), CENTER)
@@ -585,8 +585,7 @@ function ShopController.init()
 		Corner = 18,
 		Parent = root,
 	})
-	Ui.stroke(titleBox, Ui.Colors.Outline, 4)
-	Ui.shade(titleBox)
+	Ui.chunky(titleBox, 18, 4)
 	local title = text(titleBox, "Text", UDim2.new(1, -28, 0, 28), UDim2.fromOffset(14, 8), Enum.TextXAlignment.Center)
 	local coinBox = box({
 		Name = "Coins",
@@ -597,7 +596,7 @@ function ShopController.init()
 		Corner = 22,
 		Parent = root,
 	})
-	Ui.stroke(coinBox, Ui.Colors.Outline, 4)
+	Ui.chunky(coinBox, 22, 4)
 	Ui.coin({ Size = 32, Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = coinBox })
 	local coins = text(
 		coinBox,

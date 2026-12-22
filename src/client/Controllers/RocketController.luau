@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
+local FlyIn = require(script.Parent.Parent.FlyIn)
 
 local player = Players.LocalPlayer
 local tuning = Config.Rocket
@@ -97,8 +98,14 @@ local function lower(model: Model)
 	local parts: { BasePart } = {}
 	local homes: { CFrame } = {}
 	local touchable: { BasePart } = {}
+	local waiting: { () -> () } = {} -- shows the signs again
 	for _, thing in model:GetDescendants() do
+		local show = FlyIn.holdBack(thing)
+		if show then
+			table.insert(waiting, show)
+		end
 		if thing:IsA("BasePart") then
+			thing.LocalTransparencyModifier = 1
 			table.insert(parts, thing)
 			table.insert(homes, thing.CFrame)
 			if thing.CanCollide then
@@ -130,10 +137,17 @@ local function lower(model: Model)
 		local t = math.clamp((os.clock() - started) / tuning.LowerTime, 0, 1)
 		local eased = TweenService:GetValue(t, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut)
 		moveTo((1 - eased) * tuning.LowerHeight)
+		local modifier = FlyIn.fade(t)
+		for _, part in parts do
+			FlyIn.show(part, modifier)
+		end
 		if t >= 1 then
 			step:Disconnect()
 			for _, part in touchable do
 				part.CanCollide = true
+			end
+			for _, show in waiting do
+				show()
 			end
 			dust(CFrame.new(foot), size)
 			playSound(foot, Config.Sounds.BuildThud, 0.8, 0.45)
