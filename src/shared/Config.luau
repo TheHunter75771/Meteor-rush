@@ -2019,7 +2019,7 @@ Config.Sounds = {
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
 	Purchase = "rbxasset://sounds/volume_slider.ogg",
 	Click = "rbxasset://sounds/volume_slider.ogg", -- any button in the UI
-	BuildThud = "rbxasset://sounds/impact_explosion_03.mp3", -- a new piece of the refinery lands
+	BuildThud = "rbxasset://sounds/action_jump_land.mp3", -- a new rocket piece or the press hammer lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
 	Overdrive = "rbxasset://sounds/action_falling.ogg", -- the line speeds up; played fast
@@ -2046,6 +2046,13 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- The coin notes when you buy something, and the knock when a new piece lands.
+-- Until the newest World.ogg is uploaded, Sounds.Purchase and Sounds.BuildThud play.
+Config.PurchaseSounds = {
+	Volume = 0.6,
+	LandVolume = 0.5,
 }
 
 -- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run

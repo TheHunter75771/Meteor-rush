@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local BuySound = require(script.Parent.Parent.BuySound)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 
@@ -227,6 +228,9 @@ function UpgradeController.init()
 			busy = true
 			local ok, message = Remotes.get().BuyUpgrade:InvokeServer(upgrade.Id)
 			busy = false
+			if ok == true then
+				BuySound.bought()
+			end
 			if typeof(message) == "string" then
 				HudController.notify(message, if ok == true then "good" else "bad")
 			end

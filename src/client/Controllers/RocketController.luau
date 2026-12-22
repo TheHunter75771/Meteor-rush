@@ -136,7 +136,7 @@ local function lower(model: Model)
 				part.CanCollide = true
 			end
 			dust(CFrame.new(foot), size)
-			playSound(foot, Config.Sounds.BuildThud, 0.7, 0.8)
+			playSound(foot, Config.Sounds.BuildThud, 0.8, 0.45)
 			playSound(foot, Config.Sounds.BuildClank, 0.9, 0.7)
 		end
 	end)
