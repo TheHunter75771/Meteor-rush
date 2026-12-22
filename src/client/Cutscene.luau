@@ -126,22 +126,29 @@ function Cutscene.start(): Stage?
 	PromptLock.set(LOCK, true)
 	setControls(false)
 
+	-- The cover and the bars reach every edge, also beside a notch.
+	local back = Instance.new("ScreenGui")
+	back.Name = "CutsceneBack"
+	back.ResetOnSpawn = false
+	back.ScreenInsets = Enum.ScreenInsets.None
+	back.DisplayOrder = 20
+	back.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- The words and SKIP stay clear of it.
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Cutscene"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 20
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.DisplayOrder = 21
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local scale = Instance.new("UIScale")
 	scale.Scale = Ui.getScale()
 	scale.Parent = gui
-	-- A UIScale right inside a ScreenGui changes only offsets, so a scale of 1 is still
-	-- the whole screen.
-	local cover = box("Cover", gui, Color3.new(0, 0, 0), 1)
+	-- It changes only offsets, so in here a scale of 1 is still the whole width.
+	local cover = box("Cover", back, Color3.new(0, 0, 0), 1)
 	cover.Size = UDim2.fromScale(1, 1)
 	cover.BackgroundTransparency = 1
 	for _, top in { true, false } do
-		local bar = box("Bar", gui, Color3.new(0, 0, 0), 2)
+		local bar = box("Bar", back, Color3.new(0, 0, 0), 2)
 		bar.Size = UDim2.fromScale(1, BAR)
 		bar.Position = UDim2.fromScale(0, if top then 0 else 1 - BAR)
 	end
@@ -188,7 +195,9 @@ function Cutscene.start(): Stage?
 	skip.Activated:Connect(function()
 		skipped = true
 	end)
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local playerGui = player:WaitForChild("PlayerGui")
+	back.Parent = playerGui
+	gui.Parent = playerGui
 
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "CutsceneGrade"
@@ -272,6 +281,7 @@ function Cutscene.start(): Stage?
 		-- The player may have started or stopped sprinting since, which changes the lens.
 		SprintController.refresh()
 		grade:Destroy()
+		back:Destroy()
 		gui:Destroy()
 		SoundMix.hush(0)
 		setControls(true)
