@@ -583,6 +583,61 @@ local BUILD: { [string]: (kit: Kit) -> () } = {
 			hoop(kit, CFrame.new(0, y, 0), kit.Grip + 0.06, 10, 0.11, gold, M.Metal)
 		end
 	end,
+
+	SkinRocketeer = function(kit)
+		-- A porthole on each side, red stripes and nose cones on the arms, and fins with a
+		-- burning engine at the foot of the handle.
+		local red, steel, dark = kit.Skin.Grip, rgb(150, 160, 176), rgb(58, 64, 78)
+		local flame, hot = kit.Skin.Glow, rgb(255, 236, 160)
+		for _, side in SIDES do
+			local at = face(kit, side)
+			disc(kit, at, 0.74, 0.1, dark, M.Metal)
+			hoop(kit, at * CFrame.Angles(0, 0, QUARTER), 0.35, 14, 0.1, steel, M.Metal)
+			disc(kit, at * CFrame.new(0.05, 0, 0), 0.58, 0.08, rgb(70, 178, 240), M.Neon)
+			ball(kit, at * CFrame.new(0.08, 0.13, 0.12), 0.13, WHITE, M.Neon)
+			for i = 0, 7 do
+				local bolt = at * CFrame.Angles(i * math.pi / 4, 0, 0) * CFrame.new(0.08, 0.35, 0)
+				ball(kit, bolt, 0.075, WHITE, M.Metal)
+			end
+			for i = 0, 2 do
+				local stripe = arm(kit, side, 0.34 + i * 0.16, -0.14)
+				kit.Add(
+					Vector3.new(0.34 - i * 0.04, 0.36 - i * 0.05, 0.1),
+					stripe,
+					if i == 1 then dark else red,
+					M.SmoothPlastic
+				)
+			end
+			blade(
+				kit,
+				arm(kit, side, 0.86, -0.1) * CFrame.Angles(side * QUARTER, 0, 0),
+				0.5,
+				0.3,
+				red,
+				M.SmoothPlastic,
+				0.2
+			)
+		end
+		for i = 0, 3 do
+			local turn = CFrame.Angles(0, i * QUARTER, 0)
+			local fin = CFrame.new(0, -1.42, 0) * turn * CFrame.new(0, 0, kit.Grip + 0.14)
+			kit.Add(Vector3.new(0.07, 0.62, 0.34), fin * CFrame.Angles(0, math.pi, 0), red, M.SmoothPlastic, WEDGE)
+			kit.Add(Vector3.new(0.08, 0.08, 0.36), fin * CFrame.new(0, -0.33, 0), WHITE, M.SmoothPlastic)
+		end
+		for _, y in { -1.02, 0.7 } do
+			hoop(kit, CFrame.new(0, y, 0), kit.Grip + 0.05, 10, 0.1, steel, M.Metal)
+		end
+		-- The engine bell and its flame.
+		for i = 0, 2 do
+			hoop(kit, CFrame.new(0, -1.66 - i * 0.08, 0), kit.Grip * (0.8 + i * 0.25), 10, 0.1, dark, M.Metal)
+		end
+		for i = 0, 2 do
+			local down = CFrame.new(0, -1.78, 0) * CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.Angles(math.pi, 0, 0)
+			blade(kit, down, 0.72, 0.36, flame, M.Neon, 0.07)
+			blade(kit, down, 0.42, 0.22, hot, M.Neon, 0.1)
+		end
+		wind(kit, -0.95, 0.62, 2, 20, 0.06, { WHITE, steel }, M.SmoothPlastic)
+	end,
 }
 
 -- Adds the ornaments. Returns false for a skin that has none of its own.

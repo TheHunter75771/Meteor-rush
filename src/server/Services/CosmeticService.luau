@@ -169,6 +169,17 @@ function CosmeticService.giveSkin(player: Player, data: DataService.PlayerData, 
 	return given
 end
 
+-- Gives a skin that was earned and puts it on. Returns false if they already had it.
+-- The caller syncs the data afterwards.
+function CosmeticService.earnSkin(data: DataService.PlayerData, skinId: string): boolean
+	if Cosmetics.skin(skinId) == nil or data.Cosmetics.Owned[skinId] then
+		return false
+	end
+	data.Cosmetics.Owned[skinId] = true
+	data.Cosmetics.Worn.Skin = skinId
+	return true
+end
+
 -- Buying and wearing ------------------------------------------------------------------
 
 local function wear(player: Player, data: DataService.PlayerData, kind: Cosmetics.Kind, id: string)

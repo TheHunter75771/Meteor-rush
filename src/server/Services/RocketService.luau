@@ -13,6 +13,9 @@
 	    RocketRebirths  rebirths still needed before building (0 = none)
 	    RocketFree   true while testing in Studio (Config.Rocket.StudioTest)
 
+	- A finished rocket gives a title and a skin (Config.Rocket.Reward). Players who
+	  finished theirs before there was a reward get it when they join.
+
 	LaunchService launches the finished rocket.
 ]]
 
@@ -22,10 +25,13 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
 local Film = require(ReplicatedStorage.Shared.Film)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
+local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
+local QuestService = require(script.Parent.QuestService)
 local StepOn = require(script.Parent.StepOn)
 
 local RocketService = {}
@@ -80,6 +86,21 @@ function RocketService.isComplete(player: Player): boolean
 	return data ~= nil and Rocket.isComplete(ownedBy(player, data))
 end
 
+-- Call it before DataService.sync. A player's saves share their skins, so the skin comes
+-- once, and the title with every save's own rocket.
+local function reward(player: Player, data: DataService.PlayerData, justFinished: boolean): boolean
+	local isNew = CosmeticService.earnSkin(data, Config.Rocket.Reward.Skin)
+	if isNew or justFinished then
+		QuestService.giveTitle(player, data, Config.Rocket.Reward.Title)
+	end
+	return isNew
+end
+
+local function rewardText(): string
+	local skin = Cosmetics.get(Config.Rocket.Reward.Skin)
+	return `You earned the {if skin then skin.DisplayName else "new"} skin and the title "{Config.Rocket.Reward.Title}"!`
+end
+
 local function buy(player: Player, id: string): (boolean, string)
 	local piece = Rocket.get(id)
 	local data = DataService.getData(player)
@@ -103,9 +124,15 @@ local function buy(player: Player, id: string): (boolean, string)
 	end
 	data.Coins -= price
 	owned[id] = true
+	local finished = Rocket.isComplete(owned)
+	local isNew = finished and reward(player, data, true)
 	DataService.sync(player) -- also runs publish
-	if Rocket.isComplete(owned) then
-		return true, "The rocket is finished! It stands ready for launch day."
+	if finished then
+		Remotes.get().Notify:FireAllClients(`{player.DisplayName} finished building their rocket!`, "good")
+		return true,
+			if isNew
+				then `The rocket is finished! {rewardText()}`
+				else "The rocket is finished! It stands ready for launch day."
 	end
 	return true, `{piece.DisplayName} built! {Rocket.count(owned)} of {#Config.Rocket.Pieces} rocket pieces done.`
 end
@@ -152,6 +179,10 @@ function RocketService.init()
 		local data = DataService.getData(player)
 		if data then
 			publish(player, data)
+			if Rocket.isComplete(data.Rocket) and reward(player, data, false) then
+				DataService.sync(player)
+				Remotes.get().Notify:FireClient(player, `Thank you for building the rocket! {rewardText()}`, "good")
+			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

@@ -1032,6 +1032,8 @@ Config.Rocket = {
 		Volume = 0.9,
 		SoundRange = 1400, -- studs
 	},
+	-- For finishing the rocket. The skin is in Cosmetics.Exclusives, so nothing else gives it.
+	Reward = { Skin = "SkinRocketeer", Title = "Rocket Builder" },
 	-- 10,550,000 Coins in all. Players reach this after three rebirths, when Coins
 	-- come in fast, so each piece should still take a while to save up for.
 	Pieces = {
@@ -1626,7 +1628,7 @@ Config.Products = {
 		Robux = 49,
 		Kind = "Shower",
 		DisplayName = "Call a Meteor Shower",
-		Description = "A shower for the whole server (no Star Shards)",
+		Description = "2x ore for all. No Golden or Star Shards",
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }
@@ -2004,7 +2006,7 @@ Config.Shower = {
 	SpawnEvery = 1.5, -- seconds between meteors during the shower
 	MaxActive = 45, -- cap on meteors on the map during a shower
 	ShowerOreMultiplier = 2, -- shower meteors give this much more ore
-	GoldenChance = 0.1, -- chance a shower meteor is Golden
+	GoldenChance = 0.1, -- chance a shower meteor is Golden (never in a shower called with Robux: see ShowerService)
 	GoldenOreMultiplier = 5,
 	GoldenHealthMultiplier = 2.5, -- Golden meteors are tougher
 }
