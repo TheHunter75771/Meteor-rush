@@ -316,7 +316,7 @@ function StreakController.init()
 		end
 	end)
 
-	-- Someone who has never taken a reward doesn't get the window by itself: new
+	-- Someone who has never taken a reward hears about it later: new
 	-- players have enough to look at. One message after their first pickaxe quest
 	-- tells them what the red dot is for.
 	local told = false
@@ -337,13 +337,14 @@ function StreakController.init()
 	QuestController.onChanged(introduce)
 	introduce()
 
-	-- Opens once per visit, after the Welcome back card.
+	-- One message per visit, after the Welcome back card. The window would sit in the
+	-- middle of the view, so it only opens when someone asks for it.
 	task.delay(Config.Streak.OpenAfter, function()
 		while OfflineController.isOpen() or Ui.isFocused() do
 			task.wait(1)
 		end
 		if attribute("StreakLast") > 0 and Streaks.canClaim(attribute("StreakLast"), Streaks.today()) then
-			setOpen(true)
+			HudController.notify("Your daily reward is ready! Open Daily at the top.", "good", "Info")
 		end
 	end)
 end

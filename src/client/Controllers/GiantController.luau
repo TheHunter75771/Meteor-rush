@@ -3,26 +3,27 @@
 	GiantController: shows the giant meteor on screen.
 
 	Reads the Workspace attributes GiantService sets and shows:
-	- a bar at the top: the four layers, the time left, how many players are
-	  helping, and an arrow with the distance while you are far away,
+	- a small chip at the side with the time left and the way there,
+	- close to it, a bar at the top instead: the four layers, the time left and how
+	  many players are helping,
 	- a pillar of light over the spot, from the warning until it is gone.
 
 	All of this is visual and local. The server counts the hits and pays.
 ]]
 
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local TopBar = require(script.Parent.Parent.TopBar)
+local EventChip = require(script.Parent.Parent.EventChip)
+local Look = require(script.Parent.Parent.Look)
+local TopSpot = require(script.Parent.Parent.TopSpot)
 local Ui = require(script.Parent.Parent.Ui)
 local GateView = require(script.Parent.Parent.GateView)
 local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local HudController = require(script.Parent.HudController)
-local ShowerController = require(script.Parent.ShowerController)
 
 local GiantController = {}
 
@@ -36,8 +37,6 @@ function GiantController.setAway(on: boolean)
 		refresh()
 	end
 end
-
-local player = Players.LocalPlayer
 
 local layers = Config.Giant.Layers
 local HOT = Color3.fromRGB(255, 106, 74)
@@ -55,9 +54,9 @@ local function getPhase(): string
 	return if typeof(value) == "string" then value else "Idle"
 end
 
-local function formatTime(seconds: number): string
-	local s = math.max(0, math.ceil(seconds))
-	return string.format("%d:%02d", s // 60, s % 60)
+local function getSpot(): Vector3?
+	local value = Workspace:GetAttribute("GiantSpot")
+	return if typeof(value) == "Vector3" then value else nil
 end
 
 type Panel = {
@@ -65,7 +64,6 @@ type Panel = {
 	Title: TextLabel,
 	Time: TextLabel,
 	Note: TextLabel,
-	Arrow: TextLabel,
 	Fills: { Frame },
 }
 
@@ -73,7 +71,7 @@ local function buildPanel(): Panel
 	local frame = Instance.new("Frame")
 	frame.Name = "GiantPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	TopBar.onPlaced(function(below)
+	TopSpot.onMoved(function(below)
 		frame.Position = UDim2.new(0.5, 0, 0, below + 12)
 	end)
 	frame.Size = UDim2.fromOffset(400, PANEL_HEIGHT)
@@ -138,22 +136,13 @@ local function buildPanel(): Panel
 	local note = Ui.label({
 		Name = "Note",
 		Text = "",
-		Size = UDim2.fromOffset(340, 20),
+		Size = UDim2.new(1, -26, 0, 20),
 		Position = UDim2.fromOffset(13, 49),
 		Color = Ui.Colors.Soft,
 		Parent = frame,
 	})
 	note.TextXAlignment = Enum.TextXAlignment.Left
-	local arrow = Ui.label({
-		Name = "Arrow",
-		Text = "▲",
-		Size = UDim2.fromOffset(20, 20),
-		Position = UDim2.new(1, -22, 0, 59),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Color = CORE,
-		Parent = frame,
-	})
-	return { Frame = frame, Title = title, Time = timeLabel, Note = note, Arrow = arrow, Fills = fills }
+	return { Frame = frame, Title = title, Time = timeLabel, Note = note, Fills = fills }
 end
 
 local function buildPillar(): Part
@@ -174,19 +163,27 @@ end
 
 function GiantController.init()
 	local panel = buildPanel()
+	local chip = EventChip.new("GiantChip", 5, Look.icon("Giant"), HOT)
 	local pillar = buildPillar()
+	local close = false -- near enough for the big bar
+
+	-- It has to be a bit farther to go away again, so it doesn't flicker at the edge.
+	local function isClose(): boolean
+		local spot = getSpot()
+		local distance = if spot then EventChip.distanceTo(spot) else nil
+		return distance ~= nil and distance < Config.Giant.BarDistance + (if close then 20 else 0)
+	end
 
 	local function onPhase()
 		local phase = getPhase()
 		local active = phase ~= "Idle" and not onPlanet
-		local showBar = active and not GateView.isNear()
+		close = isClose()
+		local showBar = active and close and not GateView.isNear()
 		Ui.setOpen(panel.Frame, showBar)
-		-- Messages and the shower banner move down to make room.
-		local drop = if showBar then PANEL_HEIGHT + 20 else 0
-		HudController.setMessageDrop(drop)
-		ShowerController.setBannerDrop(drop)
-		local spot = Workspace:GetAttribute("GiantSpot")
-		if active and typeof(spot) == "Vector3" then
+		chip.setOpen(active and not showBar)
+		TopSpot.setDrop(if showBar then PANEL_HEIGHT + 20 else 0) -- messages make room
+		local spot = getSpot()
+		if active and spot then
 			-- A cylinder is long along X, so stand it up. It starts above the giant.
 			local bottom = if phase == "Landed" then Config.Giant.Size else 0
 			pillar.CFrame = CFrame.new(spot + Vector3.new(0, bottom + PILLAR_HEIGHT / 2, 0))
@@ -217,51 +214,28 @@ function GiantController.init()
 		local left = getNumber("GiantTime") - Workspace:GetServerTimeNow()
 		local layer = layers[getNumber("GiantLayer")]
 		local helpers = getNumber("GiantHelpers")
-		panel.Time.Text = formatTime(left)
-
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local spot = Workspace:GetAttribute("GiantSpot")
-		local distance = 0
-		if root and root:IsA("BasePart") and typeof(spot) == "Vector3" then
-			distance = ((spot - root.Position) * Vector3.new(1, 0, 1)).Magnitude
-		end
-		local far = distance > Config.Giant.CraterWidth
-		panel.Arrow.Visible = far
-		local where = if far then `{math.floor(distance / 5 + 0.5) * 5} m away` else nil
+		panel.Time.Text = EventChip.formatTime(left)
+		chip.set("Giant meteor", left, getSpot(), Config.Giant.CraterWidth)
 
 		if phase == "Warning" then
 			panel.Title.Text = "Giant meteor incoming!"
-			panel.Note.Text = where or "It lands right here. Stand back!"
+			panel.Note.Text = "It lands right here. Stand back!"
 		else
 			panel.Title.Text = if layer then `Giant meteor: {layer.Name}` else "Giant meteor"
 			local needed = Config.Giant.CorePlayers
 			if getNumber("GiantLayer") == #layers and helpers < needed then
 				panel.Note.Text = `The core takes {needed} players hitting it together`
 			else
-				local people = if helpers == 1 then "1 player helping" else `{helpers} players helping`
-				panel.Note.Text = if where then `{people}, {where}` else people
+				panel.Note.Text = if helpers == 1 then "1 player helping" else `{helpers} players helping`
 			end
-		end
-	end
-
-	-- Turns the arrow toward the giant, as seen from the camera.
-	local function pointArrow()
-		local camera = Workspace.CurrentCamera
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local spot = Workspace:GetAttribute("GiantSpot")
-		if camera and root and root:IsA("BasePart") and typeof(spot) == "Vector3" then
-			local away = (spot - root.Position) * Vector3.new(1, 0, 1)
-			local right = camera.CFrame.RightVector
-			local ahead = -right:Cross(Vector3.yAxis)
-			panel.Arrow.Rotation = math.deg(math.atan2(away:Dot(right), away:Dot(ahead)))
 		end
 	end
 
 	Workspace:GetAttributeChangedSignal("GiantPhase"):Connect(function()
 		if getPhase() == "Warning" then
 			GiantEffects.incoming()
+		elseif getPhase() == "Landed" and not onPlanet then
+			HudController.notify("The giant meteor landed! Follow the arrow.", "info", "None")
 		end
 		onPhase()
 		refreshBar()
@@ -279,11 +253,14 @@ function GiantController.init()
 		if getPhase() == "Idle" then
 			return
 		end
-		pointArrow()
+		chip.point(getSpot())
 		pillar.Transparency = 0.6 + math.sin(os.clock() * 3) * 0.12
 		elapsed += dt
 		if elapsed >= 0.2 then
 			elapsed = 0
+			if isClose() ~= close then
+				onPhase()
+			end
 			refreshText()
 		end
 	end)

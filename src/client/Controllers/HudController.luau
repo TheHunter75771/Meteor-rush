@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TopBar = require(script.Parent.Parent.TopBar)
+local TopSpot = require(script.Parent.Parent.TopSpot)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
 
@@ -20,10 +21,8 @@ local player = Players.LocalPlayer
 
 local HudController = {}
 
-local messagesTop = 24 -- just under the top bar
-local messageDrop = 0
-
-local toastFrame: Frame
+local POP_IN = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local POP_OUT = TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 
 local function attrNumber(name: string): number
 	local value = player:GetAttribute(name)
@@ -40,54 +39,32 @@ function HudController.notify(text: string, kind: string?, sound: string?)
 		UiSound.play(if kind == "good" then "Good" elseif kind == "bad" then "Bad" else "Info")
 	end
 
-	local toast = Instance.new("Frame")
-	toast.Name = "Toast"
-	toast.Size = UDim2.new(1, 0, 0, 40)
-	toast.BackgroundColor3 = color
-	toast.Parent = toastFrame
-	Ui.chunky(toast, 20, 3)
-	Ui.label({
-		Name = "Words",
-		Text = text,
-		Size = UDim2.new(1, -32, 0, 28),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = toast,
-	})
-	local pop = Instance.new("UIScale")
-	pop.Scale = 0.6
-	pop.Parent = toast
-	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-
-	-- Keep at most 3 messages on screen.
-	local toasts: { Frame } = {}
-	for _, child in toastFrame:GetChildren() do
-		if child:IsA("Frame") then
-			table.insert(toasts, child)
-		end
-	end
-	if #toasts > 3 then
-		toasts[1]:Destroy()
-	end
-
-	task.delay(2.5, function()
-		if toast.Parent then
-			local shrink = TweenService:Create(
-				pop,
-				TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In),
-				{ Scale = 0 }
-			)
-			shrink:Play()
-			shrink.Completed:Wait()
-			toast:Destroy()
-		end
-	end)
-end
-
--- Moves the messages down when something else sits under the top bar.
-function HudController.setMessageDrop(pixels: number)
-	messageDrop = pixels
-	toastFrame.Position = UDim2.new(0.5, 0, 0, messagesTop + messageDrop)
+	TopSpot.message(text, function(hold)
+		local toast = Instance.new("Frame")
+		toast.Name = "Toast"
+		toast.AnchorPoint = Vector2.new(0.5, 0)
+		toast.Size = UDim2.fromOffset(400, 40)
+		toast.Position = UDim2.fromScale(0.5, 0)
+		toast.BackgroundColor3 = color
+		toast.Parent = TopSpot.getHolder()
+		Ui.chunky(toast, 20, 3)
+		Ui.label({
+			Name = "Words",
+			Text = text,
+			Size = UDim2.new(1, -32, 0, 28),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Parent = toast,
+		})
+		local pop = Instance.new("UIScale")
+		pop.Scale = 0.6
+		pop.Parent = toast
+		TweenService:Create(pop, POP_IN, { Scale = 1 }):Play()
+		hold()
+		TweenService:Create(pop, POP_OUT, { Scale = 0 }):Play()
+		task.wait(POP_OUT.Time)
+		toast:Destroy()
+	end, kind == "bad")
 end
 
 function HudController.init()
@@ -193,23 +170,6 @@ function HudController.init()
 		Color = Ui.Colors.Soft,
 		Parent = refineryPlate,
 	})
-
-	-- Toasts under the top bar -------------------------------------------
-	toastFrame = Instance.new("Frame")
-	toastFrame.Name = "Toasts"
-	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
-	toastFrame.Size = UDim2.fromOffset(400, 136)
-	toastFrame.BackgroundTransparency = 1
-	toastFrame.Parent = Ui.getMessageScreen()
-	TopBar.onPlaced(function(below)
-		messagesTop = below
-		HudController.setMessageDrop(messageDrop)
-	end)
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 8)
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = toastFrame
 
 	-- Coins count up smoothly instead of jumping.
 	local shownCoins = Instance.new("NumberValue")

@@ -514,7 +514,7 @@ local function buildTracker()
 	-- On phones it sits high, clear of the thumb stick. On computers it sits lower,
 	-- clear of the chat window.
 	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	-- On a small phone, or one held upright, it goes under the event bar and the player list.
+	-- On a small phone, or one held upright, it goes under the top bar and the player list.
 	TopBar.onPlaced(function(_, narrow)
 		local tall = Ui.getScreen().AbsoluteSize.Y / Ui.getScale()
 		list.Position = if not phone
