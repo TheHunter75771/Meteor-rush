@@ -148,7 +148,7 @@ Config.Refinery = {
 	-- The ore on the belt is only for show. Lower these if phones lag.
 	MaxBeltOrePerSecond = 3, -- chunks put on the belt per second, at most
 	DepositChunks = 14, -- chunks that fly into the hopper when you drop ore
-	InteriorViewDistance = 300, -- studs: racks, office and other indoor detail aren't drawn past this
+	InteriorFlyDistance = 160, -- studs: new indoor pieces in warehouses farther away don't fly into place (see also Config.FarDetail)
 	BeltViewDistance = 210, -- studs: refineries farther away than this don't animate
 	-- Roblox turns uploaded pieces half way around, so the builders turn them back.
 	-- The village and nature pieces use this too.
@@ -251,6 +251,25 @@ Config.Settings = {
 	Defaults = { Effects = 10, Nature = 10, Graphics = "Auto", UiSize = "Normal" }, -- volumes go from 0 to 10
 	UiSizes = { Small = 0.85, Normal = 1, Big = 1.2 } :: { [string]: number }, -- times the normal size
 	LowQuality = 0.15, -- share of rain, plants, wildlife and foam left on low graphics
+}
+
+-- Small pieces of the map aren't drawn when they are too far away to notice, and lose
+-- their shadow sooner. A piece disappears at Near + its size x Look studs, so on a phone
+-- a crate (3 studs) goes at about 310 and its shadow at about 145. Raise Look if
+-- you see things pop in, lower it if a device is slow.
+Config.FarDetail = {
+	Near = 40, -- studs: everything this close is always drawn
+	Computer = { Look = 130, Shadow = 60 },
+	Phone = { Look = 90, Shadow = 35 },
+	Slowest = 0.55, -- share of those distances left on the slowest devices and on low graphics
+	AlwaysDrawn = 12, -- studs: bigger pieces are never hidden
+	AlwaysShadow = 20, -- studs: bigger pieces always keep their shadow
+	Thin = 0.5, -- a thin post or beam counts as at least this share of its length
+	Glowing = 3, -- lights and other glowing pieces count as this many times bigger
+	Skyline = 3, -- so do the pieces of the lookout tower, windmill and observatory
+	RockShadow = 0.5, -- rocks count as this many times their size when it comes to shadows
+	Sign = 3, -- studs: pieces with writing on them count as at least this big
+	Inside = 1.7, -- studs: what stands inside a warehouse counts as no bigger than this
 }
 
 -- The main menu: your avatar in the village square, with the statue behind it.

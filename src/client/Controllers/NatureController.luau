@@ -30,6 +30,8 @@ export type Region = "Hub" | "Forest" | "Lake" | "Canyon" | "Meadow"
 
 local WOODS_RANGE = 45 -- studs: trees closer than this count as woods around you
 
+local BEHIND = 25 -- studs behind the camera where trees stop moving (their crowns reach that far)
+
 local quality = 1
 
 function NatureController.quality(): number
@@ -135,7 +137,8 @@ local function pickTrees(eye: Vector3)
 	end
 end
 
-local function sway(now: number)
+-- Moving leaves also makes their shadow be drawn anew, so trees behind you wait.
+local function sway(now: number, view: CFrame)
 	local gust = WeatherController.gust()
 	local direction = WeatherController.windDirection()
 	local up = Vector3.yAxis
@@ -143,6 +146,9 @@ local function sway(now: number)
 	local parts: { BasePart } = {}
 	local places: { CFrame } = {}
 	for _, tree in swaying do
+		if (tree.Base - view.Position):Dot(view.LookVector) < -BEHIND then
+			continue
+		end
 		-- Bends downwind and wobbles; leaves shake a bit out of step.
 		local lean = gust * 0.022 + math.sin(now * 1.3 + tree.Phase) * (0.006 + gust * 0.02)
 		for i, leaf in tree.Leaves do
@@ -243,7 +249,7 @@ function NatureController.init()
 		swayTime += dt
 		if swayTime >= 0.05 then
 			swayTime = 0
-			sway(os.clock())
+			sway(os.clock(), camera.CFrame)
 		end
 
 		frames += 1

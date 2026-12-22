@@ -451,29 +451,6 @@ local function closeView(view: View)
 	views[view.plot] = nil
 end
 
--- Hides what is inside a far-away warehouse, so many bases stay smooth.
-local hiddenInteriors: { [Instance]: boolean } = {}
-local function refreshInterior(plot: Instance, distance: number)
-	local building = plot:FindFirstChild("Building")
-	local limit = Config.Refinery.InteriorViewDistance
-	for _, piece in if building then building:GetChildren() else {} do
-		if piece:GetAttribute("Inside") ~= true then
-			continue
-		end
-		local hidden = hiddenInteriors[piece] == true
-		-- The gap between the two limits stops it from flickering at the edge.
-		local hide = distance > (if hidden then limit - 20 else limit)
-		if hide ~= hidden then
-			hiddenInteriors[piece] = if hide then true else nil
-			for _, thing in piece:GetDescendants() do
-				if thing:IsA("BasePart") then
-					thing.LocalTransparencyModifier = if hide then 1 else 0
-				end
-			end
-		end
-	end
-end
-
 -- Opens and closes views as the camera moves around the map.
 local function refreshViews()
 	local camera = Workspace.CurrentCamera
@@ -487,9 +464,6 @@ local function refreshViews()
 		local floor = plot:FindFirstChild("Floor")
 		if not plot:IsA("Model") then
 			continue
-		end
-		if floor and floor:IsA("BasePart") then
-			refreshInterior(plot, (floor.Position - eye).Magnitude)
 		end
 		local near = floor ~= nil
 			and floor:IsA("BasePart")
@@ -506,11 +480,6 @@ local function refreshViews()
 	for plot, view in views do
 		if plot.Parent == nil then
 			closeView(view)
-		end
-	end
-	for piece in hiddenInteriors do
-		if piece.Parent == nil then
-			hiddenInteriors[piece] = nil
 		end
 	end
 end

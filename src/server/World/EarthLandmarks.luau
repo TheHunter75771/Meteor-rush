@@ -1258,6 +1258,14 @@ function EarthLandmarks.build(folder: Folder)
 	buildLanterns(folder)
 	buildFences(folder)
 	buildSigns(folder)
+	-- These stand out against the sky, so devices keep drawing their thin posts from
+	-- much farther away (see FarDetailController).
+	for _, name in { "LookoutTower", "Windmill", "RuinedObservatory" } do
+		local landmark = folder:FindFirstChild(name)
+		if landmark then
+			landmark:SetAttribute("Skyline", true)
+		end
+	end
 end
 
 return EarthLandmarks

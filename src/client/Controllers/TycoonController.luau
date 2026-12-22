@@ -116,8 +116,8 @@ local function dropIn(group: Instance)
 	end
 	local camera = Workspace.CurrentCamera
 	local distance = if camera then (camera.CFrame.Position - floor.Position).Magnitude else 0
-	if group:GetAttribute("Inside") == true and distance > Config.Refinery.InteriorViewDistance - 40 then
-		return -- BeltController hides or is about to hide it from here
+	if group:GetAttribute("Inside") == true and distance > Config.Refinery.InteriorFlyDistance then
+		return -- FarDetailController hides it from about here
 	end
 	local tuning = Config.Building
 	local falling: { Falling } = {}
