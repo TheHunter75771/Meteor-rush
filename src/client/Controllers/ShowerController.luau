@@ -107,6 +107,7 @@ function ShowerController.init()
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = pill,
 	})
+	local short = Ui.isPhone() -- there the picture has to say that it is about the shower
 	local pillLabel = Ui.label({
 		Name = "Value",
 		Text = "Shower in --:--",
@@ -164,7 +165,10 @@ function ShowerController.init()
 		elapsed = 0
 		local now = Workspace:GetServerTimeNow()
 		local phase = getPhase()
-		if phase == "Active" then
+		if short then
+			local at = getNumber(if phase == "Active" then "ShowerEndsAt" else "ShowerStartsAt")
+			pillLabel.Text = if at > 0 then formatTime(at - now) else "--:--"
+		elseif phase == "Active" then
 			pillLabel.Text = `Shower! {formatTime(getNumber("ShowerEndsAt") - now)}`
 		elseif phase == "Warning" then
 			pillLabel.Text = `Shower in {formatTime(getNumber("ShowerStartsAt") - now)}`

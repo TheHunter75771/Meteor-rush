@@ -225,7 +225,8 @@ function HudController.init()
 			then "Take your ore to your base!"
 			elseif queue > 0 then `Your refinery: {Ui.formatNumber(queue)} ore to go`
 			else ""
-		refineryPlate.Visible = refineryLabel.Text ~= ""
+		-- A phone only has room for what to do now.
+		refineryPlate.Visible = refineryLabel.Text ~= "" and (full or not Ui.isPhone())
 	end
 
 	for _, name in { "Coins", "Ore", "Capacity", "RefineryQueue" } do

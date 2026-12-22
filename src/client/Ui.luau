@@ -719,6 +719,23 @@ type Pop = {
 	Turn: number, -- goes up with every opening and closing
 }
 local pops: { [GuiObject]: Pop } = setmetatable({}, { __mode = "k" }) :: any
+local focused = false -- something fills the screen
+local windowsOpen = 0 -- how many windows (Ui.fit) are open
+
+-- On a phone, what you play with makes room for an open window.
+local function updateScreens()
+	local show: { [string]: boolean } = {
+		MeteorRushHUD = not focused,
+		MeteorRushTop = not focused,
+		MeteorRushPlay = not focused and windowsOpen == 0,
+	}
+	for name, on in show do
+		local gui = screens[name]
+		if gui then
+			gui.Enabled = on
+		end
+	end
+end
 
 local OPEN_FROM, CLOSE_TO = 0.7, 0.8
 local OPEN_INFO = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -805,6 +822,19 @@ function Ui.getScreen(): ScreenGui
 	return makeScreen("MeteorRushHUD", 0)
 end
 
+-- A phone or tablet without a keyboard. Its screen is small and shared with two thumbs,
+-- so it shows less at once than a computer does. This never changes while playing.
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+function Ui.isPhone(): boolean
+	return phone
+end
+
+-- For what you play with: thumb buttons, quest cards, boosts. On a phone all of it steps
+-- aside while a window is open. On a computer it is the same as Ui.getScreen.
+function Ui.getPlayScreen(): ScreenGui
+	return if Ui.isPhone() then makeScreen("MeteorRushPlay", -2) else Ui.getScreen()
+end
+
 -- For what stands level with Roblox's own buttons (see TopBar). Windows open over it.
 function Ui.getTopScreen(): ScreenGui
 	local gui = makeScreen("MeteorRushTop", -1)
@@ -883,6 +913,8 @@ function Ui.setOpen(frame: GuiObject, on: boolean)
 	local turn = pop.Turn
 	if pop.Fits then
 		UiSound.play(if on then "Open" else "Close")
+		windowsOpen += if on then 1 else -1
+		updateScreens()
 	end
 	if pop.Tween then
 		pop.Tween:Cancel()
@@ -919,7 +951,6 @@ function Ui.getScale(): number
 	return currentScale
 end
 
-local focused = false
 local focusListeners: { (boolean) -> () } = {}
 
 -- While something fills the screen (a shop), the HUD steps aside.
@@ -928,8 +959,7 @@ function Ui.setFocused(on: boolean)
 		return
 	end
 	focused = on
-	Ui.getScreen().Enabled = not on
-	Ui.getTopScreen().Enabled = not on
+	updateScreens()
 	for _, listener in focusListeners do
 		task.spawn(listener, on)
 	end
@@ -941,14 +971,14 @@ local touching: boolean? = nil
 local touchListeners: { (boolean) -> () } = {}
 function Ui.onTouch(listener: (touching: boolean) -> ())
 	if touching == nil then
-		touching = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		touching = Ui.isPhone()
 		UserInputService.LastInputTypeChanged:Connect(function(last)
 			local now = touching
 			if last == Enum.UserInputType.Touch then
 				now = true
 			elseif last == Enum.UserInputType.Keyboard or last == Enum.UserInputType.MouseButton1 then
 				-- A phone without a keyboard always keeps its buttons.
-				now = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+				now = Ui.isPhone()
 			end
 			if now ~= touching then
 				touching = now
@@ -964,6 +994,12 @@ end
 
 function Ui.isFocused(): boolean
 	return focused
+end
+
+-- Whether a message that comes by itself should wait: something fills the screen, or a
+-- phone has a window open.
+function Ui.isCovered(): boolean
+	return focused or (Ui.isPhone() and windowsOpen > 0)
 end
 
 function Ui.onFocus(listener: (boolean) -> ())

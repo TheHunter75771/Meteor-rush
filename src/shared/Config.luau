@@ -913,6 +913,7 @@ export type QuestNumbers = {
 
 Config.Quests = {
 	MaxActive = 3, -- quests a player can be on at once
+	UnfoldFor = 12, -- seconds the other cards stay on a phone after a tap on "more"
 	DailyMinutes = 3, -- a daily quest pays what the player's refinery earns in this many minutes
 	VisitDistance = 45, -- studs from the middle of a place that count as having found it
 	TalkDistance = 9, -- studs from a villager at which their name and Talk button appear (keep below GreetDistance)

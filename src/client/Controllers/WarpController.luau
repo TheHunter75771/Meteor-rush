@@ -108,7 +108,7 @@ function WarpController.init()
 		Size = UDim2.fromOffset(72, 72),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = WARP_COLOR,
-		Parent = Ui.getScreen(),
+		Parent = Ui.getPlayScreen(),
 	})
 	Ui.onTouch(function(touching)
 		-- On computers it is left of BEAM, above the Coin boosts in the corner.

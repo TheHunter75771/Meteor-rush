@@ -118,7 +118,7 @@ function SprintController.refresh()
 end
 
 local function buildButton()
-	local screen = Ui.getScreen()
+	local screen = Ui.getPlayScreen()
 	-- Left of the MINE button, so the right thumb can reach both.
 	local b = Ui.button({
 		Quiet = true,

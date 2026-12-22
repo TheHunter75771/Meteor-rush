@@ -7,7 +7,7 @@
 	stripes, and a metal plate for every player with their pickaxe on it.
 
 	Most rebirths first, then most Coins. Tap the header, or press Tab, to fold it
-	away. It starts folded on phones, where the room is needed.
+	away. On a phone it is not on the screen until you open it from the menu.
 ]]
 
 local Players = game:GetService("Players")
@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Look = require(script.Parent.Parent.Look)
+local MenuBar = require(script.Parent.Parent.MenuBar)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
@@ -194,6 +195,7 @@ function PlayerListController.init()
 			return
 		end
 		shownSize = size
+		panel.Visible = opened or not Ui.isPhone()
 		TopBar.setFolded(not opened)
 		if quick then
 			panel.Size = size
@@ -264,7 +266,19 @@ function PlayerListController.init()
 		end
 	end)
 
-	opened = UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled
+	if Ui.isPhone() then
+		opened = false
+		MenuBar.add({
+			Name = "PlayersButton",
+			Label = "Players",
+			Order = 50,
+			Color = Ui.Colors.Accent,
+			Icon = Ui.friendsIcon,
+			Activated = function()
+				setOpen(not opened)
+			end,
+		})
+	end
 	refresh()
 	resize(true)
 	Players.PlayerAdded:Connect(function()

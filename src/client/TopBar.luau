@@ -19,12 +19,15 @@ local Ui = require(script.Parent.Ui)
 
 local TopBar = {}
 
-TopBar.WIDTH = 424
+-- On a phone the gear and the player list are in the menu, and the shower timer is short.
+local PHONE = Ui.isPhone()
+
+TopBar.WIDTH = if PHONE then 363 else 424
 TopBar.HEIGHT = 48
 TopBar.COLUMN = 354
-TopBar.FOLDED = 172 -- the column when the player list is folded
+TopBar.FOLDED = if PHONE then 0 else 172 -- the column when the player list is folded
 TopBar.CHIP = 312 -- the small event chips under the player list
-TopBar.TIMER = 192
+TopBar.TIMER = if PHONE then 116 else 192
 TopBar.BUTTON = 56
 TopBar.GAP = 6
 
@@ -37,7 +40,7 @@ local SMALLEST_LINE = 0.8 -- smaller than this, and not everything goes on one l
 local SPACE = 14 -- between the three parts
 local NARROW = 1000 -- a small phone, or one held upright: things stack instead of sitting side by side
 local SPOT = 400 -- how wide messages and the giant meteor bar are, under the row
-local QUESTS = 352 -- where the quest cards at the left end, on phones
+local QUESTS = if PHONE then 322 else 352 -- where the quest cards at the left end, on phones
 local THUMB = 170 -- the MINE button at the right, which must stay free
 local BUTTONS = 58 -- how much the shower timer and menu buttons take under the row
 
@@ -93,7 +96,8 @@ local function place()
 	group.Position = UDim2.fromOffset(from + groupAt.X, groupAt.Y)
 	barScale.Scale = shrink
 	bar.Position = UDim2.fromOffset(from + middle, TOP)
-	local columnWidth = if folded then TopBar.FOLDED else TopBar.COLUMN
+	-- With the player list away, the event chips are what stands there on a phone.
+	local columnWidth = if not folded then TopBar.COLUMN elseif PHONE then TopBar.CHIP else TopBar.FOLDED
 	local clear = middle + half * shrink + EDGE <= wide - EDGE - columnWidth
 	side.Position =
 		UDim2.fromOffset(from + wide - EDGE, if clear then TOP else math.max(inset, TOP + TopBar.HEIGHT) + TOP)
@@ -114,7 +118,14 @@ local function place()
 		taken = math.max(taken, EDGE + groupWidth)
 	end
 	local clearAt = taken + 8 + SPOT / 2
-	shift = if clearAt <= wide - THUMB - SPOT / 2 then math.max(0, clearAt - wide / 2) else 0
+	if clearAt <= wide - THUMB - SPOT / 2 then
+		shift = math.max(0, clearAt - wide / 2)
+	else
+		shift = 0
+		if groupAt.X == EDGE then
+			below = math.max(below, BUTTONS) -- no room beside the left part, so under it
+		end
+	end
 	chipsClose = wide / 2 + shift + SPOT / 2 + EDGE > wide - EDGE - TopBar.CHIP
 	for _, listener in listeners do
 		task.spawn(listener, below, narrow)

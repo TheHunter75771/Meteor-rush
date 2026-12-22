@@ -77,7 +77,7 @@ local function buildPanel(): Panel
 	frame.Size = UDim2.fromOffset(400, PANEL_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Visible = false
-	frame.Parent = Ui.getScreen()
+	frame.Parent = Ui.getPlayScreen()
 	Ui.chunky(frame, 15, 3)
 	Ui.topper(frame, 130)
 
