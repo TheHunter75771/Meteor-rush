@@ -3,6 +3,9 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Services = script.Services
@@ -15,7 +18,21 @@ Players.CharacterAutoLoads = false
 -- Create the remotes before anything else so clients never wait on them.
 Remotes.get()
 
+-- Wally's packages come in two parts: a small link, and the package itself in _Index.
+-- A download that was cut off leaves only the link, and then no save can open.
+local function checkPackages()
+	local packages = ServerScriptService:FindFirstChild("ServerPackages")
+	if packages == nil or packages:FindFirstChild("_Index") == nil then
+		error(
+			"The ServerPackages folder is not complete, so saves can't open. "
+				.. "Close the start.cmd window, run start.cmd again, connect Rojo and press Play.",
+			0
+		)
+	end
+end
+
 local function startServices(): any
+	checkPackages()
 	require(Services.MeshAssets).startKit() -- warehouse, village and nature pieces, needed to build the world
 	require(Services.MapService).init() -- builds the world first
 	require(Services.SkyService).init() -- day and night, weather
@@ -62,11 +79,13 @@ local started = os.clock()
 local ok, problem = xpcall(startServices, debug.traceback)
 
 if not ok then
-	-- Players still spawn, and the error shows in red below.
-	Players.CharacterAutoLoads = true
-	for _, player in Players:GetPlayers() do
-		task.spawn(player.LoadCharacterAsync, player)
-	end
+	-- The loading page tells players (see MainMenu). What went wrong is only shown in Studio.
+	local firstLine = tostring(problem):match("^[^\n]+") or ""
+	Workspace:SetAttribute(
+		"StartProblem",
+		if RunService:IsStudio() then `{firstLine} (Details are in the Output.)` else ""
+	)
 	error(`[Meteor Rush] The server did not start properly: {problem}`)
 end
+Workspace:SetAttribute("ServerReady", true)
 print(string.format("[Meteor Rush] Server ready in %.1f seconds", os.clock() - started))

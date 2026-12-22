@@ -46,6 +46,9 @@ type Screen = {
 	stage: TextLabel,
 	percent: TextLabel,
 	tip: TextLabel,
+	card: Frame,
+	tag: Frame,
+	housing: Frame,
 	backdrop: Backdrop.Backdrop,
 	resized: RBXScriptConnection?,
 }
@@ -53,6 +56,7 @@ type Screen = {
 local screen: Screen? = nil
 local goal, shown = 0, 0
 local stageText = ""
+local failed = false -- it stays on a message for good
 local step: RBXScriptConnection? = nil
 local tipNumber = math.random(#TIPS)
 
@@ -252,6 +256,9 @@ local function build(): Screen
 		stage = stage,
 		percent = percent,
 		tip = tip,
+		card = card,
+		tag = tag,
+		housing = housing,
 		backdrop = backdrop,
 		resized = resized,
 	}
@@ -270,9 +277,12 @@ local function animate(view: Screen)
 	local tipAt = -math.huge
 	local function draw(dt: number)
 		local now = os.clock()
+		view.backdrop.step(dt)
+		if failed then
+			return
+		end
 		shown += (goal - shown) * math.min(1, dt * CREEP)
 		fillTo(view, shown)
-		view.backdrop.step(dt)
 		view.stage.Text = stageText .. string.rep(".", math.floor((now - started) * 2) % 4)
 		if now - tipAt > TIP_TIME then
 			tipAt = now
@@ -298,6 +308,29 @@ end
 function LoadingScreen.setStage(what: string, upTo: number)
 	stageText = what
 	goal = upTo
+end
+
+-- Swaps the bar and the tips for a message that stays. For when the game can't start.
+function LoadingScreen.fail(title: string, message: string)
+	LoadingScreen.show()
+	local view = screen
+	if view == nil then
+		return
+	end
+	failed = true
+	view.stage.Text = title
+	view.percent.Visible = false
+	view.housing.Visible = false
+	view.tag.Visible = false
+	view.card.Position = UDim2.fromOffset(0, 44)
+	view.card.Size = UDim2.new(1, 0, 0, 114)
+	view.tip.Position = UDim2.fromOffset(16, 10)
+	view.tip.Size = UDim2.new(1, -32, 1, -20)
+	view.tip.TextWrapped = true
+	view.tip.Text = message
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 28
+	limit.Parent = view.tip
 end
 
 function LoadingScreen.hide()

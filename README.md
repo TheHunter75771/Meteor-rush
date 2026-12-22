@@ -56,7 +56,7 @@ You only do this once per computer. `start.cmd` does steps 3 and 4 for you, and 
 2. In PowerShell, in the repo folder, run:
 
    ```powershell
-   wally install     # only needed when wally.toml changed, but it is safe to run every time
+   wally install     # only needed when wally.toml changed (start.cmd checks for you)
    rojo serve
    ```
 
@@ -167,7 +167,9 @@ selene src          # find common mistakes
 ## Troubleshooting
 
 - **`rojo serve` says ServerPackages not found:** run `wally install` first.
+- **The loading page says "The game could not start", or Output says `_Index is not a valid member`:** the package download was cut off. Close the `start.cmd` window and run `start.cmd` again. It downloads what is missing. Then connect Rojo and press Play.
 - **Output says `Roblox API services unavailable - data will not be saved`:** you opened a local `.rbxl` file instead of the published game, or *Enable Studio Access to API Services* is off.
+- **`rojo serve` says the address or port 34872 is already in use:** an older Rojo is still running. Run `start.cmd`, which offers to stop it.
 - **The game looks like an older version:** Rojo isn't connected (click *Plugins > Rojo > Connect*), or you're not on the latest `main` (run `start.cmd`, which checks for you).
 - **Shift doesn't toggle shift lock:** on purpose. Shift is the sprint key, so shift lock is turned off in `default.project.json`.
 - **Rojo button won't connect:** make sure the `rojo serve` window is still open, and that Studio and PowerShell are on the same computer.
