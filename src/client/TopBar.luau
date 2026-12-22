@@ -36,6 +36,9 @@ local SMALLEST = 0.6
 local SMALLEST_LINE = 0.8 -- smaller than this, and not everything goes on one line
 local SPACE = 14 -- between the three parts
 local NARROW = 1000 -- a small phone, or one held upright: things stack instead of sitting side by side
+local SPOT = 400 -- how wide messages and the giant meteor bar are, under the row
+local QUESTS = 352 -- where the quest cards at the left end, on phones
+local THUMB = 170 -- the MINE button at the right, which must stay free
 local BUTTONS = 58 -- how much the shower timer and menu buttons take under the row
 
 local row: Frame? = nil
@@ -47,6 +50,7 @@ local leftScale: UIScale? = nil
 local buttons = 0 -- in the menu bar
 local folded = false -- the player list
 local below, narrow = 40, false
+local shift, chipsClose = 0, false
 local listeners: { (number, boolean) -> () } = {}
 
 local function place()
@@ -99,6 +103,15 @@ local function place()
 	if narrow then
 		below = math.max(below, BUTTONS)
 	end
+	-- On a small phone the left part or the quest cards reach under the row. Then what
+	-- hangs there moves to the right. (Narrow screens already start below the left part.)
+	local taken = QUESTS
+	if groupAt.X == EDGE and not narrow then
+		taken = math.max(taken, EDGE + groupWidth)
+	end
+	local clearAt = taken + 8 + SPOT / 2
+	shift = if clearAt <= wide - THUMB - SPOT / 2 then math.max(0, clearAt - wide / 2) else 0
+	chipsClose = wide / 2 + shift + SPOT / 2 + EDGE > wide - EDGE - TopBar.CHIP
 	for _, listener in listeners do
 		task.spawn(listener, below, narrow)
 	end
@@ -184,6 +197,12 @@ end
 function TopBar.getColumn(): Frame
 	build()
 	return column :: Frame
+end
+
+-- For what hangs in the middle under the row (TopSpot): how far it stays right of the
+-- middle, and whether the event chips are in its way. Changes along with onPlaced.
+function TopBar.getSpot(): (number, boolean)
+	return shift, chipsClose
 end
 
 -- Runs now and whenever it changes, with how far below the top of the HUD screen

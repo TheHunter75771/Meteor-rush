@@ -28,20 +28,21 @@ local waiting: { Item } = {}
 local current: Item? = nil
 local since = 0 -- when the current message was last said
 local top, drop = 24, 0
-local narrow, chips = false, 0 -- on a narrow screen the event chips are in the way
-local movers: { (number) -> () } = {}
+local shift = 0 -- to the right of the middle, on a small phone
+local crowded, chips = false, 0 -- on a small screen the event chips are in the way
+local movers: { (number, number) -> () } = {}
 local holder: Frame? = nil
 
 local function getTop(): number
-	return top + (if narrow then chips else 0)
+	return top + (if crowded then chips else 0)
 end
 
 local function place()
 	if holder then
-		holder.Position = UDim2.new(0.5, 0, 0, getTop() + drop)
+		holder.Position = UDim2.new(0.5, shift, 0, getTop() + drop)
 	end
 	for _, move in movers do
-		move(getTop())
+		move(getTop(), shift)
 	end
 end
 
@@ -56,18 +57,19 @@ function TopSpot.getHolder(): Frame
 	frame.BackgroundTransparency = 1
 	frame.Parent = Ui.getMessageScreen()
 	holder = frame
-	TopBar.onPlaced(function(below, isNarrow)
-		top, narrow = below, isNarrow
+	TopBar.onPlaced(function(below)
+		top = below
+		shift, crowded = TopBar.getSpot()
 		place()
 	end)
 	return frame
 end
 
 -- For what hangs at the same spot (the giant meteor's bar): runs now and whenever it moves.
-function TopSpot.onMoved(move: (top: number) -> ())
+function TopSpot.onMoved(move: (top: number, shift: number) -> ())
 	TopSpot.getHolder()
 	table.insert(movers, move)
-	move(getTop())
+	move(getTop(), shift)
 end
 
 -- How much height the event chips take (EventChip).
@@ -138,6 +140,21 @@ function TopSpot.message(text: string, show: Show, first: boolean?)
 		end
 	end
 	add({ Text = text, Show = show }, first)
+end
+
+-- Takes a message back that is no longer true. Returns whether nobody has seen it yet.
+function TopSpot.cancel(text: string): boolean
+	if current and current.Text == text then
+		since = -math.huge
+		return false
+	end
+	for i, item in waiting do
+		if item.Text == text then
+			table.remove(waiting, i)
+			return true
+		end
+	end
+	return false
 end
 
 function TopSpot.card(show: () -> ())
