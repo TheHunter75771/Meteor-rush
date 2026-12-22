@@ -172,10 +172,12 @@ def paint(kit, angle, out, step_a, step_r, seed):
     h = kit.height(angle, out)
     shape = h.shape
     dr = np.gradient(h, axis=0) / step_r
-    da = np.gradient(h, axis=1) / step_a
+    # A row of the picture climbs and falls a little, so take that out of the slope across.
+    drift = np.gradient(out, axis=1)
+    da = (np.gradient(h, axis=1) - dr * drift) / step_a
     slope = np.hypot(dr, da) * UP / ACROSS * 1.02  # of the real mountain
-    wide = ndimage.gaussian_filter(h, 22)
-    middle = ndimage.gaussian_filter(h, 7)
+    wide = ndimage.gaussian_filter(h, (34, 22))
+    middle = ndimage.gaussian_filter(h, (11, 7))
     fine = ndimage.gaussian_filter(h, 2)
     hollow = np.clip((wide - h) / 11, -1, 1)  # 1 in gullies, -1 on ridges
     crease = np.clip((middle - h) / 3.2, -1, 1)
@@ -198,6 +200,8 @@ def paint(kit, angle, out, step_a, step_r, seed):
     # Beside the waterfall the stone is dark, like the wet cliff it falls from.
     wet = 1 - smooth(45, 210, np.abs(np.mod(angle - FALL + math.pi, math.tau) - math.pi) * (INNER + out) + out * 0.5 + 30 * n1)
     rock = rock * mix(np.ones(3), np.array([0.8, 0.84, 0.88]), wet[..., None])
+    # It is as rough as that cliff, too: pits and lumps one to three studs wide.
+    rock = rock * (1 + wet * (0.12 * n3 + 0.12 * n4))[..., None]
     warm = mix(color(158, 88, 60), color(186, 126, 90), smooth(-0.2, 0.5, layer + n2 * 0.4)[..., None])
     warm = warm * (1 + 0.1 * n2 + 0.1 * n3)[..., None]
     rock = mix(rock, warm, (red * (1 - smooth(95, 175, h + 14 * n1)))[..., None])
@@ -236,7 +240,7 @@ def paint(kit, angle, out, step_a, step_r, seed):
 
     # Relief finer than the mesh, and soft shadow in hollows and cracks.
     sharp_r = np.gradient(h - middle, axis=0) / step_r
-    sharp_a = np.gradient(h - middle, axis=1) / step_a
+    sharp_a = (np.gradient(h - middle, axis=1) - sharp_r * drift) / step_a
     relief = np.clip(sharp_r * -0.34 + sharp_a * 0.3, -0.34, 0.34)
     dark = 1 - 0.2 * np.clip(hollow, 0, 1) - 0.2 * np.clip(crease, 0, 1) - 0.12 * np.clip(scratch, 0, 1)
     bright = 1 + 0.1 * np.clip(-crease, 0, 1) + 0.06 * np.clip(-scratch, 0, 1)
@@ -409,12 +413,20 @@ def main():
     corner[split] = fresh
     faces = corner.reshape(-1, 3)
 
-    # Down the picture, every stud of the slope gets about the same number of pixels.
-    line = np.linspace(0, DEPTH, 600)
-    aa, oo = np.meshgrid(angles[::8], line)
-    steep = np.hypot(np.gradient(kit.height(aa, oo), line, axis=0), 1).mean(1)
-    long = np.concatenate([[0], np.cumsum((steep[1:] + steep[:-1]) / 2)])
+    # Down the picture, pixels are shared out by the length of the slope itself, at every
+    # angle, or steep rock would be stretched into streaks. Near slopes get the most.
+    line = np.linspace(0, DEPTH, 860)
+    aa, oo = np.meshgrid(angles, line)
+    steep = np.hypot(np.gradient(kit.height(aa, oo), line, axis=0), 1)
+    steep = ndimage.gaussian_filter(steep, (2, 3), mode=("nearest", "wrap")) / (1 + line[:, None] / 120)
+    long = np.concatenate([np.zeros((1, around)), np.cumsum((steep[1:] + steep[:-1]) / 2, 0)])
     long /= long[-1]
+
+    def down(angle, out):
+        """How far down the picture a place is, from 0 to 1."""
+        where = [out / DEPTH * (len(line) - 1), np.mod(angle, math.tau) / math.tau * around]
+        table = np.concatenate([long, long[:, :1]], 1)
+        return ndimage.map_coordinates(table, where, order=1, mode="nearest")
 
     wide = math.tau / SEGMENTS
     middle_angle = angle[faces[:, 0]]
@@ -436,13 +448,14 @@ def main():
         local = local.reshape(-1, 3)
         turn = np.mod(angle[used] - (s + 0.5) * wide + math.pi, math.tau) - math.pi
         u = 0.5 + turn / (wide * (1 + 2 * margin))
-        v = np.interp(out[used], line, long)
+        v = down(angle[used], out[used])
         grid_u = (np.arange(PIXELS) + 0.5) / PIXELS
         grid_a = (s + 0.5) * wide + (grid_u - 0.5) * wide * (1 + 2 * margin)
-        grid_o = np.interp(grid_u, long, line)
-        pa, po = np.meshgrid(grid_a, grid_o)
+        pa = np.broadcast_to(grid_a, (PIXELS, PIXELS))
+        columns = [np.interp(grid_u, down(np.full(len(line), at), line), line) for at in grid_a]
+        po = np.stack(columns, 1)
         step_a = (INNER + po) * wide * (1 + 2 * margin) / PIXELS
-        step_r = np.gradient(grid_o)[:, None]
+        step_r = np.maximum(np.gradient(po, axis=0), 1e-3)
         picture = paint(kit, pa, po, step_a, step_r, 100 + s * 20)
         name = f"Range{s + 1:02}"
         size, middle, weight = write(name, points[used], normals[used], np.stack([u, v], 1), local, picture)
