@@ -20,6 +20,7 @@ local settings = Config.Planet
 local CELL = 4
 local CHUNK = 24 -- cells written at once: small, so one doesn't make the server stutter
 local THICK = 44 -- studs of ground under the flat level, deeper than any crater
+local WATER = THICK + PlanetShape.RIVER_LEVEL -- the river's surface, from the bottom
 
 local M = Enum.Material
 local MATERIALS: { [PlanetShape.Ground]: Enum.Material } = {
@@ -36,13 +37,9 @@ PlanetTerrain.Scorched = M.Asphalt
 PlanetTerrain.Molten = M.Glacier
 
 local function setColors()
-	terrain:SetMaterialColor(M.Slate, Color3.fromRGB(112, 80, 148))
-	terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(66, 48, 94))
-	terrain:SetMaterialColor(M.Salt, Color3.fromRGB(164, 132, 192))
-	terrain:SetMaterialColor(M.Glacier, Color3.fromRGB(86, 206, 214))
-	terrain:SetMaterialColor(M.Concrete, Color3.fromRGB(44, 122, 128))
-	terrain:SetMaterialColor(M.Ice, Color3.fromRGB(206, 122, 168))
-	terrain:SetMaterialColor(M.Brick, Color3.fromRGB(126, 112, 150))
+	for ground, material in MATERIALS do
+		terrain:SetMaterialColor(material, settings.GroundColors[ground])
+	end
 end
 
 -- Writes one square, x0..x1 by z0..z1 in cells from the corner.
@@ -50,21 +47,24 @@ local function writeChunk(corner: Vector3, x0: number, x1: number, z0: number, z
 	local wide, deep = x1 - x0 + 1, z1 - z0 + 1
 	local heights: { { number } } = {}
 	local grounds: { { Enum.Material } } = {}
+	local wets: { { boolean } } = {}
 	local top = 0
 	local half = PlanetShape.REACH
 	for x = 1, wide do
 		local heightsX: { number } = {}
 		local groundsX: { Enum.Material } = {}
+		local wetsX: { boolean } = {}
 		for z = 1, deep do
 			local px, pz = (x0 + x - 0.5) * CELL - half, (z0 + z - 0.5) * CELL - half
 			local height, ground = PlanetShape.at(px, pz)
+			wetsX[z] = PlanetShape.isWet(px, pz, height)
 			-- Round, not square: nothing outside the ring of mountains.
 			height = if px * px + pz * pz > half * half then -1 else math.max(CELL, THICK + height)
 			heightsX[z] = height
 			groundsX[z] = MATERIALS[ground]
-			top = math.max(top, height)
+			top = math.max(top, height, if wetsX[z] then WATER else 0)
 		end
-		heights[x], grounds[x] = heightsX, groundsX
+		heights[x], grounds[x], wets[x] = heightsX, groundsX, wetsX
 	end
 	local layers = math.ceil(top / CELL)
 	if layers == 0 then
@@ -72,27 +72,31 @@ local function writeChunk(corner: Vector3, x0: number, x1: number, z0: number, z
 	end
 	local materials: { { { Enum.Material } } } = {}
 	local amounts: { { { number } } } = {}
+	local liquids: { { { number } } } = {}
 	for x = 1, wide do
 		local matsX: { { Enum.Material } } = {}
 		local amountsX: { { number } } = {}
+		local liquidsX: { { number } } = {}
 		for y = 1, layers do
+			local floor = (y - 1) * CELL
 			local matsY: { Enum.Material } = {}
 			local amountsY: { number } = {}
+			local liquidsY: { number } = {}
 			for z = 1, deep do
-				local solid = math.clamp((heights[x][z] - (y - 1) * CELL) / CELL, 0, 1)
+				local solid = math.clamp((heights[x][z] - floor) / CELL, 0, 1)
 				matsY[z] = if solid > 0 then grounds[x][z] else M.Air
 				amountsY[z] = solid
+				liquidsY[z] = if wets[x][z] and solid < 1 then math.clamp((WATER - floor) / CELL, 0, 1) else 0
 			end
-			matsX[y], amountsX[y] = matsY, amountsY
+			matsX[y], amountsX[y], liquidsX[y] = matsY, amountsY, liquidsY
 		end
-		materials[x], amounts[x] = matsX, amountsX
+		materials[x], amounts[x], liquids[x] = matsX, amountsX, liquidsX
 	end
 	local low = corner + Vector3.new(x0 * CELL, 0, z0 * CELL)
-	terrain:WriteVoxels(
+	terrain:WriteVoxelChannels(
 		Region3.new(low, low + Vector3.new(wide * CELL, layers * CELL, deep * CELL)),
 		CELL,
-		materials,
-		amounts
+		{ SolidMaterial = materials, SolidOccupancy = amounts, LiquidOccupancy = liquids }
 	)
 end
 

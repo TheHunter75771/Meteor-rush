@@ -101,4 +101,13 @@ return {
 		NumberRange.new(99.450, 99.900),
 		NumberRange.new(100.020, 100.470),
 	},
+	Lucky = {
+		NumberRange.new(100.590, 101.290),
+	},
+	Win = {
+		NumberRange.new(101.410, 103.410),
+	},
+	Find = {
+		NumberRange.new(103.530, 104.730),
+	},
 } :: { [string]: { NumberRange } }

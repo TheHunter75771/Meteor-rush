@@ -95,6 +95,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Move a player plot | `Config.Map.PlotSpots` (angle and distance; the land and trails follow) |
 | Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` and `PlotLength` |
 | Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
+| Change how often lucky hits happen and how strong they are | `Config.Mining.LuckyChance` / `LuckyPower` |
 | Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
 | Move lakes, trails, the river or landmarks | the lists at the top of `src/server/World/EarthShape.luau` |
 | Make days or nights longer, or turn the cycle off | `Config.DayCycle.DayLength` / `NightLength` / `Enabled` (`StudioSpeed` is for testing) |
@@ -113,6 +114,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
 | Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
 | Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change the card and confetti for a finished quest | `Config.Moments` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Make every screen and button bigger or smaller | `Config.Ui` |

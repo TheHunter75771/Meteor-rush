@@ -89,6 +89,10 @@ Config.Mining = {
 	Range = 12,
 	-- Extra grace (seconds) on the swing cooldown to forgive network lag.
 	CooldownTolerance = 0.08,
+	-- Lucky hits: now and then a swing goes much deeper. A meteor still holds the
+	-- same amount of ore, so this makes mining livelier, not richer.
+	LuckyChance = 0.05, -- chance per swing (0 = off)
+	LuckyPower = 3, -- times the damage
 }
 
 -- Refinery -------------------------------------------------------------------
@@ -1042,6 +1046,7 @@ Config.Planet = {
 	Spires = 26,
 	Arches = 5,
 	Boulders = 80,
+	RockFalls = 26, -- heaps of rock at the foot of the mountains
 	Plants = 110,
 	Vents = 10,
 	FloatingRocks = 16,
@@ -1106,14 +1111,31 @@ Config.Planet = {
 	Look = {
 		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
 		Brightness = 2.6,
-		OutdoorAmbient = Color3.fromRGB(128, 108, 168),
-		AtmosphereDensity = 0.27,
-		AtmosphereHaze = 1.5,
+		OutdoorAmbient = Color3.fromRGB(100, 98, 126),
+		AtmosphereDensity = 0.32,
+		AtmosphereHaze = 1.8,
 		AtmosphereGlare = 0.2,
-		AtmosphereColor = Color3.fromRGB(150, 104, 200),
-		AtmosphereDecay = Color3.fromRGB(74, 44, 128),
+		AtmosphereColor = Color3.fromRGB(142, 122, 160),
+		AtmosphereDecay = Color3.fromRGB(62, 56, 100),
 		Clouds = 0,
 	},
+	-- The river and the lake, on the device of whoever is there.
+	Water = {
+		Color = Color3.fromRGB(16, 84, 96),
+		Clearness = 0.72, -- 1 = you see straight to the bottom
+		Shine = 0.75, -- how much the sky mirrors in it (0 to 1)
+		Waves = 0.14, -- wave size (0 to 1)
+	},
+	-- The color of each kind of ground (PlanetShape says where it is).
+	GroundColors = {
+		Dust = Color3.fromRGB(122, 107, 116),
+		Dark = Color3.fromRGB(72, 65, 78),
+		Pale = Color3.fromRGB(172, 157, 154),
+		Ice = Color3.fromRGB(92, 158, 168),
+		Moss = Color3.fromRGB(62, 92, 82),
+		Coral = Color3.fromRGB(158, 108, 102),
+		Paving = Color3.fromRGB(136, 128, 130),
+	} :: { [string]: Color3 },
 	WindVolume = 0.35, -- the low wind you hear there
 }
 
@@ -1997,7 +2019,17 @@ Config.Effects = {
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
 	MaxCracksPerMeteor = 8, -- glowing impact marks left on a meteor (cracks: Config.Cracks)
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
+	HitPitchRise = 0.45, -- how much higher a hit sounds on a meteor that is about to break (0 = always the same)
+	LuckyVolume = 0.5, -- loudness of the bell on a lucky hit
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- The cards that celebrate a finished quest or a new find (client/Moments) -------
+
+Config.Moments = {
+	RewardTime = 2.4, -- seconds the card for a finished quest stays
+	Confetti = 26, -- paper pieces around it (0 = none)
+	Volume = 0.5, -- loudness of the fanfare and of the sound for a new find
 }
 
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---

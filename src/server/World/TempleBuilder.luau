@@ -34,13 +34,13 @@ local ONE = Vector3.one
 local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 local ABOUT = CFrame.Angles(0, math.pi, 0)
 
-local PALE = Color3.fromRGB(190, 174, 216)
-local DUSK = Color3.fromRGB(104, 84, 142)
-local DEEP = Color3.fromRGB(62, 48, 92)
-local GOLD = Color3.fromRGB(236, 178, 84)
-local PURPLE = Color3.fromRGB(170, 100, 255)
-local TEAL = Color3.fromRGB(70, 235, 225)
-local PINK = Color3.fromRGB(255, 120, 190)
+local PALE = Color3.fromRGB(190, 178, 168)
+local DUSK = Color3.fromRGB(116, 104, 112)
+local DEEP = Color3.fromRGB(60, 53, 66)
+local GOLD = Color3.fromRGB(190, 142, 78)
+local PURPLE = Color3.fromRGB(148, 98, 216)
+local TEAL = Color3.fromRGB(74, 202, 206)
+local PINK = Color3.fromRGB(216, 110, 168)
 local SCREEN = Color3.fromRGB(24, 17, 44)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -64,15 +64,15 @@ local function newFolder(parent: Instance, name: string): Folder
 	return folder
 end
 
--- A crystal cluster: a bright core in a clear shell, so its faces still show.
+-- A crystal cluster: a glowing core deep inside colored glass.
 local function crystals(folder: Instance, piece: string, at: CFrame, scale: number, color: Color3)
-	local core = place(folder, piece, at, Vector3.new(0.84, 0.97, 0.84) * scale, color, M.Neon)
-	local glass = place(folder, piece, at, ONE * scale, color:Lerp(WHITE, 0.25), M.Glass)
+	local core = place(folder, piece, at, Vector3.new(0.7, 0.93, 0.7) * scale, color:Lerp(Color3.new(), 0.3), M.Neon)
+	local glass = place(folder, piece, at, ONE * scale, color, M.Glass)
 	if core then
 		core.CastShadow = false
 	end
 	if glass then
-		glass.Transparency = 0.45
+		glass.Transparency = 0.3
 		glass.CastShadow = false
 	end
 end
@@ -128,7 +128,7 @@ end
 local function buildDeck(site: Folder, base: CFrame)
 	place(site, "TempleCurb", base, ONE, DUSK, M.Marble)
 	place(site, "TempleSlabs1", base, ONE, PALE, M.Marble)
-	place(site, "TempleSlabs2", base, ONE, DUSK:Lerp(PALE, 0.35), M.Marble)
+	place(site, "TempleSlabs2", base, ONE, DUSK:Lerp(PALE, 0.72), M.Marble)
 	place(site, "TempleSteps", base, ONE, PALE, M.Marble)
 	-- A gentle hidden ramp over the steps.
 	local ramp = solid(site, Vector3.new(17.6, 0.4, 7.2), base * CFrame.new(0, -0.95, 26.6) * CFrame.Angles(0.25, 0, 0))
@@ -144,6 +144,40 @@ local function buildDeck(site: Folder, base: CFrame)
 				if i % 2 == 0 then TEAL else PINK,
 				M.Neon
 			)
+		end
+	end
+end
+
+-- What the wind and the years left around the deck: rubble, moss and grass, thickest
+-- against the stone. The front stays clear for walking.
+local function buildEdges(site: Folder, base: CFrame, index: number)
+	local random = Random.new(index * 31)
+	local wide, deep = Temple.Size.X / 2, Temple.Size.Z / 2
+	for i = 1, 30 do
+		local out = random:NextNumber(0.4, 4)
+		local spot: CFrame
+		if i % 3 == 0 then -- the short sides
+			local side = if i % 2 == 0 then 1 else -1
+			spot = base * CFrame.new(side * (wide + out), 0, random:NextNumber(-deep, deep))
+		elseif i % 3 == 1 then
+			spot = base * CFrame.new(random:NextNumber(-wide, wide), 0, -deep - out)
+		else
+			local side = if i % 2 == 0 then 1 else -1
+			spot = base * CFrame.new(side * random:NextNumber(13, wide), 0, deep + out)
+		end
+		local at = CFrame.new((WorldParts.groundAt(spot.X, spot.Z)))
+			* CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0)
+		local green = Color3.fromRGB(76, 110, 88):Lerp(DUSK, random:NextNumber(0, 0.4))
+		local size = ONE * random:NextNumber(0.9, 2)
+		if i % 5 == 0 then
+			local turn = CFrame.Angles(random:NextNumber(-0.4, 0.4), 0, random:NextNumber(-0.4, 0.4))
+			place(site, "CrateBox", at * turn, Vector3.new(0.45, 0.28, 0.34) * size.X, PALE:Lerp(DUSK, 0.6), M.Slate)
+		elseif i % 5 == 1 then
+			place(site, `Tufts{1 + i % 2}`, at, size, green, M.Grass)
+		elseif i % 5 == 2 then
+			place(site, `Pebbles{1 + i % 2}`, at, size, DUSK, M.Slate)
+		else
+			place(site, `Moss{1 + i % 2}`, at * CFrame.new(0, -0.1, 0), size, green, M.Grass)
 		end
 	end
 end
@@ -173,7 +207,7 @@ end
 local function buildVault(site: Folder, base: CFrame)
 	local at = base * CFrame.new(Temple.VaultX, DECK, 0)
 	place(site, "TempleVault", at, ONE, PALE, M.Marble)
-	place(site, "TempleDome", at, ONE, Color3.fromRGB(122, 70, 214), M.Foil)
+	place(site, "TempleDome", at, ONE, Color3.fromRGB(70, 104, 100), M.CorrodedMetal)
 	place(site, "TempleDomeRibs", at, ONE, GOLD, M.Metal)
 	place(site, "TempleVaultDoor", at, ONE, DEEP, M.Metal)
 	detail(site, "VaultLight", ONE * 1.5, at * CFrame.new(0, 12, 0), Color3.fromRGB(255, 217, 138), M.Neon, {
@@ -247,6 +281,7 @@ function TempleBuilder.build(parent: Instance, index: number): Model
 	lot.PrimaryPart = floor
 	local site = newFolder(lot, "Site")
 	buildDeck(site, base)
+	buildEdges(site, base, index)
 	buildBelt(site, base)
 	buildVault(site, base)
 	buildBasin(site, base)

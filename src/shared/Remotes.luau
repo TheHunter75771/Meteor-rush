@@ -29,7 +29,7 @@
 
 	Server -> Client
 		Notify (RemoteEvent)        (text: string, kind: "info" | "good" | "bad")
-		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3) -- sent to everyone
+		MeteorHit (RemoteEvent)     (meteorId: string, minerUserId: number, oreGained: number, broken: boolean, position: Vector3, lucky: boolean) -- sent to everyone
 		MeteorFalling (RemoteEvent) (meteorId: string, star: number, landing: Vector3, size: number, kind: string, fallsAt: number) -- sent to everyone; fallsAt is server time
 		MeteorLanded (RemoteEvent)  (groundPosition: Vector3, size: number, kind: string) -- sent to everyone, for impact effects
 		BookFind (RemoteEvent)      (findId: string, count: number) -- something for the collection book; count 1 = the first one

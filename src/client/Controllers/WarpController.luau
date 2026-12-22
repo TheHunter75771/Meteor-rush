@@ -108,7 +108,8 @@ function WarpController.init()
 		Parent = Ui.getScreen(),
 	})
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -228, 1, -176) else UDim2.new(1, -196, 1, -24)
+		-- On computers it is left of BEAM, above the Coin boosts in the corner.
+		button.Position = if touching then UDim2.new(1, -228, 1, -176) else UDim2.new(1, -200, 1, -138)
 		-- On a phone, messages under the giant meteor bar would cover the menu's title.
 		panel.Position = UDim2.new(0.5, 0, 0.5, if touching then 36 else 0)
 	end)
