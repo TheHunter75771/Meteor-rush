@@ -322,9 +322,7 @@ end
 
 -- The ramp is folded up against the door until the lander stands. `RampHinge` is where
 -- it hangs, measured from the lander's feet.
-Launch.RampParts = {} :: { [string]: boolean }
-Launch.RampParts.LanderRamp, Launch.RampParts.LanderTreads = true, true
---X{ LanderRamp = true, LanderTreads = true }
+Launch.RampParts = { LanderRamp = true, LanderTreads = true } :: { [string]: boolean }
 Launch.RampHinge = CFrame.new(0, 4.5, -4.85)
 local RAMP_FOLDED = rad(128)
 
