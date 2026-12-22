@@ -15,6 +15,7 @@
 	PlanetService decides when. They never count as Earth's.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -424,6 +425,7 @@ local function brokenRock(size: number, at: CFrame, color: Color3, material: Enu
 		block.CanCollide = false
 		block.CanQuery = false
 		block.CanTouch = false
+		CollectionService:AddTag(block, "StepStone") -- like the real stones, see NatureKit.place
 		block.Parent = folder
 		rock = block
 	end
