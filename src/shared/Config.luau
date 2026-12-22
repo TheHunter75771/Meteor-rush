@@ -1093,6 +1093,117 @@ Config.Planet = {
 	WindVolume = 0.35, -- the low wind you hear there
 }
 
+-- The second refinery --------------------------------------------------------------
+-- Every player has a lot on Vesper with a refinery of its own, bought piece by piece
+-- like the one on Earth. It only takes ore mined on the planet, and stays through
+-- rebirths. Never rename an Id: saves remember them.
+
+export type TempleSpot = { X: number, Z: number }
+
+Config.Temple = {
+	-- One lot for each plot on Earth, in studs from the middle of the planet.
+	Spots = {
+		{ X = 40, Z = 330 },
+		{ X = 125, Z = 210 },
+		{ X = -210, Z = 255 },
+		{ X = 230, Z = -75 },
+		{ X = -230, Z = -85 },
+		{ X = 65, Z = -300 },
+	} :: { TempleSpot },
+	FlatRadius = 50, -- studs of level ground around each lot's middle
+	ViewDistance = 220, -- studs: refineries farther away than this don't animate
+
+	-- Coins for one ore, before the planet ore's own worth. A full refinery on Earth
+	-- pays about 15, so this one is a little better from the start.
+	CoinsPerOre = 16,
+	BeltSpeed = 9, -- studs per second
+	-- Coins per ore = CoinsPerOre x the Ring's value, plus the Bell's bonus, plus the
+	-- bonus of the pieces below.
+	Machines = {
+		Basin = {
+			Id = "Basin",
+			DisplayName = "Ore Basin",
+			Description = "Hold more ore from the planet",
+			Unit = "ore",
+			Order = 1,
+			Color = Color3.fromRGB(110, 190, 255),
+			Format = "holds %g ore",
+			Levels = {
+				{ Value = 2000, Price = 0 },
+				{ Value = 4000, Price = 200000 },
+				{ Value = 8000, Price = 500000 },
+				{ Value = 14000, Price = 1000000 },
+				{ Value = 24000, Price = 2000000 },
+			},
+		},
+		Rollers = {
+			Id = "Rollers",
+			DisplayName = "Crystal Rollers",
+			Description = "Crush ore faster",
+			Unit = "ore/s",
+			Order = 2,
+			Color = Color3.fromRGB(186, 110, 255),
+			Format = "%g ore/s",
+			Levels = {
+				{ Value = 15, Price = 0 },
+				{ Value = 22, Price = 300000 },
+				{ Value = 30, Price = 700000 },
+				{ Value = 42, Price = 1500000 },
+				{ Value = 60, Price = 2500000 },
+			},
+		},
+		Ring = {
+			Id = "Ring",
+			DisplayName = "Heart Ring",
+			Description = "Ore that passes the star is worth more",
+			Unit = "x value",
+			Order = 3,
+			Color = Color3.fromRGB(255, 120, 190),
+			After = "Rollers",
+			Format = "x%g value",
+			Levels = {
+				{ Value = 1, Price = 0 },
+				{ Value = 1.1, Price = 400000 },
+				{ Value = 1.2, Price = 1200000 },
+				{ Value = 1.3, Price = 3000000 },
+				{ Value = 1.4, Price = 5000000 },
+				{ Value = 1.5, Price = 8000000 },
+			},
+		},
+		Bell = {
+			Id = "Bell",
+			DisplayName = "Song Bell",
+			Description = "Ring ore into bars for bonus Coins",
+			Unit = "% bonus",
+			Order = 4,
+			Color = Color3.fromRGB(70, 235, 225),
+			After = "Ring",
+			Format = "+%g%% Coins",
+			Levels = {
+				{ Value = 0, Price = 0 },
+				{ Value = 4, Price = 300000 },
+				{ Value = 8, Price = 900000 },
+				{ Value = 12, Price = 2000000 },
+				{ Value = 16, Price = 3500000 },
+				{ Value = 20, Price = 5000000 },
+			},
+		},
+	} :: { [string]: UpgradeConfig },
+
+	BonusPerPiece = 3, -- % more Coins here for each piece
+	ButtonsShown = 3, -- how many of these have a button at a time
+	Pieces = {
+		{ Id = "Lamps", DisplayName = "Crystal lamps", Price = 250000 },
+		{ Id = "Gate", DisplayName = "Singing gate", Price = 500000 },
+		{ Id = "Garden", DisplayName = "Crystal gardens", Price = 900000 },
+		{ Id = "Columns", DisplayName = "Builder columns", Price = 1400000 },
+		{ Id = "Arches", DisplayName = "Stone arches", Price = 2000000, Needs = { "Columns" } },
+		{ Id = "Banners", DisplayName = "Banners", Price = 2800000, Needs = { "Columns" } },
+		{ Id = "Stones", DisplayName = "Floating stones", Price = 3600000 },
+		{ Id = "Star", DisplayName = "Little Heart", Price = 4500000, Needs = { "Gate" } },
+	} :: { BuildingPiece },
+}
+
 -- Collection book ----------------------------------------------------------------
 -- What can be found is in Shared/Book. Every broken meteor can turn up one ore
 -- that belongs to that part of the map.

@@ -35,6 +35,7 @@ local Drones = require(ReplicatedStorage.Shared.Drones)
 local Film = require(ReplicatedStorage.Shared.Film)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Temple = require(ReplicatedStorage.Shared.Temple)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local SaveSlots = require(script.Parent.Parent.SaveSlots)
 
@@ -49,6 +50,15 @@ export type PlayerData = {
 	Planet: {
 		Visited: boolean, -- has been there
 		Mined: { [string]: number }, -- ore mined there, by ore id
+		Carried: number, -- how much of the ore in the backpack is from there
+	},
+	-- The refinery on the planet (see Shared/Temple). Kept through rebirths.
+	Temple: {
+		Queue: number,
+		Belt: number,
+		Rich: { Queue: number, Belt: number }, -- like Rich above
+		Levels: { [string]: number }, -- machine id -> level
+		Built: { [string]: boolean }, -- pieces bought
 	},
 	OwnedPickaxes: { [string]: boolean },
 	EquippedPickaxe: string,
@@ -105,7 +115,8 @@ local TEMPLATE = {
 	RefineryQueue = 0,
 	OnBelt = 0,
 	Rich = { Bag = 0, Queue = 0, Belt = 0 },
-	Planet = { Visited = false, Mined = {} },
+	Planet = { Visited = false, Mined = {}, Carried = 0 },
+	Temple = { Queue = 0, Belt = 0, Rich = { Queue = 0, Belt = 0 }, Levels = {}, Built = {} },
 	Charge = 0,
 	Overdrive = 0,
 	OwnedPickaxes = { [Config.StarterPickaxe] = true },
@@ -335,12 +346,22 @@ local function sanitize(data: PlayerData)
 	rich.Bag = math.clamp(rich.Bag, 0, data.Ore * most)
 	rich.Queue = math.clamp(rich.Queue + rich.Belt, 0, data.RefineryQueue * most)
 	rich.Belt = 0
+	data.Planet.Carried = math.clamp(data.Planet.Carried, 0, data.Ore)
+	local temple = data.Temple
+	temple.Queue = math.max(0, temple.Queue) + math.max(0, temple.Belt)
+	temple.Belt = 0
+	temple.Rich.Queue = math.clamp(temple.Rich.Queue + temple.Rich.Belt, 0, temple.Queue * most)
+	temple.Rich.Belt = 0
+	for id in Config.Temple.Machines do
+		temple.Levels[id] = Temple.levelOf(temple.Levels, id)
+	end
 	data.Charge = Overdrive.add(data.Charge, 0)
 	data.Overdrive = Overdrive.add(data.Overdrive, 0)
 end
 
 -- Everything a rebirth takes away goes back to how a new player has it. What
--- isn't named here stays: quests, titles, the rocket, the collection book, stats and anything added
+-- isn't named here stays: quests, titles, the rocket, the refinery on
+-- the planet, the collection book, stats and anything added
 -- to the save later. It never waits, so a save can't catch it halfway.
 -- `isTest` keeps a copy of the old save, which comes back at the next join.
 function DataService.startOver(data: PlayerData, isTest: boolean)
@@ -352,6 +373,7 @@ function DataService.startOver(data: PlayerData, isTest: boolean)
 	data.RefineryQueue = 0
 	data.OnBelt = 0
 	data.Rich = SaveSlots.copy(TEMPLATE.Rich)
+	data.Planet.Carried = 0
 	data.Charge = 0
 	data.Overdrive = 0
 	data.OwnedPickaxes = SaveSlots.copy(TEMPLATE.OwnedPickaxes)

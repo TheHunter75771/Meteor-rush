@@ -34,6 +34,9 @@ local flats: { Config.PlanetPlace } = {
 for _, pad in settings.CargoPads do
 	table.insert(flats, { X = pad.X, Z = pad.Z, Radius = 15 })
 end
+for _, spot in Config.Temple.Spots do
+	table.insert(flats, { X = spot.X, Z = spot.Z, Radius = Config.Temple.FlatRadius })
+end
 
 -- Studs to the edge of the nearest flat place, for a spot measured from the middle
 -- of the planet. Negative = on one.

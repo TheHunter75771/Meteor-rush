@@ -44,8 +44,30 @@ def box(mesh, low, high):
     mesh.flat((x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1))
 
 
+def outside(mesh, first):
+    """Makes every face since triangle `first` look away from their shared middle. For
+    one solid shape without dents: a face that looks inward can't be seen in the game."""
+    since = mesh.triangles[first:]
+    used = {i for t in since for i in t}
+    middle = mul(tuple(sum(mesh.points[i][k] for i in used) for k in range(3)), 1 / len(used))
+    done, seen = [], set()
+    for t in since:
+        a, b, c = (mesh.points[i] for i in t)
+        out = sub(mul(add(add(a, b), c), 1 / 3), middle)
+        if kit.dot(kit.cross(sub(b, a), sub(c, a)), out) < 0:
+            t = (t[0], t[2], t[1])
+        for i in t:
+            if kit.dot(mesh.normals[i], out) < 0:
+                mesh.normals[i] = mul(mesh.normals[i], -1)
+        if frozenset(t) not in seen:  # a leaf has every face twice
+            seen.add(frozenset(t))
+            done.append(t)
+    mesh.triangles[first:] = done
+
+
 def beam(mesh, a, b, wide, tall):
     """A square bar from a to b."""
+    first = len(mesh.triangles)
     along = unit(sub(b, a))
     side, up = frame(along)
 
@@ -60,6 +82,7 @@ def beam(mesh, a, b, wide, tall):
         mesh.flat(near[k], near[j], far[j], far[k])
     mesh.flat(*near[::-1])
     mesh.flat(*far)
+    outside(mesh, first)
 
 
 def rod(mesh, a, b, radius, sides=8):
@@ -534,6 +557,7 @@ def lantern_tree(name, height, wide, lean):
 
 def chipped(mesh, rng, corners, chance=0.35):
     """A slab from eight corners (four below, four above), with some corners broken off."""
+    first = len(mesh.triangles)
     low, high = corners[:4], corners[4:]
     top = []
     for k in range(4):
@@ -552,6 +576,7 @@ def chipped(mesh, rng, corners, chance=0.35):
     for k in range(4):
         j = (k + 1) % 4
         mesh.flat(low[k], high[k], high[j], low[j])
+    outside(mesh, first)
 
 
 RUNES = (  # strokes on a grid of 2 by 3
@@ -588,9 +613,12 @@ def monolith(name, height, wide, thick, signs):
 
     for a, b in zip(rows[:-2], rows[1:-1]):
         low, high = corners(a), corners(b)
+        first = len(stone.triangles)
         for k in range(4):
             j = (k + 1) % 4
             stone.flat(low[k], high[k], high[j], low[j])
+        if a[0] != b[0]:
+            outside(stone, first)
     chipped(stone, rng, corners(rows[-2]) + corners(rows[-1]), 0.6)
     for side in (-1, 1):  # raised frame and signs
         z = side * (thick / 2 * 0.93)
@@ -624,11 +652,13 @@ def ruin_gate():
 
         mid = (a + b) / 2
         loop = [(a, inner), (mid, inner), (b, inner), (b, high), (mid, high * 1.004), (a, high)]
+        first = len(stone.triangles)
         for z in (-deep, deep):
             face = [at(t, r, z) for t, r in loop]
             stone.flat(*(face if z > 0 else face[::-1]))
         for (t0, r0), (t1, r1) in zip(loop, loop[1:] + loop[:1]):
             stone.flat(at(t0, r0, -deep), at(t1, r1, -deep), at(t1, r1, deep), at(t0, r0, deep))
+        outside(stone, first)
         for z in (-deep - 0.06, deep + 0.06):
             up = (math.cos(mid), math.sin(mid), 0)
             side = 1 if z > 0 else -1
@@ -1044,6 +1074,338 @@ def giant():
     save("GiantRings", rings)
 
 
+# --- The second refinery ----------------------------------------------------------
+
+
+def turned(mesh, start, spin):
+    """Turns what was added since point `start`. spin(point) must be a plain rotation."""
+    mesh.points[start:] = [spin(p) for p in mesh.points[start:]]
+    mesh.normals[start:] = [spin(n) for n in mesh.normals[start:]]
+
+
+def block(mesh, rng, low, high, slip=0.06):
+    """A stone block with worn, uneven corners."""
+    first = len(mesh.triangles)
+    corners = [(x, y, z) for y in (low[1], high[1]) for x, z in ((low[0], low[2]), (low[0], high[2]), (high[0], high[2]), (high[0], low[2]))]
+    c = [tuple(v + rng.uniform(-slip, slip) for v in p) for p in corners]
+    mesh.flat(c[0], c[3], c[2], c[1])
+    mesh.flat(*c[4:])
+    for k in range(4):
+        j = (k + 1) % 4
+        mesh.flat(c[k], c[j], c[4 + j], c[4 + k])
+    outside(mesh, first)
+
+
+def hoop(mesh, radius, thick, sides=40, height=0.0, around=6):
+    """A ring lying flat."""
+    rows = [(height + math.sin(i / around * TAU) * thick, radius - math.cos(i / around * TAU) * thick) for i in range(around + 1)]
+    for (y0, r0), (y1, r1) in zip(rows, rows[1:]):
+        for k in range(sides):
+            a, b = k / sides * TAU, (k + 1) / sides * TAU
+            mesh.flat(ring_point(a, r0, y0), ring_point(b, r0, y0), ring_point(b, r1, y1), ring_point(a, r1, y1))
+
+
+def outward(mesh):
+    """Turns every face away from the middle of the piece's own axis, for hoops and
+    bowls whose rows were given in any order."""
+    for i, (a, b, c) in enumerate(mesh.triangles):
+        face = kit.cross(sub(mesh.points[b], mesh.points[a]), sub(mesh.points[c], mesh.points[a]))
+        if kit.dot(face, mesh.normals[a]) < 0:
+            mesh.triangles[i] = (a, c, b)
+
+
+def temple_floor():
+    """The deck of a lot: a stepped edge, and slabs in two shades."""
+    rng = seeded("TempleFloor")
+    edge, light, dark = Mesh(), Mesh(), Mesh()
+    for side in (-1, 1):
+        for i in range(16):  # curb stones, front and back
+            x = -44 + i * 5.5
+            block(edge, rng, (x + 0.08, -1.7, side * 22.4 - 1.1), (x + 5.42, 0.28, side * 22.4 + 1.1))
+        for i in range(8):
+            z = -21.2 + i * 5.3
+            block(edge, rng, (side * 44.2 - 1.1, -1.7, z + 0.08), (side * 44.2 + 1.1, 0.28, z + 5.22))
+    for i in range(16):
+        for j in range(8):
+            x, z = -42.9 + i * 5.3625, -21.2 + j * 5.3
+            top = 0.12 + rng.uniform(-0.04, 0.05)
+            corners = [(x + 0.1, -0.2, z + 0.1), (x + 0.1, -0.2, z + 5.2), (x + 5.26, -0.2, z + 5.2), (x + 5.26, -0.2, z + 0.1)]
+            corners += [(px, top, pz) for px, _, pz in corners]
+            chipped(light if (i + j) % 2 else dark, rng, corners, 0.1)
+    save("TempleCurb", edge)
+    save("TempleSlabs1", light)
+    save("TempleSlabs2", dark)
+
+    steps = Mesh()
+    for i in range(4):
+        for k in range(4):
+            wide = 4.4
+            block(steps, rng, (-8.8 + k * wide + 0.05, -2.6, 23.3 + i * 1.5), (-8.8 + (k + 1) * wide - 0.05, -0.1 - i * 0.42, 24.8 + i * 1.5), 0.04)
+    save("TempleSteps", steps)
+
+
+def temple_belt():
+    """The trough the belt runs in, 70 studs long, and the cleats on its walls."""
+    rng = seeded("TempleBelt")
+    stone, metal = Mesh(), Mesh()
+    for i in range(14):
+        x = -35 + i * 5
+        block(stone, rng, (x + 0.06, 0, -2.2), (x + 4.94, 1.75, 2.2), 0.05)
+        for s in (-1, 1):
+            block(stone, rng, (x + 0.06, 0, s * 2.85 - 0.5), (x + 4.94, 2.75, s * 2.85 + 0.5), 0.05)
+            box(metal, (x + 0.1, 2.72, s * 2.85 - 0.62), (x + 0.55, 2.9, s * 2.85 + 0.62))
+            box(metal, (x + 0.1, 0.9, s * 3.38 - 0.1), (x + 0.55, 2.9, s * 3.38 + 0.1))
+    save("TempleTrough", stone)
+    save("TempleTroughBands", metal)
+
+
+def temple_basin():
+    """The bowl ore is dropped into, on a foot, with a lip that pours onto the belt."""
+    rng = seeded("TempleBasin")
+    bowl, band = Mesh(), Mesh()
+    rows = [(0, 3.4), (0.5, 3.4), (0.9, 2.5), (1.8, 2.3), (2.4, 3.2), (3.6, 4.9), (5.0, 5.7), (5.5, 5.8), (5.6, 5.2), (4.6, 4.7), (3.6, 3.6), (3.2, 0.4)]
+    lathe(bowl, [(y, 0, 0) for y, _ in rows], 14, lambda a, r: rows[r][1] * (1 + 0.02 * math.cos(a * 7)))
+    for k in range(7):  # ribs
+        a = k / 7 * TAU
+        path = [ring_point(a, 2.5, 0.9), ring_point(a, 2.6, 2.0), ring_point(a, 4.0, 2.8), ring_point(a, 5.5, 4.2), ring_point(a, 6.05, 5.4)]
+        bowl.tube(path, [0.42, 0.4, 0.38, 0.36, 0.3], 6)
+    block(bowl, rng, (3.6, 0, -2.0), (6.4, 2.9, 2.0))
+    hoop(band, 5.72, 0.24, 42, 5.42)
+    hoop(band, 2.45, 0.2, 30, 1.3)
+    outward(band)
+    save("TempleBasin", bowl)
+    save("TempleBasinBands", band)
+
+
+def temple_crusher():
+    """Two pillars and a lintel over the belt, and the toothed rollers between them."""
+    rng = seeded("TempleCrusher")
+    stone, metal, glow = Mesh(), Mesh(), Mesh()
+    for s in (-1, 1):
+        for i, (y0, y1, w) in enumerate(((0, 2.4, 4.6), (2.45, 5.6, 4.1), (5.65, 8.2, 4.1), (8.25, 10.4, 4.3))):
+            block(stone, rng, (-w, y0, s * 5.0 - 1.35), (-0.04, y1, s * 5.0 + 1.35), 0.07)
+            block(stone, rng, (0.04, y0, s * 5.0 - 1.35), (w, y1, s * 5.0 + 1.35), 0.07)
+        box(metal, (-4.5, 10.42, s * 5.0 - 1.6), (4.5, 10.95, s * 5.0 + 1.6))
+        for x in (-2.1, 2.1):  # bearings
+            start = len(metal.points)
+            hoop(metal, 1.15, 0.28, 24)
+            turned(metal, start, lambda p: (p[0], p[2], -p[1]))
+            metal.points[start:] = [add(p, (x, 5.4, s * 6.4)) for p in metal.points[start:]]
+            beam(metal, (x, 5.4, s * 6.2), (x, 5.4, s * 6.85), 0.9, 0.9)
+            for z in (s * 6.4,):
+                rune(glow, 2 if x < 0 else 4, (x, 7.4, z), (s, 0, 0), (0, 1, 0), 0.55)
+    outward(metal)
+    corners = [(-4.9, 11.0, -6.9), (-4.9, 11.0, 6.9), (4.9, 11.0, 6.9), (4.9, 11.0, -6.9), (-4.4, 12.6, -6.4), (-4.4, 12.6, 6.4), (4.4, 12.6, 6.4), (4.4, 12.6, -6.4)]
+    chipped(stone, rng, corners, 0.5)
+    save("TempleCrusher", stone)
+    save("TempleCrusherBands", metal)
+    save("TempleCrusherRunes", glow)
+
+    drum, teeth = Mesh(), Mesh()  # both turn around Z
+    rows = [(-3.5, 1.2), (-3.5, 1.62), (-3.2, 1.7), (3.2, 1.7), (3.5, 1.62), (3.5, 1.2)]
+    lathe(drum, [(y, 0, 0) for y, _ in rows], 16, lambda a, r: rows[r][1])
+    for k in range(4):
+        hoop(drum, 1.7, 0.12, 16, -2.55 + k * 1.7, 4)
+    outward(drum)
+    turned(drum, 0, lambda p: (p[0], -p[2], p[1]))
+    for row in range(4):
+        for k in range(8):
+            a = (k + row * 0.5) / 8 * TAU
+            out = (math.cos(a), math.sin(a), 0)
+            shard(teeth, rng, add(mul(out, 1.45), (0, 0, 1), -2.55 + row * 1.7), out, 1.2, 0.4)
+    save("TempleRoller", drum)
+    save("TempleRollerTeeth", teeth)
+
+
+def temple_ring():
+    """The ring furnace, around its own middle and facing Z, and what floats in it."""
+    rng = seeded("TempleRing")
+    pale, dark, glow = Mesh(), Mesh(), Mesh()
+    parts, inner, outer = 20, 7.4, 10.0
+    for k in range(parts):
+        a, b = (k + 0.04) / parts * TAU, (k + 0.96) / parts * TAU
+        stone = pale if k % 2 else dark
+        deep, high = (2.0, outer + 0.35) if k % 2 else (1.7, outer)
+        slip = rng.uniform(-0.12, 0.12)
+
+        def at(angle, reach, z):
+            return (math.cos(angle) * reach, math.sin(angle) * reach, z + slip)
+
+        mid = (a + b) / 2
+        loop = [(a, inner), (mid, inner), (b, inner), (b, high), (mid, high), (a, high)]
+        first = len(stone.triangles)
+        for z in (-deep, deep):
+            face = [at(t, r, z) for t, r in loop]
+            stone.flat(*(face[::-1] if z > 0 else face))
+        for (t0, r0), (t1, r1) in zip(loop, loop[1:] + loop[:1]):
+            stone.flat(at(t0, r0, deep), at(t1, r1, deep), at(t1, r1, -deep), at(t0, r0, -deep))
+        outside(stone, first)
+        up = (math.cos(mid), math.sin(mid), 0)
+        if k % 2:
+            for s in (-1, 1):
+                rune(glow, k // 2, at(mid, inner + 0.55, s * (deep + 0.05)), (math.sin(mid) * s, -math.cos(mid) * s, 0), up, 0.55)
+        glow.leaf([at(mid - 0.02, inner - 0.05, -1.2), at(mid + 0.02, inner - 0.05, -1.2), at(mid + 0.02, inner - 0.05, 1.2), at(mid - 0.02, inner - 0.05, 1.2)], mul(up, -1))
+    save("TempleRing1", pale)
+    save("TempleRing2", dark)
+    save("TempleRingRunes", glow)
+
+    star = Mesh()
+    points = []
+    for k in range(8):
+        a = k / 8 * TAU + TAU / 4
+        r = 1.15 if k % 2 else (4.4 if k % 4 == 0 else 3.0)
+        points.append((math.cos(a) * r, math.sin(a) * r, 0))
+    for k in range(8):
+        p, q = points[k], points[(k + 1) % 8]
+        star.flat(p, q, (0, 0, 1.25))
+        star.flat(q, p, (0, 0, -1.25))
+    save("TempleStar", star)
+    halo = Mesh()
+    hoop(halo, 5.2, 0.1, 48, 0, 5)
+    outward(halo)
+    save("TempleHalo", halo)
+
+    block_ = Mesh()  # the stands left and right of the ring
+    block(block_, rng, (-3.0, 0, -1.9), (3.0, 1.6, 1.9), 0.08)
+    block(block_, rng, (-2.5, 1.65, -1.6), (2.5, 3.4, 1.6), 0.08)
+    save("TempleStand", block_)
+
+
+def temple_bell():
+    """The bell, measured from the point it hangs from, and its frame."""
+    rng = seeded("TempleBell")
+    bell, bands = Mesh(), Mesh()
+    rows = [(-7.0, 3.1), (-7.1, 3.45), (-6.7, 3.5), (-5.9, 3.0), (-4.4, 2.35), (-2.8, 2.05), (-1.7, 1.7), (-1.1, 1.0), (-0.9, 0.35)]
+    lathe(bell, [(y, 0, 0) for y, _ in rows], 36, lambda a, r: rows[r][1])
+    for k in range(36):  # the inside, so it isn't seen through from below
+        a, b = k / 36 * TAU, (k + 1) / 36 * TAU
+        bell.flat(ring_point(b, 3.1, -7.0), ring_point(a, 3.1, -7.0), (0, -3.4, 0))
+    bell.tube([(0, -1.2, 0), (0, 0.1, 0)], [0.4, 0.4], 10)
+    hoop(bands, 3.35, 0.13, 40, -6.4)
+    hoop(bands, 2.3, 0.12, 40, -4.1)
+    outward(bands)
+    for k in range(6):
+        a = k / 6 * TAU
+        up = unit((-math.cos(a) * 0.33, 1, -math.sin(a) * 0.33))
+        rune(bands, k, ring_point(a, 2.93, -5.75), (math.sin(a), 0, -math.cos(a)), up, 0.36)
+    save("TempleBell", bell)
+    save("TempleBellBands", bands)
+
+    legs, cap = Mesh(), Mesh()
+    for z in (-5.0, 5.0):
+        for s in (-1, 1):
+            path = [(s * 4.0, 0, z), (s * 3.6, 3.0, z), (s * 2.9, 6.4, z), (s * 1.7, 9.8, z), (s * 0.4, 12.4, z)]
+            legs.tube(path, [1.15, 1.0, 0.95, 0.9, 0.85], 6)
+            block(legs, rng, (s * 4.0 - 1.5, 0, z - 1.4), (s * 4.0 + 1.5, 0.9, z + 1.4))
+        beam(cap, (-2.7, 6.9, z), (2.7, 6.9, z), 0.5, 0.5)
+    block(legs, rng, (-1.5, 12.0, -6.6), (1.5, 13.7, 6.6), 0.1)
+    for z in (-4.0, 0, 4.0):
+        box(cap, (-1.62, 11.9, z - 0.35), (1.62, 13.82, z + 0.35))
+    save("TempleBellFrame", legs)
+    save("TempleBellFrameBands", cap)
+
+
+def temple_vault():
+    """The vault the bars go into: a round stone drum and a ribbed dome."""
+    rng = seeded("TempleVault")
+    drum, dome, ribs = Mesh(), Mesh(), Mesh()
+    for row in range(3):
+        for k in range(16):
+            a, b = (k + row * 0.5 + 0.03) / 16 * TAU, (k + row * 0.5 + 0.97) / 16 * TAU
+            y0, y1 = row * 2.0, row * 2.0 + 1.94
+            r = 6.4 - row * 0.12 + rng.uniform(-0.08, 0.08)
+            p = [ring_point(a, r, y0), ring_point(b, r, y0), ring_point(b, r, y1), ring_point(a, r, y1)]
+            q = [ring_point(a, 5.5, y0), ring_point(b, 5.5, y0), ring_point(b, 5.5, y1), ring_point(a, 5.5, y1)]
+            first = len(drum.triangles)
+            drum.flat(*p[::-1])
+            drum.flat(p[3], p[2], q[2], q[3])
+            drum.flat(q[0], p[0], p[3], q[3])
+            drum.flat(p[1], q[1], q[2], p[2])
+            outside(drum, first)
+    rows = [(5.9, 5.9), (6.5, 6.0), (8.0, 5.5), (9.4, 4.5), (10.5, 3.1), (11.2, 1.5), (11.4, 0.4)]
+    smooth = kit.smooth(rows, 3)
+    lathe(dome, [(y, 0, 0) for y, _ in smooth], 40, lambda a, r: smooth[r][1])
+    hoop(ribs, 6.25, 0.36, 44, 6.1, 8)
+    hoop(ribs, 1.0, 0.2, 20, 11.35)
+    for k in range(8):
+        a = (k + 0.5) / 8 * TAU
+        ribs.tube([ring_point(a, r + 0.08, y) for y, r in smooth[1:]], [0.2] * (len(smooth) - 1), 6)
+    # The round door, on the side that faces the visitors.
+    for radius, thick, z in ((2.4, 0.28, 6.45), (0.5, 0.2, 6.75)):
+        start = len(ribs.points)
+        hoop(ribs, radius, thick, 28)
+        turned(ribs, start, lambda p: (p[0], p[2], -p[1]))
+        ribs.points[start:] = [add(p, (0, 3.0, z)) for p in ribs.points[start:]]
+    outward(ribs)
+    for k in range(3):
+        a = k / 3 * math.pi + 0.3
+        c, s = math.cos(a) * 1.9, math.sin(a) * 1.9
+        beam(ribs, (-c, 3.0 - s, 6.7), (c, 3.0 + s, 6.7), 0.3, 0.3)
+    bolts_ = Mesh()
+    rod(bolts_, (0, 3.0, 6.55), (0, 3.0, 5.4), 2.3, 28)
+    save("TempleVault", drum)
+    save("TempleDome", dome)
+    save("TempleDomeRibs", ribs)
+    save("TempleVaultDoor", bolts_)
+
+    coins = Mesh()
+    for k in range(46):
+        reach = 3.2 * math.sqrt(rng.random())
+        a = rng.uniform(0, TAU)
+        y = max(0.1, (1 - reach / 3.2) * 2.0 * rng.uniform(0.4, 1))
+        lean = unit((rng.uniform(-0.4, 0.4), 1, rng.uniform(-0.4, 0.4)))
+        at = ring_point(a, reach, y)
+        rod(coins, add(at, lean, 0.09), add(at, lean, -0.09), 0.62, 12)
+    save("TempleCoins", coins)
+
+
+def temple_pieces():
+    """What is bought for looks: gate, arches, planter and the little signs."""
+    rng = seeded("TemplePieces")
+    prong = Mesh()
+    path = [(0, 0, 0), (0.9, 2.6, 0), (1.5, 6, 0), (1.5, 10, 0), (0.9, 14, 0)]
+    path = kit.smooth(path, 3)
+    prong.tube(path, [1.25 - 0.6 * i / (len(path) - 1) for i in range(len(path))], 6)
+    block(prong, rng, (-1.8, 0, -1.8), (1.8, 0.8, 1.8))
+    save("TempleProng", prong)
+
+    arch_ = Mesh()  # from one pillar to the next, 11 studs, its foot at y 0
+    parts = 9
+    for k in range(parts):
+        a, b = math.pi * (k + 0.04) / parts, math.pi * (k + 0.96) / parts
+        low, high = 3.4, 5.1 + (0.4 if k == parts // 2 else 0)
+        deep = 1.35 if k % 2 else 1.1
+
+        def at(angle, reach, z):
+            return (-math.cos(angle) * reach, math.sin(angle) * reach, z)
+
+        loop = [(a, low), (b, low), (b, high), (a, high)]
+        first = len(arch_.triangles)
+        arch_.flat(*[at(t, r, -deep) for t, r in loop])
+        arch_.flat(*[at(t, r, deep) for t, r in loop][::-1])
+        for (t0, r0), (t1, r1) in zip(loop, loop[1:] + loop[:1]):
+            arch_.flat(at(t0, r0, deep), at(t1, r1, deep), at(t1, r1, -deep), at(t0, r0, -deep))
+        outside(arch_, first)
+    save("TempleArch", arch_)
+
+    planter, moss = Mesh(), Mesh()
+    rows = [(0, 1.5), (0.4, 1.6), (1.0, 2.3), (1.9, 2.8), (2.1, 2.7), (2.0, 2.3), (1.7, 2.0), (1.6, 0.3)]
+    lathe(planter, [(y, 0, 0) for y, _ in rows], 9, lambda a, r: rows[r][1] * (1 + rng.uniform(-0.03, 0.03)))
+    points, faces = kit.ball(1)
+    for k in range(9):
+        size = rng.uniform(0.5, 0.95)
+        at = ring_point(k * kit.GOLDEN, rng.uniform(0.9, 2.0), 1.9)
+        for f in faces:
+            moss.flat(*[tuple(at[i] + points[n][i] * size * (1, 0.65, 1)[i] for i in range(3)) for n in f])
+    save("TemplePlanter", planter)
+    save("TempleMoss", moss)
+    for k in range(4):
+        sign = Mesh()
+        for z in (-0.06, 0.06):  # two layers, so the piece isn't perfectly flat
+            rune(sign, k + 1, (0, 0, z), (1, 0, 0), (0, 1, 0), 1)
+        save(f"TempleSign{k + 1}", sign)
+
+
 def main():
     kit.OUT.mkdir(parents=True, exist_ok=True)
     crystal_cluster("Crystals1", 9, 12, 0.75)
@@ -1088,6 +1450,14 @@ def main():
     glowfall()
     moon()
     ground_cover()
+    temple_floor()
+    temple_belt()
+    temple_basin()
+    temple_crusher()
+    temple_ring()
+    temple_bell()
+    temple_vault()
+    temple_pieces()
 
     lines = [
         "--!strict",
