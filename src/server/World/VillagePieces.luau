@@ -87,6 +87,8 @@ return {
 	PlasterEdge = { Size = Vector3.new(5.927, 4.746, 0.19), Middle = Vector3.new(-0.261, 0.073, -0.075) },
 	PlasterEdgeB = { Size = Vector3.new(7.768, 4.783, 0.19), Middle = Vector3.new(-0.04, -0.024, -0.075) },
 	PlasterEdgeC = { Size = Vector3.new(7.603, 5.581, 0.19), Middle = Vector3.new(-0.101, -0.013, -0.075) },
+	PlasterHigh = { Size = Vector3.new(20, 10, 0.05), Middle = Vector3.new(0, 5, -0.04) },
+	PlasterLow = { Size = Vector3.new(20, 10, 0.05), Middle = Vector3.new(0, 5, -0.04) },
 	Pumpkin = { Size = Vector3.new(1.524, 1.481, 1.524), Middle = Vector3.new(0, 0.161, 0) },
 	Quoins = { Size = Vector3.new(2.591, 6.024, 2.573), Middle = Vector3.new(-1.031, 3.005, 1.02) },
 	RidgeTiles = { Size = Vector3.new(1.675, 0.679, 8.12), Middle = Vector3.new(0, 0.32, 0.06) },

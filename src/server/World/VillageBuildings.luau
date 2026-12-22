@@ -794,6 +794,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	for i, face in faces(base, W, D) do
 		if i > 1 then
 			timberFace(model, face.cframe, face.width, OPEN, true)
+			Age.plaster(model, face.cframe, face.width, OPEN, C.Plaster, true)
 			Age.damp(model, face.cframe * CFrame.new(0, 0.6, 0), face.width, random)
 			if face.width > 24 then
 				-- A long wall gets a rail and posts, like a real timber frame.
@@ -832,6 +833,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	block(model, "UpperWall", Vector3.new(UW, UH, UD), upper * CFrame.new(0, 0.9 + UH / 2, 0), C.Plaster, M.Plaster)
 	for _, face in faces(upper * CFrame.new(0, 0.9, 0), UW, UD) do
 		timberFace(model, face.cframe, face.width, UH, true)
+		Age.plaster(model, face.cframe, face.width, UH, C.Plaster, false)
 	end
 	Kit.sign(model, upper * CFrame.new(0, 3.9, -UD / 2 - 0.7), W * 0.73, 4, shop.SignText, shop.Color)
 	for _, side in { -1, 1 } do
@@ -997,7 +999,11 @@ function VillageBuildings.cottage(folder: Instance, at: CFrame, look: CottageLoo
 		-- One frame per floor, so the slanted braces stay clear of the windows.
 		timberFace(model, face.cframe, face.width, 10, false)
 		if not look.Stone then
+			Age.plaster(model, face.cframe, face.width, 10, look.Wall, true)
 			Age.damp(model, face.cframe * CFrame.new(0, 0.6, 0), face.width, random)
+			if look.Tall then
+				Age.plaster(model, face.cframe * CFrame.new(0, 10, 0), face.width, H - 10, look.Wall, false)
+			end
 		end
 		if look.Tall then
 			timberFace(model, face.cframe * CFrame.new(0, 10, 0), face.width, H - 10, false)
@@ -1216,6 +1222,7 @@ function VillageBuildings.inn(folder: Instance, at: CFrame, random: Random)
 	end
 	for _, face in high do
 		timberFace(model, face.cframe, face.width, H, true)
+		Age.plaster(model, face.cframe, face.width, H, C.Plaster, false)
 	end
 	Age.patch(model, high[1].cframe * CFrame.new(-11.4, 2.4, 0), 0.5, C.Plaster, random)
 	Age.patch(model, high[2].cframe * CFrame.new(4, 3.4, 0), 0.9, C.Plaster, random)

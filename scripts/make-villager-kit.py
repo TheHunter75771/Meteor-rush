@@ -1394,18 +1394,29 @@ def Scarf(m, r):
     carve(m, shape, (-0.7, 0.6, -0.75), (0.7, 2.05, 0.65), 0.026, 1700, lambda p: torso_woman(p) - 0.0)
 
 
+def shawl_hem(p):
+    """How high the bottom edge of the shawl is: long at the back, two points in front."""
+    x, z = np.abs(p[:, 0]), p[:, 2]
+    front = 0.66 + 0.45 * np.sqrt((x - 0.2) ** 2 + 0.006)
+    back = 0.35 + 0.7 * np.sqrt(x**2 + 0.01)
+    t = np.clip(z / 0.3 + 0.5, 0, 1)
+    return front + (back - front) * t * t * (3 - 2 * t)
+
+
 @piece
 def Shawl(m, r):  # over the shoulders, for elders
     def shape(p):
         x, y, z = p.T
-        body = join(torso_man(p), stick(p, (-0.72, 1.36, 0.02), (0.72, 1.36, 0.02), 0.25), 0.15)
-        wave = 0.022 * np.sin((y + np.abs(x) * 0.8) * 16 + ripple(p, 0.8))
-        point = np.where(z > 0, 0.35 + np.abs(x) * 0.7, 0.72 + np.abs(np.abs(x) - 0.2) * 0.45)
-        d = both(body - 0.075 - wave, point - y, 0.03)
+        body = np.minimum(torso_man(p), torso_woman(p) - 0.01)
+        body = join(body, stick(p, (-0.72, 1.36, 0.02), (0.72, 1.36, 0.02), 0.25), 0.15)
+        hem = shawl_hem(p)
+        # Folds run around the shoulders and get flatter toward the hem, so its edge stays clean.
+        wave = 0.022 * np.sin((y + np.abs(x) * 0.8) * 16 + ripple(p, 0.8)) * np.clip((y - hem) / 0.35, 0.1, 1)
+        d = both(body - 0.075 - wave, hem - y, 0.03)
         d = cut(d, ball(p, (0, 1.86, -0.05), (0.34, 0.32, 0.34)), 0.03)
         d = cut(d, both(np.abs(x) - 0.02 - 0.32 * np.clip(y - 1.12, 0, 1), z), 0.02)
         return join(d, ball(p, (0, 1.1, -0.53), (0.09, 0.08, 0.06)), 0.03)
-    carve(m, shape, (-1.2, 0.2, -0.8), (1.2, 1.95, 0.8), 0.034, 1900, lambda p: torso_man(p) - 0.03)
+    carve(m, shape, (-1.2, 0.2, -0.8), (1.2, 1.95, 0.8), 0.03, 3000, lambda p: torso_man(p) - 0.03)
 
 
 @piece
@@ -1740,10 +1751,15 @@ def TrimShawl(m, r):  # a border with stitches, and tassels
     for up, wide in ((0.1, 0.04), (0.17, 0.018)):
         line = []
         for a in angles:
-            ys = np.linspace(0.3, 1.5, 60)
+            ys = np.linspace(0.3, 1.5, 121)
             found = around(shape, ys, 0 * ys + a, 1.4)
-            good = ~np.isnan(found).any(axis=1)
-            line.append(around(shape, np.array([ys[np.argmax(good)] + up]), np.array([a]), 1.4)[0] if good.any() else [np.nan] * 3)
+            over = found[:, 1] - shawl_hem(found) - up
+            good = np.flatnonzero((over[:-1] < 0) & (over[1:] >= 0))  # where the line crosses this angle
+            if len(good):
+                k = good[0]
+                line.append(found[k] + (found[k + 1] - found[k]) * over[k] / (over[k] - over[k + 1]))
+            else:
+                line.append([np.nan] * 3)
         line = np.array(line)
         for i in range(1, len(line)):  # breaks where the edge jumps
             if not np.isnan(line[i - 1]).any() and np.linalg.norm(line[i] - line[i - 1]) > 0.3:
