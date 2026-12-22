@@ -12,7 +12,9 @@
          The giant meteor (meshes\giant\Giant.glb) and the sound file in
          meshes\sounds are uploaded too, and so are the pictures of the
          loading page in meshes\pictures (.png or .jpg).
-      3. Uploads any file that is new or changed since the last run.
+      3. Uploads any file that is new or changed since the last run, 6 at a
+         time. Each id is saved as soon as its upload finishes, so you can
+         stop the window at any time and run it again later.
       4. Writes the model ids to meshes\uploads.json and
          src\shared\MeshUploads.luau, which the game reads. Picture ids go
          to src\first\Pictures.luau.
@@ -106,10 +108,8 @@ function Send-Request($client, $request) {
     return $body | ConvertFrom-Json
 }
 
-# Uploads one file as a Model, Audio or Image asset and returns its asset id.
-function Publish-Mesh($settings, $path, $displayName, $madeWith) {
-    $client = [System.Net.Http.HttpClient]::new()
-    $client.Timeout = [TimeSpan]::FromMinutes(5)
+# The request that uploads one file as a Model, Audio or Image asset.
+function New-UploadRequest($settings, $path, $displayName, $madeWith) {
     $extension = [IO.Path]::GetExtension($path).ToLower()
     if ($SoundTypes.ContainsKey($extension)) {
         $assetType = "Audio"
@@ -124,42 +124,46 @@ function Publish-Mesh($settings, $path, $displayName, $madeWith) {
         $type = $ContentTypes[$extension]
         $about = "Meteor Rush mesh, uploaded by upload-meshes.cmd. 3D model created with $madeWith."
     }
-    try {
-        $request = @{
-            assetType       = $assetType
-            displayName     = $displayName
-            description     = $about
-            creationContext = @{ creator = @{ userId = $settings.UserId } }
-        } | ConvertTo-Json -Depth 5 -Compress
+    $request = @{
+        assetType       = $assetType
+        displayName     = $displayName
+        description     = $about
+        creationContext = @{ creator = @{ userId = $settings.UserId } }
+    } | ConvertTo-Json -Depth 5 -Compress
 
-        $form = [System.Net.Http.MultipartFormDataContent]::new()
-        $form.Add([System.Net.Http.StringContent]::new($request), "request")
-        $file = [System.Net.Http.ByteArrayContent]::new([IO.File]::ReadAllBytes($path))
-        $file.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($type)
-        $form.Add($file, "fileContent", [IO.Path]::GetFileName($path))
+    $form = [System.Net.Http.MultipartFormDataContent]::new()
+    $form.Add([System.Net.Http.StringContent]::new($request), "request")
+    $file = [System.Net.Http.ByteArrayContent]::new([IO.File]::ReadAllBytes($path))
+    $file.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse($type)
+    $form.Add($file, "fileContent", [IO.Path]::GetFileName($path))
 
-        $post = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post, "$ApiBase/assets")
-        $post.Headers.Add("x-api-key", $settings.ApiKey)
-        $post.Content = $form
-        $operation = Send-Request $client $post
+    $post = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post, "$ApiBase/assets")
+    $post.Headers.Add("x-api-key", $settings.ApiKey)
+    $post.Content = $form
+    return $post
+}
 
-        # Roblox processes the upload in the background. Check until it's done.
-        for ($i = 0; $i -lt 60; $i++) {
-            if ($operation.done) {
-                if ($operation.response -and $operation.response.assetId) {
-                    return "$($operation.response.assetId)"
-                }
-                throw "Roblox could not process the file: $($operation | ConvertTo-Json -Depth 5 -Compress)"
-            }
-            Start-Sleep -Seconds 2
-            $get = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, "$ApiBase/$($operation.path)")
-            $get.Headers.Add("x-api-key", $settings.ApiKey)
-            $operation = Send-Request $client $get
-        }
-        throw "Roblox is still processing the file after 2 minutes. Run upload-meshes.cmd again later."
-    } finally {
-        $client.Dispose()
+# The request that asks Roblox whether it has finished processing an upload.
+function New-CheckRequest($settings, $operationPath) {
+    $get = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, "$ApiBase/$operationPath")
+    $get.Headers.Add("x-api-key", $settings.ApiKey)
+    return $get
+}
+
+# Reads a finished request: @{ Data } on success, or @{ Error; Busy; Retry }.
+function Read-Response($task) {
+    if ($task.IsFaulted -or $task.IsCanceled) {
+        $why = if ($task.Exception) { $task.Exception.GetBaseException().Message } else { "it timed out" }
+        return @{ Error = "Could not reach Roblox: $why"; Retry = $true }
     }
+    $response = $task.Result
+    $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+    $status = [int]$response.StatusCode
+    $response.Dispose()
+    if ($status -lt 200 -or $status -ge 300) {
+        return @{ Error = (Get-FriendlyError $status $body); Busy = ($status -eq 429); Retry = ($status -ge 500) }
+    }
+    return @{ Data = ($body | ConvertFrom-Json) }
 }
 
 # --- Manifest and game file --------------------------------------------------
@@ -288,6 +292,8 @@ function Save-ToGit($summary) {
     $files = @("meshes/uploads.json", "src/shared/MeshUploads.luau", "src/first/Pictures.luau")
     Push-Location $Repo
     try {
+        # Nothing to do when the id files already match the last commit.
+        if (-not (& $git status --porcelain -- @files)) { return }
         & $git add -- @files
         & $git commit --quiet -m "Upload meshes: $summary" -- @files
         if ($LASTEXITCODE -eq 0) {
@@ -348,53 +354,195 @@ foreach ($kind in @("meteor", "pickaxe", "backpack", "skin", "item", "refinery",
 $extensions = ($ContentTypes.Keys | Sort-Object) -join " or "
 Write-Host "Found $($found.Count) file(s) ($extensions, .ogg for sounds, .png or .jpg for pictures)."
 
-$settings = $null
-$changes = @()
-foreach ($item in $found) {
-    $hash = (Get-FileHash -Algorithm SHA256 -Path $item.path).Hash.ToLower()
-    $existing = $entries | Where-Object { $_.kind -eq $item.kind -and $_.name -eq $item.name } | Select-Object -First 1
-    if ($existing -and $existing.hash -eq $hash) {
-        Write-Host "  $($item.file): already uploaded ($($existing.modelId))."
-        continue
-    }
-    if (-not $settings) {
-        Step "Signing in to Roblox Open Cloud"
-        $settings = Read-Settings
-    }
-    Write-Host "  $($item.file): uploading..." -NoNewline
+# Hashing every file each run is slow, so remember each file's hash on this PC
+# and only hash it again when its size or date changes.
+$HashCacheFile = Join-Path $SettingsRoot "MeteorRush\hash-cache.json"
+$hashCache = @{}
+if (Test-Path $HashCacheFile) {
     try {
-        $madeWith = if ($item.kind -in @("refinery", "village", "villagers", "rocket", "drones")) { "Blender" } elseif ($item.kind -in @("nature", "planet", "sound")) { "Python" } else { "Meshy" }
-        # Roblox limits uploads per minute, so wait and try again when it says so.
-        for ($try = 1; $true; $try++) {
-            try {
-                $modelId = Publish-Mesh $settings $item.path "Meteor Rush $($item.kind) $($item.name)" $madeWith
-                break
-            } catch {
-                $problem = "$($_.Exception.Message)"
-                $busy = $problem -like "*too many uploads*"
-                # Now and then Roblox fails to process a good file, and the next try works.
-                $hiccup = $problem -like '*"message":"Unknown Error"*'
-                if (-not (($busy -and $try -lt 5) -or ($hiccup -and $try -lt 3))) { throw }
-                Write-Host " waiting for Roblox..." -NoNewline
-                Start-Sleep -Seconds 20
-            }
-        }
+        $saved = Get-Content -Raw $HashCacheFile | ConvertFrom-Json
+        foreach ($p in $saved.PSObject.Properties) { $hashCache[$p.Name] = $p.Value }
     } catch {
-        Write-Host " failed." -ForegroundColor Red
-        Write-Host "    $($_.Exception.Message)" -ForegroundColor Red
+        $hashCache = @{}
+    }
+}
+function Get-CachedHash($path) {
+    $info = Get-Item -LiteralPath $path
+    $stamp = "$($info.Length)|$($info.LastWriteTimeUtc.Ticks)"
+    $cached = $hashCache[$path]
+    if ($cached -and $cached.stamp -eq $stamp) { return $cached.hash }
+    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
+    $hashCache[$path] = [pscustomobject]@{ stamp = $stamp; hash = $hash }
+    return $hash
+}
+
+# Look entries up by kind and name instead of searching the whole list each time.
+$byKey = @{}
+foreach ($entry in $entries) { $byKey["$($entry.kind)|$($entry.name)"] = $entry }
+
+$pending = [System.Collections.ArrayList]::new()
+$skipped = 0
+foreach ($item in $found) {
+    $hash = Get-CachedHash $item.path
+    $existing = $byKey["$($item.kind)|$($item.name)"]
+    if ($existing -and $existing.hash -eq $hash) {
+        $skipped++
         continue
     }
-    Write-Host " done ($modelId)." -ForegroundColor Green
-    if ($existing) { $entries.Remove($existing) }
-    [void]$entries.Add([pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $hash; modelId = $modelId })
-    $changes += "$($item.kind) $($item.name)"
+    [void]$pending.Add([pscustomobject]@{
+            Item = $item; Hash = $hash; Tries = 0; NotBefore = [DateTime]::MinValue
+            Phase = ""; Task = $null; Operation = ""; NextCheck = [DateTime]::MinValue; Checks = 0
+        })
+}
+New-Item -ItemType Directory -Force -Path (Split-Path $HashCacheFile) | Out-Null
+$hashCache | ConvertTo-Json -Depth 3 -Compress | Set-Content -Path $HashCacheFile -Encoding UTF8
+if ($skipped -gt 0) { Write-Host "$skipped file(s) are already uploaded." }
+
+# Several uploads run at once. Roblox allows 120 uploads and 300 checks a
+# minute, so 6 at a time with a check every 2 seconds stays well under both.
+$Workers = 6
+$CheckSeconds = 2
+$changes = @()
+$failed = 0
+$unsaved = $false
+$lastSave = Get-Date
+
+# Saves the ids right away, so a stopped run never has to upload them again.
+function Save-Ids {
+    Write-Manifest $entries
+    [void](Write-Luau $entries)
+    [void](Write-Pictures $entries)
+    $script:unsaved = $false
+    $script:lastSave = Get-Date
+}
+
+function Get-MadeWith($kind) {
+    if ($kind -in @("refinery", "village", "villagers", "rocket", "drones")) { return "Blender" }
+    if ($kind -in @("nature", "planet", "sound")) { return "Python" }
+    return "Meshy"
+}
+
+# Puts a job back in line after a short wait, or gives up after a few tries.
+function Retry-Later($job, $problem, $maxTries, $active) {
+    [void]$active.Remove($job)
+    if ($job.Tries -lt $maxTries) {
+        Write-Host "  $($job.Item.file): Roblox had a hiccup, trying again in 20 seconds." -ForegroundColor DarkYellow
+        $job.NotBefore = (Get-Date).AddSeconds(20)
+        [void]$pending.Add($job)
+    } else {
+        Write-Host "  $($job.Item.file): failed." -ForegroundColor Red
+        Write-Host "    $problem" -ForegroundColor Red
+        $script:failed++
+    }
+}
+
+if ($pending.Count -gt 0) {
+    Step "Signing in to Roblox Open Cloud"
+    $settings = Read-Settings
+    $total = $pending.Count
+    Step "Uploading $total file(s), $Workers at a time"
+    Write-Host "You can stop it at any time (Ctrl+C or close the window). Finished uploads are saved as they go."
+    $client = [System.Net.Http.HttpClient]::new()
+    $client.Timeout = [TimeSpan]::FromMinutes(5)
+    $active = [System.Collections.ArrayList]::new()
+    $done = 0
+    try {
+        while ($pending.Count -gt 0 -or $active.Count -gt 0) {
+            $now = Get-Date
+
+            # Start new uploads while there is room.
+            while ($active.Count -lt $Workers) {
+                $next = $pending | Where-Object { $_.NotBefore -le $now } | Select-Object -First 1
+                if (-not $next) { break }
+                [void]$pending.Remove($next)
+                $next.Tries++
+                $next.Checks = 0
+                $request = New-UploadRequest $settings $next.Item.path "Meteor Rush $($next.Item.kind) $($next.Item.name)" (Get-MadeWith $next.Item.kind)
+                $next.Task = $client.SendAsync($request)
+                $next.Phase = "upload"
+                [void]$active.Add($next)
+            }
+
+            foreach ($job in @($active)) {
+                if ($job.Phase -eq "wait") {
+                    if ($now -lt $job.NextCheck) { continue }
+                    if ($job.Checks -ge 60) {
+                        Retry-Later $job "Roblox is still processing the file after 2 minutes. Run upload-meshes.cmd again later." 0 $active
+                        continue
+                    }
+                    $job.Checks++
+                    $job.Task = $client.SendAsync((New-CheckRequest $settings $job.Operation))
+                    $job.Phase = "check"
+                    continue
+                }
+                if (-not $job.Task.IsCompleted) { continue }
+
+                $result = Read-Response $job.Task
+                $job.Task = $null
+                if ($result.Error) {
+                    if ($job.Phase -eq "check" -and ($result.Busy -or $result.Retry)) {
+                        # A failed check doesn't lose the upload: just check again a bit later.
+                        $job.Phase = "wait"
+                        $job.NextCheck = $now.AddSeconds(10)
+                    } elseif ($result.Busy) {
+                        Retry-Later $job $result.Error 5 $active
+                    } elseif ($result.Retry) {
+                        Retry-Later $job $result.Error 3 $active
+                    } else {
+                        Retry-Later $job $result.Error 0 $active
+                    }
+                    continue
+                }
+
+                $operation = $result.Data
+                if ($job.Phase -eq "upload") { $job.Operation = $operation.path }
+                if (-not $operation.done) {
+                    $job.Phase = "wait"
+                    $job.NextCheck = $now.AddSeconds($CheckSeconds)
+                    continue
+                }
+                if (-not ($operation.response -and $operation.response.assetId)) {
+                    $problem = "Roblox could not process the file: $($operation | ConvertTo-Json -Depth 5 -Compress)"
+                    # Now and then Roblox fails to process a good file, and the next try works.
+                    $tries = if ($problem -like '*"message":"Unknown Error"*') { 3 } else { 0 }
+                    Retry-Later $job $problem $tries $active
+                    continue
+                }
+
+                $modelId = "$($operation.response.assetId)"
+                $item = $job.Item
+                $key = "$($item.kind)|$($item.name)"
+                $existing = $byKey[$key]
+                if ($existing) { $entries.Remove($existing) }
+                $entry = [pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $job.Hash; modelId = $modelId }
+                [void]$entries.Add($entry)
+                $byKey[$key] = $entry
+                $changes += "$($item.kind) $($item.name)"
+                $unsaved = $true
+                [void]$active.Remove($job)
+                $done++
+                Write-Host "  [$done/$total] $($item.file): done ($modelId)." -ForegroundColor Green
+            }
+
+            if ($unsaved -and ((Get-Date) - $lastSave).TotalSeconds -ge 3) { Save-Ids }
+            Start-Sleep -Milliseconds 200
+        }
+    } finally {
+        # Runs even when the window is stopped with Ctrl+C, so finished ids are kept.
+        if ($unsaved) { Save-Ids }
+        $client.Dispose()
+    }
+    if ($failed -gt 0) {
+        Write-Host "`n$failed file(s) failed. Run upload-meshes.cmd again to retry them." -ForegroundColor Yellow
+    }
 }
 
 # Meshes whose file is gone from this PC stay in the game unless Noah says so,
 # so cloning the repo on a new PC doesn't wipe them.
+$foundKeys = @{}
+foreach ($item in $found) { $foundKeys["$($item.kind)|$($item.name)"] = $true }
 foreach ($entry in @($entries)) {
-    $present = $found | Where-Object { $_.kind -eq $entry.kind -and $_.name -eq $entry.name }
-    if (-not $present) {
+    if (-not $foundKeys["$($entry.kind)|$($entry.name)"]) {
         if (Confirm-Yes "$($entry.file) is no longer in the meshes folder. Take it out of the game?") {
             $entries.Remove($entry)
             $changes += "removed $($entry.kind) $($entry.name)"
@@ -404,20 +552,17 @@ foreach ($entry in @($entries)) {
 
 if ($changes.Count -eq 0) {
     Write-Host "`nNothing new to upload." -ForegroundColor Green
-    # The game file is always rebuilt from uploads.json, so it can't stay broken or behind.
-    $meshesChanged = Write-Luau $entries
-    $picturesChanged = Write-Pictures $entries
-    if ($meshesChanged -or $picturesChanged) {
-        Write-Host "Rebuilt the files with the ids from meshes/uploads.json."
-        Save-ToGit "rebuild the id files"
-    }
+    # The game files are always rebuilt from uploads.json, so they can't stay
+    # broken or behind. This also commits ids saved by a run that was stopped.
+    [void](Write-Luau $entries)
+    [void](Write-Pictures $entries)
+    Save-ToGit "save the ids from an earlier run"
     exit 0
 }
 
 Step "Saving the ids"
-Write-Manifest $entries
-[void](Write-Luau $entries)
-[void](Write-Pictures $entries)
+Save-Ids
 Write-Host "Updated meshes/uploads.json, src/shared/MeshUploads.luau and src/first/Pictures.luau."
-Save-ToGit ($changes -join ", ")
+$summary = if ($changes.Count -gt 6) { "$($changes.Count) files" } else { $changes -join ", " }
+Save-ToGit $summary
 Write-Host "`nIf Rojo is running, the game picks up the new meshes the next time you press Play."
