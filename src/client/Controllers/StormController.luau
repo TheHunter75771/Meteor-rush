@@ -295,8 +295,8 @@ local function updateGround()
 		local shade = 1 - settings.WetGround * soaks * step / WET_STEPS
 		local dry = dryColors[material]
 		local damp = Color3.new(dry.R * shade, dry.G * shade, dry.B * shade)
-		local hidden = (HOLDS[material] or 0) * settings.Snow.Whiteness * white / SNOW_STEPS
-		terrain:SetMaterialColor(material, damp:Lerp(SNOW, hidden))
+		local covered = (HOLDS[material] or 0) * settings.Snow.Whiteness * white / SNOW_STEPS
+		terrain:SetMaterialColor(material, damp:Lerp(SNOW, covered))
 	end
 end
 

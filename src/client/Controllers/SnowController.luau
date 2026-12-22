@@ -486,11 +486,11 @@ local SNOWMEN: { Snowman } = {
 }
 local snowmen: { Model } = {}
 
-local function buildSnowman(look: Snowman, ground: Vector3): Model
+local function buildSnowman(plan: Snowman, ground: Vector3): Model
 	local model = Instance.new("Model")
 	model.Name = "Snowman"
-	local foot = CFrame.lookAt(ground, Vector3.new(look.Facing.X, ground.Y, look.Facing.Z))
-	local s = look.Scale
+	local foot = CFrame.lookAt(ground, Vector3.new(plan.Facing.X, ground.Y, plan.Facing.Z))
+	local s = plan.Scale
 	local coal, wood, carrot = Color3.fromRGB(34, 34, 38), Color3.fromRGB(92, 66, 46), Color3.fromRGB(240, 132, 44)
 	local function add(size: Vector3, at: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?)
 		local at2 = foot * CFrame.new(at.Position * s) * at.Rotation
@@ -522,11 +522,11 @@ local function buildSnowman(look: Snowman, ground: Vector3): Model
 		add(Vector3.one * 0.3, CFrame.new(0, 3.4 + k * 0.6, -1.32 - (if k == 1 then 0.08 else 0)), coal, M.Slate, ball)
 	end
 	-- Scarf with one end hanging down, and a hat.
-	add(Vector3.new(0.5, 2.15, 2.15), CFrame.new(0, 5.08, 0) * upright, look.Scarf, M.Fabric, rod)
-	add(Vector3.new(0.55, 1.7, 0.2), CFrame.new(0.62, 4.35, -1.3) * CFrame.Angles(0.12, 0, 0.12), look.Scarf, M.Fabric)
-	add(Vector3.new(0.18, 2.5, 2.5), CFrame.new(0, 6.72, 0) * upright, look.Hat, M.Fabric, rod)
-	add(Vector3.new(1.3, 1.6, 1.6), CFrame.new(0, 7.4, 0) * upright, look.Hat, M.Fabric, rod)
-	add(Vector3.new(0.3, 1.66, 1.66), CFrame.new(0, 6.96, 0) * upright, look.Scarf, M.Fabric, rod)
+	add(Vector3.new(0.5, 2.15, 2.15), CFrame.new(0, 5.08, 0) * upright, plan.Scarf, M.Fabric, rod)
+	add(Vector3.new(0.55, 1.7, 0.2), CFrame.new(0.62, 4.35, -1.3) * CFrame.Angles(0.12, 0, 0.12), plan.Scarf, M.Fabric)
+	add(Vector3.new(0.18, 2.5, 2.5), CFrame.new(0, 6.72, 0) * upright, plan.Hat, M.Fabric, rod)
+	add(Vector3.new(1.3, 1.6, 1.6), CFrame.new(0, 7.4, 0) * upright, plan.Hat, M.Fabric, rod)
+	add(Vector3.new(0.3, 1.66, 1.66), CFrame.new(0, 6.96, 0) * upright, plan.Scarf, M.Fabric, rod)
 	return model
 end
 
@@ -546,10 +546,10 @@ local function updateSnowmen(eye: Vector3)
 	end
 	table.clear(snowmen)
 	if wanted then
-		for _, look in SNOWMEN do
-			local hit = Workspace:Raycast(look.Spot + Vector3.yAxis * 12, Vector3.new(0, -30, 0), groundRay)
+		for _, plan in SNOWMEN do
+			local hit = Workspace:Raycast(plan.Spot + Vector3.yAxis * 12, Vector3.new(0, -30, 0), groundRay)
 			if hit and hit.Instance == Workspace.Terrain then
-				local model = buildSnowman(look, hit.Position)
+				local model = buildSnowman(plan, hit.Position)
 				model.Parent = folder
 				table.insert(snowmen, model)
 			end
