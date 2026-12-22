@@ -291,6 +291,7 @@ export type UpgradeConfig = {
 	DisplayName: string,
 	Description: string,
 	Unit: string, -- shown after the value, e.g. "ore"
+	UnitOne: string?, -- the same for exactly one
 	Order: number,
 	Color: Color3,
 	InRefinery: boolean?, -- sold by a button at a machine on your own belt, so the Upgrades panel skips it
@@ -501,6 +502,7 @@ Config.Upgrades = {
 		DisplayName = "Ore Beacons",
 		Description = "Unlock beacons that send ore home, nearest first",
 		Unit = "beacons",
+		UnitOne = "beacon",
 		Order = 4,
 		Color = Color3.fromRGB(120, 220, 255),
 		Station = "UpgradeShop",
