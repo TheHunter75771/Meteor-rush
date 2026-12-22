@@ -108,8 +108,9 @@ local function glow(part: BasePart, color: Color3, range: number, brightness: nu
 	light.Parent = part
 end
 
--- A Star Crate with its lid open. `at` is the middle of its underside.
-local function starCrate(parent: Instance, at: CFrame)
+-- A Star Crate with its lid open. `at` is the middle of its underside. Returns where the
+-- lid is hinged and how far it is open.
+local function starCrate(parent: Instance, at: CFrame): (CFrame, number)
 	local body, dark = Color3.fromRGB(104, 58, 168), Color3.fromRGB(66, 36, 116)
 	local W, H, D = 2.6, 1.4, 1.8
 	-- Boards with gaps, so it reads as built and not as one box.
@@ -145,18 +146,22 @@ local function starCrate(parent: Instance, at: CFrame)
 		end
 	end
 	-- The lid is hinged at the back edge and has a rounded top made of three planks.
-	local lid = at * CFrame.new(0, H, D / 2) * CFrame.Angles(math.rad(52), 0, 0) * CFrame.new(0, 0.1, -D / 2)
-	deco(parent, "StarCrateLid", Vector3.new(W + 0.1, 0.24, D + 0.1), lid * CFrame.new(0, 0.12, 0), dark, M.WoodPlanks)
-	deco(parent, "StarCrateLid", Vector3.new(W + 0.06, 0.2, D * 0.72), lid * CFrame.new(0, 0.32, 0), body, M.WoodPlanks)
-	deco(parent, "StarCrateLid", Vector3.new(W, 0.16, D * 0.4), lid * CFrame.new(0, 0.48, 0), body, M.WoodPlanks)
-	deco(
-		parent,
-		"StarCrateLining",
-		Vector3.new(W - 0.3, 0.06, D - 0.3),
-		lid * CFrame.new(0, -0.02, 0),
-		VELVET,
-		M.Plaster
+	local hinge, open = at * CFrame.new(0, H, D / 2), math.rad(52)
+	local lid = hinge * CFrame.Angles(open, 0, 0) * CFrame.new(0, 0.1, -D / 2)
+	local function lidPart(
+		name: string,
+		size: Vector3,
+		place: CFrame,
+		color: Color3,
+		material: Enum.Material,
+		shape: any?
 	)
+		deco(parent, name, size, lid * place, color, material, shape):SetAttribute("OnLid", true)
+	end
+	lidPart("StarCrateLid", Vector3.new(W + 0.1, 0.24, D + 0.1), CFrame.new(0, 0.12, 0), dark, M.WoodPlanks)
+	lidPart("StarCrateLid", Vector3.new(W + 0.06, 0.2, D * 0.72), CFrame.new(0, 0.32, 0), body, M.WoodPlanks)
+	lidPart("StarCrateLid", Vector3.new(W, 0.16, D * 0.4), CFrame.new(0, 0.48, 0), body, M.WoodPlanks)
+	lidPart("StarCrateLining", Vector3.new(W - 0.3, 0.06, D - 0.3), CFrame.new(0, -0.02, 0), VELVET, M.Plaster)
 	-- Gold corners, bands and studs.
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
@@ -185,11 +190,10 @@ local function starCrate(parent: Instance, at: CFrame)
 		end
 		local band = at * CFrame.new(x * 0.72, H / 2, -D / 2 - 0.02)
 		deco(parent, "StarCrateBand", Vector3.new(0.2, H, 0.1), band, GOLD, M.Metal, Enum.PartType.Block)
-		deco(
-			parent,
+		lidPart(
 			"StarCrateBand",
 			Vector3.new(0.2, 0.62, D + 0.16),
-			lid * CFrame.new(x * 0.72, 0.28, 0),
+			CFrame.new(x * 0.72, 0.28, 0),
 			GOLD,
 			M.Metal,
 			Enum.PartType.Block
@@ -235,6 +239,7 @@ local function starCrate(parent: Instance, at: CFrame)
 		local tint = if i % 2 == 0 then Color3.fromRGB(196, 130, 255) else SHARD
 		shard(parent, at * CFrame.new(spot[1], H - 0.25, spot[2]) * lean, spot[3], 0.46, tint)
 	end
+	return hinge, open
 end
 
 -- Three skins standing on the counter, each on its own stand with a name plate.
@@ -667,7 +672,9 @@ function SkinStall.build(parent: Instance, at: CFrame, color: Color3)
 	-- And one for the picture on the Skin Stall screen (CosmeticPicture).
 	local copy = Instance.new("Model")
 	copy.Name = "StarCrate"
-	starCrate(copy, CFrame.identity)
+	local hinge, open = starCrate(copy, CFrame.identity)
+	copy:SetAttribute("Hinge", hinge) -- so that screen can shut it
+	copy:SetAttribute("LidOpen", open)
 	copy.Parent = ReplicatedStorage
 
 	priceBoard(parent, at * CFrame.new(-6.5, 0, -2) * CFrame.Angles(math.rad(8), 0.25, 0))
