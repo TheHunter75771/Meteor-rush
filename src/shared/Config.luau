@@ -675,8 +675,9 @@ Config.Village = {
 }
 
 -- Mining drones --------------------------------------------------------------------
--- Rebirths give drones that mine meteors on their own. They pay Coins, don't use
--- up the meteor, and are never sold.
+-- Drones mine meteors on their own. Rebirths unlock them, and players then buy them
+-- with Coins on a step-on button in front of the warehouse. They pay Coins, don't use
+-- up the meteor, stay through rebirths and are never sold for Robux.
 
 export type DroneUpgradeConfig = {
 	Order: number,
@@ -686,8 +687,11 @@ export type DroneUpgradeConfig = {
 }
 
 Config.Drones = {
-	FirstRebirth = 3, -- the rebirth that gives the first drone; each one after it adds another
+	FirstRebirth = 3, -- the rebirth that puts the first drone up for sale; each one after it adds another
 	MaxCount = 4, -- drones a player can have
+	-- Coins for the first drone, the second and so on (one entry per drone). The rebirth
+	-- discount applies, so right after rebirths 3 to 6 they cost 85k, 240k, 750k and 1.75M.
+	Prices = { 100000, 300000, 1000000, 2500000 },
 	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
 	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
 	Upgrades = {
@@ -716,7 +720,7 @@ Config.Drones = {
 	StarHaul = 3, -- a star haul pays this many times what the trip would
 	Share = 0.05, -- what one drone earns, as a share of the refinery's full-speed income
 	OfflineMinutes = 0.5, -- extra minutes of refinery income each drone brings for every hour away
-	StudioFreeUpgrades = true, -- drone upgrades cost nothing in Studio, for testing
+	StudioFree = true, -- drones and their upgrades cost nothing in Studio, for testing (never saved)
 	StudioCount = 0, -- give everyone this many in Studio, to test them (0 = same rules as the live game)
 	Speed = 70, -- studs per second
 	MinFlightTime = 5, -- seconds, even for a meteor right by the base
@@ -1375,6 +1379,14 @@ Config.GamePasses = {
 		Color = Color3.fromRGB(255, 208, 110),
 	},
 	{
+		Key = "Teleport",
+		Id = 0,
+		Robux = 199,
+		DisplayName = "Teleport",
+		Description = "Warp home, to the village or launch site",
+		Color = Color3.fromRGB(180, 130, 255),
+	},
+	{
 		Key = "PocketBeacon",
 		Id = 0,
 		Robux = 249,
@@ -1398,7 +1410,17 @@ Config.PassPerks = {
 	OreMultiplier = 2, -- Double Ore: ore from meteors
 	RefineryMultiplier = 2, -- Double Ore: refinery speed. Without this, the refinery would hold the extra ore back
 	BeamCooldown = 30, -- seconds between uses of the Pocket Beacon
+	TeleportCooldown = 20, -- seconds between uses of Teleport
 	VipColor = Color3.fromRGB(255, 208, 110),
+}
+
+-- Where the Teleport pass can take its owner, in the order of its menu. WarpService
+-- (server) knows the exact spots. Never list a place that players have to find or earn
+-- first, such as the rebirth portal or the planet.
+Config.TeleportPlaces = {
+	{ Key = "Refinery", DisplayName = "My refinery", Color = Color3.fromRGB(240, 150, 50) },
+	{ Key = "Village", DisplayName = "Village", Color = Color3.fromRGB(80, 190, 110) },
+	{ Key = "LaunchSite", DisplayName = "Launch site", Color = Color3.fromRGB(80, 150, 240) },
 }
 
 -- Things players can buy again and again. Ids and prices work like the passes above.
@@ -2072,8 +2094,8 @@ Config.Footsteps = {
 	Volume = 0.45, -- your own steps
 	OtherPlayers = 0.7, -- other players' steps, compared to your own
 	Range = 70, -- studs from which steps can be heard
-	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
-	MinTime = 0.13, -- shortest time between two steps, in seconds
+	-- Steps per second, for the legs and the sound. Lower is calmer, with longer strides.
+	Pace = { Walk = 3.1, Sprint = 4 },
 	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
 	Loudness = {
 		Grass = 0.75,

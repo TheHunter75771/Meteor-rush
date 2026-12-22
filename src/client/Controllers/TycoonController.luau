@@ -236,8 +236,8 @@ function TycoonController.init()
 	player:GetAttributeChangedSignal("PlotIndex"):Connect(colorButtons)
 
 	local map = Workspace:WaitForChild("Map")
-	local function watch(plot: Instance)
-		for _, name in { "Building", "Machines" } do
+	local function watch(plot: Instance, names: { string })
+		for _, name in names do
 			plot:WaitForChild(name).ChildAdded:Connect(function(group)
 				if group:GetAttribute("Fresh") == true then
 					dropIn(group)
@@ -245,17 +245,19 @@ function TycoonController.init()
 			end)
 		end
 	end
-	local function watchAll(folder: Instance)
+	local function watchAll(folder: Instance, names: { string })
 		for _, plot in folder:GetChildren() do
-			task.spawn(watch, plot)
+			task.spawn(watch, plot, names)
 		end
-		folder.ChildAdded:Connect(watch)
+		folder.ChildAdded:Connect(function(plot)
+			watch(plot, names)
+		end)
 	end
-	watchAll(map:WaitForChild("Plots"))
+	watchAll(map:WaitForChild("Plots"), { "Building", "Machines", "DroneBay" })
 	-- The lots on the planet, which is built later or not at all.
 	task.spawn(function()
 		local planet = map:WaitForChild("Planet", math.huge) :: Instance
-		watchAll(planet:WaitForChild("Temples", math.huge) :: Instance)
+		watchAll(planet:WaitForChild("Temples", math.huge) :: Instance, { "Building", "Machines" })
 	end)
 end
 

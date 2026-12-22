@@ -2,10 +2,11 @@
 --[[
 	DroneBay: the landing pads where drones rest, and the control board that upgrades them.
 
-	It stands between the front doors of every warehouse, facing the village.
-	The pads light up once a drone lives on them. The board has a row of lights for each
-	upgrade, one per level.
-	DroneService sells the upgrades, and DroneBayController opens the window.
+	It stands between the front doors of a warehouse, facing the village. Nothing of it is
+	there until the owner has bought a drone: before that there is only a step-on button,
+	and before the rebirth that unlocks the first drone not even that. Every drone bought
+	adds its landing pad. The board has a row of lights for each upgrade, one per level.
+	DroneService sells the drones and upgrades, and DroneBayController opens the window.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local ButtonBuilder = require(script.Parent.ButtonBuilder)
 local WorldParts = require(script.Parent.WorldParts)
 
 local DroneBay = {}
@@ -45,18 +47,16 @@ DroneBay.Colors = {
 
 local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- lays a cylinder on its end
 
--- A landing pad: a drum with a ring that is lit once a drone lives on it.
-local function buildPad(bay: Folder, pad: CFrame, index: number)
+-- A landing pad: a drum with a ring of light.
+local function buildPad(bay: Folder, pad: CFrame)
 	local top = Layout.DronePadTop
 	add(bay, "Pad", Vector3.new(top - 0.1, 5.8, 5.8), pad * CFrame.new(0, (top - 0.1) / 2, 0) * FLAT, STEEL, METAL, {
 		Shape = CYLINDER,
 		Solid = true,
 	})
-	local ring =
-		add(bay, "PadGlow", Vector3.new(0.1, 5.2, 5.2), pad * CFrame.new(0, top - 0.1, 0) * FLAT, UNLIT, PAINT, {
-			Shape = CYLINDER,
-		})
-	ring:SetAttribute("Pad", index)
+	add(bay, "PadGlow", Vector3.new(0.1, 5.2, 5.2), pad * CFrame.new(0, top - 0.1, 0) * FLAT, GLOW, NEON, {
+		Shape = CYLINDER,
+	})
 	add(bay, "PadTop", Vector3.new(0.14, 4.8, 4.8), pad * CFrame.new(0, top - 0.08, 0) * FLAT, DARK, METAL, {
 		Shape = CYLINDER,
 	})
@@ -73,39 +73,30 @@ local function buildPad(bay: Folder, pad: CFrame, index: number)
 	-- Four lamps around the edge.
 	for turn = 0, 270, 90 do
 		local lamp = pad * CFrame.Angles(0, math.rad(turn), 0) * CFrame.new(0, top - 0.05, -2.72)
-		local bulb = add(bay, "PadLamp", Vector3.new(0.3, 0.26, 0.22), lamp, UNLIT, PAINT)
-		bulb:SetAttribute("Pad", index)
+		add(bay, "PadLamp", Vector3.new(0.3, 0.26, 0.22), lamp, GLOW, NEON)
 	end
 end
 
--- `base` is the plot's zero point (see RefineryLayout).
-function DroneBay.build(plot: Model, base: CFrame)
-	local bay = Instance.new("Folder")
-	bay.Name = "DroneBay"
-	local spot = Layout.DroneBay
-	local at = base * CFrame.new(spot.X, 0, spot.Y)
-
-	for index = 1, Config.Drones.MaxCount do
-		buildPad(bay, base * Layout.dronePad(index, Config.Drones.MaxCount), index)
+-- A post between two pads that charges the drones on both. `index` is the first of the two.
+local function buildCharger(bay: Folder, base: CFrame, index: number)
+	local first, second =
+		Layout.dronePad(index, Config.Drones.MaxCount), Layout.dronePad(index + 1, Config.Drones.MaxCount)
+	local foot = base * first:Lerp(second, 0.5) * CFrame.new(0, 0, 2.5)
+	add(bay, "Charger", Vector3.new(0.8, 2.6, 0.7), foot * CFrame.new(0, 1.3, 0), STEEL, METAL, { Solid = true })
+	add(bay, "ChargerCap", Vector3.new(1, 0.25, 0.9), foot * CFrame.new(0, 2.7, 0), HAZARD, PAINT)
+	add(bay, "ChargerFace", Vector3.new(0.5, 0.9, 0.06), foot * CFrame.new(0, 1.8, -0.36), DARK, PAINT)
+	for i = 0, 2 do
+		local bar = foot * CFrame.new(0, 1.5 + i * 0.28, -0.4)
+		add(bay, "ChargerBar", Vector3.new(0.36, 0.16, 0.05), bar, DroneBay.Colors.Battery, NEON)
 	end
-	-- Between two pads: a post that charges the drones on both.
-	for index = 1, Config.Drones.MaxCount - 1, 2 do
-		local first, second =
-			Layout.dronePad(index, Config.Drones.MaxCount), Layout.dronePad(index + 1, Config.Drones.MaxCount)
-		local foot = base * first:Lerp(second, 0.5) * CFrame.new(0, 0, 2.5)
-		add(bay, "Charger", Vector3.new(0.8, 2.6, 0.7), foot * CFrame.new(0, 1.3, 0), STEEL, METAL, { Solid = true })
-		add(bay, "ChargerCap", Vector3.new(1, 0.25, 0.9), foot * CFrame.new(0, 2.7, 0), HAZARD, PAINT)
-		add(bay, "ChargerFace", Vector3.new(0.5, 0.9, 0.06), foot * CFrame.new(0, 1.8, -0.36), DARK, PAINT)
-		for i = 0, 2 do
-			local bar = foot * CFrame.new(0, 1.5 + i * 0.28, -0.4)
-			add(bay, "ChargerBar", Vector3.new(0.36, 0.16, 0.05), bar, DroneBay.Colors.Battery, NEON)
-		end
-		for _, side in { -1, 1 } do
-			local cable = foot * CFrame.new(side * 0.8, 0.12, -0.4) * CFrame.Angles(0, math.rad(side * 24), 0)
-			add(bay, "ChargerCable", Vector3.new(1.3, 0.16, 0.16), cable, DARK, PAINT)
-		end
+	for _, side in { -1, 1 } do
+		local cable = foot * CFrame.new(side * 0.8, 0.12, -0.4) * CFrame.Angles(0, math.rad(side * 24), 0)
+		add(bay, "ChargerCable", Vector3.new(1.3, 0.16, 0.16), cable, DARK, PAINT)
 	end
+end
 
+-- The control board and everything around it.
+local function buildBoard(bay: Folder, at: CFrame)
 	-- The control board behind it, on two legs.
 	local board = at * CFrame.new(0, 4.5, 2.9)
 	for _, x in { -2.9, 2.9 } do
@@ -206,12 +197,26 @@ function DroneBay.build(plot: Model, base: CFrame)
 			}
 		)
 	end
+end
 
-	-- Only the owner's device turns this on (DroneBayController).
-	local promptSpot = add(bay, "PromptSpot", Vector3.one, at * CFrame.new(0, 3, 0.4), WHITE, PAINT, {
+local function center(base: CFrame): CFrame
+	return base * CFrame.new(Layout.DroneBay.X, 0, Layout.DroneBay.Y)
+end
+
+-- An empty bay, with only the unseen spot where its owner stands to use it (DroneService
+-- needs one that never goes away). `base` is the plot's zero point (see RefineryLayout).
+function DroneBay.build(plot: Model, base: CFrame)
+	local bay = Instance.new("Folder")
+	bay.Name = "DroneBay"
+	add(bay, "PromptSpot", Vector3.one, center(base) * CFrame.new(0, 3, 0.4), WHITE, PAINT, {
 		Transparency = 1,
 		Shadow = false,
 	})
+	bay.Parent = plot
+end
+
+-- Only the owner's device turns this on (DroneBayController).
+local function addPrompt(bay: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = DroneBay.PROMPT
 	prompt.ActionText = "Upgrade drones"
@@ -220,50 +225,111 @@ function DroneBay.build(plot: Model, base: CFrame)
 	prompt.MaxActivationDistance = Config.Village.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false
-	prompt.Parent = promptSpot
 	CollectionService:AddTag(prompt, DroneBay.PROMPT)
-	bay.Parent = plot
+	prompt.Parent = bay:FindFirstChild("PromptSpot")
 end
 
-local showing: { [Model]: string } = {} -- what each board shows now
+-- Adds a part of the bay, or takes it away. A fresh one drops into place
+-- (TycoonController).
+local function setGroup(bay: Instance, name: string, wanted: boolean, fresh: boolean, fill: (group: Folder) -> ())
+	local old = bay:FindFirstChild(name)
+	if old and not wanted then
+		old:Destroy()
+	elseif wanted and old == nil then
+		local group = Instance.new("Folder")
+		group.Name = name
+		fill(group)
+		if fresh then
+			group:SetAttribute("Fresh", true)
+		end
+		group.Parent = bay
+	end
+end
 
--- Lights the board. Pass nil when the plot has no owner. Safe to call often: this runs
--- each time a player's Coins change, and only does something when the board changes.
-function DroneBay.show(plot: Model, count: number?, levels: Drones.Levels?)
-	local bay = plot:FindFirstChild("DroneBay")
-	if bay == nil then
+local function light(board: Instance, count: number, levels: Drones.Levels)
+	for _, thing in board:GetChildren() do
+		local id, level = thing:GetAttribute("Upgrade"), thing:GetAttribute("Level")
+		if thing:IsA("BasePart") and typeof(id) == "string" and typeof(level) == "number" then
+			local lit = level <= Drones.levelOf(levels, id)
+			thing.Color = if lit then DroneBay.Colors[id] else UNLIT
+			thing.Material = if lit then NEON else PAINT
+		end
+	end
+	local gui = board:FindFirstChild("Display", true)
+	local label = gui and gui:FindFirstChild("Count")
+	if label and label:IsA("TextLabel") then
+		label.Text = `{count} of {Config.Drones.MaxCount} drones`
+	end
+end
+
+local showing: { [Model]: string } = {} -- what each bay shows now
+
+-- Shows the drones a player owns, and a button for the next one if `price` is given.
+-- 0 drones and no price leaves nothing at all, as on a plot without an owner. `fresh`
+-- means one was just bought. Safe to call often: this runs each time a player's Coins
+-- change, and only does something when the bay changes.
+function DroneBay.show(plot: Model, count: number, levels: Drones.Levels, price: number?, fresh: boolean?)
+	local bay, floor = plot:FindFirstChild("DroneBay"), plot:FindFirstChild("Floor")
+	if bay == nil or floor == nil or not floor:IsA("BasePart") then
 		return
 	end
-	local has: Drones.Levels = levels or {}
-	local wanted = tostring(count or 0)
+	local wanted = `{count} {price}`
 	for _, upgrade in Drones.UpgradeIds do
-		wanted ..= ` {Drones.levelOf(has, upgrade)}`
+		wanted ..= ` {Drones.levelOf(levels, upgrade)}`
 	end
 	if showing[plot] == wanted then
 		return
 	end
 	showing[plot] = wanted
-	for _, thing in bay:GetChildren() do
-		local pad = thing:GetAttribute("Pad")
-		if thing:IsA("BasePart") and typeof(pad) == "number" then
-			local lit = pad <= (count or 0)
-			thing.Color = if lit then GLOW else UNLIT
-			thing.Material = if lit then NEON else PAINT
-		end
-		local id, level = thing:GetAttribute("Upgrade"), thing:GetAttribute("Level")
-		if thing:IsA("BasePart") and typeof(id) == "string" and typeof(level) == "number" then
-			local lit = level <= Drones.levelOf(has, id)
-			thing.Color = if lit then DroneBay.Colors[id] else UNLIT
-			thing.Material = if lit then NEON else PAINT
-		end
+
+	local base = Layout.base(floor)
+	local isNew = fresh == true
+	local most = Config.Drones.MaxCount
+	local button = bay:FindFirstChild("Button")
+	if button then
+		button:Destroy()
 	end
-	local gui = bay:FindFirstChild("Display", true)
-	local label = gui and gui:FindFirstChild("Count")
-	if label and label:IsA("TextLabel") then
-		label.Text = if count == nil or count == 0
-			then `First drone at rebirth {Config.Drones.FirstRebirth}`
-			else `{count} of {Config.Drones.MaxCount} drones`
+	for index = 1, most do
+		setGroup(bay, "Pad" .. index, index <= count, isNew, function(group)
+			buildPad(group, base * Layout.dronePad(index, most))
+			if index % 2 == 1 and index < most then
+				buildCharger(group, base, index)
+			end
+		end)
 	end
+	setGroup(bay, "Station", count > 0, isNew, function(group)
+		buildBoard(group, center(base))
+	end)
+	local spot = bay:FindFirstChild("PromptSpot")
+	local prompt = spot and spot:FindFirstChild(DroneBay.PROMPT)
+	if count > 0 and prompt == nil then
+		addPrompt(bay)
+	elseif count == 0 and prompt then
+		prompt:Destroy()
+	end
+	local station = bay:FindFirstChild("Station")
+	if station then
+		light(station, count, levels)
+	end
+	if price then
+		local group = Instance.new("Folder")
+		group.Name = "Button"
+		local at = base * Layout.dronePad(count + 1, most)
+		if count == 0 then
+			ButtonBuilder.piece(group, at, "Mining drone", price, "Mines meteors for you")
+		else
+			ButtonBuilder.low(group, at, `Drone {count + 1}`, price, "Mines meteors for you")
+		end
+		group.Parent = bay
+	end
+end
+
+-- The plate to step on for the next drone, if one is for sale.
+function DroneBay.button(plot: Model): BasePart?
+	local bay = plot:FindFirstChild("DroneBay")
+	local group = bay and bay:FindFirstChild("Button")
+	local plate = group and group:FindFirstChild("Button")
+	return if plate and plate:IsA("BasePart") then plate else nil
 end
 
 return DroneBay

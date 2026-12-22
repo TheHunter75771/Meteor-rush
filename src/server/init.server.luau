@@ -44,6 +44,7 @@ local function startServices(): any
 	require(Services.LaunchService).init()
 	require(Services.PlanetService).init() -- builds the planet in the background
 	require(Services.PassService).init()
+	require(Services.WarpService).init()
 	require(Services.FriendService).init()
 	require(Services.CommunityService).init()
 	require(Services.DroneService).init()
