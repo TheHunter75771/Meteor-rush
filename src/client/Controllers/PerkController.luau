@@ -23,6 +23,7 @@ local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Look = require(script.Parent.Parent.Look)
+local ThumbButtons = require(script.Parent.Parent.ThumbButtons)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
 local MiningController = require(script.Parent.MiningController)
@@ -56,8 +57,9 @@ end
 local function buildAuto()
 	local button = Ui.button({
 		Name = "AutoButton",
+		Round = Ui.isPhone(),
 		Text = "AUTO OFF",
-		Size = UDim2.fromOffset(76, 48),
+		Size = if Ui.isPhone() then UDim2.fromOffset(68, 68) else UDim2.fromOffset(76, 48),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
 		Parent = Ui.getPlayScreen(),
@@ -69,7 +71,13 @@ local function buildAuto()
 		button.BackgroundColor3 = if autoOn then AUTO_COLOR else OFF_COLOR
 	end)
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -40, 1, -308) else UDim2.new(1, -24, 1, -150)
+		if touching then
+			ThumbButtons.put(button, "Auto")
+		else
+			ThumbButtons.release(button)
+			button.AnchorPoint = Vector2.new(1, 1)
+			button.Position = UDim2.new(1, -24, 1, -150)
+		end
 	end)
 	showWhileOwned(button, "AutoMine")
 
@@ -105,6 +113,7 @@ end
 local function buildBeam()
 	local button = Ui.button({
 		Name = "BeamButton",
+		Round = Ui.isPhone(),
 		Text = "BEAM",
 		Size = UDim2.fromOffset(72, 72),
 		AnchorPoint = Vector2.new(1, 1),
@@ -113,7 +122,13 @@ local function buildBeam()
 	})
 	button.Activated:Connect(beam)
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -138)
+		if touching then
+			ThumbButtons.put(button, "Beam")
+		else
+			ThumbButtons.release(button)
+			button.AnchorPoint = Vector2.new(1, 1)
+			button.Position = UDim2.new(1, -112, 1, -138)
+		end
 	end)
 	showWhileOwned(button, "PocketBeacon")
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -144,7 +159,9 @@ local function boostStack(): Frame
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = stack
 	Ui.onTouch(function(touching)
-		stack.Position = if touching then UDim2.new(1, -160, 1, -8) else UDim2.new(1, -12, 1, -14)
+		stack.Position = if touching
+			then UDim2.new(1, if Ui.isPhone() then -250 else -160, 1, -8)
+			else UDim2.new(1, -12, 1, -14)
 	end)
 	return stack
 end

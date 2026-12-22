@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local ThumbButtons = require(script.Parent.Parent.ThumbButtons)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
 
@@ -119,17 +120,17 @@ end
 
 local function buildButton()
 	local screen = Ui.getPlayScreen()
-	-- Left of the MINE button, so the right thumb can reach both.
+	-- Between MINE and the jump button, so the right thumb can reach all three.
 	local b = Ui.button({
 		Quiet = true,
+		Round = true,
 		Name = "SprintButton",
 		Text = "SPRINT",
-		Size = UDim2.fromOffset(72, 72),
-		Position = UDim2.new(1, -146, 1, -176),
-		AnchorPoint = Vector2.new(1, 1),
+		Size = UDim2.fromOffset(78, 78),
 		Color = OFF_COLOR,
 		Parent = screen,
 	})
+	ThumbButtons.put(b, "Sprint")
 	b.Activated:Connect(function()
 		toggled = not toggled
 		UiSound.play(if toggled then "SwitchOn" else "SwitchOff")

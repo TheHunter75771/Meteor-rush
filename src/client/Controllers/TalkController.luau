@@ -9,7 +9,8 @@
 	- Walking away ends the talk.
 
 	The card is a custom look for Roblox's own ProximityPrompt, so it works with
-	touch, the F key and a gamepad, and only one shows at a time.
+	touch, the F key and a gamepad, and only one shows at a time. Phones get a round
+	button instead (PromptButton).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -25,6 +26,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
 local Look = require(script.Parent.Parent.Look)
+local PromptButton = require(script.Parent.Parent.PromptButton)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local VillagerPeople = require(script.Parent.Parent.VillagerPeople)
@@ -352,6 +354,22 @@ end
 local function showCard(prompt: ProximityPrompt, model: Model, inputType: Enum.ProximityPromptInputType)
 	local head = model.PrimaryPart
 	if head == nil then
+		return
+	end
+	if Ui.isPhone() then
+		local function words(): PromptButton.Words
+			local line, color, action = cardQuestLine(model)
+			return { Action = action, Name = text(model, "DisplayName"), Line = line, LineColor = color }
+		end
+		local change, onGone = PromptButton.show(prompt, words(), "Talk", true)
+		local connection = player:GetAttributeChangedSignal("Quests"):Connect(function()
+			change(words())
+		end)
+		QuestController.hideMarker(model)
+		onGone(function()
+			connection:Disconnect()
+			QuestController.hideMarker(nil)
+		end)
 		return
 	end
 	local screenScale = Ui.getScreen():FindFirstChildOfClass("UIScale")

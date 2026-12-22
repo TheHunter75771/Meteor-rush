@@ -28,6 +28,7 @@ local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local ThumbButtons = require(script.Parent.Parent.ThumbButtons)
 local Ui = require(script.Parent.Parent.Ui)
 local GuideDots = require(script.Parent.Parent.GuideDots)
 local HudController = require(script.Parent.HudController)
@@ -280,41 +281,40 @@ end
 
 local function buildMineButton()
 	local screen = Ui.getPlayScreen()
-	-- Sits above the mobile jump button, in easy reach of the right thumb.
+	-- Sits above the jump button, in easy reach of the right thumb.
 	local button = Ui.button({
 		Quiet = true,
+		Round = true,
 		Name = "MineButton",
 		Text = "",
 		Size = UDim2.fromOffset(108, 108),
-		Position = UDim2.new(1, -24, 1, -190),
-		AnchorPoint = Vector2.new(1, 1),
 		Color = Color3.fromRGB(236, 116, 22),
 		Parent = screen,
 	})
+	ThumbButtons.put(button, "Mine")
 	Ui.pickIcon({
-		Size = 58,
-		Position = UDim2.fromScale(0.5, 0.36),
+		Size = 56,
+		Position = UDim2.fromScale(0.5, 0.37),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,
 	})
 	Ui.label({
 		Name = "Word",
 		Text = "MINE",
-		Size = UDim2.new(1, -16, 0, 34),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(78, 29),
+		Position = UDim2.fromScale(0.5, 0.74),
+		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,
 	})
 
 	-- The ring that shows a new player where to press.
 	local ring = Instance.new("Frame")
 	ring.Name = "MineRing"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.new(1, -78, 1, -244) -- the middle of the button
 	ring.BackgroundTransparency = 1
 	ring.Visible = false
 	ring.Parent = screen
-	Ui.corner(ring, 14)
+	ThumbButtons.put(ring, "Mine")
+	Ui.corner(ring, 200)
 	Ui.stroke(ring, Ui.Colors.Gold, 6)
 	pulse(ring, UDim2.fromOffset(108, 108), UDim2.fromOffset(152, 152))
 	mineRing = ring
