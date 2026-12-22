@@ -377,6 +377,30 @@ def pine(name, height, width, whorls):
         save(name + part, mesh)
 
 
+def far_pine(name, height, width):
+    """A pine for mountainsides nobody can reach: the right outline, few triangles."""
+    rng = seeded(name)
+    mesh = Mesh()
+    mesh.tube([(0, -1.5, 0), (0, height * 0.3, 0)], [height * 0.02, height * 0.016], 4)
+    whorls = 9
+    for w in range(whorls):
+        t = 0.1 + 0.8 * w / (whorls - 1)
+        reach = width / 2 * (1 - t) ** 0.85 * 1.08
+        count = 9 - w // 2
+        for k in range(count):
+            a = w * 1.7 + k / count * math.tau + rng.uniform(-0.2, 0.2)
+            size = reach * rng.uniform(0.72, 1.15)
+            out, side = (math.cos(a), 0, math.sin(a)), (-math.sin(a), 0, math.cos(a))
+            top = (0, height * (t + 0.085), 0)
+            tip = add((0, height * t - size * 0.32, 0), out, size)
+            half = size * 0.42
+            middle = add(add(mul(out, size * 0.55), side, half), (0, height * t - size * 0.12, 0))
+            other = add(add(mul(out, size * 0.55), side, -half), (0, height * t - size * 0.12, 0))
+            mesh.leaf([top, middle, tip, other], unit(add(out, (0, 1, 0), 0.8)))
+    mesh.leaf([(0.12, height * 0.9, 0), (0, height, 0), (-0.12, height * 0.9, 0)], (0, 0.4, 1))
+    save(name, mesh)
+
+
 # --- Small plants --------------------------------------------------------------------
 
 
@@ -1440,6 +1464,8 @@ def main():
         twigs(f"Twigs{k}", 1 + k)
         litter(f"Litter{k}", 72, 2.6)
         clover(f"Clover{k}", 46, 1.7)
+    far_pine("FarPine1", 26, 11)
+    far_pine("FarPine2", 26, 9)
     drift_leaf("DriftLeaf1", 0.56, [0.03, 0.12, 0.1, 0.2, 0.15, 0.21, 0.13, 0.12, 0.05, 0])
     drift_leaf("DriftLeaf2", 0.5, [0.02, 0.09, 0.13, 0.15, 0.15, 0.13, 0.1, 0.06, 0.03, 0])
     drift_leaf("DriftPetal", 0.3, [0.02, 0.05, 0.08, 0.11, 0.12, 0.12, 0.11, 0.08, 0.05, 0.01])

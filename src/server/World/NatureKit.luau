@@ -447,6 +447,21 @@ function NatureKit.tree(parent: Instance, kind: TreeKind, ground: Vector3, heigh
 	end
 end
 
+-- A pine on a mountainside, out of reach: one light piece, without a shadow.
+function NatureKit.farPine(parent: Instance, ground: Vector3, height: number, random: Random)
+	local green = Color3.fromRGB(46, 76, 50):Lerp(Color3.fromRGB(74, 98, 58), random:NextNumber())
+	local at = CFrame.new(ground) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+	mesh(
+		parent,
+		"FarPine" .. random:NextInteger(1, 2),
+		at,
+		Vector3.one * height / 26,
+		green,
+		Enum.Material.Grass,
+		false
+	)
+end
+
 -- Small plants and rocks -----------------------------------------------------------
 
 local function buildBush(folder: Instance, random: Random, ground: Vector3, wide: number)
