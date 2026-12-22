@@ -1372,6 +1372,14 @@ Config.GamePasses = {
 		Color = Color3.fromRGB(255, 208, 110),
 	},
 	{
+		Key = "Teleport",
+		Id = 0,
+		Robux = 199,
+		DisplayName = "Teleport",
+		Description = "Warp home, to the village or launch site",
+		Color = Color3.fromRGB(180, 130, 255),
+	},
+	{
 		Key = "PocketBeacon",
 		Id = 0,
 		Robux = 249,
@@ -1395,7 +1403,17 @@ Config.PassPerks = {
 	OreMultiplier = 2, -- Double Ore: ore from meteors
 	RefineryMultiplier = 2, -- Double Ore: refinery speed. Without this, the refinery would hold the extra ore back
 	BeamCooldown = 30, -- seconds between uses of the Pocket Beacon
+	TeleportCooldown = 20, -- seconds between uses of Teleport
 	VipColor = Color3.fromRGB(255, 208, 110),
+}
+
+-- Where the Teleport pass can take its owner, in the order of its menu. WarpService
+-- (server) knows the exact spots. Never list a place that players have to find or earn
+-- first, such as the rebirth portal or the planet.
+Config.TeleportPlaces = {
+	{ Key = "Refinery", DisplayName = "My refinery", Color = Color3.fromRGB(240, 150, 50) },
+	{ Key = "Village", DisplayName = "Village", Color = Color3.fromRGB(80, 190, 110) },
+	{ Key = "LaunchSite", DisplayName = "Launch site", Color = Color3.fromRGB(80, 150, 240) },
 }
 
 -- Things players can buy again and again. Ids and prices work like the passes above.
