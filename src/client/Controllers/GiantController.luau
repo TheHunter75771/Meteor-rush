@@ -180,7 +180,7 @@ function GiantController.init()
 		local active = phase ~= "Idle" and not onPlanet
 		Ui.setOpen(panel.Frame, active)
 		-- Messages and the shower banner move down to make room.
-		local drop = if active then PANEL_HEIGHT + 10 else 0
+		local drop = if active then PANEL_HEIGHT + 20 else 0
 		HudController.setMessageDrop(drop)
 		ShowerController.setBannerDrop(drop)
 		local spot = Workspace:GetAttribute("GiantSpot")
