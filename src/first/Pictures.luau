@@ -59,6 +59,7 @@ return {
 	Loading = "114445038474137", -- pictures/Loading.jpg
 	Logo = "128426793555071", -- pictures/Logo.png
 	Meteor = "86835698287900", -- pictures/Meteor.png
+	Smoke = "140645945899384", -- pictures/Smoke.png
 	UiBolt = "94037277705019", -- pictures/UiBolt.png
 	UiButton = "124325493251046", -- pictures/UiButton.png
 	UiFrame = "76541954233595", -- pictures/UiFrame.png
