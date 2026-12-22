@@ -4,12 +4,15 @@
 	move as one, flames, and emitters of smoke, fire and dust.
 ]]
 
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
+
+local Skin = require(script.Parent.Skin)
 
 local LaunchParts = {}
 
-LaunchParts.SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-LaunchParts.PUFF = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+-- A white puff of our own (scripts/make-smoke.py). Roblox's stands in until it is uploaded.
+LaunchParts.SMOKE = Skin.id("Smoke") or "rbxasset://textures/particles/smoke_main.dds"
 LaunchParts.SPARKS = "rbxasset://textures/particles/fire_sparks_main.dds"
 LaunchParts.FIRE = "rbxasset://textures/particles/fire_main.dds"
 
@@ -92,6 +95,13 @@ export type Look = {
 	Fade: number?, -- how much of it is gone halfway through its life
 }
 
+-- How bright smoke is now. Thick smoke turns almost black if Roblox lights it, because it
+-- shades itself, so it gets the light of the hour from here instead.
+local function daylight(): number
+	local high = math.sin((Lighting.ClockTime - 6) / 12 * math.pi) -- of the sun: 1 = noon
+	return 0.3 + 0.7 * math.clamp(high * 2.5, 0, 1)
+end
+
 function LaunchParts.emitter(parent: Instance, look: Look): ParticleEmitter
 	local made = Instance.new("ParticleEmitter")
 	made.Texture = look.Texture
@@ -109,7 +119,9 @@ function LaunchParts.emitter(parent: Instance, look: Look): ParticleEmitter
 	made.Rate = look.Rate
 	made.EmissionDirection = look.Side
 	made.LightEmission = look.Glow or 0
-	made.LightInfluence = 1 - (look.Glow or 0)
+	made.LightInfluence = 0
+	local glow = look.Glow or 0
+	made.Brightness = glow + (1 - glow) * daylight()
 	made.Drag = look.Drag or 0
 	made.Acceleration = Vector3.new(0, look.Lift or 0, 0)
 	made.Rotation = NumberRange.new(0, 360)
@@ -189,7 +201,9 @@ end
 
 -- Flickering fire below `foot`, which points up. `room` is less than 1 where there is
 -- no space for a long flame yet.
-function LaunchParts.burn(flame: Flame, foot: CFrame, thrust: number, room: number, t: number)
+-- `air` is how dense the air around it is: in thin air nothing holds the fire together,
+-- so it spreads out.
+function LaunchParts.burn(flame: Flame, foot: CFrame, thrust: number, room: number, t: number, air: number?)
 	local on = thrust > 0.01
 	if flame.Heart.Enabled ~= on then
 		flame.Heart.Enabled = on
@@ -200,6 +214,7 @@ function LaunchParts.burn(flame: Flame, foot: CFrame, thrust: number, room: numb
 	if not on then
 		return
 	end
+	local tail = flame.Tail * (1 + 1.5 * (1 - (air or 1)))
 	local wide = flame.Width * thrust * (1.5 - 0.5 * room)
 	local length = flame.Length * thrust * room * (1 + 0.12 * math.noise(t * 17, 5.1) + 0.04 * math.sin(t * 61))
 	flame.Part.CFrame = foot
@@ -207,7 +222,7 @@ function LaunchParts.burn(flame: Flame, foot: CFrame, thrust: number, room: numb
 	for i, beam in flame.Beams do
 		local flicker = wide * flame.Shares[i] * (1 + 0.22 * math.noise(t * 13, i * 3.7))
 		beam.Width0 = flicker
-		beam.Width1 = flicker * flame.Tail
+		beam.Width1 = flicker * tail
 	end
 end
 

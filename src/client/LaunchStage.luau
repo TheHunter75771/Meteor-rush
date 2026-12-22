@@ -17,7 +17,7 @@ local LaunchParts = require(script.Parent.LaunchParts)
 
 local LaunchStage = {}
 
-local SMOKE, PUFF, SPARKS, FIRE = LaunchParts.SMOKE, LaunchParts.PUFF, LaunchParts.SPARKS, LaunchParts.FIRE
+local SMOKE, SPARKS, FIRE = LaunchParts.SMOKE, LaunchParts.SPARKS, LaunchParts.FIRE
 local emitter, hidden, flame, switch = LaunchParts.emitter, LaunchParts.hidden, LaunchParts.flame, LaunchParts.switch
 local move, mover = LaunchParts.move, LaunchParts.mover
 
@@ -124,7 +124,7 @@ function LaunchStage.build(
 			Glow = 1,
 		}),
 		emitter(exhaust, {
-			Texture = PUFF,
+			Texture = SMOKE,
 			From = Color3.fromRGB(255, 214, 170),
 			To = Color3.fromRGB(196, 194, 192),
 			Small = 6,
@@ -153,7 +153,7 @@ function LaunchStage.build(
 		table.insert(
 			ground,
 			emitter(hidden(folder, "PadSmoke", size, padAt * cframe * CFrame.Angles(math.rad(9), 0, 0)), {
-				Texture = PUFF,
+				Texture = SMOKE,
 				From = Color3.fromRGB(252, 238, 222),
 				To = white,
 				Small = 12,
@@ -200,7 +200,7 @@ function LaunchStage.build(
 		table.insert(
 			wave,
 			emitter(hidden(folder, "Wave", Vector3.new(16, 1, 1), at), {
-				Texture = PUFF,
+				Texture = SMOKE,
 				From = Color3.fromRGB(206, 192, 168),
 				To = Color3.fromRGB(226, 218, 204),
 				Small = 5,
@@ -282,7 +282,7 @@ function LaunchStage.build(
 	-- Clouds it flies through. The part stays above the rocket and leaves them hanging.
 	local cloudPart = hidden(folder, "CloudMaker", Vector3.new(130, 1, 130), rocketAt)
 	local clouds = emitter(cloudPart, {
-		Texture = PUFF,
+		Texture = SMOKE,
 		From = Color3.new(1, 1, 1),
 		To = Color3.fromRGB(240, 246, 252),
 		Small = 40,
@@ -356,7 +356,14 @@ function LaunchStage.update(stage: Stage, t: number)
 	stage.Exhaust.CFrame = foot
 	stage.Glow.Brightness = 4 * thrust * (0.85 + 0.15 * math.noise(t * 14, 2.3))
 	-- On the pad there is no room for a long flame: it is a wide ball of fire at first.
-	LaunchParts.burn(stage.Flame, foot * CFrame.new(0, 0.8, 0), thrust, math.clamp(0.2 + up / 30, 0, 1), t)
+	LaunchParts.burn(
+		stage.Flame,
+		foot * CFrame.new(0, 0.8, 0),
+		thrust,
+		math.clamp(0.2 + up / 30, 0, 1),
+		t,
+		Launch.air(t)
+	)
 	switch(stage.Fire, thrust > 0)
 	switch(stage.Ground, thrust > 0 and up < 170)
 	switch(stage.Steam, t < Launch.Lift)

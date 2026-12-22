@@ -456,9 +456,9 @@ local function buildLander(folder: Instance, at: CFrame): Part
 	local door =
 		detail(folder, "LanderDoor", ONE, at * CFrame.new(0, 5.6, -6), BLACK, M.SmoothPlastic, { Transparency = 1 })
 	light(door, Color3.fromRGB(255, 206, 140), 18, 1.6)
-	-- Low enough to stay on screen when you stand at the door, and seen through the
-	-- lander from behind.
-	local hint = WorldParts.worldLabel({
+	-- Low enough to stay on screen when you stand at the door. Not AlwaysOnTop: with
+	-- that on, Studio didn't draw it at all.
+	WorldParts.worldLabel({
 		Adornee = door,
 		Name = "Hint",
 		Title = "FLY HOME",
@@ -469,7 +469,6 @@ local function buildLander(folder: Instance, at: CFrame): Part
 		MaxDistance = 90,
 		Accent = ORANGE,
 	})
-	hint.AlwaysOnTop = true
 	return door
 end
 

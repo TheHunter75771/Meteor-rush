@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
+local GateView = require(script.Parent.Parent.GateView)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
@@ -142,7 +143,7 @@ function WorldEventController.init()
 		local from = rootPosition()
 		local away = from ~= nil and Planet.isAt(from) -- too far to take part
 		giantHere = giantHere and not away
-		local on = WorldEvents.current() ~= nil and not giantHere and not away
+		local on = WorldEvents.current() ~= nil and not giantHere and not away and not GateView.isNear()
 		Ui.setOpen(frame, on)
 		if not giantHere then -- GiantController moves these for its own bar
 			local drop = if on then HEIGHT + 20 else 0
@@ -159,6 +160,7 @@ function WorldEventController.init()
 		task.wait(0.5) -- once the character has arrived
 		update()
 	end)
+	GateView.onChanged(update)
 	update()
 
 	local elapsed = 0

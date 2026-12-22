@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
+local GateView = require(script.Parent.Parent.GateView)
 local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local HudController = require(script.Parent.HudController)
 local ShowerController = require(script.Parent.ShowerController)
@@ -178,9 +179,10 @@ function GiantController.init()
 	local function onPhase()
 		local phase = getPhase()
 		local active = phase ~= "Idle" and not onPlanet
-		Ui.setOpen(panel.Frame, active)
+		local showBar = active and not GateView.isNear()
+		Ui.setOpen(panel.Frame, showBar)
 		-- Messages and the shower banner move down to make room.
-		local drop = if active then PANEL_HEIGHT + 20 else 0
+		local drop = if showBar then PANEL_HEIGHT + 20 else 0
 		HudController.setMessageDrop(drop)
 		ShowerController.setBannerDrop(drop)
 		local spot = Workspace:GetAttribute("GiantSpot")
@@ -268,6 +270,7 @@ function GiantController.init()
 	Workspace:GetAttributeChangedSignal("GiantLeft"):Connect(refreshBar)
 	Workspace:GetAttributeChangedSignal("GiantLayer"):Connect(refreshBar)
 	refresh = onPhase
+	GateView.onChanged(onPhase)
 	onPhase()
 	refreshBar()
 
