@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SettingsController = require(script.Parent.Controllers.SettingsController)
 local Gear = require(script.Parent.Gear)
+local Look = require(script.Parent.Look)
 local MenuHero = require(script.Parent.MenuHero)
 local Ui = require(script.Parent.Ui)
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("LoadingScreen"))
@@ -55,7 +56,6 @@ local PICTURE_ROOM = 180 -- how much narrower a save is without its picture
 local COLUMN_WIDTH, COLUMN_HEIGHT = 460, 344
 local LOGO_HEIGHT = 250
 local PLAY_GREEN = Color3.fromRGB(80, 210, 120)
-local NIGHT = Color3.fromRGB(24, 18, 66)
 
 local slots: { SlotInfo } = {}
 local cameraStep: RBXScriptConnection? = nil
@@ -134,33 +134,7 @@ end
 
 -- Drawing -----------------------------------------------------------------------------
 
-local function box(name: string, size: UDim2, position: UDim2, color: Color3?, parent: Instance): Frame
-	local frame = Instance.new("Frame")
-	frame.Name = name
-	frame.Size = size
-	frame.Position = position
-	frame.BorderSizePixel = 0
-	if color then
-		frame.BackgroundColor3 = color
-	else
-		frame.BackgroundTransparency = 1
-	end
-	frame.Parent = parent
-	return frame
-end
-
-local function leftLabel(parent: Instance, name: string, size: Vector2, at: Vector2, color: Color3?): TextLabel
-	local label = Ui.label({
-		Name = name,
-		Text = "",
-		Size = UDim2.fromOffset(size.X, size.Y),
-		Position = UDim2.fromOffset(at.X, at.Y),
-		Color = color,
-		Parent = parent,
-	})
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	return label
-end
+local box, leftLabel, chip = Look.box, Look.leftLabel, Look.chip
 
 -- A triangle pointing right: half of a square standing on its corner. The group
 -- cuts off the other half.
@@ -194,123 +168,13 @@ local function savesIcon(props: Ui.IconProps): Frame
 	return icon
 end
 
--- A button with a picture in front of its words.
-local function iconButton(
-	props: {
-		Name: string,
-		Text: string,
-		Icon: (Ui.IconProps) -> GuiObject,
-		IconSize: number,
-		IconAt: number, -- middle of the picture, from the left
-		TextHeight: number,
-		Size: UDim2,
-		Position: UDim2,
-		Color: Color3,
-		Parent: Instance,
-	}
-): TextButton
-	local button = Ui.button({
-		Name = props.Name,
-		Text = "",
-		Size = props.Size,
-		Position = props.Position,
-		Color = props.Color,
-		Parent = props.Parent,
-	})
-	local padding = button:FindFirstChildOfClass("UIPadding")
-	if padding then
-		padding:Destroy()
-	end
-	props.Icon({
-		Size = props.IconSize,
-		Position = UDim2.new(0, props.IconAt, 0.46, 0),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = button,
-	})
-	local left = props.IconAt + props.IconSize / 2 + 8
-	local words = Ui.label({
-		Name = "Words",
-		Text = props.Text,
-		Size = UDim2.new(1, -left - 16, 0, props.TextHeight),
-		Position = UDim2.new(0, left, 0.45, 0),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Parent = button,
-	})
-	words.TextXAlignment = Enum.TextXAlignment.Left
-	-- A light edge along the top.
-	local shine = box("Shine", UDim2.new(1, -28, 0, 5), UDim2.fromOffset(14, 6), Ui.Colors.Text, button)
-	shine.BackgroundTransparency = 0.6
-	Ui.corner(shine, 3)
-	return button
-end
-
--- A small dark pill with a picture and a few words.
-local function chip(
-	parent: Instance,
-	name: string,
-	width: number,
-	at: Vector2,
-	icon: (Ui.IconProps) -> Frame
-): TextLabel
-	local pill = box(name, UDim2.fromOffset(width, 34), UDim2.fromOffset(at.X, at.Y), NIGHT, parent)
-	Ui.corner(pill, 17)
-	icon({ Size = 24, Position = UDim2.new(0, 8, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = pill })
-	return leftLabel(pill, "Text", Vector2.new(width - 50, 20), Vector2.new(40, 7))
-end
-
-type Bar = { set: (number, number) -> () }
-
--- Something being built, piece by piece.
-local function progressBar(parent: Instance, name: string, width: number, at: Vector2, color: Color3): Bar
-	local holder = box(name, UDim2.fromOffset(width, 40), UDim2.fromOffset(at.X, at.Y), nil, parent)
-	leftLabel(holder, "What", Vector2.new(width - 70, 19), Vector2.new(2, 0), Ui.Colors.Soft).Text = name
-	local count = Ui.label({
-		Name = "Count",
-		Text = "",
-		Size = UDim2.fromOffset(66, 19),
-		Position = UDim2.new(1, -68, 0, 0),
-		Parent = holder,
-	})
-	count.TextXAlignment = Enum.TextXAlignment.Right
-	local track = box("Track", UDim2.new(1, 0, 0, 14), UDim2.fromOffset(0, 24), NIGHT, holder)
-	Ui.corner(track, 7)
-	Ui.stroke(track, Ui.Colors.Outline, 2)
-	local fill = box("Fill", UDim2.fromScale(0, 1), UDim2.new(), color, track)
-	Ui.corner(fill, 7)
-	Ui.shade(fill)
-	return {
-		set = function(have, all)
-			count.Text = `{have}/{all}`
-			fill.Visible = have > 0
-			fill.Size = UDim2.fromScale(math.clamp(have / math.max(1, all), 0.05, 1), 1)
-		end,
-	}
-end
-
 local pictures: { Gear.Picture } = {}
 
 -- The pickaxe and backpack of a save, on a night sky in the color of the pickaxe.
 -- The function shows another save there, or none.
 local function gearPanel(parent: Instance, size: Vector2, at: Vector2): ((SlotInfo?) -> (), Frame)
-	local panel = box("Panel", UDim2.fromOffset(size.X, size.Y), UDim2.fromOffset(at.X, at.Y), Ui.Colors.Text, parent)
-	Ui.corner(panel, 16)
-	Ui.stroke(panel, Ui.Colors.Outline, 3)
-	local sky = Instance.new("UIGradient")
-	sky.Rotation = 90
-	sky.Parent = panel
-	local random = Random.new(size.X)
-	for _ = 1, 14 do
-		local wide = random:NextNumber(2, 5)
-		local star = box(
-			"Star",
-			UDim2.fromOffset(wide, wide),
-			UDim2.fromScale(random:NextNumber(0.04, 0.94), random:NextNumber(0.05, 0.6)),
-			Ui.Colors.Text,
-			panel
-		)
-		star.BackgroundTransparency = random:NextNumber(0.1, 0.6)
-		Ui.corner(star, 3)
-	end
+	local scene = Look.scene(parent, size, at, { Color = Ui.Colors.PanelLight })
+	local panel = scene.Frame
 	local plain = Ui.pickIcon({ -- until the 3D ones are there
 		Size = size.Y * 0.55,
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -335,14 +199,7 @@ local function gearPanel(parent: Instance, size: Vector2, at: Vector2): ((SlotIn
 		local mine = wanted
 		local pickaxe = if info and info.Used then Config.Pickaxes[info.Pickaxe] else nil
 		local color = if pickaxe then pickaxe.Color else Ui.Colors.PanelLight
-		local low = NIGHT:Lerp(color, if pickaxe then 0.85 else 0.45)
-		local floor = NIGHT:Lerp(color, 0.3)
-		sky.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, NIGHT:Lerp(color, 0.2)),
-			ColorSequenceKeypoint.new(0.74, low),
-			ColorSequenceKeypoint.new(0.75, floor), -- the ground
-			ColorSequenceKeypoint.new(1, NIGHT),
-		})
+		scene.setColor(color, if pickaxe then 0.85 else 0.45)
 		plus.Visible = info == nil or not info.Used
 		plain.Visible = false
 		if info == nil or not info.Used then
@@ -380,17 +237,7 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 	Ui.chunky(row, 22, 4)
 
 	local showGear, picture = gearPanel(row, Vector2.new(214, ROW_HEIGHT - 24), Vector2.new(12, 12))
-	local badge = box("Badge", UDim2.fromOffset(48, 48), UDim2.fromOffset(2, 2), Ui.Colors.Accent, row)
-	badge.ZIndex = 3
-	Ui.chunky(badge, 24, 3)
-	Ui.label({
-		Name = "Number",
-		Text = tostring(index),
-		Size = UDim2.fromOffset(34, 34),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = badge,
-	})
+	local badge = Look.badge(row, tostring(index), 48, Vector2.new(2, 2), Ui.Colors.Accent)
 
 	local words = box("Words", UDim2.fromScale(1, 1), UDim2.new(), nil, row)
 	local title = leftLabel(words, "Title", Vector2.new(170, 34), Vector2.new(244, 12))
@@ -401,8 +248,8 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 	local rebirths = chip(full, "Rebirths", 122, Vector2.new(243, 88), Ui.meteorIcon)
 	local pick = chip(full, "Pickaxe", 158, Vector2.new(371, 88), Ui.pickIcon)
 	local bag = chip(full, "Backpack", 92, Vector2.new(535, 88), Ui.bagIcon)
-	local warehouse = progressBar(full, "Warehouse", 184, Vector2.new(244, 126), Ui.Colors.Accent)
-	local rocket = progressBar(full, "Rocket", 184, Vector2.new(442, 126), Ui.Colors.Info)
+	local warehouse = Look.bar(full, "Warehouse", 184, Vector2.new(244, 126), Ui.Colors.Accent)
+	local rocket = Look.bar(full, "Rocket", 184, Vector2.new(442, 126), Ui.Colors.Info)
 	local hint = leftLabel(words, "Hint", Vector2.new(384, 24), Vector2.new(244, 62), Ui.Colors.Soft)
 	local keeps = leftLabel(words, "Keeps", Vector2.new(384, 20), Vector2.new(244, 98), Ui.Colors.Soft)
 
@@ -639,7 +486,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 	local columnScale = Instance.new("UIScale")
 	columnScale.Parent = column
 
-	local playButton = iconButton({
+	local playButton = Look.iconButton({
 		Name = "Play",
 		Text = "PLAY",
 		Icon = playIcon,
@@ -662,7 +509,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 	local about = leftLabel(card, "About", Vector2.new(278, 22), Vector2.new(166, 86), Ui.Colors.Soft)
 
 	local half = (COLUMN_WIDTH - 14) / 2
-	local savesButton = iconButton({
+	local savesButton = Look.iconButton({
 		Name = "SavesButton",
 		Text = "Saves",
 		Icon = savesIcon,
@@ -674,7 +521,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 		Color = Ui.Colors.Info,
 		Parent = column,
 	})
-	local settingsButton = iconButton({
+	local settingsButton = Look.iconButton({
 		Name = "SettingsButton",
 		Text = "Settings",
 		Icon = Ui.gearIcon,
