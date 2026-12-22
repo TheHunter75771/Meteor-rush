@@ -6,6 +6,7 @@
 	  to give you a reward.
 	- The tracker on the left lists your quests, with an arrow that points where
 	  to go. With no quest, it points to the next villager who has one.
+	- A finished quest that has been paid gets a card with the reward.
 
 	The server keeps the real progress (QuestService) and copies it to the player's
 	"Quests" attribute. TalkController is where quests are taken and handed in.
@@ -24,6 +25,7 @@ local Planet = require(ReplicatedStorage.Shared.Planet)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local MiningController = require(script.Parent.MiningController)
+local Moments = require(script.Parent.Parent.Moments)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -456,12 +458,31 @@ local function buildTracker()
 	end
 end
 
+-- Celebrates the quests that were paid since `before`. `coins` is what a daily quest paid then.
+local function celebrate(before: Quests.State, coins: number)
+	for id in before.Active do
+		local quest = if state.Active[id] == nil then Quests.get(id) else nil
+		if quest == nil or not (state.Done[id] or Quests.isDaily(quest)) then
+			continue
+		end
+		local kicker = "Quest complete!"
+		for _, giver in Quests.Givers do
+			if giver.Line[#giver.Line] == quest then
+				kicker = `{giver.Name}'s story complete!`
+			end
+		end
+		Moments.reward(kicker, quest.Title, Quests.describeReward(quest, coins))
+	end
+end
+
 function QuestController.init()
 	read()
 	buildTracker()
 
 	local function refresh()
+		local before, coins = state, dailyCoins
 		read()
+		celebrate(before, coins)
 		refreshTracker()
 		refreshMarkers()
 		findPlaces()

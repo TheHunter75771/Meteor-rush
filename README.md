@@ -114,6 +114,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
 | Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
 | Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change the card and confetti for a finished quest | `Config.Moments` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Make every screen and button bigger or smaller | `Config.Ui` |

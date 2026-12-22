@@ -2006,6 +2006,14 @@ Config.Effects = {
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
 }
 
+-- The cards that celebrate a finished quest or a new find (client/Moments) -------
+
+Config.Moments = {
+	RewardTime = 2.4, -- seconds the card for a finished quest stays
+	Confetti = 26, -- paper pieces around it (0 = none)
+	Volume = 0.5, -- loudness of the fanfare and of the sound for a new find
+}
+
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
 
 Config.Cracks = {
