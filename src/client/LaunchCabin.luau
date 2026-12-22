@@ -30,7 +30,7 @@ export type Cabin = {
 	At: CFrame,
 	Fire: PointLight, -- the engines' glow through the window
 	Blinkers: { BasePart },
-	Loose: { BasePart }, -- small things that float once there is no weight
+	Loose: { BasePart }, -- a pencil and a notepad that float once there is no weight
 }
 
 local function lit(parent: Instance, size: Vector3, cframe: CFrame, color: Color3): Part
@@ -104,10 +104,10 @@ function LaunchCabin.build(site: Instance): Cabin?
 	local fire = lamp(folder, Vector3.new(0, 4.6, -4), Color3.fromRGB(255, 160, 84), 14, 0)
 
 	local loose: { BasePart } = {}
-	for i, size in { Vector3.new(0.1, 0.1, 0.8), Vector3.new(0.34, 0.42, 0.34), Vector3.new(0.5, 0.03, 0.36) } do
+	for i, size in { Vector3.new(0.07, 0.07, 0.62), Vector3.new(0.5, 0.03, 0.36) } do
 		local part = LaunchParts.hidden(folder, "Loose", size, HOME * CFrame.new(0, -0.1, 0))
 		part.Material = Enum.Material.SmoothPlastic
-		part.Color = ({ Color3.fromRGB(230, 176, 60), Color3.fromRGB(196, 66, 48), Color3.fromRGB(236, 232, 214) })[i]
+		part.Color = ({ Color3.fromRGB(230, 176, 60), Color3.fromRGB(236, 232, 214) })[i]
 		loose[i] = part
 	end
 
@@ -147,7 +147,7 @@ function LaunchCabin.update(cabin: Cabin, t: number, at: CFrame?, inside: boolea
 		part.Transparency = if floats then 0 else 1
 		if floats then
 			local s = t * 0.35 + i * 2.1
-			local spot = Vector3.new(-1.9 + i * 0.9, 4.7 + 0.35 * math.sin(s), -1.6 + 0.4 * math.cos(s * 0.8 + i))
+			local spot = Vector3.new(-2.5 + i * 1.3, 4.7 + 0.35 * math.sin(s), -1.6 + 0.4 * math.cos(s * 0.8 + i))
 			part.CFrame = want * CFrame.new(spot) * CFrame.Angles(s, s * 1.3 + i, s * 0.6)
 		end
 	end

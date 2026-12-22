@@ -24,9 +24,11 @@ export type Landing = {
 	Folder: Folder,
 	At: CFrame,
 	Lander: LaunchParts.Mover,
+	Ramp: LaunchParts.Mover?, -- folded up against the door until it stands
 	Still: { BasePart }, -- the lander that always stands there, hidden for now
 	Sign: BillboardGui?,
 	Heat: LaunchParts.Flame,
+	Bow: ParticleEmitter,
 	HeatTrail: { ParticleEmitter },
 	Fire: LaunchParts.Flame,
 	FireSparks: ParticleEmitter,
@@ -74,19 +76,45 @@ function LaunchLanding.build(site: Instance): Landing?
 	folder.Name = "LaunchLanding"
 	local copy = original:Clone()
 	copy.Parent = folder
+	local ramp = Instance.new("Folder")
+	ramp.Name = "Ramp"
+	for _, part in copy:GetChildren() do
+		if Launch.RampParts[part.Name] then
+			part.Parent = ramp
+		end
+	end
+	ramp.Parent = folder
 
 	-- The hot air it falls through, all around its belly and up behind it.
 	local belly = LaunchParts.hidden(folder, "Belly", Vector3.new(9, 1, 9), at)
 	local heat = LaunchParts.flame(folder, {
 		Edge = Color3.fromRGB(255, 84, 36),
 		Core = Color3.fromRGB(255, 226, 180),
-		Width = 19,
-		Length = 74,
+		Width = 21,
+		Length = 80,
 		Tail = 0.7,
-		Strength = 0.6,
+		Strength = 0.75,
 		Soft = true,
-		Glow = 0.5,
+		Glow = 0.6,
+		Bright = 1.25,
 	})
+	-- The air piles up in front of it, and that is where it is hottest.
+	local bow = LaunchParts.emitter(LaunchParts.hidden(folder, "Bow", Vector3.one * 2, at), {
+		Texture = LaunchParts.SMOKE,
+		From = Color3.fromRGB(255, 214, 160),
+		To = Color3.fromRGB(255, 104, 44),
+		Small = 13,
+		Big = 19,
+		Clear = 0.82,
+		Life = NumberRange.new(0.16, 0.3),
+		Speed = NumberRange.new(0, 0),
+		Spread = 0,
+		Rate = 40,
+		Side = Enum.NormalId.Bottom,
+		Glow = 0.8,
+	})
+	bow.LockedToPart = true
+	bow.Brightness = 1.4
 	local heatSparks = LaunchParts.emitter(belly, {
 		Texture = LaunchParts.SPARKS,
 		From = Color3.fromRGB(255, 230, 170),
@@ -192,9 +220,11 @@ function LaunchLanding.build(site: Instance): Landing?
 		Folder = folder,
 		At = at,
 		Lander = LaunchParts.mover({ copy }),
+		Ramp = if #ramp:GetChildren() > 0 then LaunchParts.mover({ ramp }) else nil,
 		Still = still,
 		Sign = sign,
 		Heat = heat,
+		Bow = bow,
 		HeatTrail = { heatSparks, heatFire },
 		Fire = fire,
 		FireSparks = fireSparks,
@@ -213,6 +243,9 @@ function LaunchLanding.update(landing: Landing, l: number)
 	local foot = at * spot
 	-- The pieces are measured from the zero point, where they were built.
 	LaunchParts.move(landing.Lander, CFrame.identity, foot)
+	if landing.Ramp then
+		LaunchParts.move(landing.Ramp, CFrame.identity, foot * Launch.unfoldRamp(l))
+	end
 
 	local heat = Launch.heat(l)
 	local belly = landing.Glow.Parent :: BasePart
@@ -223,16 +256,20 @@ function LaunchLanding.update(landing: Landing, l: number)
 		local along = CFrame.lookAt(nose, nose + at:VectorToWorldSpace(way)) * CFrame.Angles(math.rad(-90), 0, 0)
 		LaunchParts.burn(landing.Heat, along * CFrame.new(0, 5, 0), heat, 1, l)
 		belly.CFrame = along
+		local front = landing.Bow.Parent :: BasePart
+		front.CFrame = CFrame.new(nose)
 	else
 		LaunchParts.burn(landing.Heat, foot, 0, 1, l)
 		belly.CFrame = foot * CFrame.new(0, 1.6, 0)
 	end
 	LaunchParts.switch(landing.HeatTrail, heat > 0)
+	landing.Bow.Enabled = heat > 0.35
 	if heat == 0 and not landing.Cooled then
 		landing.Cooled = true
 		for _, item in landing.HeatTrail do
 			item:Clear() -- the view has cut away from it
 		end
+		landing.Bow:Clear()
 	end
 
 	local brake = Launch.brake(l)

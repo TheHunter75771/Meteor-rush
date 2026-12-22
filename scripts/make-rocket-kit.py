@@ -1075,15 +1075,16 @@ def Halo(m, r):  # a ball turned inside out: only its rim shows around a world i
 # --- Inside the capsule: origin on the floor's middle, the pilot looks to -Z -------------
 
 CABIN = 4.6  # inside radius
-FRONT = (246, 294)  # the wide window, in degrees around the cabin (270 is straight ahead)
-SIDES = ((168, 192), (348, 372))  # a round window on either side
+FRONT = (240, 300)  # the wide window, in degrees around the cabin (270 is straight ahead)
+SIDES = ((165, 195), (345, 375))  # a window on either side
+# The wall is made of panels of 15 degrees, so windows start and end between two of them.
 
 
 def open_wall(angle, y):
     """Is there a window at this spot of the cabin's wall?"""
     if FRONT[0] < angle < FRONT[1]:
         return 3.5 < y < 6.1
-    return any(low < a < high for low, high in SIDES for a in (angle, angle + 360)) and 3.5 < y < 5.6
+    return any(low < a < high for low, high in SIDES for a in (angle, angle + 360)) and 3.5 < y < 6.1
 
 
 @piece
@@ -1122,7 +1123,7 @@ def CabinFrame(m, r):  # dark metal: window frames, ribs, grab rails, pipes and 
                 m.bolt(spot(a, CABIN - max(0, y - 3) * 0.24 - 0.18, y), -spot(a, 1, 0), 0.07, 0.06)
     frame(FRONT[0], FRONT[1], 3.45, 6.15, 3)
     for low, high in SIDES:
-        frame(low, high, 3.45, 5.65, 1)
+        frame(low, high, 3.45, 6.15, 1)
     for a in (222, 318, 45, 90, 135):  # ribs from the floor to the ceiling
         m.pipe([spot(a, CABIN - 0.05, 0.1), spot(a, CABIN - 0.05, 3), spot(a, CABIN - 0.9, 6.4), spot(a, 1.6, 7.7)],
                0.11, 8, 0.5, 4)
