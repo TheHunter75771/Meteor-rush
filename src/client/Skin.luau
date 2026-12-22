@@ -10,7 +10,6 @@
 	Most pictures only hold light and shadow, so the box under them can be any color.
 ]]
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 
 local pictures: { [string]: string } = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("Pictures"))
@@ -130,21 +129,6 @@ function Skin.setScale(now: number)
 	scale = now
 	for label, share in cuts do
 		label.SliceScale = UNIT * share * now
-	end
-end
-
--- Fetches everything early, so windows don't open half drawn.
-function Skin.preload()
-	local list = {}
-	for name, id in pictures do
-		if name:sub(1, 2) == "Ui" or name:sub(1, 4) == "Icon" then
-			table.insert(list, `rbxassetid://{id}`)
-		end
-	end
-	if #list > 0 then
-		task.spawn(function()
-			ContentProvider:PreloadAsync(list)
-		end)
 	end
 end
 

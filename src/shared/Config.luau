@@ -261,6 +261,7 @@ Config.Menu = {
 	Fov = 55,
 	SwayDegrees = 1.6, -- the camera drifts this far to each side
 	SwayTime = 22, -- seconds for one full drift
+	PictureWait = 8, -- seconds the loading page may stay up for button pictures that are still on their way
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).

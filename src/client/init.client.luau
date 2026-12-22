@@ -3,7 +3,6 @@
 
 local Controllers = script.Controllers
 
-require(script.Skin).preload()
 require(script.WorldSound).init() -- the main menu already has buttons
 
 require(Controllers.SettingsController).init() -- before the save, so the menu can open it
