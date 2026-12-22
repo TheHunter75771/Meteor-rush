@@ -676,7 +676,7 @@ Config.Village = {
 
 -- Mining drones --------------------------------------------------------------------
 -- Drones mine meteors on their own. Rebirths unlock them, and players then buy them
--- with Coins on a step-on button in front of the warehouse. They pay Coins, don't use
+-- with Coins on a step-on button beside their plot. They pay Coins, don't use
 -- up the meteor, stay through rebirths and are never sold for Robux.
 
 export type DroneUpgradeConfig = {
@@ -692,7 +692,7 @@ Config.Drones = {
 	-- Coins for the first drone, the second and so on (one entry per drone). The rebirth
 	-- discount applies, so right after rebirths 3 to 6 they cost 85k, 240k, 750k and 1.75M.
 	Prices = { 100000, 300000, 1000000, 2500000 },
-	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
+	-- Bought with Coins at the Drone Bay beside the plot. They work on all of a player's
 	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
 	Upgrades = {
 		-- share of the refinery's income, on top of Share below
@@ -726,6 +726,9 @@ Config.Drones = {
 	MinFlightTime = 5, -- seconds, even for a meteor right by the base
 	CruiseHeight = 55, -- studs they climb above the lower end of a flight (the refinery roof is about 45 high)
 	DrillTime = 9, -- seconds spent on a meteor
+	HopperSpeed = 15, -- studs per second between the back door and the hopper
+	DropTime = 2, -- seconds above the hopper while the ore falls in
+	HomeTime = 4.5, -- seconds from the back door to the landing pad
 	DockTime = 8, -- seconds of rest on the landing pad between two trips
 	WaitTime = 5, -- seconds before looking again when there is no meteor
 	MaxTripTime = 90, -- seconds away after which a drone whose meteor broke goes home

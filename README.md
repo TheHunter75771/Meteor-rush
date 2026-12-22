@@ -236,9 +236,10 @@ Never rename a quest: players' saves remember them by name.
 
 ## The mining drones
 
-The third rebirth puts the first drone up for sale, on a step-on button in front of the
-warehouse; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
-before that. A drone's painted model, one more for every drone
+The third rebirth puts the first drone up for sale, on a step-on button beside the
+plot, by the back gate; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
+before that. Drones bring their ore to the hopper and rest on that deck; the places are the
+`Drone` lines in `src/shared/RefineryLayout.luau`. A drone's painted model, one more for every drone
 skin, and its moving pieces are in `meshes/drones`: double-click `upload-meshes.cmd`, then
 **Push origin**. Until then a simpler drone stands in.
 

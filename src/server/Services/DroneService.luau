@@ -2,8 +2,9 @@
 --[[
 	DroneService: the mining drones players buy once their rebirths unlock them.
 
-	Each drone flies to a landed meteor near its owner's base, drills it for a
-	while and flies home. It pays when it gets back: Config.Drones.Share of what
+	Each drone flies to a landed meteor near its owner's base, drills it for a while,
+	brings the ore to the hopper, drops it in and flies home to its landing pad. One
+	drone at a time uses the hopper. It pays when the ore is in: Config.Drones.Share of what
 	the refinery earns at full speed, for all the time since it last paid. So a
 	drone earns the same however far it flew, or if there was no meteor at all.
 
@@ -13,7 +14,7 @@
 	Saved are how many a player bought (data.DronesOwned) and their upgrades
 	(data.DroneLevels). Both stay through rebirths.
 
-	- Drones are bought by standing on the button in front of your own warehouse. It is
+	- Drones are bought by standing on the button beside your own plot. It is
 	  there when data.Rebirths allows one more drone (Drones.buyPrice). One step buys one.
 	- UpgradeDrones (RemoteFunction): the client asks for the next level of an upgrade
 	  and says which level it thinks the player has, so a double tap can't buy two. The
@@ -51,10 +52,20 @@ local TESTING = Config.Drones.StudioFree and RunService:IsStudio()
 local STEP_TIME = 0.25 -- seconds between checks
 local BUY_TIME = 0.12 -- seconds between looks at who stands on a button
 
+-- Where one drone goes at its own plot.
+type Route = {
+	Dock: CFrame,
+	Door: Vector3, -- behind the back gate, in its own lane
+	Hopper: Vector3, -- above the hopper's edge
+	OreEnd: Vector3, -- where the ore ends up, in the hopper
+	Corner: Vector3,
+}
+
 type Drone = {
 	Marker: Configuration, -- what the players' devices read
 	Dock: Vector3,
 	Ahead: Vector3, -- what it looks at while it lands and rests
+	Route: Route,
 	Trip: Drones.Trip,
 	MeteorId: string?,
 	StarHaul: boolean, -- it is carrying one home
@@ -104,28 +115,37 @@ local function dress(marker: Configuration, data: DataService.PlayerData, levels
 	marker:SetAttribute("Skin", data.Cosmetics.Worn.Drone)
 end
 
--- Where a drone rests: standing on its own landing pad, with its nose to the front.
-local function dockFrame(plot: Model, index: number): CFrame?
+-- A drone rests standing on its own landing pad, with its nose away from the warehouse.
+local function routeOf(plot: Model, index: number): Route?
 	local floor = plot:FindFirstChild("Floor")
 	if floor == nil or not floor:IsA("BasePart") then
 		return nil
 	end
 	local height = Layout.DronePadTop - DroneShape.Feet * Config.Drones.Size
-	return Layout.base(floor) * Layout.dronePad(index, Config.Drones.MaxCount) * CFrame.new(0, height, 0)
+	local base, most = Layout.base(floor), Config.Drones.MaxCount
+	return {
+		Dock = base * Layout.dronePad(index, most) * CFrame.new(0, height, 0),
+		Door = base * Layout.droneDoor(index, most),
+		Hopper = base * Layout.DroneDrop,
+		OreEnd = base * Layout.DroneOreEnd,
+		Corner = base * Layout.DroneCorner,
+	}
 end
 
-local function startTrip(drone: Drone, phase: Drones.Phase, from: Vector3, to: Vector3, duration: number)
+local function startTrip(drone: Drone, phase: Drones.Phase, from: Vector3, to: Vector3, duration: number, via: Vector3?)
 	local now = Workspace:GetServerTimeNow()
-	drone.Trip = { Phase = phase, From = from, To = to, StartedAt = now, Duration = duration }
+	drone.Trip = { Phase = phase, From = from, To = to, StartedAt = now, Duration = duration, Via = via }
 	local marker = drone.Marker
 	marker:SetAttribute("Phase", phase)
+	marker:SetAttribute("Via", via)
 	marker:SetAttribute("From", from)
 	marker:SetAttribute("To", to)
 	marker:SetAttribute("StartedAt", now)
 	marker:SetAttribute("Duration", duration)
 end
 
-local function addDrone(player: Player, data: DataService.PlayerData, index: number, frame: CFrame): Drone
+local function addDrone(player: Player, data: DataService.PlayerData, index: number, route: Route): Drone
+	local frame = route.Dock
 	local dock = frame.Position
 	local marker = Instance.new("Configuration")
 	marker.Name = `{player.UserId}_{index}`
@@ -138,6 +158,7 @@ local function addDrone(player: Player, data: DataService.PlayerData, index: num
 		Marker = marker,
 		Dock = dock,
 		Ahead = dock + frame.LookVector * 20,
+		Route = route,
 		Trip = { Phase = "Dock", From = dock, To = dock, StartedAt = 0, Duration = 0 },
 		MeteorId = nil,
 		StarHaul = false,
@@ -184,12 +205,29 @@ local function flyToMeteor(drone: Drone, meteor: MeteorService.Meteor, from: Vec
 	startTrip(drone, "Out", from, to, Drones.flightTime(from, to))
 end
 
-local function flyHome(drone: Drone, from: Vector3, starHaul: boolean)
+-- Off to the back door with ore, or straight to its landing pad with nothing.
+local function flyHome(drone: Drone, from: Vector3, hasOre: boolean, starHaul: boolean)
 	drone.MeteorId = nil
 	drone.StarHaul = starHaul
 	drone.Marker:SetAttribute("StarHaul", starHaul)
-	drone.Marker:SetAttribute("Aim", drone.Ahead)
-	startTrip(drone, "Back", from, drone.Dock, Drones.flightTime(from, drone.Dock))
+	if hasOre then
+		local door = drone.Route.Door
+		drone.Marker:SetAttribute("Aim", drone.Route.OreEnd)
+		startTrip(drone, "Back", from, door, Drones.flightTime(from, door))
+	else
+		drone.Marker:SetAttribute("Aim", drone.Ahead)
+		startTrip(drone, "Return", from, drone.Dock, Drones.flightTime(from, drone.Dock))
+	end
+end
+
+local function isHopperFree(fleet: { Drone }): boolean
+	for _, other in fleet do
+		local phase = other.Trip.Phase
+		if phase == "In" or phase == "Drop" or phase == "Leave" then
+			return false
+		end
+	end
+	return true
 end
 
 -- Adds the Coins a drone has earned since it last paid.
@@ -231,13 +269,13 @@ local function stepDrone(player: Player, data: DataService.PlayerData, fleet: { 
 			if another then
 				flyToMeteor(drone, another, here)
 			else
-				flyHome(drone, here, false)
+				flyHome(drone, here, false, false)
 			end
 		elseif over and trip.Phase == "Out" then
 			startTrip(drone, "Drill", trip.To, trip.To, Config.Drones.DrillTime)
 		elseif over then
 			-- It finished drilling, so this may be a star haul.
-			flyHome(drone, trip.To, random:NextNumber() < Drones.starChance(levelsOf(player, data)))
+			flyHome(drone, trip.To, true, random:NextNumber() < Drones.starChance(levelsOf(player, data)))
 		end
 		return false
 	end
@@ -245,7 +283,28 @@ local function stepDrone(player: Player, data: DataService.PlayerData, fleet: { 
 	if not over then
 		return false
 	end
+	local route = drone.Route
+	local indoors = (route.Door - route.Hopper).Magnitude / Config.Drones.HopperSpeed
 	if trip.Phase == "Back" then
+		if isHopperFree(fleet) then
+			startTrip(drone, "In", route.Door, route.Hopper, indoors)
+		end
+		return false
+	elseif trip.Phase == "In" then
+		startTrip(drone, "Drop", route.Hopper, route.Hopper, Config.Drones.DropTime)
+		return false
+	elseif trip.Phase == "Drop" then
+		pay(player, data, drone)
+		startTrip(drone, "Leave", route.Hopper, route.Door, indoors)
+		return true
+	elseif trip.Phase == "Leave" then
+		drone.Marker:SetAttribute("Aim", drone.Ahead)
+		startTrip(drone, "Home", route.Door, drone.Dock, Config.Drones.HomeTime, route.Corner)
+		return false
+	elseif trip.Phase == "Home" then
+		startTrip(drone, "Dock", drone.Dock, drone.Dock, Config.Drones.DockTime)
+		return false
+	elseif trip.Phase == "Return" then
 		pay(player, data, drone)
 		startTrip(drone, "Dock", drone.Dock, drone.Dock, Config.Drones.DockTime)
 		return true
@@ -282,9 +341,9 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 		showBay(player, data) -- the landing pads come before the drones
 	end
 	for index = #fleet + 1, wanted do
-		local dock = dockFrame(plot, index)
-		if dock then
-			table.insert(fleet, addDrone(player, data, index, dock))
+		local route = routeOf(plot, index)
+		if route then
+			table.insert(fleet, addDrone(player, data, index, route))
 		end
 	end
 	while #fleet > wanted do
@@ -352,7 +411,8 @@ local function announce(player: Player, data: DataService.PlayerData)
 	local before = unlocked[player]
 	unlocked[player] = allowed
 	if before and allowed > before and nextPrice(player, data) then
-		Remotes.get().Notify:FireClient(player, "A mining drone is for sale in front of your warehouse!", "good")
+		Remotes.get().Notify
+			:FireClient(player, "A mining drone is for sale beside your plot, by the back gate!", "good")
 	end
 end
 
