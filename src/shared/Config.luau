@@ -775,7 +775,8 @@ Config.Drones = {
 			PerLevel = 0.005,
 			Prices = { 40000, 120000, 360000, 900000, 2000000 },
 		},
-		-- chance that a trip brings a star haul
+		-- how many of all trips bring a star haul (0.02 = every 50th). Never make this a
+		-- chance: Coins are sold for Robux, so better odds for Coins count as a paid random item.
 		Scanner = {
 			Order = 2,
 			DisplayName = "Scanner",

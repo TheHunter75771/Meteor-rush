@@ -51,8 +51,9 @@ function CosmeticService.dailyDone(data: DataService.PlayerData, giverId: string
 end
 
 -- Called for the player who breaks a meteor. The caller syncs the data afterwards.
-function CosmeticService.meteorBroken(player: Player, data: DataService.PlayerData, kind: string)
-	if Workspace:GetAttribute("ShowerCalled") then
+-- `called`: it came from a shower bought with Robux.
+function CosmeticService.meteorBroken(player: Player, data: DataService.PlayerData, kind: string, called: boolean)
+	if called then
 		return
 	end
 	local worth = if kind == "Golden"
@@ -309,7 +310,8 @@ function CosmeticService.init()
 	end)
 
 	Workspace:GetAttributeChangedSignal("ShowerPhase"):Connect(function()
-		if Workspace:GetAttribute("ShowerPhase") == "Active" then
+		-- A called shower gives no shards, so it doesn't start a new count either.
+		if Workspace:GetAttribute("ShowerPhase") == "Active" and not Workspace:GetAttribute("ShowerCalled") then
 			table.clear(fromShower)
 		end
 	end)

@@ -53,8 +53,9 @@ local function notifyAll(text: string, kind: string, sound: string?)
 	Remotes.get().Notify:FireAllClients(text, kind, sound)
 end
 
--- A called shower was paid for, so it has no chance of Golden meteors: Roblox wants the
--- exact odds of anything random shown before someone buys it.
+-- A called shower was paid for, so nothing in it may be random: Roblox counts that as a
+-- paid random item, with rules of its own. It has no Golden meteors, and its meteors are
+-- marked Called, so they give no Star Shards and no ores for the collection book.
 local function runShower(endsAt: number, called: boolean)
 	MeteorService.setShowerActive(true)
 	notifyAll(
@@ -68,7 +69,11 @@ local function runShower(endsAt: number, called: boolean)
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
 			local golden = not called and random:NextNumber() < Config.Shower.GoldenChance
 			local kind: MeteorService.MeteorKind = if golden then "Golden" else "Shower"
-			if MeteorService.spawn(kind, MeteorService.pickPlot(Config.Shower.MaxActive)) and kind == "Golden" then
+			local meteor = MeteorService.spawn(kind, MeteorService.pickPlot(Config.Shower.MaxActive))
+			if meteor then
+				meteor.Called = called
+			end
+			if meteor and kind == "Golden" then
 				notifyAll("A GOLDEN meteor is falling!", "good", "Info")
 			end
 		end

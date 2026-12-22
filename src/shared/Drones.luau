@@ -93,9 +93,11 @@ function Drones.share(levels: Levels): number
 	return Config.Drones.Share + Drones.bonus(levels, "Drill")
 end
 
--- How likely a trip is to bring a star haul, from 0 to 1.
-function Drones.starChance(levels: Levels): number
-	return Drones.bonus(levels, "Scanner")
+-- Every how many trips a star haul comes, or nil without a scanner. It is never random
+-- (see Config.Drones.Upgrades.Scanner).
+function Drones.starEvery(levels: Levels): number?
+	local share = Drones.bonus(levels, "Scanner")
+	return if share > 0 then math.max(1, math.floor(1 / share + 1e-6)) else nil
 end
 
 -- Minutes of refinery income one drone adds for every hour away.

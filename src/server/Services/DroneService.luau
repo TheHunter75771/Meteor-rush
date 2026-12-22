@@ -19,7 +19,7 @@
 	- UpgradeDrones (RemoteFunction): the client asks for the next level of an upgrade
 	  and says which level it thinks the player has, so a double tap can't buy two. The
 	  server checks they stand at their own Drone Bay, have a drone and can pay.
-	- Better drills raise the share, scanners sometimes find a star haul that pays more,
+	- Better drills raise the share, scanners bring a star haul that pays more every so many trips,
 	  and batteries add to offline earnings (see OfflineService).
 ]]
 
@@ -74,6 +74,7 @@ type Drone = {
 }
 
 local fleets: { [Player]: { Drone } } = {}
+local sinceStar: { [Player]: number } = {} -- trips by all of a player's drones since the last star haul
 local remainder: { [Player]: number } = {} -- fractions of a Coin not paid out yet
 local testLevels: { [Player]: Drones.Levels } = {} -- free upgrades in Studio; never saved
 local testOwned: { [Player]: number } = {} -- free drones in Studio; never saved
@@ -274,8 +275,12 @@ local function stepDrone(player: Player, data: DataService.PlayerData, fleet: { 
 		elseif over and trip.Phase == "Out" then
 			startTrip(drone, "Drill", trip.To, trip.To, Config.Drones.DrillTime)
 		elseif over then
-			-- It finished drilling, so this may be a star haul.
-			flyHome(drone, trip.To, true, random:NextNumber() < Drones.starChance(levelsOf(player, data)))
+			-- It finished drilling. Every so many trips, that is a star haul.
+			local every = Drones.starEvery(levelsOf(player, data))
+			local trips = (sinceStar[player] or 0) + 1
+			local star = every ~= nil and trips >= every
+			sinceStar[player] = if star then 0 else trips
+			flyHome(drone, trip.To, true, star)
 		end
 		return false
 	end
@@ -503,6 +508,7 @@ function DroneService.init()
 			end
 			fleets[player] = nil
 			remainder[player] = nil
+			sinceStar[player] = nil
 			testLevels[player] = nil
 			testOwned[player] = nil
 			unlocked[player] = nil
