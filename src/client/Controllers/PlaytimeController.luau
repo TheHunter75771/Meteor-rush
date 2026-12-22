@@ -220,10 +220,10 @@ function PlaytimeController.init()
 		entry.setLabel(if ready then "Prize!" elseif reached >= Playtime.Count then "Done" else Ui.formatClock(wait))
 		entry.Button.BackgroundColor3 = if ready then Ui.Colors.Good else BLUE
 		-- One message per visit; after that the green button is enough.
-		if ready and not told and not Ui.isFocused() then
+		if ready and not told and not Ui.isCovered() then
 			told = true
 			if not Ui.isOpen(panel) then
-				HudController.notify("A playtime prize is ready! Tap the clock at the top.", "good", "Info")
+				HudController.notify(`A playtime prize is ready! Tap the clock {MenuBar.Where}.`, "good", "Info")
 			end
 		end
 		if panel.Visible then

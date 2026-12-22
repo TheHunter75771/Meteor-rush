@@ -51,7 +51,8 @@ function OfflineController.init()
 	card.Name = "OfflineCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	TopBar.onPlaced(function()
-		card.Position = UDim2.new(0.5, TopBar.getSpot(), 0.5, 0) -- clear of the quest cards on a phone
+		-- Clear of the quest cards on a small screen. On a phone they step aside for it.
+		card.Position = UDim2.new(0.5, if Ui.isPhone() then 0 else TopBar.getSpot(), 0.5, 0)
 	end)
 	card.Size = UDim2.fromOffset(400, 266)
 	card.BackgroundColor3 = Ui.Colors.Card

@@ -279,7 +279,7 @@ local function buildMark()
 end
 
 local function buildMineButton()
-	local screen = Ui.getScreen()
+	local screen = Ui.getPlayScreen()
 	-- Sits above the mobile jump button, in easy reach of the right thumb.
 	local button = Ui.button({
 		Quiet = true,

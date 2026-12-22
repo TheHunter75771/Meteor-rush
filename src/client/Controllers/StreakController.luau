@@ -320,11 +320,11 @@ function StreakController.init()
 		end
 		told = true
 		task.delay(Config.Streak.OpenAfter, function()
-			while OfflineController.isOpen() or Ui.isFocused() do
+			while OfflineController.isOpen() or Ui.isCovered() do
 				task.wait(1)
 			end
 			if attribute("StreakLast") <= 0 then
-				HudController.notify("Your first daily reward is ready! Open Daily at the top.", "good", "Info")
+				HudController.notify(`Your first daily reward is ready! Open Daily {MenuBar.Where}.`, "good", "Info")
 			end
 		end)
 	end
@@ -334,11 +334,11 @@ function StreakController.init()
 	-- One message per visit, after the Welcome back card. The window would sit in the
 	-- middle of the view, so it only opens when someone asks for it.
 	task.delay(Config.Streak.OpenAfter, function()
-		while OfflineController.isOpen() or Ui.isFocused() do
+		while OfflineController.isOpen() or Ui.isCovered() do
 			task.wait(1)
 		end
 		if attribute("StreakLast") > 0 and Streaks.canClaim(attribute("StreakLast"), Streaks.today()) then
-			HudController.notify("Your daily reward is ready! Open Daily at the top.", "good", "Info")
+			HudController.notify(`Your daily reward is ready! Open Daily {MenuBar.Where}.`, "good", "Info")
 		end
 	end)
 end

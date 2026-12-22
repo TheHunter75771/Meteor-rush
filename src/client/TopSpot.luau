@@ -72,6 +72,11 @@ function TopSpot.onMoved(move: (top: number, shift: number) -> ())
 	move(getTop(), shift)
 end
 
+-- While something else is open at this spot (the menu of a phone), nothing shows here.
+function TopSpot.setQuiet(on: boolean)
+	TopSpot.getHolder().Visible = not on
+end
+
 -- How much height the event chips take (EventChip).
 function TopSpot.setChips(pixels: number)
 	chips = pixels

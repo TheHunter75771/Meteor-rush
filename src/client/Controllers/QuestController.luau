@@ -19,7 +19,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -261,9 +260,15 @@ type Row = {
 	giver: Quests.Giver?,
 	quest: Quests.Quest?,
 	place: Vector3?,
+	goal: boolean?, -- this row shows what to save up for
 }
 
+local CAN_BUY = "You can buy this!"
+
 local rows: { Row } = {}
+-- A phone shows one card. A tap on the tag under it shows the others for a while.
+local unfolded = 0 -- when it was tapped; 0 = folded
+local moreTag: TextButton? = nil
 local goalRow: Row? = nil -- the one that shows what to save up for
 
 local function makeRow(parent: Instance, order: number): Row
@@ -392,6 +397,49 @@ local function goalPlace(goal: Goals.Goal): (string, Vector3?)
 	return "behind the waterfall", placeNamed(goal.Place)
 end
 
+-- Folds the cards on a phone. The first one is a quest if there is any.
+local function fold()
+	local tag = moreTag
+	if tag == nil then
+		return
+	end
+	local others, ready = 0, false
+	for i, row in rows do
+		local filled = row.giver ~= nil or (row == goalRow and row.goal == true)
+		row.frame.Visible = filled and (i == 1 or unfolded > 0)
+		if filled and i > 1 then
+			others += 1
+			ready = ready or row.title.TextColor3 == READY_COLOR
+		end
+	end
+	tag.Visible = others > 0
+	tag.Text = if unfolded > 0 then "Show less" else `+{others} more`
+	-- Green when one of the hidden cards is done, or can be bought.
+	tag.BackgroundColor3 = if ready and unfolded == 0 then Ui.Colors.Good else Ui.Colors.Off
+end
+
+local function toggleFold()
+	if unfolded > 0 then
+		unfolded = 0
+	elseif moreTag and moreTag.Visible then
+		unfolded = os.clock()
+		local now = unfolded
+		task.delay(Config.Quests.UnfoldFor, function()
+			if unfolded == now then
+				unfolded = 0
+				fold()
+			end
+		end)
+	end
+	fold()
+end
+
+-- Whether a card on the screen says "You can buy this!" right now.
+function QuestController.saysBuy(): boolean
+	local row = goalRow
+	return row ~= nil and row.goal == true and row.frame.Visible and row.title.Text == CAN_BUY
+end
+
 -- Coins change all the time, so this row is filled in again and again.
 local function refreshGoal()
 	local row = goalRow
@@ -400,20 +448,23 @@ local function refreshGoal()
 	end
 	local goal = nextGoal()
 	row.frame.Visible = goal ~= nil
+	row.goal = goal ~= nil
 	if goal == nil then
 		row.place = nil
+		fold()
 		return
 	end
 	local coins = player:GetAttribute("Coins")
 	local have = if typeof(coins) == "number" then coins else 0
 	local ready = have >= goal.Price
 	local where, place = goalPlace(goal)
-	row.title.Text = if ready then "You can buy this!" else "Save up for"
+	row.title.Text = if ready then CAN_BUY else "Save up for"
 	row.title.TextColor3 = if ready then READY_COLOR else Ui.Colors.Muted
 	row.task.Text = if ready then `{goal.Name}, {where}` else goal.Name
 	row.count.Text = `{Ui.shortNumber(math.min(have, goal.Price))} / {Ui.shortNumber(goal.Price)}`
 	row.bar.Size = UDim2.fromScale(math.clamp(have / goal.Price, 0, 1), 1)
 	row.place = if ready then place else nil -- mining is the way there until then
+	fold()
 end
 
 local function refreshTracker()
@@ -452,6 +503,9 @@ local function refreshTracker()
 			end
 		end
 	end
+	for _, row in rows do
+		row.goal = false
+	end
 	for i = index + 1, #rows do
 		rows[i].frame.Visible = false
 		rows[i].giver, rows[i].quest, rows[i].place = nil, nil, nil
@@ -459,6 +513,7 @@ local function refreshTracker()
 	-- Not while the radio is still showing a new player around.
 	goalRow = if Quests.radio(state) == nil then rows[index + 1] else nil
 	refreshGoal()
+	fold()
 end
 
 -- Turns each arrow toward its place, as seen from the camera.
@@ -513,23 +568,36 @@ local function buildTracker()
 	list.Name = "QuestTracker"
 	-- On phones it sits high, clear of the thumb stick. On computers it sits lower,
 	-- clear of the chat window.
-	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	-- On a small phone, or one held upright, it goes under the top bar and the player list.
+	local phone = Ui.isPhone()
+	-- On a phone held upright it goes under the top bar and the messages.
 	TopBar.onPlaced(function(_, narrow)
 		local tall = Ui.getScreen().AbsoluteSize.Y / Ui.getScale()
 		list.Position = if not phone
 			then UDim2.new(0, 12, 0.45, 0)
-			else UDim2.fromOffset(12, if not narrow then 60 elseif tall < 700 then 190 else 300)
+			else UDim2.fromOffset(12, if narrow and tall > 700 then 230 else 60)
 	end)
-	list.Size = UDim2.fromOffset(340, ROW_HEIGHT * Config.Quests.MaxActive + 12)
+	list.Size = UDim2.fromOffset(if phone then 310 else 340, ROW_HEIGHT * Config.Quests.MaxActive + 12)
 	list.BackgroundTransparency = 1
-	list.Parent = Ui.getScreen()
+	list.Parent = Ui.getPlayScreen()
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	for i = 1, Config.Quests.MaxActive do
 		table.insert(rows, makeRow(list, i))
+	end
+	if phone then
+		local tag = Ui.button({
+			Name = "More",
+			Text = "",
+			Size = UDim2.fromOffset(110, 36),
+			Color = Ui.Colors.Off,
+			Parent = list,
+		})
+		tag.LayoutOrder = Config.Quests.MaxActive + 1
+		tag.Visible = false
+		tag.Activated:Connect(toggleFold)
+		moreTag = tag
 	end
 end
 

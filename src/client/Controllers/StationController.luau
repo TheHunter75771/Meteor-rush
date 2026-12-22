@@ -19,8 +19,10 @@ local TopSpot = require(script.Parent.Parent.TopSpot)
 local CosmeticsController = require(script.Parent.CosmeticsController)
 local HudController = require(script.Parent.HudController)
 local PassController = require(script.Parent.PassController)
+local QuestController = require(script.Parent.QuestController)
 local ShopController = require(script.Parent.ShopController)
 local UpgradeController = require(script.Parent.UpgradeController)
+local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
 
@@ -42,6 +44,9 @@ local told: { [string]: string } = {}
 local function tellOnce(key: string, text: string)
 	if not told[key] then
 		told[key] = text
+		if Ui.isPhone() and QuestController.saysBuy() then
+			return -- the card at the left already says so, and a phone has no room for both
+		end
 		HudController.notify(text, "good", "Info")
 	end
 end
@@ -56,7 +61,7 @@ local function takeBack()
 end
 
 local function checkAffordable()
-	if openCounter then
+	if openCounter or (Ui.isPhone() and Ui.isCovered()) then
 		return
 	end
 	local coins = player:GetAttribute("Coins")

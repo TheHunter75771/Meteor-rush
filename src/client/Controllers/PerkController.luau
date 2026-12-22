@@ -8,6 +8,7 @@
 	- 2x Coins: a timer on the right while the boost runs.
 	- Friends on the server: a line under it with the extra Coins they give.
 	- Community boost: a line under that, once likes and so on have earned one.
+	  On a phone these three are one small plate with the total. A tap shows them all.
 	The server checks the pass and the wait (PassService); these only ask.
 ]]
 
@@ -17,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Community = require(ReplicatedStorage.Shared.Community)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -36,6 +38,10 @@ local FRIEND_COLOR = Color3.fromRGB(120, 210, 255)
 local COMMUNITY_COLOR = Color3.fromRGB(255, 205, 60)
 
 local BOOST_WIDTH = 236
+local BOOSTS_SHOWN = 6 -- seconds the separate lines stay on a phone after a tap
+local BOOST = Config.ProductRules.BoostMultiplier
+local TOTAL_WIDTH = 170
+local TOTAL_COLOR = Color3.fromRGB(255, 220, 120)
 
 local autoOn = false
 
@@ -54,7 +60,7 @@ local function buildAuto()
 		Size = UDim2.fromOffset(76, 48),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = OFF_COLOR,
-		Parent = Ui.getScreen(),
+		Parent = Ui.getPlayScreen(),
 	})
 	button.Activated:Connect(function()
 		autoOn = not autoOn
@@ -103,7 +109,7 @@ local function buildBeam()
 		Size = UDim2.fromOffset(72, 72),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = BEAM_COLOR,
-		Parent = Ui.getScreen(),
+		Parent = Ui.getPlayScreen(),
 	})
 	button.Activated:Connect(beam)
 	Ui.onTouch(function(touching)
@@ -129,10 +135,11 @@ end
 -- The Coin boosts, on small steel plates in the bottom right corner. On phones they
 -- stand left of the jump button and under SPRINT.
 local function boostStack(): Frame
-	local stack = Look.box("Boosts", UDim2.fromOffset(BOOST_WIDTH, 120), UDim2.new(), nil, Ui.getScreen())
+	local stack = Look.box("Boosts", UDim2.fromOffset(BOOST_WIDTH, 120), UDim2.new(), nil, Ui.getPlayScreen())
 	stack.AnchorPoint = Vector2.new(1, 1)
 	local layout = Instance.new("UIListLayout")
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	layout.Padding = UDim.new(0, 5)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = stack
@@ -177,6 +184,11 @@ local function buildBoosts()
 	local timer, timerText = boostLabel(stack, "BoostTimer", 10, AUTO_COLOR, Ui.coin)
 	local friends, friendsText = boostLabel(stack, "FriendBoost", 11, FRIEND_COLOR, Ui.friendsIcon)
 	local community, communityText = boostLabel(stack, "CommunityBoost", 12, COMMUNITY_COLOR, Ui.heartIcon)
+	-- Phones only.
+	local total: Frame? = nil
+	local totalText: TextLabel? = nil
+	local opened = 0 -- when the total was tapped; 0 = the lines are hidden
+
 	local function update()
 		local left = player:GetAttribute("BoostLeft")
 		local seconds = if typeof(left) == "number" then left else 0
@@ -190,6 +202,43 @@ local function buildBoosts()
 		local boost = Community.multiplier()
 		community.Visible = boost > 1
 		communityText.Text = `Community {Community.format(boost)} Coins`
+
+		if total and totalText then
+			local all = Friends.multiplier(player) * boost * (if seconds > 0 then BOOST else 1)
+			total.Visible = all > 1
+			totalText.Text = string.format("%.2fx Coins", all)
+				.. (if seconds > 0 then string.format(" %d:%02d", seconds // 60, seconds % 60) else "")
+			if opened == 0 then
+				timer.Visible, friends.Visible, community.Visible = false, false, false
+			end
+		end
+	end
+	if Ui.isPhone() then
+		local plate, words = boostLabel(stack, "TotalBoost", 13, TOTAL_COLOR, Ui.coin)
+		plate.Size = UDim2.fromOffset(TOTAL_WIDTH, 34)
+		-- An invisible button over the plate, a bit taller than it so a thumb can hit it.
+		local press = Instance.new("TextButton")
+		press.Name = "Press"
+		press.Text = ""
+		press.BackgroundTransparency = 1
+		press.Size = UDim2.new(1, 0, 1, 14)
+		press.Position = UDim2.fromScale(0, 0.5)
+		press.AnchorPoint = Vector2.new(0, 0.5)
+		press.ZIndex = 5
+		press.Parent = plate
+		press.Activated:Connect(function()
+			opened = if opened == 0 then os.clock() else 0
+			local now = opened
+			UiSound.play("Press")
+			update()
+			task.delay(BOOSTS_SHOWN, function()
+				if opened == now then
+					opened = 0
+					update()
+				end
+			end)
+		end)
+		total, totalText = plate, words
 	end
 	player:GetAttributeChangedSignal("BoostLeft"):Connect(update)
 	player:GetAttributeChangedSignal(Friends.Attribute):Connect(update)

@@ -19,6 +19,7 @@ local Settings = require(ReplicatedStorage.Shared.Settings)
 local Options = require(script.Parent.Parent.Options)
 local SoundMix = require(script.Parent.Parent.SoundMix)
 local Look = require(script.Parent.Parent.Look)
+local MenuBar = require(script.Parent.Parent.MenuBar)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
@@ -217,8 +218,26 @@ function SettingsController.close()
 	end
 end
 
--- The gear next to the backpack, always in reach.
+-- The gear next to the backpack, always in reach. On a phone it is in the menu.
 local function buildGear()
+	local function toggle()
+		if window and Ui.isOpen(window) then
+			SettingsController.close()
+		else
+			SettingsController.open()
+		end
+	end
+	if Ui.isPhone() then
+		MenuBar.add({
+			Name = "SettingsButton",
+			Label = "Settings",
+			Order = 60,
+			Color = Ui.Colors.Card,
+			Icon = Ui.gearIcon,
+			Activated = toggle,
+		})
+		return
+	end
 	local gear = Ui.button({
 		Name = "SettingsButton",
 		Text = "",
@@ -234,13 +253,7 @@ local function buildGear()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gear,
 	})
-	gear.Activated:Connect(function()
-		if window and Ui.isOpen(window) then
-			SettingsController.close()
-		else
-			SettingsController.open()
-		end
-	end)
+	gear.Activated:Connect(toggle)
 end
 
 -- What the settings do -----------------------------------------------------------------
