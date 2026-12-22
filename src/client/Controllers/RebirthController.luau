@@ -387,11 +387,11 @@ function RebirthController.init()
 	CollectionService:GetInstanceAddedSignal(GATE_TAG):Connect(paintGate)
 	QuestController.onChanged(function()
 		if player:GetAttribute("Quests") ~= nil and not FREE then
-			local open = QuestController.isGateOpen()
-			if open and wasAsleep and Rebirths.of(player) == 0 then
+			local found = QuestController.isGateOpen()
+			if found and wasAsleep and Rebirths.of(player) == 0 then
 				wakeDue = true
 			end
-			wasAsleep = not open
+			wasAsleep = not found
 		end
 		paintGates()
 		task.defer(tellWhenReady)
