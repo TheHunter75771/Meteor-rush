@@ -39,7 +39,7 @@ local RARITY_COLORS = {
 } :: { [Book.Rarity]: Color3 }
 
 type Tab = { button: TextButton, page: Book.Page }
-type Card = { button: TextButton, count: TextLabel, find: Book.Find }
+type Card = { button: TextButton, count: TextLabel, find: Book.Find, draw: () -> () }
 
 local found: { [string]: number } = {}
 local finished: { [string]: boolean } = {}
@@ -115,8 +115,8 @@ local function questionMark(parent: Instance, size: number): TextLabel
 	return label
 end
 
--- A 3D picture of a find, on a sky in its color.
-local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: Vector2): Frame
+-- The sky behind a find, in its color. Also gives a function that puts the 3D picture in.
+local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: Vector2): (Frame, () -> ())
 	local known = isKnown(find)
 	local scene = Look.scene(parent, size, at, {
 		Color = find.Color,
@@ -129,8 +129,9 @@ local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: V
 	end
 	local picture = BookModels.picture(scene.Frame, UDim2.fromScale(1, 1), UDim2.new())
 	Ui.corner(picture.view, 13)
-	picture.show(find, known)
-	return scene.Frame
+	return scene.Frame, function()
+		picture.show(find, known)
+	end
 end
 
 local function drawCard(find: Book.Find, size: Vector2, at: Vector2): Card
@@ -143,7 +144,7 @@ local function drawCard(find: Book.Find, size: Vector2, at: Vector2): Card
 	button.BackgroundColor3 = Ui.Colors.Panel
 	button.Parent = cardArea
 	Ui.chunky(button, 18, 3)
-	local scene = drawScene(button, find, Vector2.new(size.X - 12, size.Y - 38), Vector2.new(6, 6))
+	local scene, draw = drawScene(button, find, Vector2.new(size.X - 12, size.Y - 38), Vector2.new(6, 6))
 	if find.Rarity == "Rare" or find.Rarity == "Epic" then
 		Look.ribbon(scene, Book.RarityNames[find.Rarity], RARITY_COLORS[find.Rarity])
 	end
@@ -179,7 +180,7 @@ local function drawCard(find: Book.Find, size: Vector2, at: Vector2): Card
 		Color = if known then Ui.Colors.Text else Ui.Colors.Soft,
 		Parent = button,
 	})
-	return { button = button, count = count, find = find }
+	return { button = button, count = count, find = find, draw = draw }
 end
 
 -- Areas have three small cards over two big ones for the rare ores. Meteors have
@@ -208,6 +209,18 @@ local function drawCards()
 		end
 		y += height + GAP
 	end
+
+	-- One picture per frame: a whole page at once would make phones stutter.
+	local mine = table.clone(cards)
+	task.spawn(function()
+		for i, card in mine do
+			if cards[i] ~= card then
+				return -- another page is open now
+			end
+			card.draw()
+			RunService.RenderStepped:Wait()
+		end
+	end)
 end
 
 local function drawSide()
@@ -424,7 +437,8 @@ local function showCard(find: Book.Find)
 	card.Parent = Ui.getMessageScreen()
 	Ui.chunky(card, 20, 4)
 	Ui.stroke(card, if rarity then RARITY_COLORS[rarity] else Ui.Colors.Gold, 4)
-	drawScene(card, find, Vector2.new(124, 88), Vector2.new(8, 8))
+	local _, draw = drawScene(card, find, Vector2.new(124, 88), Vector2.new(8, 8))
+	draw()
 	Ui.label({
 		Name = "New",
 		Text = if rarity and rarity ~= "Common"

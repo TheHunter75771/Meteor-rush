@@ -225,13 +225,24 @@ function DroneBay.build(plot: Model, base: CFrame)
 	bay.Parent = plot
 end
 
--- Lights the board. Pass nil when the plot has no owner.
+local showing: { [Model]: string } = {} -- what each board shows now
+
+-- Lights the board. Pass nil when the plot has no owner. Safe to call often: this runs
+-- each time a player's Coins change, and only does something when the board changes.
 function DroneBay.show(plot: Model, count: number?, levels: Drones.Levels?)
 	local bay = plot:FindFirstChild("DroneBay")
 	if bay == nil then
 		return
 	end
 	local has: Drones.Levels = levels or {}
+	local wanted = tostring(count or 0)
+	for _, upgrade in Drones.UpgradeIds do
+		wanted ..= ` {Drones.levelOf(has, upgrade)}`
+	end
+	if showing[plot] == wanted then
+		return
+	end
+	showing[plot] = wanted
 	for _, thing in bay:GetChildren() do
 		local pad = thing:GetAttribute("Pad")
 		if thing:IsA("BasePart") and typeof(pad) == "number" then
