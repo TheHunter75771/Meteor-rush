@@ -24,6 +24,7 @@ local SPARK = Color3.fromRGB(255, 150, 60)
 local DUST = Color3.fromRGB(150, 132, 118)
 local COIN = Color3.fromRGB(255, 214, 90)
 
+local REST_SPEED = 0.12 -- how fast the rotors turn on the landing pad, as a share of that
 local FOLLOW_SPEED = 12 -- how quickly it slides over when its trip changes in mid-air
 local TURN_SPEED = 5 -- how quickly a drone turns to face where it is going
 
@@ -44,6 +45,8 @@ type View = {
 	At: Vector3, -- where it was drawn last
 	Shown: boolean,
 	Drilling: boolean,
+	Turned: number, -- how far its rotors have turned, in seconds at full speed
+	Power: number, -- 0 while it rests on its pad, 1 in the air
 	Changed: RBXScriptConnection?,
 }
 
@@ -180,6 +183,8 @@ local function addView(marker: Instance, old: View?)
 		At = Vector3.zero,
 		Shown = false,
 		Drilling = false,
+		Turned = 0,
+		Power = if old then old.Power else 0,
 		Changed = nil,
 	}
 	views[marker] = view
@@ -236,17 +241,23 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 		return
 	end
 
-	-- Face the way it flies, or the meteor while it drills.
-	local toward = if trip.Phase == "Drill" then view.Aim - position else trip.To - trip.From
+	-- Face the way it flies, the meteor while it drills, and the front of the plot
+	-- from just before it lands.
+	local landing = trip.Phase == "Back" and now > trip.StartedAt + trip.Duration * 0.7
+	local aims = landing or trip.Phase == "Drill" or trip.Phase == "Dock"
+	local toward = if aims then view.Aim - position else trip.To - trip.From
 	if Vector2.new(toward.X, toward.Z).Magnitude > 0.5 then
 		local wanted = math.atan2(-toward.X, -toward.Z)
 		local turn = (wanted - view.Yaw + math.pi) % (math.pi * 2) - math.pi
 		view.Yaw += turn * math.min(1, dt * TURN_SPEED)
 	end
-	-- Lean into the flight, and bob a little all the time.
+	-- Lean into the flight, and bob a little while in the air.
+	local power = if trip.Phase == "Dock" then 0 else 1
+	view.Power += (power - view.Power) * math.min(1, dt * 2)
+	view.Turned += dt * (REST_SPEED + (1 - REST_SPEED) * view.Power)
 	local ahead = Drones.position(trip, now + 0.1) - Drones.position(trip, now)
 	local lean = -math.clamp(Vector2.new(ahead.X, ahead.Z).Magnitude / 0.1 / Config.Drones.Speed, 0, 1) * 0.35
-	local bob = math.sin((clock + view.Phase0) * 2.2) * 0.25
+	local bob = math.sin((clock + view.Phase0) * 2.2) * 0.25 * Drones.lift(trip, now)
 	view.Drone.Root.CFrame = CFrame.new(position + Vector3.new(0, bob, 0))
 		* CFrame.Angles(0, view.Yaw, 0)
 		* CFrame.Angles(lean, 0, 0)
@@ -260,16 +271,17 @@ local function stepView(view: View, now: number, clock: number, dt: number, came
 	local near = distance < Config.Drones.DetailDistance * quality
 	if near then
 		for i, rotor in view.Drone.Rotors do
-			rotor.Weld.C0 = DroneModel.spin(rotor, i, clock)
+			rotor.Weld.C0 = DroneModel.spin(rotor, i, view.Turned)
 		end
 	end
-	local heard = distance < Config.Drones.HumDistance and Config.Drones.HumVolume > 0
+	-- Silent once its rotors have slowed down on the pad.
+	local heard = view.Power > 0.05 and distance < Config.Drones.HumDistance and Config.Drones.HumVolume > 0
 	if heard ~= view.Hum.Playing then
 		view.Hum.Playing = heard
 	end
 	if heard then
 		-- Higher while it flies, highest while it drills.
-		view.Hum.PlaybackSpeed = if trip.Phase == "Drill" then 2.1 elseif trip.Phase == "Dock" then 1.3 else 1.7
+		view.Hum.PlaybackSpeed = if trip.Phase == "Drill" then 2.1 else 1.1 + view.Power * 0.6
 	end
 	local drilling = near and trip.Phase == "Drill"
 	if drilling then

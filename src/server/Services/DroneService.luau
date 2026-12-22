@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DroneShape = require(ReplicatedStorage.Shared.DroneShape)
 local Drones = require(ReplicatedStorage.Shared.Drones)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -48,6 +49,7 @@ local STEP_TIME = 0.25 -- seconds between checks
 type Drone = {
 	Marker: Configuration, -- what the players' devices read
 	Dock: Vector3,
+	Ahead: Vector3, -- what it looks at while it lands and rests
 	Trip: Drones.Trip,
 	MeteorId: string?,
 	StarHaul: boolean, -- it is carrying one home
@@ -80,15 +82,14 @@ local function dress(marker: Configuration, data: DataService.PlayerData, levels
 	marker:SetAttribute("Skin", data.Cosmetics.Worn.Drone)
 end
 
--- Drones wait in a row above the back door, where their owner spawns.
-local function dockPosition(plot: Model, index: number): Vector3?
+-- Where a drone rests: standing on its own landing pad, with its nose to the front.
+local function dockFrame(plot: Model, index: number): CFrame?
 	local floor = plot:FindFirstChild("Floor")
 	if floor == nil or not floor:IsA("BasePart") then
 		return nil
 	end
-	local dock = Config.Drones.Dock
-	local across = (index - (Config.Drones.MaxCount + 1) / 2) * dock.Spacing
-	return (Layout.base(floor) * CFrame.new(across, dock.Height, Layout.BackZ + dock.Out)).Position
+	local height = Layout.DronePadTop - DroneShape.Feet * Config.Drones.Size
+	return Layout.base(floor) * Layout.dronePad(index, Config.Drones.MaxCount) * CFrame.new(0, height, 0)
 end
 
 local function startTrip(drone: Drone, phase: Drones.Phase, from: Vector3, to: Vector3, duration: number)
@@ -102,16 +103,19 @@ local function startTrip(drone: Drone, phase: Drones.Phase, from: Vector3, to: V
 	marker:SetAttribute("Duration", duration)
 end
 
-local function addDrone(player: Player, data: DataService.PlayerData, index: number, dock: Vector3): Drone
+local function addDrone(player: Player, data: DataService.PlayerData, index: number, frame: CFrame): Drone
+	local dock = frame.Position
 	local marker = Instance.new("Configuration")
 	marker.Name = `{player.UserId}_{index}`
 	marker:SetAttribute("Owner", player.UserId)
 	marker:SetAttribute("Index", index)
+	marker:SetAttribute("Aim", dock + frame.LookVector * 20)
 	dress(marker, data, levelsOf(player, data))
 	local now = os.clock()
 	local drone: Drone = {
 		Marker = marker,
 		Dock = dock,
+		Ahead = dock + frame.LookVector * 20,
 		Trip = { Phase = "Dock", From = dock, To = dock, StartedAt = 0, Duration = 0 },
 		MeteorId = nil,
 		StarHaul = false,
@@ -162,6 +166,7 @@ local function flyHome(drone: Drone, from: Vector3, starHaul: boolean)
 	drone.MeteorId = nil
 	drone.StarHaul = starHaul
 	drone.Marker:SetAttribute("StarHaul", starHaul)
+	drone.Marker:SetAttribute("Aim", drone.Ahead)
 	startTrip(drone, "Back", from, drone.Dock, Drones.flightTime(from, drone.Dock))
 end
 
@@ -243,7 +248,7 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 	local wanted = droneCount(data)
 	if #fleet < wanted then
 		for index = #fleet + 1, wanted do
-			local dock = dockPosition(plot, index)
+			local dock = dockFrame(plot, index)
 			if dock then
 				table.insert(fleet, addDrone(player, data, index, dock))
 			end
@@ -251,7 +256,7 @@ local function stepPlayer(player: Player, data: DataService.PlayerData, plot: Mo
 		-- Only when they were just earned, not every time a player joins.
 		if not isNew then
 			local text = if #fleet == 1
-				then "Your first mining drone! Upgrade it at the Drone Bay in front of your warehouse."
+				then "Your first mining drone! It lands in front of your warehouse. Upgrade it there too."
 				else `New mining drone! You now have {#fleet}.`
 			Remotes.get().Notify:FireClient(player, text, "good")
 		end
@@ -317,7 +322,7 @@ end
 function DroneService.init()
 	for _, plot in MapService.getPlots() do
 		local bay = plot:FindFirstChild("DroneBay")
-		local pad = bay and bay:FindFirstChild("Pad")
+		local pad = bay and bay:FindFirstChild("PromptSpot")
 		if pad and pad:IsA("BasePart") then
 			StationService.register(STATION, pad, function(player)
 				return PlotService.getOwner(plot) == player

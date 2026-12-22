@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local MeteorService = require(script.Parent.MeteorService)
 local QuestService = require(script.Parent.QuestService)
+local MeshAssets = require(script.Parent.MeshAssets)
 local EarthShape = require(script.Parent.Parent.World.EarthShape)
 
 local BookService = {}
@@ -82,7 +83,30 @@ function BookService.meteorBroken(meteor: MeteorService.Meteor)
 	end
 end
 
+-- One copy of every meteor rock, so clients can show them in the book.
+local function shareRocks()
+	local folder = Instance.new("Folder")
+	folder.Name = "BookRocks"
+	folder.Parent = ReplicatedStorage
+	local function share(name: string, entry: Config.MeshEntry)
+		local rock = MeshAssets.make(entry, 4)
+		if rock then
+			rock.Name = name
+			rock.Anchored = true
+			rock.Parent = folder
+		end
+	end
+	for i, entry in MeshAssets.meteors() do
+		share("Rock" .. i, entry)
+	end
+	local giant = MeshAssets.giant()
+	if giant then
+		share("Giant", giant)
+	end
+end
+
 function BookService.init()
+	task.spawn(shareRocks)
 	DataService.onLoaded(function(player)
 		local data = DataService.getData(player)
 		if data then

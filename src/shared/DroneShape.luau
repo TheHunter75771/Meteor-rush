@@ -20,6 +20,7 @@ return {
 	RotorRadius = 1.17, -- of the round hole in each guard
 	Top = 0.9, -- the drone's back
 	Belly = -0.85,
+	Feet = -1.75, -- the bottom of its skids, which stand on the landing pad
 	Front = -1.9,
 	Back = 1.8,
 	Wide = 1.3, -- half as wide as its body

@@ -1,8 +1,10 @@
 --!strict
 --[[
-	DroneBay: the landing pad and control board where drones are upgraded.
+	DroneBay: the landing pads where drones rest, and the control board that upgrades them.
 
-	It stands between the front doors of every warehouse, facing the village. The board has a row of lights for each upgrade, one per level.
+	It stands between the front doors of every warehouse, facing the village.
+	The pads light up once a drone lives on them. The board has a row of lights for each
+	upgrade, one per level.
 	DroneService sells the upgrades, and DroneBayController opens the window.
 ]]
 
@@ -43,6 +45,39 @@ DroneBay.Colors = {
 
 local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- lays a cylinder on its end
 
+-- A landing pad: a drum with a ring that is lit once a drone lives on it.
+local function buildPad(bay: Folder, pad: CFrame, index: number)
+	local top = Layout.DronePadTop
+	add(bay, "Pad", Vector3.new(top - 0.1, 5.8, 5.8), pad * CFrame.new(0, (top - 0.1) / 2, 0) * FLAT, STEEL, METAL, {
+		Shape = CYLINDER,
+		Solid = true,
+	})
+	local ring =
+		add(bay, "PadGlow", Vector3.new(0.1, 5.2, 5.2), pad * CFrame.new(0, top - 0.1, 0) * FLAT, UNLIT, PAINT, {
+			Shape = CYLINDER,
+		})
+	ring:SetAttribute("Pad", index)
+	add(bay, "PadTop", Vector3.new(0.14, 4.8, 4.8), pad * CFrame.new(0, top - 0.08, 0) * FLAT, DARK, METAL, {
+		Shape = CYLINDER,
+	})
+	for turn = 45, 315, 90 do
+		local around = pad * CFrame.Angles(0, math.rad(turn), 0)
+		add(bay, "PadMark", Vector3.new(0.3, 0.06, 1.1), around * CFrame.new(0, top, -1.65), HAZARD, PAINT)
+		add(bay, "PadFoot", Vector3.new(0.9, 0.4, 0.7), around * CFrame.new(0, 0.2, -2.95), PALE, METAL)
+	end
+	-- The H of a landing pad.
+	for _, x in { -0.62, 0.62 } do
+		add(bay, "PadLetter", Vector3.new(0.3, 0.06, 1.7), pad * CFrame.new(x, top, 0), WHITE, PAINT)
+	end
+	add(bay, "PadLetter", Vector3.new(1, 0.06, 0.3), pad * CFrame.new(0, top, 0), WHITE, PAINT)
+	-- Four lamps around the edge.
+	for turn = 0, 270, 90 do
+		local lamp = pad * CFrame.Angles(0, math.rad(turn), 0) * CFrame.new(0, top - 0.05, -2.72)
+		local bulb = add(bay, "PadLamp", Vector3.new(0.3, 0.26, 0.22), lamp, UNLIT, PAINT)
+		bulb:SetAttribute("Pad", index)
+	end
+end
+
 -- `base` is the plot's zero point (see RefineryLayout).
 function DroneBay.build(plot: Model, base: CFrame)
 	local bay = Instance.new("Folder")
@@ -50,43 +85,25 @@ function DroneBay.build(plot: Model, base: CFrame)
 	local spot = Layout.DroneBay
 	local at = base * CFrame.new(spot.X, 0, spot.Y)
 
-	-- The landing pad: a drum with a lit ring and a mark in the middle.
-	local pad = at * CFrame.new(0, 0, -0.9)
-	add(bay, "Pad", Vector3.new(0.5, 5.8, 5.8), pad * CFrame.new(0, 0.25, 0) * FLAT, STEEL, METAL, {
-		Shape = CYLINDER,
-		Solid = true,
-	})
-	add(
-		bay,
-		"PadGlow",
-		Vector3.new(0.1, 5.2, 5.2),
-		pad * CFrame.new(0, 0.5, 0) * FLAT,
-		GLOW,
-		NEON,
-		{ Shape = CYLINDER }
-	)
-	add(bay, "PadTop", Vector3.new(0.14, 4.8, 4.8), pad * CFrame.new(0, 0.52, 0) * FLAT, DARK, METAL, {
-		Shape = CYLINDER,
-	})
-	for turn = 0, 270, 90 do
-		local around = pad * CFrame.Angles(0, math.rad(turn + 45), 0)
-		add(bay, "PadMark", Vector3.new(0.3, 0.06, 1.1), around * CFrame.new(0, 0.6, -1.5), HAZARD, PAINT)
-		add(bay, "PadFoot", Vector3.new(0.9, 0.4, 0.7), around * CFrame.new(0, 0.2, -2.95), PALE, METAL)
+	for index = 1, Config.Drones.MaxCount do
+		buildPad(bay, base * Layout.dronePad(index, Config.Drones.MaxCount), index)
 	end
-	-- Four little rotors in a square: the drone sign.
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			local dot = pad * CFrame.new(x * 0.62, 0.6, z * 0.62) * FLAT
-			add(bay, "PadDot", Vector3.new(0.06, 0.7, 0.7), dot, WHITE, PAINT, { Shape = CYLINDER })
+	-- Between two pads: a post that charges the drones on both.
+	for index = 1, Config.Drones.MaxCount - 1, 2 do
+		local first, second =
+			Layout.dronePad(index, Config.Drones.MaxCount), Layout.dronePad(index + 1, Config.Drones.MaxCount)
+		local foot = base * first:Lerp(second, 0.5) * CFrame.new(0, 0, 2.5)
+		add(bay, "Charger", Vector3.new(0.8, 2.6, 0.7), foot * CFrame.new(0, 1.3, 0), STEEL, METAL, { Solid = true })
+		add(bay, "ChargerCap", Vector3.new(1, 0.25, 0.9), foot * CFrame.new(0, 2.7, 0), HAZARD, PAINT)
+		add(bay, "ChargerFace", Vector3.new(0.5, 0.9, 0.06), foot * CFrame.new(0, 1.8, -0.36), DARK, PAINT)
+		for i = 0, 2 do
+			local bar = foot * CFrame.new(0, 1.5 + i * 0.28, -0.4)
+			add(bay, "ChargerBar", Vector3.new(0.36, 0.16, 0.05), bar, DroneBay.Colors.Battery, NEON)
 		end
-		add(
-			bay,
-			"PadCross",
-			Vector3.new(0.18, 0.06, 1.75),
-			pad * CFrame.new(0, 0.59, 0) * CFrame.Angles(0, math.rad(x * 45), 0),
-			WHITE,
-			PAINT
-		)
+		for _, side in { -1, 1 } do
+			local cable = foot * CFrame.new(side * 0.8, 0.12, -0.4) * CFrame.Angles(0, math.rad(side * 24), 0)
+			add(bay, "ChargerCable", Vector3.new(1.3, 0.16, 0.16), cable, DARK, PAINT)
+		end
 	end
 
 	-- The control board behind it, on two legs.
@@ -216,6 +233,12 @@ function DroneBay.show(plot: Model, count: number?, levels: Drones.Levels?)
 	end
 	local has: Drones.Levels = levels or {}
 	for _, thing in bay:GetChildren() do
+		local pad = thing:GetAttribute("Pad")
+		if thing:IsA("BasePart") and typeof(pad) == "number" then
+			local lit = pad <= (count or 0)
+			thing.Color = if lit then GLOW else UNLIT
+			thing.Material = if lit then NEON else PAINT
+		end
 		local id, level = thing:GetAttribute("Upgrade"), thing:GetAttribute("Level")
 		if thing:IsA("BasePart") and typeof(id) == "string" and typeof(level) == "number" then
 			local lit = level <= Drones.levelOf(has, id)
@@ -228,7 +251,7 @@ function DroneBay.show(plot: Model, count: number?, levels: Drones.Levels?)
 	if label and label:IsA("TextLabel") then
 		label.Text = if count == nil or count == 0
 			then `First drone at rebirth {Config.Drones.FirstRebirth}`
-			else `{count} of {Config.Drones.MaxCount} drones flying`
+			else `{count} of {Config.Drones.MaxCount} drones`
 	end
 end
 

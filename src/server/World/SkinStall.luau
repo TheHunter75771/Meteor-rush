@@ -664,6 +664,11 @@ function SkinStall.build(parent: Instance, at: CFrame, color: Color3)
 	end
 	deco(parent, "CrateStageCloth", Vector3.new(3.3, 0.06, 2.5), stage * CFrame.new(0, 1.2, 0), VELVET, M.Fabric)
 	starCrate(parent, stage * CFrame.new(0, 1.36, 0.1))
+	-- And one for the picture on the Skin Stall screen (CosmeticPicture).
+	local copy = Instance.new("Model")
+	copy.Name = "StarCrate"
+	starCrate(copy, CFrame.identity)
+	copy.Parent = ReplicatedStorage
 
 	priceBoard(parent, at * CFrame.new(-6.5, 0, -2) * CFrame.Angles(math.rad(8), 0.25, 0))
 	-- A rug where customers stand.
