@@ -197,6 +197,7 @@ function StarterController.init()
 
 	local entry = MenuBar.add({
 		Name = "StarterBundle",
+		Label = "Bundle",
 		Order = 40, -- last, so nothing moves when it goes away
 		Color = TEAL,
 		Icon = CosmeticIcons.gift,
