@@ -42,6 +42,7 @@ local DARK = Color3.fromRGB(58, 56, 76)
 local ORANGE = Color3.fromRGB(206, 122, 58)
 local PINK = Color3.fromRGB(216, 110, 172)
 local PALE_STONE = Color3.fromRGB(158, 147, 142)
+local MOSS = Color3.fromRGB(76, 110, 88)
 local BONE = Color3.fromRGB(214, 200, 178)
 local WARM = Color3.fromRGB(255, 206, 140)
 local places = settings.Places
@@ -651,7 +652,7 @@ local function buildRuins(folder: Instance, random: Random)
 		place(folder, `Monolith{kind}`, cframe, ONE, shade(random, PALE_STONE, 0.25), M.Slate)
 		local runes = place(folder, `Monolith{kind}Runes`, cframe, ONE, if k % 2 == 0 then PINK else CYAN, M.Neon)
 		if runes and k % 2 == 1 then
-			light(runes, CYAN, 22, 1.4)
+			light(runes, CYAN, 22, 0.8)
 		end
 		local size = if kind == 1 then Vector3.new(6.2, 17, 3) else Vector3.new(4.8, 11, 2.6)
 		solid(folder, size, cframe * CFrame.new(0, size.Y / 2, 0))
@@ -685,6 +686,18 @@ local function buildRuins(folder: Instance, random: Random)
 	local fallen = at * CFrame.new(-20, 1.9, -9) * CFrame.Angles(0, 0.7, 0) * CFrame.Angles(math.rad(90), 0, 0)
 	place(folder, "Column1", fallen, ONE, shade(random, PALE_STONE, 0.2), M.Slate)
 	solid(folder, Vector3.new(3.6, 16, 3.6), fallen * CFrame.new(0, 8, 0), true)
+	-- Moss and creepers took over: thick at the feet of the stones, thin in between.
+	for k = 1, 26 do
+		local angle = k * 2.39996
+		local away = if k % 2 == 0 then 27 + random:NextNumber(-2, 4) else random:NextNumber(9, 24)
+		local x, z = places.Ruins.X + math.cos(angle) * away, places.Ruins.Z + math.sin(angle) * away
+		local cframe = turned(random, (ground(x, z)) - UP * 0.2, 0.06)
+		local green = MOSS:Lerp(STONE, random:NextNumber(0, 0.4))
+		place(folder, `Moss{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2.6), green, M.Grass)
+		if k % 3 == 0 then
+			place(folder, `Tufts{1 + k % 2}`, cframe, ONE * random:NextNumber(1.2, 2), green, M.Grass)
+		end
+	end
 	spread(random, places.Ruins, 10, 12, 40, function(x, z)
 		local size = random:NextNumber(0.3, 0.75)
 		local cframe = turned(random, (ground(x, z)) - UP * 0.3, 0.35)

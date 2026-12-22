@@ -286,8 +286,8 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 	local flat = PlanetShape.flatDistance(x, z)
 	if flat < 26 then
 		height *= smooth(flat / 26)
-		if flat < 2 then
-			ground = "Dark"
+		if flat < 2 + fine * 5 then -- trodden bare, with sand blown over it
+			ground = if patch > 0.1 then "Pale" elseif patch > -0.12 then "Dust" else "Dark"
 		end
 	end
 
@@ -328,9 +328,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 			land += 34 * smooth((bank - 8) / 8) * smooth((40 - bank) / 20) -- the cliff of the fall
 		end
 		height = RIVER_BED + (land - RIVER_BED) * smooth(bank / (if away > settings.Radius - 16 then 8 else 13))
-		if bank < 1 and height < PlanetShape.RIVER_LEVEL then
-			ground = "Dark"
-		elseif bank < 9 then
+		if bank < 9 then
 			ground = "Dark"
 		elseif bank < 19 + fine * 16 and trail > 0 and away < settings.Radius - 12 and ground ~= "Paving" then
 			ground = "Moss"
