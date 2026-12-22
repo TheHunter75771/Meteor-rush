@@ -2053,8 +2053,8 @@ Config.Footsteps = {
 	Volume = 0.45, -- your own steps
 	OtherPlayers = 0.7, -- other players' steps, compared to your own
 	Range = 70, -- studs from which steps can be heard
-	Stride = 6.5, -- studs per step at walking speed, when the feet can't be seen
-	MinTime = 0.13, -- shortest time between two steps, in seconds
+	-- Steps per second, for the legs and the sound. Lower is calmer, with longer strides.
+	Pace = { Walk = 3.1, Sprint = 4 },
 	DefaultVolume = 0.35, -- Roblox's own step, used until ours is uploaded
 	Loudness = {
 		Grass = 0.75,

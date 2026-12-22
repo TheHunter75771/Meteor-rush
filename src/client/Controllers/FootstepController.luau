@@ -5,7 +5,11 @@
 	A short ray under each player finds what they walk on: grass, dirt, sand,
 	stone, wood, metal, snow or shallow water. A step sounds when a foot
 	reaches forward and lands, so it fits the walk and the sprint, and other
-	players nearby are heard too.
+	players nearby are heard too. The two feet always take turns.
+
+	Roblox speeds the legs up with the walking speed. We are much faster than its
+	normal 16, so the legs whirled and the steps rattled. Here your legs keep the
+	pace in Config.Footsteps.Pace, with longer strides, and the sound follows.
 
 	The step sounds are our own (see WorldSound). Until they are uploaded,
 	Roblox's plain footstep sound stays on, tuned to fit the ground.
@@ -70,11 +74,11 @@ type Walker = {
 	Feet: { Foot },
 	Sounds: { Sound },
 	Next: number,
-	Travel: number, -- studs since the last step
 	Clock: number, -- seconds since the last step
 	Falling: number, -- fastest fall since leaving the ground
 	Floor: string,
 	Left: boolean, -- which foot is next
+	Last: number, -- the foot that landed last
 	Tone: EqualizerSoundEffect?,
 }
 
@@ -115,7 +119,6 @@ local function floorUnder(walker: Walker): string?
 end
 
 local function step(player: Player, walker: Walker, floor: string, strength: number)
-	walker.Travel = 0
 	walker.Clock = 0
 	walker.Floor = floor
 	if floor == "Snow" then
@@ -129,6 +132,32 @@ local function step(player: Player, walker: Walker, floor: string, strength: num
 	end
 	walker.Next = walker.Next % #walker.Sounds + 1
 	WorldSound.play(walker.Sounds[walker.Next], floor, volume, 0.94 + math.random() * 0.12)
+end
+
+-- Steps per second at this walking speed.
+local function pace(speed: number): number
+	local settings = Config.Footsteps.Pace
+	local walk, sprint = Config.Player.WalkSpeed, Config.Player.SprintSpeed
+	if speed < walk then
+		return settings.Walk * math.max(speed / walk, 0.35)
+	end
+	return settings.Walk + (settings.Sprint - settings.Walk) * math.min((speed - walk) / (sprint - walk), 1.3)
+end
+
+-- Your own legs keep that pace. Roblox shows it to the other players too.
+local function paceLegs(walker: Walker, speed: number)
+	local animator = walker.Humanoid:FindFirstChildOfClass("Animator")
+	if animator == nil or speed < 1 then
+		return
+	end
+	for _, track in animator:GetPlayingAnimationTracks() do
+		if (track.Name == "RunAnim" or track.Name == "WalkAnim") and track.Length > 0 then
+			local wanted = pace(speed) * track.Length / 2 -- one round is two steps
+			if math.abs(track.Speed - wanted) > 0.03 then
+				track:AdjustSpeed(wanted)
+			end
+		end
+	end
 end
 
 -- True in the moment a foot stops reaching forward, which is when it lands.
@@ -200,11 +229,11 @@ local function build(character: Model): Walker?
 		Feet = feet,
 		Sounds = sounds,
 		Next = 0,
-		Travel = 0,
 		Clock = 0,
 		Falling = 0,
 		Floor = "Stone",
 		Left = false,
+		Last = 0,
 		Tone = nil,
 	}
 end
@@ -214,7 +243,6 @@ local function update(player: Player, walker: Walker, dt: number)
 	local flat = Vector3.new(velocity.X, 0, velocity.Z)
 	local speed = flat.Magnitude
 	walker.Clock += dt
-	walker.Travel += speed * dt
 
 	local state = walker.Humanoid:GetState()
 	local inAir = state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping
@@ -234,23 +262,30 @@ local function update(player: Player, walker: Walker, dt: number)
 		return
 	end
 
+	if player == Players.LocalPlayer then
+		paceLegs(walker, speed)
+	end
 	local down = false
 	local direction = flat.Unit
-	for _, foot in walker.Feet do
-		if landed(foot, walker.Root, direction) then
+	local between = 1 / pace(speed) -- seconds from one step to the next
+	for i, foot in walker.Feet do
+		-- The same foot can't land twice in a row, and never much too early.
+		if landed(foot, walker.Root, direction) and i ~= walker.Last and walker.Clock > between * 0.6 then
+			walker.Last = i
 			down = true
 		end
 	end
 	-- Roblox animates far-off players less often, so never go silent for long.
-	local settings = Config.Footsteps
-	local stride = settings.Stride * math.max(1, (speed / Config.Player.WalkSpeed) ^ 0.5)
-	if (down and walker.Clock > settings.MinTime) or walker.Travel > stride * 1.8 then
+	if down or walker.Clock > between * 1.7 then
+		if not down then
+			walker.Last = 0
+		end
 		local floor = floorUnder(walker)
 		if floor then
 			local effort = math.clamp(speed / Config.Player.WalkSpeed, 0.4, 1.4)
 			step(player, walker, floor, 0.55 + effort * 0.45)
 		else
-			walker.Travel = 0
+			walker.Clock = 0
 		end
 	end
 end
