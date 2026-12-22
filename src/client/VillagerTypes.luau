@@ -86,7 +86,7 @@ export type Pose = {
 	RightKnee: number?,
 	Lift: number?, -- studs off the ground
 	Seat: number?, -- height of the hips when sitting. Otherwise the feet decide
-	PalmOut: boolean?, -- the right palm faces forward, for a wave
+	PalmOut: number?, -- 0 to 1: how far the right palm is turned to face forward, for a wave
 	Tool: CFrame?, -- where the tool is, from the ground under them. Otherwise it follows the right hand
 	ToolReach: number?, -- how far down the tool the left hand is. Without it only the right hand holds on
 }

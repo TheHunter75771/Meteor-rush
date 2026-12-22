@@ -184,7 +184,8 @@ function Villager.lookAt(villager: Villager, ground: CFrame, pose: Pose, point: 
 end
 
 -- Bends an arm so that the hand reaches `target`. Returns the shoulder and elbow
--- joints. `side` is -1 for the left arm. `grip` is the direction a held tool points.
+-- joints. `side` is -1 for the left arm. `grip` is the direction a held tool points,
+-- and `amount` how far the hand is turned toward it.
 local function reach(
 	shoulder: Vector3,
 	target: Vector3,
@@ -192,7 +193,8 @@ local function reach(
 	lower: number,
 	body: CFrame,
 	side: number,
-	grip: Vector3?
+	grip: Vector3?,
+	amount: number?
 ): (CFrame, CFrame)
 	local line = target - shoulder
 	local far = math.clamp(line.Magnitude, math.abs(upper - lower) + 0.01, upper + lower - 0.001)
@@ -210,7 +212,7 @@ local function reach(
 		return CFrame.fromMatrix(from, right, up, right:Cross(up))
 	end
 	-- The inside of the elbow faces the way the forearm folds.
-	return bone(shoulder, elbow, outward), bone(elbow, hand, if grip then -grip else outward)
+	return bone(shoulder, elbow, outward), bone(elbow, hand, if grip then outward:Lerp(-grip, amount or 1) else outward)
 end
 
 -- Stands a villager on `ground`, facing its -Z.
@@ -250,8 +252,8 @@ function Villager.pose(villager: Villager, ground: CFrame, pose: Pose)
 		rightArm, rightElbow = reach(rightShoulder.Position, held.Position, upper, lower, body, 1, held.LookVector)
 	elseif pose.RightHand then
 		local target = body * (pose.RightHand * s)
-		local grip = if pose.PalmOut then body.RightVector else nil
-		rightArm, rightElbow = reach(rightShoulder.Position, target, upper, lower, body, 1, grip)
+		rightArm, rightElbow =
+			reach(rightShoulder.Position, target, upper, lower, body, 1, body.RightVector, pose.PalmOut or 0)
 	end
 	if held and pose.ToolReach then
 		local target = held * joint(0, 0, -pose.ToolReach)
