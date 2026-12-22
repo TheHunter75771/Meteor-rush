@@ -62,9 +62,9 @@ local SHOWER_AIR: { [string]: { Color: Color3, Decay: Color3, Density: number } 
 -- of the light outside. Without it they are pitch black.
 local SHADE_LIGHT = 0.9
 
-local function lightShade(outside: Color3)
+local function lightShade(outside: Color3, share: number?)
 	Lighting.OutdoorAmbient = outside
-	Lighting.Ambient = Color3.new():Lerp(outside, SHADE_LIGHT)
+	Lighting.Ambient = Color3.new():Lerp(outside, share or SHADE_LIGHT)
 end
 
 local AURORA_LIGHT = Color3.fromRGB(70, 150, 132)
@@ -266,7 +266,7 @@ function SkyController.init()
 		if there then
 			Lighting.ClockTime = planetHour
 			Lighting.Brightness = there.Brightness
-			lightShade(there.OutdoorAmbient)
+			lightShade(there.OutdoorAmbient, there.AmbientShare)
 			Lighting.ExposureCompensation = there.Exposure or 0
 			Lighting.ShadowSoftness = softness
 			tint.Saturation = there.Saturation or 0
