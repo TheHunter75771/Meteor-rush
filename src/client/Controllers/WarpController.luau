@@ -25,7 +25,7 @@ local WarpController = {}
 local WARP_COLOR = Color3.fromRGB(140, 90, 230)
 local WAIT_COLOR = Color3.fromRGB(92, 100, 116)
 local WIDTH, TOP, ROW, GAP = 320, 72, 60, 10
-local PICTURES: { [string]: string } = { Refinery = "Gear", Village = "Friends", LaunchSite = "Rocket" }
+local PICTURES: { [string]: string } = { Refinery = "Warehouse", Village = "Friends", LaunchSite = "Rocket" }
 
 local function canWarp(): boolean
 	local world = player:GetAttribute("World")

@@ -261,10 +261,28 @@ function Look.close(parent: Instance, onClose: () -> ()): TextButton
 	return button
 end
 
+-- What stands in for a 3D picture that isn't uploaded yet. The others show a bolt.
+local PLAIN: { [string]: (Ui.IconProps) -> Frame } = {
+	Coin = Ui.coin,
+	PickSteel = Ui.pickIcon,
+	Gear = Ui.gearIcon,
+	Bag2 = Ui.bagIcon,
+	Bag3 = Ui.bagIcon,
+	Clock = Ui.calendarIcon,
+	Gift = Ui.coin,
+}
+
+local function plainBolt(props: Ui.IconProps): Frame
+	local box = Look.box("PlainIcon", UDim2.fromOffset(props.Size, props.Size), props.Position, nil, props.Parent)
+	box.AnchorPoint = props.AnchorPoint or Vector2.zero
+	Ui.bolt(box, UDim2.fromScale(0.5, 0.5), math.floor(props.Size * 0.5))
+	return box
+end
+
 -- One of the 3D pictures, for everything that takes a function drawing an icon.
 function Look.icon(name: string): (Ui.IconProps) -> Frame
 	return function(props)
-		return Ui.picture(name, props)
+		return Ui.picture(name, props, PLAIN[name] or plainBolt)
 	end
 end
 
