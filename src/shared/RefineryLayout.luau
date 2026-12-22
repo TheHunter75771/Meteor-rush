@@ -11,15 +11,15 @@
 local RefineryLayout = {}
 
 -- The plot: its middle, and its front and back edges.
-RefineryLayout.CenterZ = -30
-RefineryLayout.YardFrontZ = -120
+RefineryLayout.CenterZ = -50
+RefineryLayout.YardFrontZ = -160
 RefineryLayout.YardBackZ = 60
 
 -- The warehouse. Its length is split into bays, with a steel frame between
 -- each. The kit pieces in meshes/refinery are made for these sizes.
 RefineryLayout.Width = 100
 RefineryLayout.BackZ = 54
-RefineryLayout.FrontZ = -106
+RefineryLayout.FrontZ = -146
 RefineryLayout.Bay = 20
 RefineryLayout.WallHeight = 34
 RefineryLayout.RidgeHeight = 42
@@ -36,23 +36,35 @@ RefineryLayout.BackGateWidth = 30
 
 -- The belt runs from the hopper (back) to the coin vault (front).
 RefineryLayout.BeltStartZ = 36
-RefineryLayout.BeltEndZ = -90
+RefineryLayout.BeltEndZ = -130
 RefineryLayout.BeltTop = 3
 RefineryLayout.BeltWidth = 6
 
--- Machines along the belt.
+-- Machines along the belt, with about 9 studs of open belt between them.
 RefineryLayout.HopperZ = 33
 RefineryLayout.HopperMouthY = 12
 RefineryLayout.PortalY = 18
-RefineryLayout.CrusherZ = 15
-RefineryLayout.WasherZ = -3
-RefineryLayout.SorterZ = -16
-RefineryLayout.SmelterZ = -29
-RefineryLayout.EngineZ = -40
-RefineryLayout.PolisherZ = -50
-RefineryLayout.PressZ = -71
-RefineryLayout.BeltMotorZ = -83
-RefineryLayout.VaultZ = -94
+RefineryLayout.CrusherZ = 12
+RefineryLayout.WasherZ = -8
+RefineryLayout.SorterZ = -26
+RefineryLayout.SmelterZ = -45
+RefineryLayout.EngineZ = -63
+RefineryLayout.PolisherZ = -81
+RefineryLayout.PressZ = -100
+RefineryLayout.BeltMotorZ = -117
+RefineryLayout.VaultZ = -134
+
+-- Where each machine works on the ore: on the open belt in front of its way in.
+RefineryLayout.WorkZ = {
+	RefinerySpeed = RefineryLayout.CrusherZ + 9.6,
+	Washer = RefineryLayout.WasherZ + 9.1,
+	Sorter = RefineryLayout.SorterZ + 8.4,
+	Smelter = RefineryLayout.SmelterZ + 9.8,
+	OverdriveEngine = RefineryLayout.EngineZ + 8,
+	Polisher = RefineryLayout.PolisherZ + 9.4,
+	Press = RefineryLayout.PressZ + 9.2,
+	BeltMotor = RefineryLayout.BeltMotorZ + 7.9,
+} :: { [string]: number }
 
 -- Which upgrade belongs to the machine at which spot.
 RefineryLayout.MachineZ = {
@@ -73,18 +85,6 @@ RefineryLayout.MachineZ = {
 RefineryLayout.BoardX = 12.6
 RefineryLayout.ButtonX = 16.4
 RefineryLayout.BoardOffset = -3.4
--- Machines whose neighbors need that spot have their own.
-RefineryLayout.BoardOffsets = {
-	Sorter = 1.1,
-	OverdriveEngine = -0.9,
-	BeltMotor = -2.8,
-} :: { [string]: number }
--- Smaller displays, so the machines behind them stay in view.
-RefineryLayout.BoardScales = {
-	Sorter = 0.72,
-	OverdriveEngine = 0.72,
-	BeltMotor = 0.72,
-} :: { [string]: number }
 
 -- Where the button for each building piece stands (X and Z), clear of
 -- everything in the finished warehouse.
@@ -108,13 +108,13 @@ RefineryLayout.PieceButtons = {
 } :: { [string]: Vector2 }
 
 -- The rebirth gate: in the corner of the front yard, beside the right-hand door.
-RefineryLayout.RebirthGate = Vector2.new(49, -113.4)
+RefineryLayout.RebirthGate = Vector2.new(49, RefineryLayout.YardFrontZ + 6.6)
 
 -- The Drone Bay: on the hatched spot between the two front doors.
-RefineryLayout.DroneBay = Vector2.new(0, -112.4)
+RefineryLayout.DroneBay = Vector2.new(0, RefineryLayout.YardFrontZ + 7.6)
 
 -- Keepsakes from the traveling merchant stand on the other side of the front yard.
-RefineryLayout.KeepsakeStand = Vector2.new(-49, -113.6)
+RefineryLayout.KeepsakeStand = Vector2.new(-49, RefineryLayout.YardFrontZ + 6.4)
 
 -- The point everything above is measured from.
 function RefineryLayout.base(floor: BasePart): CFrame

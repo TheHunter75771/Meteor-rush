@@ -104,7 +104,7 @@ local function buildGround(parent: Instance, base: CFrame, random: Random)
 		local x = if front
 			then random:NextNumber(-50, 50)
 			else (if i % 2 == 0 then -1 else 1) * random:NextNumber(53, 56)
-		local z = if front then Layout.FrontZ - random:NextNumber(5, 10) else random:NextNumber(-100, 45)
+		local z = if front then Layout.FrontZ - random:NextNumber(5, 10) else random:NextNumber(Layout.FrontZ + 6, 45)
 		local at = base * CFrame.new(x, 0.02 + i * 0.002, z) * CFrame.Angles(0, random:NextNumber(0, 6), 0)
 		local size = random:NextNumber(0.35, 0.75)
 		-- Oil, with a patch of rust here and there.

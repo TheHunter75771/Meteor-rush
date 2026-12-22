@@ -49,7 +49,7 @@ local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
 
 local WALK_Y = 14 -- top of the upper walkways
 local WALK_X = 44
-local BRIDGE_Z = -15.6 -- the walkway over the belt, between washer and smelter
+local BRIDGE_Z = -15.6 -- the walkway over the belt, between washer and sorter
 
 local function turned(degrees: number): CFrame
 	return CFrame.Angles(0, math.rad(degrees), 0)
@@ -253,7 +253,7 @@ function InteriorBuilder.stock(parent: Instance, base: CFrame)
 
 	-- Traffic cones by the vault and the back door.
 	for _, spot in
-		{ Vector3.new(-14, 0, -100), Vector3.new(14, 0, -100), Vector3.new(19.5, 0, 49), Vector3.new(-19.5, 0, 49) }
+		{ Vector3.new(-14, 0, Layout.VaultZ - 6), Vector3.new(14, 0, Layout.VaultZ - 6), Vector3.new(19.5, 0, 49), Vector3.new(-19.5, 0, 49) }
 	do
 		local at = ground * CFrame.new(spot)
 		add(parent, "ConeBase", Vector3.new(1.5, 0.14, 1.5), at * CFrame.new(0, 0.07, 0), ORANGE, PAINT)
@@ -277,14 +277,14 @@ function InteriorBuilder.loading(parent: Instance, base: CFrame)
 	local ground = base * CFrame.new(0, 0.15, 0)
 	hangingSign(parent, base, -37.5, -44, "STORAGE B")
 	hangingSign(parent, base, 34.6, -48, "LOADING")
-	for i = 0, 4 do
+	for i = 0, 8 do
 		rack(parent, base * CFrame.new(-44.4, 0.15, -50 - i * 10) * turned(-90), i + 11)
 	end
-	for i = 0, 1 do
-		rack(parent, base * CFrame.new(-31.4, 0.15, -64 - i * 10) * turned(90), i + 17)
+	for i = 0, 4 do
+		rack(parent, base * CFrame.new(-31.4, 0.15, -64 - i * 10) * turned(90), i + 20)
 	end
-	-- Three painted lanes of finished goods, waiting for a truck.
-	for lane, z in { -56.5, -68, -79.5 } do
+	-- Painted lanes of finished goods, waiting for a truck.
+	for lane, z in { -56.5, -68, -79.5, -91, -102.5, -114 } do
 		floorBox(parent, base, 34.6, z, 11, 10.4)
 		for row = 0, 1 do
 			for column, x in { 32, 37.2 } do
@@ -302,18 +302,18 @@ function InteriorBuilder.loading(parent: Instance, base: CFrame)
 			end
 		end
 	end
-	for _, spot in { { X = 33.4, Z = -92, Turn = 24, Load = 6 }, { X = -31, Z = -86, Turn = -10, Load = 4 } } do
+	for _, spot in { { X = 33.4, Z = -132, Turn = 24, Load = 6 }, { X = -31, Z = -122, Turn = -10, Load = 4 } } do
 		putLoad(parent, ground * CFrame.new(spot.X, 0, spot.Z) * turned(spot.Turn), spot.Load, true)
 	end
-	forklift(parent, ground * CFrame.new(-25, 0, -88) * turned(166), 5)
+	forklift(parent, ground * CFrame.new(-25, 0, -128) * turned(166), 5)
 end
 
 -- Crane ------------------------------------------------------------------------------
 
 function InteriorBuilder.crane(parent: Instance, base: CFrame)
 	local railTop = 23.9
-	local from, to = -102, 34
-	local count = 7
+	local from, to = Layout.FrontZ + 4, 34
+	local count = 9
 	local piece = (to - from) / count
 	for _, x in { 16, 46 } do
 		for i = 1, count do
@@ -326,7 +326,7 @@ function InteriorBuilder.crane(parent: Instance, base: CFrame)
 				{ Scale = Vector3.new(1, 1, piece / 20), Shadow = true }
 			)
 		end
-		for _, z in { -101.4, -86, -66, -46, -26, -6, 14, 33.4 } do
+		for _, z in { from + 0.6, -126, -106, -86, -66, -46, -26, -6, 14, 33.4 } do
 			if x == 16 then
 				add(parent, "RailHanger", Vector3.new(0.4, 8.6, 0.6), base * CFrame.new(x, 26.9, z), STEEL, METAL)
 			else
@@ -337,7 +337,7 @@ function InteriorBuilder.crane(parent: Instance, base: CFrame)
 
 	-- The bridge rolls along the hall while the hoist rides across it.
 	local move = Config.Refinery.Crane
-	local bridge = base * CFrame.new(31, railTop + 1.25, -34)
+	local bridge = base * CFrame.new(31, railTop + 1.25, -54)
 	local function rides(part: BasePart?, withHoist: boolean)
 		if part then
 			MeshKit.glide(
@@ -416,7 +416,7 @@ local function walkway(parent: Instance, at: CFrame, width: number, length: numb
 end
 
 function InteriorBuilder.walkways(parent: Instance, base: CFrame)
-	local from, to = -98, 32
+	local from, to = Layout.FrontZ + 8, 32
 	local inner = WALK_X - 2.4
 	walkway(parent, base * CFrame.new(WALK_X, WALK_Y, (from + to) / 2), 5, to - from)
 	for z = from + 2, to, 10 do
@@ -558,15 +558,15 @@ function InteriorBuilder.pipes(parent: Instance, base: CFrame)
 	-- The big ventilation duct under the roof.
 	local length = Layout.BackZ - Layout.FrontZ - 2
 	local start = Layout.FrontZ + 1
-	for i = 1, 16 do
-		local z = start + (i - 0.5) * length / 16
+	for i = 1, 20 do
+		local z = start + (i - 0.5) * length / 20
 		place(
 			parent,
 			"DuctStraight",
 			base * CFrame.new(26, 28.9, z),
 			PALE,
 			METAL,
-			{ Scale = Vector3.new(1, 1, length / 160), Shadow = true }
+			{ Scale = Vector3.new(1, 1, length / 200), Shadow = true }
 		)
 		if i % 2 == 0 then
 			place(parent, "DuctGrille", base * CFrame.new(26, 27.25, z), STEEL, METAL)
@@ -574,7 +574,7 @@ function InteriorBuilder.pipes(parent: Instance, base: CFrame)
 			add(parent, "DuctStrap", Vector3.new(0.3, 4.4, 0.1), base * CFrame.new(27.4, 30.6, z + 3), DARK, METAL)
 		end
 	end
-	for i = 0, 7 do
+	for i = 0, 9 do
 		local z = Layout.FrontZ + 10 + i * 20
 		for _, side in { -1, 1 } do
 			local tray = base
@@ -684,11 +684,11 @@ function InteriorBuilder.wallSigns(parent: Instance, base: CFrame)
 		sign(parent, front * CFrame.new(-x, 24.2, -1.6), 7, 1.7, "EXIT", green, white)
 	end
 	-- On the columns.
-	for _, z in { -86, -66, -46, -26, -6, 14, 34 } do
-		sign(parent, base * CFrame.new(46.9, 19, z) * toLeft, 1.6, 1.6, `B{(z + 106) // 20}`, blue, white)
-		sign(parent, base * CFrame.new(-46.9, 23, z) * toRight, 1.6, 1.6, `A{(z + 106) // 20}`, blue, white)
+	for _, z in { -126, -106, -86, -66, -46, -26, -6, 14, 34 } do
+		sign(parent, base * CFrame.new(46.9, 19, z) * toLeft, 1.6, 1.6, `B{(z - Layout.FrontZ) // Layout.Bay}`, blue, white)
+		sign(parent, base * CFrame.new(-46.9, 23, z) * toRight, 1.6, 1.6, `A{(z - Layout.FrontZ) // Layout.Bay}`, blue, white)
 	end
-	for _, z in { -66, -6, 34 } do
+	for _, z in { -126, -66, -6, 34 } do
 		local hook = base * CFrame.new(46.2, 3.4, z) * toLeft
 		sign(parent, hook * CFrame.new(0, 3.2, -0.3), 1.3, 1.3, "FIRE", RED, white)
 		place(parent, "Extinguisher", hook * CFrame.new(0, -1, 0), RED, PAINT)

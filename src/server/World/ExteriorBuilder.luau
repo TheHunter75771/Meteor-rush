@@ -178,7 +178,7 @@ function ExteriorBuilder.wallPaint(parent: Instance, base: CFrame, number: strin
 	for _, side in { -1, 1 } do
 		painted(
 			parent,
-			base * CFrame.new(side * (HALF + 0.42), 13, if side > 0 then -66 else 28) * turned(side * -90),
+			base * CFrame.new(side * (HALF + 0.42), 13, if side > 0 then -86 else 28) * turned(side * -90),
 			30,
 			7,
 			Enum.NormalId.Front,
@@ -198,7 +198,7 @@ function ExteriorBuilder.wallUnits(parent: Instance, base: CFrame)
 	place(parent, "ExhaustFan", right * CFrame.new(46.6, 13, 0), PALE, METAL)
 
 	local left = base * CFrame.new(-HALF - 0.3, 0, 0) * turned(90)
-	for _, z in { -70, -63, -92 } do
+	for _, z in { -70, -63, -92, -124 } do
 		place(parent, "WallUnit", left * CFrame.new(-z, 11.5, 0), PALE, METAL, SHADOW)
 	end
 	-- Two pipes run along the left wall to the furnace.
@@ -262,6 +262,7 @@ function ExteriorBuilder.roof(parent: Instance, base: CFrame)
 			Vector3.new(-13, 0, -16),
 			Vector3.new(38, 0, -56),
 			Vector3.new(-13, 0, -76),
+			Vector3.new(38, 0, -116),
 		}
 	do
 		place(
