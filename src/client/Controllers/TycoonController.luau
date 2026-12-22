@@ -4,7 +4,8 @@
 
 	- Buttons on your own plot (and your lot on the planet) are green when you can afford them and red when
 	  you can't. Buttons on other plots stay gray.
-	- Something that was just bought drops into place, with dust and a soft knock. If
+	- Something that was just bought flies in see-through and turns solid as it lands,
+	  with dust and a soft knock. If
 	  it is yours, you hear the purchase sound too.
 
 	Only for show: TycoonService on the server decides what is bought.
@@ -15,11 +16,11 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BuySound = require(script.Parent.Parent.BuySound)
+local FlyIn = require(script.Parent.Parent.FlyIn)
 
 local player = Players.LocalPlayer
 
@@ -30,9 +31,9 @@ local RED = Color3.fromRGB(235, 75, 65)
 local GRAY = Color3.fromRGB(92, 96, 106)
 local BUTTON_TAG = "TycoonButton"
 
--- Parts with these tags are moved by BeltController or TempleController, so they wait out of sight
--- until the rest has landed.
-local MOVING_TAGS = { "RefinerySpin", "RefineryGlide", "TempleMove" }
+-- Parts with these tags are moved by BeltController or TempleController, so they fade in where
+-- they are instead of flying.
+local MOVING_TAGS = { "RefinerySpin", "RefineryGlide", "RefineryWork", "TempleMove" }
 
 -- Buttons ------------------------------------------------------------------------
 
@@ -59,9 +60,16 @@ local function colorButtons()
 	end
 end
 
--- Dropping into place ------------------------------------------------------------
+-- Flying into place ------------------------------------------------------------
 
-type Falling = { part: BasePart, home: CFrame, delay: number, collides: boolean }
+type Falling = {
+	part: BasePart,
+	home: CFrame,
+	from: Vector3, -- where it starts, from its place
+	tilt: Vector3,
+	delay: number,
+	collides: boolean,
+}
 
 -- A cloud of dust along the ground under a box of this size.
 local function puff(center: CFrame, size: Vector3)
@@ -106,12 +114,30 @@ local function dropIn(group: Instance)
 	if plot and plot:GetAttribute("Index") == player:GetAttribute("PlotIndex") then
 		BuySound.bought()
 	end
+	local camera = Workspace.CurrentCamera
+	local distance = if camera then (camera.CFrame.Position - floor.Position).Magnitude else 0
+	if group:GetAttribute("Inside") == true and distance > Config.Refinery.InteriorViewDistance - 40 then
+		return -- BeltController hides or is about to hide it from here
+	end
 	local tuning = Config.Building
 	local falling: { Falling } = {}
 	local hidden: { BasePart } = {}
-	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
+	local waiting: { () -> () } = {} -- shows the signs again
+	local low: Vector3 = Vector3.one * math.huge
+	local high: Vector3 = Vector3.one * -math.huge
+	for _, thing in group:GetDescendants() do
+		if thing:IsA("BasePart") then
+			local at = floor.CFrame:PointToObjectSpace(thing.Position)
+			low = low:Min(at)
+			high = high:Max(at)
+		end
+	end
 
 	local function take(thing: Instance)
+		local show = FlyIn.holdBack(thing)
+		if show then
+			table.insert(waiting, show)
+		end
 		if not thing:IsA("BasePart") then
 			return
 		end
@@ -123,12 +149,30 @@ local function dropIn(group: Instance)
 			end
 		end
 		local at = floor.CFrame:PointToObjectSpace(thing.Position)
-		low, high = low:Min(at), high:Max(at)
+		low = low:Min(at)
+		high = high:Max(at)
 		-- What is low lands first, so it looks built from the ground up.
 		local delay = math.clamp(at.Y / 42, 0, 1) * tuning.DropSpread + math.random() * 0.12
-		table.insert(falling, { part = thing, home = thing.CFrame, delay = delay, collides = thing.CanCollide })
+		-- It comes from above and from its own side of the piece, a little tilted.
+		-- Long sheets tilt less, so their ends don't swing through everything.
+		local middle = (low + high) / 2
+		local out = Vector3.new(at.X - middle.X, 0, at.Z - middle.Z)
+		local angle = math.random() * math.pi * 2
+		out = if out.Magnitude > 0.5 then out.Unit else Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local from = floor.CFrame:VectorToWorldSpace(out * tuning.DropSide + Vector3.new(0, tuning.DropHeight, 0))
+		local most = math.min(0.6, 5 / thing.Size.Magnitude)
+		local tilt = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * most
+		table.insert(falling, {
+			part = thing,
+			home = thing.CFrame,
+			from = from,
+			tilt = tilt,
+			delay = delay,
+			collides = thing.CanCollide,
+		})
 		thing.CanCollide = false
-		thing.CFrame = thing.CFrame + Vector3.new(0, tuning.DropHeight, 0)
+		thing.LocalTransparencyModifier = 1
+		thing.CFrame = thing.CFrame + from
 	end
 	for _, thing in group:GetDescendants() do
 		take(thing)
@@ -146,12 +190,19 @@ local function dropIn(group: Instance)
 		local cframes: { CFrame } = {}
 		for _, item in falling do
 			local t = if finished then 1 else math.clamp((now - item.delay) / tuning.DropTime, 0, 1)
-			local fallen = TweenService:GetValue(t, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+			local left = (1 - t) ^ 3 -- fast at first, then it eases into place
+			local tilt = item.tilt * left
 			table.insert(parts, item.part)
-			table.insert(cframes, item.home + Vector3.new(0, (1 - fallen) * tuning.DropHeight, 0))
+			table.insert(cframes, (item.home + item.from * left) * CFrame.fromEulerAnglesXYZ(tilt.X, tilt.Y, tilt.Z))
+			FlyIn.show(item.part, FlyIn.fade(t))
 		end
 		if #parts > 0 then
 			Workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+		-- Parts that another script moves can't fly, so they turn solid with the last ones.
+		local shown = math.clamp((now - tuning.DropSpread) / tuning.DropTime, 0, 1)
+		for _, part in hidden do
+			FlyIn.show(part, if finished then 0 else FlyIn.fade(shown))
 		end
 		if finished then
 			step:Disconnect()
@@ -159,13 +210,13 @@ local function dropIn(group: Instance)
 			for _, item in falling do
 				item.part.CanCollide = item.collides
 			end
-			for _, part in hidden do
-				part.LocalTransparencyModifier = 0
+			for _, show in waiting do
+				show()
 			end
 		end
 	end)
 
-	task.delay(tuning.DropTime * 0.4, function()
+	task.delay(tuning.DropTime * 0.75, function()
 		if #falling == 0 then
 			return
 		end

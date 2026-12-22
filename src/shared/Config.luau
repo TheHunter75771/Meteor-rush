@@ -158,11 +158,13 @@ export type BuildingPiece = {
 Config.Building = {
 	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
-	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
-	-- and the highest parts start DropSpread seconds after the lowest.
-	DropHeight = 14,
-	DropTime = 0.7,
-	DropSpread = 0.6,
+	-- The parts of a new piece fly in from this high up and this far out (studs).
+	-- Each part takes DropTime seconds, and the highest parts start DropSpread
+	-- seconds after the lowest.
+	DropHeight = 12,
+	DropSide = 12,
+	DropTime = 1.1,
+	DropSpread = 0.7,
 	Pieces = {
 		{ Id = "Fence", DisplayName = "Fence and gate", Price = 100 },
 		{ Id = "Frame", DisplayName = "Steel frame", Price = 250 },
@@ -2079,6 +2081,14 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- How see-through bought pieces are while they fly into place (see client/FlyIn).
+-- AppearBy and SolidFrom are parts of the way: 0 = start, 1 = in place.
+Config.FlyIn = {
+	Ghost = 0.72, -- 0 = solid, 1 = invisible
+	AppearBy = 0.15,
+	SolidFrom = 0.55,
 }
 
 -- The coin notes when you buy something, and the knock when a new piece lands.
