@@ -29,7 +29,7 @@ TopBar.GAP = 6
 
 local EDGE = 10 -- from the sides
 local TOP = 8
-local LINE = 24 -- room for the refinery line under the row
+local LINE = 34 -- room for the refinery line under the row
 local SMALLEST = 0.6
 local SMALLEST_LINE = 0.8 -- smaller than this, and not everything goes on one line
 local SPACE = 14 -- between the three parts

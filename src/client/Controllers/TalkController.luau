@@ -284,12 +284,12 @@ local function buildPanel()
 	speech = Ui.label({
 		Name = "Speech",
 		Text = "",
-		Size = UDim2.new(1, -28, 0, 84),
-		Position = UDim2.fromOffset(14, 10),
+		Size = UDim2.new(1, -28, 0, 90),
+		Position = UDim2.fromOffset(14, 9),
 		Parent = glass,
 	})
 	speech.TextScaled = false
-	speech.TextSize = 24
+	speech.TextSize = 28
 	speech.TextWrapped = true
 	speech.TextXAlignment = Enum.TextXAlignment.Left
 	speech.TextYAlignment = Enum.TextYAlignment.Top
