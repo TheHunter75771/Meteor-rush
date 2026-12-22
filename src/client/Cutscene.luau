@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PromptLock = require(script.Parent.PromptLock)
 local SoundMix = require(script.Parent.SoundMix)
+local SprintController = require(script.Parent.Controllers.SprintController)
 local Ui = require(script.Parent.Ui)
 local WorldSound = require(script.Parent.WorldSound)
 
@@ -268,6 +269,8 @@ function Cutscene.start(): Stage?
 			lens.FieldOfView = homeFov
 			lens.CameraType = Enum.CameraType.Custom
 		end
+		-- The player may have started or stopped sprinting since, which changes the lens.
+		SprintController.refresh()
 		grade:Destroy()
 		gui:Destroy()
 		SoundMix.hush(0)
