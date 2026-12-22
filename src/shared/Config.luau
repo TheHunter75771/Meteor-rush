@@ -2322,6 +2322,7 @@ Config.BodyMotion = {
 	Enabled = true, -- false turns all of it off, everywhere
 	ToggleKey = Enum.KeyCode.K, -- Studio only: switches it off and on, to compare
 	Feet = true,
+	Stones = true, -- feet also step on the small loose stones that are not solid
 	Heads = true,
 	Hands = true,
 	Villagers = true, -- villagers turn their head to you before you are close enough to stop them
