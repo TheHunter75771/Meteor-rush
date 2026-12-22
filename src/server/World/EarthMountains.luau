@@ -57,18 +57,22 @@ function EarthMountains.build(folder: Folder)
 			missing += 1
 			continue
 		end
-		local part = sharp(original)
-		part.Name = name
-		part.Size = info.Size
-		part.CFrame = CFrame.new(info.Middle) * TURN
-		part.Color = Color3.new(1, 1, 1)
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Parent = model
+		-- Each copy is a request to Roblox. All at once and in the background, so the
+		-- server start doesn't wait for one after the other.
+		task.spawn(function()
+			local part = sharp(original)
+			part.Name = name
+			part.Size = info.Size
+			part.CFrame = CFrame.new(info.Middle) * TURN
+			part.Color = Color3.new(1, 1, 1)
+			part.Material = Enum.Material.SmoothPlastic
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Parent = model
+		end)
 	end
 	if missing > 0 then
 		warn(`[EarthMountains] {missing} pieces of the mountains did not load.`)

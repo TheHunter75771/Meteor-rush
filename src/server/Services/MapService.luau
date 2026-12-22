@@ -529,11 +529,15 @@ end
 
 -- Builds one piece of the world. If it breaks, the error shows in red and the rest
 -- still gets built, so one mistake can never leave players without a world.
+type Timing = { Name: string, Seconds: number }
+local timings: { Timing } = {}
 local function stage(name: string, build: () -> ())
+	local started = os.clock()
 	local ok, problem = xpcall(function(): any
 		build()
 		return nil
 	end, debug.traceback)
+	table.insert(timings, { Name = name, Seconds = os.clock() - started })
 	if not ok then
 		task.spawn(error, `[MapService] Could not build the {name}: {problem}`, 0)
 	end
@@ -562,7 +566,7 @@ function MapService.init()
 			EarthTerrain.build()
 		end
 	end)
-	MeshAssets.waitForKit() -- the ground is built while the pieces load
+	stage("3D pieces", MeshAssets.waitForKit) -- the ground is built while they load
 
 	local map = Instance.new("Folder")
 	map.Name = "Map"
@@ -624,6 +628,16 @@ function MapService.init()
 
 	map.Parent = Workspace
 	stage("lighting", buildLighting)
+
+	-- Players wait for all of this, so show where the time goes.
+	table.sort(timings, function(a: Timing, b: Timing)
+		return a.Seconds > b.Seconds
+	end)
+	local slowest: { string } = {}
+	for i = 1, math.min(5, #timings) do
+		table.insert(slowest, string.format("%s %.1f s", timings[i].Name, timings[i].Seconds))
+	end
+	print(`[MapService] Slowest parts of the world: {table.concat(slowest, ", ")}`)
 end
 
 -- True if this point is too close to a beacon for a meteor to land.
