@@ -10,7 +10,7 @@
 	  comes down.
 
 	The quests are normal ones (Shared/Quests, those with Radio), and the server
-	starts and pays them. The tracker, its arrow and the beam show where to go
+	starts and pays them. The tracker, its arrow and the guide trail show where to go
 	(QuestController, MiningController).
 ]]
 

@@ -7,7 +7,7 @@
 	- On a phone: a big MINE button (hold it to keep swinging) for the nearest
 	  meteor, or tap a meteor to mine that one. Computers don't show the button.
 	- On a gamepad: hold the right trigger.
-	- A guide beam: points to the nearest meteor, or, when your backpack is
+	- A guide trail (GuideDots): leads to the nearest meteor, or, when your backpack is
 	  full, to whichever is closer: your base or a deposit beacon. On a new
 	  player's first quests it points to the shop and to Elder Maren too.
 	- While a new player learns to mine, a ring pulses around the MINE button, or on
@@ -29,6 +29,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Ui = require(script.Parent.Parent.Ui)
+local GuideDots = require(script.Parent.Parent.GuideDots)
 local HudController = require(script.Parent.HudController)
 local BeaconController = require(script.Parent.BeaconController)
 local SwingController = require(script.Parent.SwingController)
@@ -132,7 +133,7 @@ function MiningController.nearestMeteor(position: Vector3, kinds: { [string]: bo
 	return nearest
 end
 
--- Sends the beam to this place instead of the nearest meteor. nil = back to normal.
+-- Sends the trail to this place instead of the nearest meteor. nil = back to normal.
 function MiningController.setGuide(place: Vector3?)
 	guide = place
 end
@@ -179,13 +180,13 @@ local function requestMine(meteorId: string?, quiet: boolean?)
 	end
 	if isFull() and not (target and isGiant(target)) then
 		if not quiet then
-			hint("Backpack full! Follow the beam to your base or a beacon.")
+			hint("Backpack full! Follow the glowing dots to your base or a beacon.")
 		end
 		return
 	end
 	if target == nil then
 		if not quiet then
-			hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the beam!")
+			hint(if meteorId then "Get closer to that meteor!" else "No meteor in reach. Follow the glowing dots!")
 		end
 		return
 	end
@@ -387,22 +388,8 @@ local function buildMineButton()
 	UserInputService.WindowFocusReleased:Connect(letGo)
 end
 
-local function buildGuideBeam()
-	local beam = Instance.new("Beam")
-	beam.Name = "GuideBeam"
-	beam.FaceCamera = true
-	beam.Width0 = 0.6
-	beam.Width1 = 0.6
-	beam.LightEmission = 1
-	beam.Transparency = NumberSequence.new(0.3, 0.8)
-	beam.Segments = 1
-	beam.Enabled = false
-
-	local targetAttachment = Instance.new("Attachment")
-	targetAttachment.Name = "GuideTarget"
-	targetAttachment.Parent = Workspace.Terrain
-	beam.Attachment1 = targetAttachment
-	beam.Parent = Workspace.Terrain
+local function buildGuide()
+	GuideDots.init()
 
 	local function myPad(): BasePart?
 		local index = player:GetAttribute("PlotIndex")
@@ -452,14 +439,13 @@ local function buildGuideBeam()
 		while true do
 			task.wait(0.2)
 			local root = getRoot()
-			local rootAttachment = root and root:FindFirstChild("RootAttachment")
-			if root == nil or rootAttachment == nil or not rootAttachment:IsA("Attachment") then
-				beam.Enabled = false
+			if root == nil then
+				GuideDots.set(nil, Config.Guide.PlaceColor)
 				continue
 			end
-			beam.Attachment0 = rootAttachment
 
 			local target: Vector3? = nil
+			local color = Config.Guide.PlaceColor
 			local guided = guide
 			local atGiant = false
 			local closest: BasePart? = nil
@@ -489,14 +475,12 @@ local function buildGuideBeam()
 				words.Text = if gamepad then "Hold R2" else "Hold click"
 			end
 			if atGiant then
-				target = nil -- busy with the giant: no beam pulling you away
+				target = nil -- busy with the giant: no trail pulling you away
 			elseif guided then
 				local away = (guided - root.Position) * Vector3.new(1, 0, 1)
 				target = if away.Magnitude > Config.FirstSteps.GuideDistance then guided else nil
-				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			elseif isFull() then
 				target = nearestDropOff(root.Position)
-				beam.Color = ColorSequence.new(Color3.fromRGB(255, 200, 60))
 			else
 				local best: BasePart? = nil
 				local bestDistance = math.huge
@@ -507,19 +491,14 @@ local function buildGuideBeam()
 						bestDistance = distance
 					end
 				end
-				-- Hide the beam once you are already next to the meteor.
+				-- Hide the trail once you are already next to the meteor.
 				if best and bestDistance > Config.Mining.Range then
 					target = best.Position
 				end
-				beam.Color = ColorSequence.new(Color3.fromRGB(200, 120, 255))
+				color = Config.Guide.MeteorColor
 			end
 
-			if target then
-				targetAttachment.WorldPosition = target
-				beam.Enabled = true
-			else
-				beam.Enabled = false
-			end
+			GuideDots.set(target, color)
 		end
 	end)
 end
@@ -527,7 +506,7 @@ end
 function MiningController.init()
 	buildMark()
 	buildMineButton()
-	buildGuideBeam()
+	buildGuide()
 end
 
 return MiningController

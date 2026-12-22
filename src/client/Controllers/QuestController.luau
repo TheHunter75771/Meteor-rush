@@ -504,7 +504,7 @@ local function findPlaces()
 		end
 	end
 	refreshGoal()
-	-- For a new player the beam goes the same way as the arrow.
+	-- For a new player the guide trail goes the same way as the arrow.
 	MiningController.setGuide(guide)
 end
 

@@ -1047,7 +1047,7 @@ end
 local function buildCargoPad(folder: Instance, spot: Vector3, index: number): Part
 	local model = Instance.new("Model")
 	model.Name = "CargoPad" .. index
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- the guide beam points here from anywhere
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- the guide trail points here from anywhere
 	local at =
 		CFrame.lookAt((ground(spot.X, spot.Z)), (ground(0, 0)) * Vector3.new(1, 0, 1) + UP * (ground(spot.X, spot.Z)).Y)
 	place(model, "CargoRing", at, ONE, Color3.fromRGB(98, 94, 122), M.Metal)
