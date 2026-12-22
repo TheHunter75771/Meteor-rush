@@ -85,7 +85,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change what rebirths cost or give, or test them for free in Studio | `Config.Rebirth` |
 | Change how long special meteors speed up the refinery, or by how much | `Config.Overdrive` |
 | Change how many rebirths the rocket needs | `Config.Rocket.RebirthsNeeded` |
-| Keep more meteors close to each plot | `Config.Meteor.NearMinimum` / `NearZoneWidth` |
+| Keep more meteors close to each plot | `Config.Meteor.NearShare` / `NearMinimum` / `NearZoneWidth` |
 | Change pickaxe prices, power, or how much ore they get from a meteor | `Config.Pickaxes` (`OreYield` is the ore) |
 | Change how often meteor showers come | `Config.Shower.Interval` (live game) / `StudioInterval` (Studio testing) |
 | Make showers longer or busier | `Config.Shower.Duration` / `SpawnEvery` / `MaxActive` |

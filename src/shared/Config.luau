@@ -45,7 +45,8 @@ Config.Meteor = {
 	MinSize = 5, -- studs (diameter) of a MinHealth meteor
 	MaxSize = 14, -- studs (diameter) of a MaxHealth meteor
 	GoldenMaxSizeScale = 1.35, -- Golden meteors can grow up to MaxSize times this
-	NearMinimum = 2, -- waves top up meteors near each player's plot until at least this many are there
+	NearShare = 0.75, -- how many of all meteors (showers too) land near a player's plot (0 to 1); the rest land anywhere
+	NearMinimum = 4, -- a plot with fewer than this near it gets the next ones first (fewer when the server is full)
 	NearZoneWidth = 90, -- "near" meteors land within this many studs of the edge of a plot
 	JoinMeteorDelay = 5, -- seconds after joining before a nearby meteor drops (if none is near)
 	FarBias = 1.4, -- 1 = spread evenly from hub to mountains, higher = more land close to the hub

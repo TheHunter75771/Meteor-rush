@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MeteorService: drops meteors anywhere in the wilds on a timer.
+	MeteorService: drops meteors in the wilds on a timer, most of them near a plot.
 
 	Every Config.Meteor.SpawnInterval seconds a wave of meteors falls from the
 	sky (more meteors when more players are in the server). ShowerService also
@@ -1075,22 +1075,33 @@ local function countNear(plot: Vector3): number
 	return n
 end
 
--- The middle of the player's plot that has the fewest meteors around it, if
--- that is fewer than Config.Meteor.NearMinimum.
-local function neediestPlot(): Vector3?
-	local best: Vector3? = nil
-	local fewest = Config.Meteor.NearMinimum
+-- Where the next meteor should land: the middle of the plot (of a player on Earth)
+-- with the fewest meteors around it, or nil for anywhere in the wilds. Most land
+-- near a plot (Config.Meteor.NearShare), and all of them do while one is short of
+-- meteors. `limit` is how many may be on the map at once: on a full server each
+-- plot gets a smaller part of that, so some still land far out.
+function MeteorService.pickPlot(limit: number): Vector3?
+	local plots: { Vector3 } = {}
 	for _, player in Players:GetPlayers() do
 		local index = player:GetAttribute("PlotIndex")
-		if typeof(index) == "number" then
-			local center = PlotSpots.workEnd(index)
-			local count = countNear(center)
-			if count < fewest then
-				best, fewest = center, count
-			end
+		if typeof(index) == "number" and player:GetAttribute("World") ~= Config.Planet.Name then
+			table.insert(plots, PlotSpots.workEnd(index))
 		end
 	end
-	return best
+	local best: Vector3? = nil
+	local fewest = math.huge
+	for _, plot in plots do
+		local count = countNear(plot)
+		if count < fewest then
+			best, fewest = plot, count
+		end
+	end
+	local share = Config.Meteor.NearShare
+	local wanted = math.min(Config.Meteor.NearMinimum, math.floor(limit * share / math.max(1, #plots)))
+	if fewest < wanted or random:NextNumber() < share then
+		return best
+	end
+	return nil
 end
 
 -- Which kind the next meteor of a wave is: nearly always a normal one.
@@ -1136,7 +1147,7 @@ local function spawnWave()
 			break
 		end
 		local kind = pickKind()
-		if MeteorService.spawn(kind, neediestPlot()) then
+		if MeteorService.spawn(kind, MeteorService.pickPlot(Config.Meteor.MaxActive)) then
 			spawned += 1
 			local rare = Config.RareMeteors[kind]
 			if rare then
