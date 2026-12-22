@@ -535,6 +535,7 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 			CFrame.Angles(random:NextNumber(-0.6, 0.6), random:NextNumber(0, 6.28), random:NextNumber(-0.6, 0.6))
 		local at = CFrame.new(surface + Vector3.new(0, -chunkSize * 0.1, 0)) * turn
 		local chunk = brokenRock(chunkSize, at, color, rubbleMaterial)
+		NatureKit.harden(chunk, surface.Y)
 		table.insert(rubble, chunk)
 	end
 
@@ -552,6 +553,9 @@ end
 -- the terrain from "dug" back to "before", a few steps at a time.
 healCrater = function(crater: Crater)
 	for _, chunk in crater.Rubble do
+		-- It fades and shrinks, so nobody should bump into it any more.
+		chunk.CanCollide = false
+		chunk.CanQuery = false
 		TweenService:Create(chunk, TweenInfo.new(Config.Meteor.CraterFillTime), {
 			Transparency = 1,
 			Size = chunk.Size * 0.3,
