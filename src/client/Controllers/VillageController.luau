@@ -3,6 +3,7 @@
 	VillageController: makes the village move.
 
 	- Walkers stroll along the roads and stop to wave when you come close.
+	- Walkers turn their head to you as you pass (Config.BodyMotion.Villagers).
 	- Anyone you walk up to stops, turns and looks at you. TalkController shows
 	  their name and lets you talk to them.
 	- Workers do the job named on their VillagerSpot: farming, fishing, sweeping,
@@ -98,6 +99,7 @@ local AT_ONCE = 2 -- workers made per frame, so a crowd for the northern lights 
 local LEAVE = 3 -- studs past GreetDistance at which they go back to what they were doing
 local KIT_WAIT = 90 -- seconds to wait for the modeled pieces before using plain villagers
 local SEATED = { Sit = true, Fish = true, GazeSit = true } -- these only turn their head
+local PASSING = 0.35 -- how far in front of a walker you must be for them to look at you while walking
 local GREET_TIME = 2.6
 local EYES = Vector3.new(0, 1.5, 0) -- from the middle of a player to their face
 local GREET_REST = 14 -- seconds before the same villager waves again
@@ -263,7 +265,13 @@ local function stepWalker(walker: Walker, dt: number, now: number, random: Rando
 	end
 	local talking = walker.villager.model:GetAttribute("Talking") == true
 	walker.wave = fade(walker.wave, near and not talking and now < walker.greetUntil, dt * 4)
-	walker.look = fade(walker.look, near, dt * 3)
+	local motion = Config.BodyMotion
+	local passing = motion.Enabled
+		and motion.Villagers
+		and toVisitor ~= nil
+		and toVisitor.Magnitude < motion.VillagerRange
+		and toVisitor:Dot(walker.facing) > toVisitor.Magnitude * PASSING
+	walker.look = fade(walker.look, near or passing, dt * 3)
 
 	local wanted = ahead
 	if near and toVisitor and toVisitor.Magnitude > 0.5 then

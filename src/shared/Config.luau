@@ -2289,6 +2289,43 @@ Config.Footsteps = {
 	} :: { [string]: number },
 }
 
+-- Bodies that react to the world -----------------------------------------------
+-- Feet stand on slopes, steps and rocks, heads turn to what is close, and the free
+-- hand reaches for what you use. Drawn on each player's own device, on top of the
+-- animations. Old blocky avatars (R6) have no knees and stay as they were.
+
+Config.BodyMotion = {
+	Enabled = true, -- false turns all of it off, everywhere
+	ToggleKey = Enum.KeyCode.K, -- Studio only: switches it off and on, to compare
+	Feet = true,
+	Heads = true,
+	Hands = true,
+	Villagers = true, -- villagers turn their head to you before you are close enough to stop them
+	Players = 8, -- how many players near the camera get it, you included
+	Range = 80, -- studs from the camera
+	SlowPlayers = 2, -- the same for slow devices
+	SlowRange = 40,
+	-- Feet. The shares are of the length of a leg, so small and tall avatars work alike.
+	StepUp = 0.5, -- ground higher than this is not stepped on
+	StepDown = 0.4, -- ground lower than this is left alone, such as at the edge of a cliff
+	MaxTilt = 35, -- degrees the sole turns to a slope at most
+	FootSpeed = 24, -- how fast feet follow the ground (higher = snappier)
+	HipSpeed = 9, -- how fast the hips sink so that the lower foot reaches
+	RunningHips = 0.4, -- how much of that is left at full sprint, so running doesn't bob
+	-- Heads
+	LookRanges = { Item = 12, Villager = 14, Player = 16, Meteor = 26, Falling = 260 }, -- studs
+	LookShare = 0.85, -- 0 = the animation keeps the head, 1 = eyes fixed on the thing
+	MaxTurn = 65, -- degrees left and right
+	MaxNod = 28, -- degrees up and down
+	LookAngle = 85, -- things farther to the side than this are not looked at
+	HeadSpeed = 6,
+	VillagerRange = 24, -- studs from which walking villagers look at you
+	-- Hands
+	ReachIn = 0.18, -- seconds to stretch the arm out
+	ReachHold = 0.3,
+	ReachOut = 0.35,
+}
+
 -- Trailer mode ---------------------------------------------------------------
 -- Studio only: press Key and the game films itself, one shot after another, for a
 -- screen recording. Nothing it shows is saved. See "Filming the trailer" in README.md.
