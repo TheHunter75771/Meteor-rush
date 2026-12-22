@@ -132,10 +132,9 @@ local function redeem(player: Player, typed: unknown): (boolean, string)
 		return false, "That code has ended."
 	end
 	-- Nothing waits between here and the end, so it can't be paid twice.
-	local coins = RefineryService.incomeCoins(player, data, code.Minutes)
+	local coins = RefineryService.freeCoins(player, data, code.Minutes)
 	data.Codes[name] = os.time()
-	data.Coins += coins
-	data.Stats.CoinsEarned += coins
+	data.Coins += coins -- not in Stats.CoinsEarned: see RefineryService.freeCoinsPerSecond
 	DataService.sync(player)
 	return true, `Code accepted! You got {coins} Coins.`
 end
