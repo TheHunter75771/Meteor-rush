@@ -670,7 +670,9 @@ function MapService.isBlocked(position: Vector3, radius: number): boolean
 	if decor == nil then
 		return false
 	end
-	blockParams.FilterDescendantsInstances = { decor }
+	-- The plots count too, for the lamps outside their back gates.
+	local plots = map and map:FindFirstChild("Plots")
+	blockParams.FilterDescendantsInstances = if plots then { decor, plots } else { decor }
 	local ground = MapService.groundAt(position.X, position.Z)
 	-- A tall box so rocks on a slope above or below still count.
 	local hits = Workspace:GetPartBoundsInBox(CFrame.new(ground), Vector3.new(radius * 2, 80, radius * 2), blockParams)

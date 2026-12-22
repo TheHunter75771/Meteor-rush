@@ -940,6 +940,18 @@ Config.FirstSteps = {
 	GuideDistance = 6, -- the trail to a shop or person goes away this close (studs)
 }
 
+-- The way around, shown by the world itself --------------------------------------
+-- Lamps, pennants, floor lights and signs on each plot (World/WayBuilder).
+
+Config.Way = {
+	-- Lamps on both sides of the trail out of the back gate: how far from its middle, and
+	-- how far out from the plot's edge. Keep them close, so craters don't swallow them.
+	TrailLamps = { Vector2.new(17.5, 2), Vector2.new(13, 11) },
+	LaneX = 9.9, -- where the two rows of floor lights run, in studs beside the belt
+	LaneSpacing = 7, -- studs between two floor lights
+	SignX = 16.4, -- where the pickaxe shop sign stands, in studs beside the belt
+}
+
 -- Rebirths ----------------------------------------------------------------------
 -- Starting over in exchange for buffs that stay for good. Coins, ore, pickaxes,
 -- the backpack, beacons, machines and the warehouse reset. Quests, titles, the
