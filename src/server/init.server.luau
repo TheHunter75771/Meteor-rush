@@ -33,6 +33,7 @@ end
 
 local function startServices(): any
 	checkPackages()
+	require(Services.OnboardingService).init() -- before the world, to count players who leave while it loads
 	require(Services.MeshAssets).startKit() -- warehouse, village and nature pieces, needed to build the world
 	require(Services.MapService).init() -- builds the world first
 	require(Services.SkyService).init() -- day and night, weather

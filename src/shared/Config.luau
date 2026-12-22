@@ -940,6 +940,12 @@ Config.FirstSteps = {
 	GuideDistance = 6, -- the trail to a shop or person goes away this close (studs)
 }
 
+-- Tells Roblox's own analytics how far new players get, for the funnel chart on the
+-- Creator Hub. See OnboardingService for the steps.
+Config.Onboarding = {
+	Enabled = true, -- false = send nothing
+}
+
 -- The way around, shown by the world itself --------------------------------------
 -- Lamps, pennants, floor lights and signs on each plot (World/WayBuilder).
 
