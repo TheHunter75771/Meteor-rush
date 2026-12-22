@@ -59,7 +59,9 @@ $MaxBytes = 20MB
 # files that hold many pieces, so a new server asks Roblox for about 10 files
 # instead of 800. A file stays well under the 20 MB upload limit.
 $BundleKinds = @("item", "refinery", "village", "nature", "villagers", "rocket", "planet", "drones", "wildlife")
-$BundleBytes = 12MB
+# 4 MB keeps each upload short, because Roblox drops an upload whose data
+# arrives too slowly, and a slow home line can stall on a bigger file.
+$BundleBytes = 4MB
 $BundlePieces = 100
 $ContentTypes = @{ ".fbx" = "model/fbx"; ".glb" = "model/gltf-binary" }
 $SoundTypes = @{ ".ogg" = "audio/ogg" }
@@ -177,7 +179,15 @@ function Read-Response($task) {
     $status = [int]$response.StatusCode
     $response.Dispose()
     if ($status -lt 200 -or $status -ge 300) {
-        return @{ Error = (Get-FriendlyError $status $body); Busy = ($status -eq 429); Retry = ($status -ge 500) }
+        # An HTML page instead of Roblox's JSON comes from a server in front of
+        # Roblox, not from the upload service itself. Keep only its text.
+        $html = $body -match "<html"
+        if ($html) { $body = (($body -replace "<[^>]+>", " ") -replace "\s+", " ").Trim() }
+        # Roblox drops an upload whose data arrives too slowly (MinRequestBodyDataRate),
+        # and the HTML 400 page has been seen for the same thing.
+        $slow = ($status -eq 400) -and ($html -or $body -match "too slowly|MinRequestBodyDataRate|request body")
+        $message = if ($slow) { "Your internet was too slow for Roblox to take this file in time. Uploads need a steady connection: try again when it's faster, or closer to the router." } else { Get-FriendlyError $status $body }
+        return @{ Error = $message; Status = $status; Slow = $slow; Busy = ($status -eq 429); Retry = ($status -ge 500) }
     }
     return @{ Data = ($body | ConvertFrom-Json) }
 }
@@ -484,7 +494,7 @@ function Split-Kit($kind, $pieces) {
             foreach ($p in $g) { $size += $p.bytes }
             if ($size -gt $BundleBytes -or $g.Count -gt $BundlePieces) { $fits = $false }
         }
-        if ($fits) { break }
+        if ($fits -or $count -ge $pieces.Count) { break }
         $count++
     }
     $files = @()
@@ -608,7 +618,7 @@ foreach ($item in $found) {
         $moving++
     }
     [void]$pending.Add([pscustomobject]@{
-            Item = $item; Hash = $hash; Pieces = $null; Tries = 0; NotBefore = [DateTime]::MinValue
+            Item = $item; Hash = $hash; Pieces = $null; Tries = 0; NotBefore = [DateTime]::MinValue; Started = [DateTime]::MinValue
             Phase = ""; Task = $null; Operation = ""; NextCheck = [DateTime]::MinValue; Checks = 0
         })
 }
@@ -636,7 +646,7 @@ foreach ($kind in $BundleKinds) {
             file = "$label ($($kitFile.pieces.Count) pieces)"
         }
         [void]$pending.Add([pscustomobject]@{
-                Item = $item; Hash = $kitFile.key; Pieces = $kitFile.pieces; Tries = 0; NotBefore = [DateTime]::MinValue
+                Item = $item; Hash = $kitFile.key; Pieces = $kitFile.pieces; Tries = 0; NotBefore = [DateTime]::MinValue; Started = [DateTime]::MinValue
                 Phase = ""; Task = $null; Operation = ""; NextCheck = [DateTime]::MinValue; Checks = 0
             })
     }
@@ -673,7 +683,8 @@ function Get-MadeWith($kind) {
 function Retry-Later($job, $problem, $maxTries, $active) {
     [void]$active.Remove($job)
     if ($job.Tries -lt $maxTries) {
-        Write-Host "  $($job.Item.file): Roblox had a hiccup, trying again in 20 seconds." -ForegroundColor DarkYellow
+        $why = if ($problem -like "Your internet was too slow*") { "the internet was too slow" } else { "Roblox had a hiccup" }
+        Write-Host "  $($job.Item.file): $why, trying again in 20 seconds." -ForegroundColor DarkYellow
         $job.NotBefore = (Get-Date).AddSeconds(20)
         [void]$pending.Add($job)
     } else {
@@ -737,6 +748,7 @@ if ($pending.Count -gt 0) {
                 $request = New-UploadRequest $settings $next.Item.path "Meteor Rush $($next.Item.kind) $($next.Item.name)" (Get-MadeWith $next.Item.kind)
                 $next.Task = $client.SendAsync($request)
                 $next.Phase = "upload"
+                $next.Started = Get-Date
                 [void]$active.Add($next)
             }
 
@@ -757,10 +769,22 @@ if ($pending.Count -gt 0) {
                 $result = Read-Response $job.Task
                 $job.Task = $null
                 if ($result.Error) {
+                    # Say what failed and where, so a problem can be told apart from a slow line. Never the key.
+                    $mb = "{0:N1} MB" -f ((Get-Item -LiteralPath $job.Item.path).Length / 1MB)
+                    $step = if ($job.Phase -eq "check") { "checking on the upload" } else { "sending the file" }
+                    $code = if ($result.Status) { "HTTP $($result.Status)" } else { "no answer" }
+                    $secs = [int]((Get-Date) - $job.Started).TotalSeconds
+                    $result.Error = "$($result.Error) [$code while $step; $mb; $secs s after it started; try $($job.Tries)]"
                     if ($job.Phase -eq "check" -and ($result.Busy -or $result.Retry)) {
                         # A failed check doesn't lose the upload: just check again a bit later.
                         $job.Phase = "wait"
                         $job.NextCheck = $now.AddSeconds(10)
+                    } elseif ($result.Slow) {
+                        if ($Workers -gt 1) {
+                            Write-Host "  The internet is too slow for $Workers uploads at once. Going on one file at a time." -ForegroundColor DarkYellow
+                            $Workers = 1
+                        }
+                        Retry-Later $job $result.Error 4 $active
                     } elseif ($result.Busy) {
                         Retry-Later $job $result.Error 5 $active
                     } elseif ($result.Retry) {
@@ -849,7 +873,11 @@ if ($left.Count -gt 0) {
 }
 
 if ($changes.Count -eq 0) {
-    Write-Host "`nNothing new to upload." -ForegroundColor Green
+    if ($failed -gt 0) {
+        Write-Host "`nNothing was uploaded." -ForegroundColor Yellow
+    } else {
+        Write-Host "`nNothing new to upload." -ForegroundColor Green
+    }
     # The game files are always rebuilt from uploads.json, so they can't stay
     # broken or behind. This also commits ids saved by a run that was stopped.
     [void](Write-Luau $entries)
