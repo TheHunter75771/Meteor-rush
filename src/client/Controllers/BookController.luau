@@ -21,6 +21,7 @@ local BookModels = require(script.Parent.Parent.BookModels)
 local Look = require(script.Parent.Parent.Look)
 local MenuBar = require(script.Parent.Parent.MenuBar)
 local Moments = require(script.Parent.Parent.Moments)
+local TopSpot = require(script.Parent.Parent.TopSpot)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
 local HudController = require(script.Parent.HudController)
@@ -421,22 +422,22 @@ local function showCard(find: Book.Find)
 	local rarity = find.Rarity
 	local card = Instance.new("Frame")
 	card.Name = "NewFind"
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.34)
-	card.Size = UDim2.fromOffset(372, 104)
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.fromScale(0.5, 0)
+	card.Size = UDim2.fromOffset(340, 80)
 	card.BackgroundColor3 = Ui.Colors.Panel
-	card.Parent = Ui.getMessageScreen()
+	card.Parent = TopSpot.getHolder()
 	Ui.chunky(card, 20, 4)
 	Ui.stroke(card, if rarity then RARITY_COLORS[rarity] else Ui.Colors.Gold, 4)
-	local _, draw = drawScene(card, find, Vector2.new(124, 88), Vector2.new(8, 8))
+	local _, draw = drawScene(card, find, Vector2.new(98, 64), Vector2.new(8, 8))
 	draw()
 	Ui.label({
 		Name = "New",
 		Text = if rarity and rarity ~= "Common"
 			then `New {string.lower(Book.RarityNames[rarity])} find!`
 			else "New find!",
-		Size = UDim2.fromOffset(220, 26),
-		Position = UDim2.fromOffset(142, 18),
+		Size = UDim2.fromOffset(212, 22),
+		Position = UDim2.fromOffset(116, 11),
 		Color = Ui.Colors.Gold,
 		Parent = card,
 	}).TextXAlignment =
@@ -444,8 +445,8 @@ local function showCard(find: Book.Find)
 	Ui.label({
 		Name = "Name",
 		Text = find.Name,
-		Size = UDim2.fromOffset(220, 34),
-		Position = UDim2.fromOffset(142, 48),
+		Size = UDim2.fromOffset(212, 30),
+		Position = UDim2.fromOffset(116, 37),
 		Parent = card,
 	}).TextXAlignment =
 		Enum.TextXAlignment.Left

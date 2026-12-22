@@ -23,6 +23,7 @@ TopBar.WIDTH = 424
 TopBar.HEIGHT = 48
 TopBar.COLUMN = 354
 TopBar.FOLDED = 172 -- the column when the player list is folded
+TopBar.CHIP = 312 -- the small event chips under the player list
 TopBar.TIMER = 192
 TopBar.BUTTON = 56
 TopBar.GAP = 6
@@ -30,6 +31,7 @@ TopBar.GAP = 6
 local EDGE = 10 -- from the sides
 local TOP = 8
 local LINE = 34 -- room for the refinery line under the row
+local LINE_HALF = 130 -- half as wide as that line
 local SMALLEST = 0.6
 local SMALLEST_LINE = 0.8 -- smaller than this, and not everything goes on one line
 local SPACE = 14 -- between the three parts
@@ -39,6 +41,7 @@ local BUTTONS = 58 -- how much the shower timer and menu buttons take under the 
 local row: Frame? = nil
 local rowScale: UIScale? = nil
 local column: Frame? = nil
+local step: Frame? = nil -- keeps the event chips below the refinery line
 local left: Frame? = nil
 local leftScale: UIScale? = nil
 local buttons = 0 -- in the menu bar
@@ -87,6 +90,10 @@ local function place()
 	local clear = middle + half * shrink + EDGE <= wide - EDGE - columnWidth
 	side.Position = UDim2.new(1, -EDGE, 0, if clear then TOP else math.max(inset, TOP + TopBar.HEIGHT) + TOP)
 
+	if step then
+		step.Visible = clear and folded and middle + LINE_HALF * shrink + EDGE > wide - EDGE - TopBar.CHIP
+	end
+
 	below = math.max(6, TOP + (TopBar.HEIGHT + LINE) * shrink + 6 - inset)
 	narrow = wide < NARROW
 	if narrow then
@@ -133,6 +140,14 @@ local function build()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = side
 	column = side
+	local gap = Instance.new("Frame")
+	gap.Name = "Step"
+	gap.Size = UDim2.fromOffset(1, LINE - 12)
+	gap.BackgroundTransparency = 1
+	gap.LayoutOrder = 2 -- after the player list, before the chips
+	gap.Visible = false
+	gap.Parent = side
+	step = gap
 
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)

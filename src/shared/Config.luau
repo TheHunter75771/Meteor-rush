@@ -835,7 +835,7 @@ Config.Offline = {
 Config.Streak = {
 	Minutes = { 2, 3, 4, 5, 6, 8, 12 }, -- minutes of refinery income paid on each day
 	MissedDays = 1, -- days in a row a player can miss without starting over
-	OpenAfter = 8, -- seconds after joining before the window opens by itself, if a reward is waiting
+	OpenAfter = 8, -- seconds after joining before a message says that a reward is waiting
 	StudioDay = 120, -- seconds a "day" lasts in Studio, to try the whole week
 }
 
@@ -2040,6 +2040,7 @@ Config.Giant = {
 	MaxDistance = 650, -- studs from the middle of the map, at most
 	Size = 45, -- studs (diameter) when it lands
 	CraterWidth = 68, -- studs
+	BarDistance = 130, -- studs: closer than this, the big bar shows instead of the small chip
 	CraterDepth = 9, -- studs; shallow, so everyone can walk in and out
 	-- From the outside in. Hits: how many swings it takes, whatever the pickaxe.
 	-- Minutes: the pay, in minutes of your own refinery at full speed.
@@ -2328,6 +2329,7 @@ Config.BodyMotion = {
 	Enabled = true, -- false turns all of it off, everywhere
 	ToggleKey = Enum.KeyCode.K, -- Studio only: switches it off and on, to compare
 	Feet = true,
+	Stones = true, -- feet also step on the small loose stones that are not solid
 	Heads = true,
 	Hands = true,
 	Villagers = true, -- villagers turn their head to you before you are close enough to stop them

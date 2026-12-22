@@ -109,7 +109,7 @@ function ShowerService.init()
 				startsAt = Workspace:GetServerTimeNow() + Config.Shower.WarningTime
 				notifyAll(`{called.Name} called a meteor shower! Get ready!`, "good", "None")
 			else
-				notifyAll(`Meteor shower in {Config.Shower.WarningTime} seconds! Get ready!`, "info", "None")
+				notifyAll("A meteor shower is coming! Get ready!", "info", "None")
 			end
 			setPhase("Warning", startsAt)
 

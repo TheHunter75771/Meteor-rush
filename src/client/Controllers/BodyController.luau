@@ -2,7 +2,7 @@
 --[[
 	BodyController: players' bodies react to the world around them.
 
-	- Feet stand on slopes, steps and rocks instead of floating or sinking in, and
+	- Feet stand on slopes, steps, rocks and small stones instead of floating or sinking in, and
 	  the hips sink a little so that the lower foot reaches the ground.
 	- Heads turn to what is close: a falling meteor, a villager, another player, a
 	  meteor on the ground, or the thing you could use right now.
@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BodyRig = require(script.Parent.Parent.BodyRig)
+local StepStones = require(script.Parent.Parent.StepStones)
 local NatureController = require(script.Parent.NatureController)
 local SwingController = require(script.Parent.SwingController)
 
@@ -307,6 +308,14 @@ local function feel(foot: Foot, part: BasePart, rig: BodyRig.Rig, ahead: Vector3
 		local line = along.Unit
 		normal = (normal - line * normal:Dot(line)).Unit
 	end
+	if settings.Stones then
+		-- Small loose stones lift the foot as it is, tilted like the ground around them.
+		local under = Vector3.new(middle.X, level + rise, middle.Z)
+		local forward = half - normal * half:Dot(normal)
+		local sole = CFrame.lookAt(under, under + forward, normal)
+		local size = Vector2.new(part.Size.X, part.Size.Z) * TOES
+		rise += StepStones.lift(sole, size, level + up)
+	end
 	local share = follow(settings.FootSpeed, dt)
 	foot.Rise += (rise - foot.Rise) * share
 	foot.Normal = foot.Normal:Lerp(normal, share).Unit
@@ -463,6 +472,9 @@ function BodyController.init()
 		return
 	end
 	watchPrompts()
+	if settings.Feet and settings.Stones then
+		StepStones.init()
+	end
 	Players.PlayerRemoving:Connect(function(who)
 		bodies[who] = nil
 	end)
