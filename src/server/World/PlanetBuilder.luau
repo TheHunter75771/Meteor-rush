@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local PlanetKit = require(script.Parent.PlanetKit)
 local PlanetShape = require(script.Parent.PlanetShape)
+local Waterfall = require(script.Parent.Waterfall)
 local WorldParts = require(script.Parent.WorldParts)
 
 local PlanetBuilder = {}
@@ -111,6 +112,17 @@ local function turned(random: Random, at: Vector3, tilt: number): CFrame
 		)
 end
 
+-- Where a rock as wide as `size` boulders rests: never with a side in the air on a
+-- slope, but sunk into it.
+local function rest(at: Vector3, size: number): Vector3
+	local low = at.Y
+	for k = 0, 5 do
+		local angle = k * math.pi / 3
+		low = math.min(low, WorldParts.bedAt(at.X + math.cos(angle) * 3 * size, at.Z + math.sin(angle) * 3 * size).Y)
+	end
+	return Vector3.new(at.X, math.max(low + 0.4 * size, at.Y - 4 * size), at.Z)
+end
+
 local function shade(random: Random, color: Color3, amount: number): Color3
 	return color:Lerp(BLACK, random:NextNumber(0, amount))
 end
@@ -161,16 +173,16 @@ local function buildSpires(folder: Instance, random: Random)
 		for k = 1, 5 do
 			local angle = k * 1.25 + random:NextNumber(-0.4, 0.4)
 			local away = wide[kind] * scale * random:NextNumber(0.75, 1.05)
-			local foot = Vector3.new(at.X + math.cos(angle) * away, at.Y - 1, at.Z + math.sin(angle) * away)
+			local foot = WorldParts.bedAt(at.X + math.cos(angle) * away, at.Z + math.sin(angle) * away) - UP
 			if k < 3 then
 				local size = Vector3.new(0.6, random:NextNumber(0.3, 0.6), 0.6) * scale
-				place(folder, `Spire{1 + (kind + k) % 3}`, turned(random, foot, 0.12), size, stone, M.Slate)
+				place(folder, `Spire{1 + (kind + k) % 3}`, turned(random, rest(foot, 1.5), 0.12), size, stone, M.Slate)
 			else
 				local size = random:NextNumber(0.3, 0.6) * scale
 				place(
 					folder,
 					`Boulder{random:NextInteger(1, 3)}`,
-					turned(random, foot, 0.4),
+					turned(random, rest(foot, size), 0.4),
 					ONE * size,
 					stone,
 					M.Slate
@@ -210,8 +222,14 @@ local function buildBoulders(folder: Instance, random: Random)
 	scatter(random, settings.Boulders, 6, 0.6, function(at)
 		local kind = random:NextInteger(1, 3)
 		local scale = random:NextNumber(0.4, 1.5)
-		local rock =
-			place(folder, `Boulder{kind}`, turned(random, at, 0.2), ONE * scale, shade(random, STONE, 0.35), M.Slate)
+		local rock = place(
+			folder,
+			`Boulder{kind}`,
+			turned(random, rest(at, scale), 0.2),
+			ONE * scale,
+			shade(random, STONE, 0.35),
+			M.Slate
+		)
 		if rock then
 			rock.CanCollide = true
 			rock.CanQuery = true
@@ -234,7 +252,7 @@ local function buildScree(folder: Instance, random: Random)
 			local rock = place(
 				folder,
 				`Boulder{random:NextInteger(1, 3)}`,
-				turned(random, (ground(x, z)) - UP * size * 0.6, 0.5),
+				turned(random, rest((ground(x, z)), size) - UP * size * 0.6, 0.5),
 				ONE * size,
 				shade(random, STONE, 0.3),
 				M.Slate
@@ -589,7 +607,8 @@ local LANTERNS = {
 
 local function buildForest(folder: Instance, random: Random)
 	local caps = { Color3.fromRGB(158, 108, 122), Color3.fromRGB(122, 116, 146), Color3.fromRGB(182, 126, 102) }
-	local glows = { Color3.fromRGB(46, 108, 116), Color3.fromRGB(70, 112, 80), Color3.fromRGB(134, 86, 96) }
+	-- Lit by the lamp inside instead of Neon, which would make the gills one flat color.
+	local glows = { Color3.fromRGB(128, 204, 206), Color3.fromRGB(158, 206, 160), Color3.fromRGB(226, 164, 170) }
 	local count = math.floor(settings.LanternTrees * settings.Density + 0.5)
 	spread(random, places.Forest, count, 12, places.Forest.Radius - 4, function(x, z, i)
 		local kind = if i % 4 == 0 then 1 elseif i % 4 == 2 then 2 else 3
@@ -603,11 +622,11 @@ local function buildForest(folder: Instance, random: Random)
 		local name = `Lantern{kind}`
 		place(folder, name .. "Trunk", cframe, ONE * scale, shade(random, Color3.fromRGB(172, 156, 146), 0.3), M.Wood)
 		place(folder, name .. "Cap", cframe, ONE * scale, shade(random, caps[pick], 0.25), M.SmoothPlastic)
-		local glow = place(folder, name .. "Glow", cframe, ONE * scale, glows[pick], M.Neon)
+		local glow = place(folder, name .. "Glow", cframe, ONE * scale, glows[pick], M.SmoothPlastic)
 		if glow then
 			glow.CastShadow = false
 			if kind < 3 then
-				light(glow, glows[pick], 34 * scale, 1)
+				light(glow, glows[pick], 34 * scale, 1.6)
 			end
 		end
 		solid(
@@ -836,7 +855,6 @@ end
 -- The water itself is Terrain (PlanetTerrain). Here is what lies in it and lights it.
 local function buildRiver(folder: Instance, random: Random)
 	local base = Vector3.new(settings.Center.X, settings.Ground + PlanetShape.RIVER_LEVEL, settings.Center.Z)
-	local deep, bright = Color3.fromRGB(70, 146, 158), Color3.fromRGB(186, 216, 216)
 	for i, piece in PlanetShape.River do
 		local a, b = Vector3.new(piece.AX, 0, piece.AZ), Vector3.new(piece.BX, 0, piece.BZ)
 		local long = (b - a).Magnitude
@@ -863,7 +881,7 @@ local function buildRiver(folder: Instance, random: Random)
 			place(
 				folder,
 				`Boulder{random:NextInteger(1, 3)}`,
-				turned(random, foot - UP * 0.5 * size, 0.3),
+				turned(random, rest(foot, size) - UP * 0.5 * size, 0.3),
 				ONE * size,
 				shade(random, STONE, 0.35),
 				M.Slate
@@ -891,41 +909,24 @@ local function buildRiver(folder: Instance, random: Random)
 		detail(folder, "LakeShine", ONE, lake * CFrame.new(0, 7, 0), CYAN, M.SmoothPlastic, { Transparency = 1 })
 	light(shine, CYAN, 55, 1)
 	-- Water falls out of the mountains where the river begins.
-	local first = PlanetShape.River[1]
-	local source = Vector3.new(first.AX, 0, first.AZ)
-	local fall = CFrame.lookAt(base + source, base + Vector3.new(first.BX, 0, first.BZ)) * CFrame.new(0, -1, 9)
-	for k = 0, 1 do
-		local water = place(
-			folder,
-			"Glowfall",
-			fall * CFrame.new(k * 1.5, 0, k * 1.2),
-			Vector3.new(1.5 - k * 0.2, 1.05, 1.5),
-			if k == 0 then bright else deep,
-			M.Glass
-		)
-		if water then
-			water.Transparency = 0.25 + k * 0.15
-			water.CastShadow = false
-		end
-	end
-	local mist = Instance.new("ParticleEmitter")
-	mist.Name = "Mist"
-	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	mist.Color = ColorSequence.new(bright)
-	mist.LightEmission = 0.25
-	mist.Size = NumberSequence.new(5, 14)
-	mist.Transparency = NumberSequence.new(0.7, 1)
-	mist.Lifetime = NumberRange.new(3, 5)
-	mist.Rate = 12
-	mist.Speed = NumberRange.new(3, 6)
-	mist.Parent = detail(
+	local start = PlanetShape.Fall
+	local uphill = Vector3.new(start.DX, 0, start.DZ)
+	local mouth = base + Vector3.new(start.X, 0, start.Z) + uphill * start.Edge
+	local foot = CFrame.lookAt(mouth - uphill * 2.5, mouth - uphill * 10)
+	local model = Instance.new("Model")
+	model.Name = "Waterfall"
+	model.Parent = folder
+	-- Its own dice, so nothing else on the planet moves when the waterfall changes.
+	Waterfall.build(model, foot, start.Height + 1.2, 1, Color3.fromRGB(132, 176, 184), Random.new(settings.Seed + 77))
+	-- The stream that feeds it, on the floor of the ravine.
+	detail(
 		folder,
-		"FallMist",
-		Vector3.new(24, 1, 8),
-		fall * CFrame.new(0, 2, -4),
-		CYAN,
-		M.SmoothPlastic,
-		{ Transparency = 1 }
+		"FallStream",
+		Vector3.new(17, 0.4, 40),
+		foot * CFrame.new(0, start.Height + 0.4, 2) * CFrame.Angles(math.atan(0.3), 0, 0) * CFrame.new(0, 0, 20),
+		settings.Water.Color,
+		M.Glass,
+		{ Transparency = 0.25 }
 	)
 
 	-- The bridge, where the first trail crosses. The ground on both sides is level.

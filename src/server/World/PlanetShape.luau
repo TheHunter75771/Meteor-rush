@@ -79,6 +79,22 @@ do
 end
 PlanetShape.River = river
 
+-- Where the river begins, water falls out of a ravine in the mountains. Edge is how
+-- far behind the start of the river the rock wall stands, Height how high the water
+-- comes out above the river, Wide half the width of the ravine. (DX, DZ) points
+-- uphill.
+local start = river[1]
+local runs = math.sqrt((start.AX - start.BX) ^ 2 + (start.AZ - start.BZ) ^ 2)
+PlanetShape.Fall = {
+	X = start.AX,
+	Z = start.AZ,
+	DX = (start.AX - start.BX) / runs,
+	DZ = (start.AZ - start.BZ) / runs,
+	Edge = 13,
+	Height = 38,
+	Wide = 9,
+}
+
 local RIVER_CARE = 60 -- studs: farther from the river it changes nothing
 
 -- Studs to the river's edge, or math.huge when it is far away.
@@ -165,7 +181,7 @@ export type Ground = "Dust" | "Dark" | "Pale" | "Ice" | "Moss" | "Coral" | "Pavi
 -- Layers of different rock, as you see them in a cliff.
 local function layer(x: number, z: number, height: number): Ground
 	local band = (height + math.noise(x / 34, z / 34, settings.Seed + 13) * 9) / 8.5 % 3
-	return if band < 0.8 then "Dark" elseif band < 2.6 then "Dust" else "Pale"
+	return if band < 0.8 then "Dark" else "Dust"
 end
 
 -- Steps up to a flat top, each one `ledge` studs farther in. Returns the height, and how much of a cliff this is (0 to 1).
@@ -192,6 +208,21 @@ local function ledges(x: number, z: number, height: number, worn: number): numbe
 	local whole = math.floor(at)
 	local stepped = (whole + smooth((at - whole - 0.42) / 0.5)) * LEDGE - shift
 	return height + (stepped - height) * worn
+end
+
+-- Carves the wall and the ravine of the waterfall out of the land.
+local function ravine(x: number, z: number, land: number): number
+	local fall = PlanetShape.Fall
+	local back = (x - fall.X) * fall.DX + (z - fall.Z) * fall.DZ
+	if back < 0 or back > 64 then
+		return land
+	end
+	local side = math.abs((x - fall.X) * -fall.DZ + (z - fall.Z) * fall.DX)
+	local cut = 1 - smooth((side - fall.Wide - math.noise(x / 9, z / 9, settings.Seed + 41) * 3) / 7)
+	cut *= smooth(back / 5) * smooth((64 - back) / 22)
+	local bed = PlanetShape.RIVER_LEVEL + fall.Height + (back - fall.Edge) * 0.3 + (side / fall.Wide) ^ 2 * 2
+	local floor = if back < fall.Edge - 1 then RIVER_BED + 6 else bed
+	return land + (floor - land) * cut
 end
 
 -- The height of the ground above Config.Planet.Ground, and what it is made of.
@@ -333,6 +364,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		elseif bank < 19 + fine * 16 and trail > 0 and away < settings.Radius - 12 and ground ~= "Paving" then
 			ground = "Moss"
 		end
+		height = ravine(x, z, height)
 	end
 	return height, ground
 end
