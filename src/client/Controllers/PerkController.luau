@@ -21,7 +21,6 @@ local Friends = require(ReplicatedStorage.Shared.Friends)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Look = require(script.Parent.Parent.Look)
-local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 local MiningController = require(script.Parent.MiningController)
 
@@ -34,6 +33,8 @@ local AUTO_COLOR = Color3.fromRGB(80, 210, 120)
 local BEAM_COLOR = Color3.fromRGB(40, 170, 150)
 local FRIEND_COLOR = Color3.fromRGB(120, 210, 255)
 local COMMUNITY_COLOR = Color3.fromRGB(255, 205, 60)
+
+local BOOST_WIDTH = 236
 
 local autoOn = false
 
@@ -60,7 +61,7 @@ local function buildAuto()
 		button.BackgroundColor3 = if autoOn then AUTO_COLOR else OFF_COLOR
 	end)
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -40, 1, -308) else UDim2.new(1, -24, 1, -36)
+		button.Position = if touching then UDim2.new(1, -40, 1, -308) else UDim2.new(1, -24, 1, -150)
 	end)
 	showWhileOwned(button, "AutoMine")
 
@@ -101,7 +102,7 @@ local function buildBeam()
 	Ui.corner(button, 36)
 	button.Activated:Connect(beam)
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -24)
+		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -138)
 	end)
 	showWhileOwned(button, "PocketBeacon")
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -120,27 +121,57 @@ local function buildBeam()
 	end)
 end
 
--- The Coin boosts, on dark pills under the player list so they read on any sky.
-local function boostLabel(name: string, order: number, color: Color3): (Frame, TextLabel)
-	local pill = Look.box(name, UDim2.fromOffset(250, 34), UDim2.new(), Ui.Colors.Well, TopBar.getColumn())
+-- The Coin boosts, on small steel plates in the bottom right corner. On phones they
+-- stand left of the jump button and under SPRINT.
+local function boostStack(): Frame
+	local stack = Look.box("Boosts", UDim2.fromOffset(BOOST_WIDTH, 120), UDim2.new(), nil, Ui.getScreen())
+	stack.AnchorPoint = Vector2.new(1, 1)
+	local layout = Instance.new("UIListLayout")
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.Padding = UDim.new(0, 5)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = stack
+	Ui.onTouch(function(touching)
+		stack.Position = if touching then UDim2.new(1, -160, 1, -8) else UDim2.new(1, -12, 1, -14)
+	end)
+	return stack
+end
+
+local function boostLabel(
+	stack: Frame,
+	name: string,
+	order: number,
+	color: Color3,
+	icon: (Ui.IconProps) -> any
+): (Frame, TextLabel)
+	local pill = Look.box(name, UDim2.fromOffset(BOOST_WIDTH, 34), UDim2.new(), Ui.Colors.Panel, stack)
 	pill.LayoutOrder = order
-	Ui.chunky(pill, 17, 2)
+	Ui.chunky(pill, 11, 2)
+	local lamp = Look.box("Lamp", UDim2.fromOffset(28, 26), UDim2.fromOffset(4, 4), Ui.Colors.Outline, pill)
+	Ui.corner(lamp, 8)
+	icon({
+		Size = 20,
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = lamp,
+	})
 	return pill,
 		Ui.label({
 			Name = "Value",
 			Text = "",
-			Size = UDim2.new(1, -24, 0, 22),
-			Position = UDim2.fromScale(0.5, 0.5),
-			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.new(1, -46, 0, 21),
+			Position = UDim2.new(0, 38, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
 			Color = color,
 			Parent = pill,
 		})
 end
 
 local function buildBoosts()
-	local timer, timerText = boostLabel("BoostTimer", 10, AUTO_COLOR)
-	local friends, friendsText = boostLabel("FriendBoost", 11, FRIEND_COLOR)
-	local community, communityText = boostLabel("CommunityBoost", 12, COMMUNITY_COLOR)
+	local stack = boostStack()
+	local timer, timerText = boostLabel(stack, "BoostTimer", 10, AUTO_COLOR, Ui.coin)
+	local friends, friendsText = boostLabel(stack, "FriendBoost", 11, FRIEND_COLOR, Ui.friendsIcon)
+	local community, communityText = boostLabel(stack, "CommunityBoost", 12, COMMUNITY_COLOR, Ui.heartIcon)
 	local function update()
 		local left = player:GetAttribute("BoostLeft")
 		local seconds = if typeof(left) == "number" then left else 0

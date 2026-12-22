@@ -248,9 +248,7 @@ function PassController.init()
 	frame.Visible = false
 	frame.ZIndex = 10
 	frame.Parent = Ui.getScreen()
-	Ui.corner(frame, 24)
-	Ui.stroke(frame, Ui.Colors.Outline, 5)
-	Ui.shade(frame, 0.72)
+	Ui.chunky(frame, 24, 5)
 	Ui.fit(frame)
 	panel = frame
 
