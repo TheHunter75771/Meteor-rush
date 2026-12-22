@@ -1317,9 +1317,8 @@ function MeteorService.harden(meteor: Meteor): boolean
 		part.Transparency = 1
 	end
 	for _, child in before do
-		if shaped and child:IsA("BasePart") then
-			child:Destroy() -- the new body has its own shape
-		elseif child:IsA("Fire") then
+		-- The new body has its own shape.
+		if child:IsA("Fire") or (shaped and child:IsA("BasePart")) then
 			child:Destroy()
 		elseif child:IsA("ParticleEmitter") then
 			child.Enabled = false
