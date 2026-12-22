@@ -109,7 +109,7 @@ Quests.Givers = {
 					"Hello? Does this old radio still work? It's Maren, from the village. You must be the new miner!",
 					"Stars keep falling here, and nobody can tell me why. Go and dig some ore out of one.",
 				},
-				Remind = "Any meteor outside the village will do. Follow the beam if you can't see one.",
+				Remind = "Any meteor outside the village will do. Follow the glowing dots if you can't see one.",
 				Finish = {
 					"Hold it up to the radio... there. Do you hear that? It hums. Rock doesn't hum!",
 				},

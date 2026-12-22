@@ -3,6 +3,8 @@
 -- shapes and text until there is one. The loading screen uses it, so it can't use
 -- anything outside ReplicatedFirst.
 
+local ContentProvider = game:GetService("ContentProvider")
+
 local Pictures = require(script.Parent.Pictures)
 
 local Logo = {}
@@ -43,13 +45,26 @@ function Logo.picture(name: string, parent: Instance): ImageLabel?
 	return image
 end
 
--- Runs `done` when the picture has arrived, now or later.
+local function hasArrived(image: ImageLabel): boolean
+	return image.IsLoaded or ContentProvider:GetAssetFetchStatus(image.Image) == Enum.AssetFetchStatus.Success
+end
+
+-- Runs `done` when the picture has arrived, now or later. It looks again and again,
+-- because Roblox doesn't reliably send a signal when IsLoaded changes.
 local function whenLoaded(image: ImageLabel, done: () -> ())
-	if image.IsLoaded then
+	if hasArrived(image) then
 		done()
 		return
 	end
-	image:GetPropertyChangedSignal("IsLoaded"):Once(done)
+	task.spawn(function()
+		while image.Parent do
+			task.wait(0.1)
+			if hasArrived(image) then
+				done()
+				return
+			end
+		end
+	end)
 end
 
 -- A meteor `size` units across, flying toward the lower left with fire behind it.

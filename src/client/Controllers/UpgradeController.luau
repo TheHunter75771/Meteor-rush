@@ -54,9 +54,9 @@ local function levelOf(id: string): number
 	return if typeof(value) == "number" then value else 1
 end
 
-local function formatValue(value: number, unit: string): string
+local function formatValue(value: number, upgrade: Config.UpgradeConfig): string
 	local text = if value == math.floor(value) then Ui.formatNumber(value) else tostring(value)
-	return `{text} {unit}`
+	return `{text} {if value == 1 and upgrade.UnitOne then upgrade.UnitOne else upgrade.Unit}`
 end
 
 function UpgradeController.init()
@@ -128,13 +128,12 @@ function UpgradeController.init()
 			end
 			local current = upgrade.Levels[level].Value
 			if level >= maxLevel then
-				row.change.Text = `{formatValue(current, upgrade.Unit)} (max)`
+				row.change.Text = `{formatValue(current, upgrade)} (max)`
 				row.button.Text = "MAXED"
 				row.button.BackgroundColor3 = Color3.fromRGB(104, 112, 130)
 			else
 				local nextLevel = upgrade.Levels[level + 1]
-				row.change.Text =
-					`{formatValue(current, upgrade.Unit)}  ->  {formatValue(nextLevel.Value, upgrade.Unit)}`
+				row.change.Text = `{formatValue(current, upgrade)}  ->  {formatValue(nextLevel.Value, upgrade)}`
 				local price = Rebirths.price(nextLevel.Price, Rebirths.of(player))
 				row.button.Text = `{Ui.formatNumber(price)} Coins`
 				row.button.BackgroundColor3 = if coinCount >= price then Ui.Colors.Good else Ui.Colors.Bad

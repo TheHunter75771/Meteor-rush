@@ -1,0 +1,65 @@
+--!strict
+--[[
+	LaunchLook: how the launch film is lit and graded: more contrast, brighter glow,
+	and a soft background in the close shots. Slow devices do without the blur.
+]]
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Launch = require(ReplicatedStorage.Shared.Launch)
+local NatureController = require(script.Parent.Controllers.NatureController)
+
+local LaunchLook = {}
+
+local BLUR_QUALITY = 0.6 -- devices slower than this get no blur
+
+export type Look = { Grade: ColorCorrectionEffect, Bloom: BloomEffect?, Blur: DepthOfFieldEffect? }
+
+function LaunchLook.build(): Look
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "LaunchGrade"
+	grade.Contrast = 0.12
+	grade.Saturation = 0.06
+	grade.Parent = Lighting
+	local look: Look = { Grade = grade }
+	if NatureController.quality() >= BLUR_QUALITY then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "LaunchBloom"
+		bloom.Intensity = 0.55
+		bloom.Size = 34
+		bloom.Threshold = 1.1
+		bloom.Parent = Lighting
+		local blur = Instance.new("DepthOfFieldEffect")
+		blur.Name = "LaunchBlur"
+		blur.FarIntensity = 0
+		blur.NearIntensity = 0
+		blur.Parent = Lighting
+		look.Bloom, look.Blur = bloom, blur
+	end
+	return look
+end
+
+function LaunchLook.update(look: Look, shot: Launch.Shot)
+	local blur = look.Blur
+	if blur then
+		local far = (shot.Look - shot.Eye).Magnitude
+		-- Only where something is close to the camera.
+		blur.Enabled = far < 24
+		blur.FocusDistance = far
+		blur.InFocusRadius = far * 0.7
+		blur.FarIntensity = 0.35
+	end
+end
+
+function LaunchLook.destroy(look: Look)
+	look.Grade:Destroy()
+	if look.Bloom then
+		look.Bloom:Destroy()
+	end
+	if look.Blur then
+		look.Blur:Destroy()
+	end
+end
+
+return LaunchLook

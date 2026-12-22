@@ -10,7 +10,7 @@
 	  comes down.
 
 	The quests are normal ones (Shared/Quests, those with Radio), and the server
-	starts and pays them. The tracker, its arrow and the beam show where to go
+	starts and pays them. The tracker, its arrow and the guide trail show where to go
 	(QuestController, MiningController).
 ]]
 
@@ -145,17 +145,17 @@ local function buildCard()
 	card.Name = "RadioCard"
 	card.AnchorPoint = Vector2.new(0.5, 1)
 	card.Position = UDim2.new(0.5, 0, 1, -20) -- the talk window opens over it
-	card.Size = UDim2.fromOffset(490, 104)
+	card.Size = UDim2.fromOffset(490, 124)
 	card.BackgroundColor3 = Ui.Colors.Panel
 	card.BackgroundTransparency = 0.1
 	card.Visible = false
 	card.Parent = Ui.getScreen()
 	Ui.chunky(card, 18, 3)
-	Look.disc(card, Ui.radioIcon, 72, Vector2.new(14, 16))
+	Look.disc(card, Ui.radioIcon, 72, Vector2.new(14, 26))
 	fromLabel = Ui.label({
 		Name = "From",
 		Text = "",
-		Size = UDim2.new(1, -116, 0, 20),
+		Size = UDim2.new(1, -116, 0, 23),
 		Position = UDim2.fromOffset(98, 9),
 		Color = Ui.Colors.Accent,
 		Parent = card,
@@ -164,12 +164,12 @@ local function buildCard()
 	speech = Ui.label({
 		Name = "Speech",
 		Text = "",
-		Size = UDim2.new(1, -116, 0, 64),
+		Size = UDim2.new(1, -116, 0, 86),
 		Position = UDim2.fromOffset(98, 32),
 		Parent = card,
 	})
 	speech.TextScaled = false
-	speech.TextSize = 19
+	speech.TextSize = 28
 	speech.TextWrapped = true
 	speech.TextXAlignment = Enum.TextXAlignment.Left
 	speech.TextYAlignment = Enum.TextYAlignment.Top

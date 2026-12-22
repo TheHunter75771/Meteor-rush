@@ -286,7 +286,7 @@ look = function(to: number)
 	end
 	local spot, model = ShopStage.find(shop, item.Key)
 	if spot and model then
-		ShopStage.show(model, spot.CFrame.LookVector, item.Color)
+		ShopStage.show(model, spot.CFrame.LookVector, item.Color, item.Pickaxe == nil)
 	else
 		ShopStage.clear()
 		-- Its mesh is still loading. Look again soon.

@@ -64,15 +64,20 @@ local function showBackpack(spot: BasePart)
 	stand.PrimaryPart = torso
 	stand.Parent = spot.Parent
 	UpgradeService.putBackpackOn(stand, level)
-	if stand:FindFirstChild("Mesh", true) then
+	local mesh = stand:FindFirstChild("Mesh", true)
+	if mesh then
 		torso.Transparency = 1 -- the 3D bags stand up by themselves
 	end
 	-- Make it as big as fits, then set its bottom down on the shelf.
 	local _, size = stand:GetBoundingBox()
 	stand:ScaleTo(math.min(BACKPACK_SCALE, BACKPACK_ROOM / size.Y))
 	local middle, scaled = stand:GetBoundingBox()
-	local bottom = middle.Position.Y - scaled.Y / 2
-	stand:PivotTo(stand:GetPivot() + Vector3.new(0, spot.Position.Y - SHELF_DROP - bottom, 0))
+	local at, height = middle.Position, scaled.Y
+	if mesh and mesh:IsA("BasePart") then
+		at, height = mesh.Position, mesh.Size.Y -- the bag itself, in the middle of its base
+	end
+	local goal = Vector3.new(spot.Position.X, spot.Position.Y - SHELF_DROP + height / 2, spot.Position.Z)
+	stand:PivotTo(stand:GetPivot() + goal - at)
 	stand:SetAttribute("ShopItem", "Backpack" .. level) -- last, so the shop screen never sees it half built
 end
 

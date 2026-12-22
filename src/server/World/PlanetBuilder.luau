@@ -432,17 +432,20 @@ local function buildLander(folder: Instance, at: CFrame): Part
 	local door =
 		detail(folder, "LanderDoor", ONE, at * CFrame.new(0, 5.6, -6), BLACK, M.SmoothPlastic, { Transparency = 1 })
 	light(door, Color3.fromRGB(255, 206, 140), 18, 1.6)
-	WorldParts.worldLabel({
+	-- Low enough to stay on screen when you stand at the door, and seen through the
+	-- lander from behind.
+	local hint = WorldParts.worldLabel({
 		Adornee = door,
 		Name = "Hint",
 		Title = "FLY HOME",
 		Subtitle = "The lander takes you back to Earth",
-		OffsetY = 11,
-		Width = 13,
-		Height = 3.8,
+		OffsetY = 4.5,
+		Width = 10,
+		Height = 2.9,
 		MaxDistance = 90,
 		Accent = ORANGE,
 	})
+	hint.AlwaysOnTop = true
 	return door
 end
 
@@ -1047,7 +1050,7 @@ end
 local function buildCargoPad(folder: Instance, spot: Vector3, index: number): Part
 	local model = Instance.new("Model")
 	model.Name = "CargoPad" .. index
-	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- the guide beam points here from anywhere
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- the guide trail points here from anywhere
 	local at =
 		CFrame.lookAt((ground(spot.X, spot.Z)), (ground(0, 0)) * Vector3.new(1, 0, 1) + UP * (ground(spot.X, spot.Z)).Y)
 	place(model, "CargoRing", at, ONE, Color3.fromRGB(98, 94, 122), M.Metal)

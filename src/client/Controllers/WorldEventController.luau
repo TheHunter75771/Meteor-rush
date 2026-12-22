@@ -145,7 +145,7 @@ function WorldEventController.init()
 		local on = WorldEvents.current() ~= nil and not giantHere and not away
 		Ui.setOpen(frame, on)
 		if not giantHere then -- GiantController moves these for its own bar
-			local drop = if on then HEIGHT + 10 else 0
+			local drop = if on then HEIGHT + 20 else 0
 			HudController.setMessageDrop(drop)
 			ShowerController.setBannerDrop(drop)
 		end

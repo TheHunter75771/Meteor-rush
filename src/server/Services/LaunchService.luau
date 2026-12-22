@@ -13,7 +13,9 @@
 
 	For everyone: Workspace attributes RocketLaunchStart (server time, nil = no
 	launch) and RocketLaunchPilot (user id). The pilot has the attribute InLaunch
-	while riding. After the film, or a skip, PlanetService lands them on the planet.
+	while riding. Once the film is in space, PlanetService already brings them to the
+	planet, out of sight under the landing platform. After the film, or a skip, they
+	stand in front of the lander.
 ]]
 
 local Players = game:GetService("Players")
@@ -35,16 +37,16 @@ local BOARD_RANGE = 14 -- studs from the hatch
 local HIDE = CFrame.new(0, -14, 0) -- under the pad, where the pilot waits
 local BACK = CFrame.new(0, 3.2, -31) * CFrame.Angles(0, math.rad(180), 0) -- in front of the pad, facing the rocket
 
-type Ride = { Pilot: Player, Character: Model, Root: BasePart, Humanoid: Humanoid }
+type Ride = { Pilot: Player, Character: Model, Root: BasePart, Humanoid: Humanoid, There: boolean }
 
 local ride: Ride? = nil -- who is flying now
 local startedAt: number? = nil
 local readyAt = 0
 local pad = CFrame.identity
 
--- Lands the pilot on the planet, or says no: it may still be being built.
-local function arrive(player: Player): boolean
-	local ok, result = pcall(PlanetService.arrive, player)
+-- Asks PlanetService, which may say no: the planet may still be being built.
+local function try(player: Player, step: (player: Player) -> boolean): boolean
+	local ok, result = pcall(step, player)
 	if not ok then
 		warn(`[Launch] Could not land {player.Name} on the planet: {result}`)
 	end
@@ -59,8 +61,12 @@ local function land(current: Ride)
 	if pilot.Parent == nil or pilot.Character ~= current.Character or current.Root.Parent == nil then
 		return
 	end
-	if current.Humanoid.Health > 0 and not arrive(pilot) then
-		current.Character:PivotTo(pad * BACK)
+	if current.Humanoid.Health > 0 then
+		local landed = try(pilot, if current.There then PlanetService.stepOut else PlanetService.arrive)
+		if not landed then
+			pilot:SetAttribute("World", "Earth")
+			current.Character:PivotTo(pad * BACK)
+		end
 	end
 	current.Root.Anchored = false
 	current.Root.AssemblyLinearVelocity = Vector3.zero
@@ -77,7 +83,7 @@ local function start(player: Player): (boolean, string)
 	if character == nil or root == nil or not root:IsA("BasePart") or humanoid == nil or humanoid.Health <= 0 then
 		return false, "You can't board right now."
 	end
-	ride = { Pilot = player, Character = character, Root = root, Humanoid = humanoid }
+	ride = { Pilot = player, Character = character, Root = root, Humanoid = humanoid, There = false }
 	startedAt = now
 	humanoid.Sit = false
 	root.Anchored = true
@@ -120,6 +126,15 @@ local function update()
 		end
 	end
 	local began = startedAt
+	if ride and began then
+		local t = Workspace:GetServerTimeNow() - began
+		if t >= Launch.Space and not ride.There then
+			ride.There = try(ride.Pilot, PlanetService.approach)
+			if t >= Launch.Land and not ride.There then
+				land(ride) -- no planet: back to the pad
+			end
+		end
+	end
 	if began and Workspace:GetServerTimeNow() - began >= Launch.Finish then
 		if ride then
 			land(ride)

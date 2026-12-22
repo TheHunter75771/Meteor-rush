@@ -145,7 +145,7 @@ function HudController.init()
 		mark.Name = "Mark"
 		mark.AnchorPoint = Vector2.new(0.5, 1)
 		mark.Position = UDim2.fromScale(i / 5, 1)
-		mark.Size = UDim2.new(0, 2, if i % 2 == 0 then 0.45 else 0.28, 0)
+		mark.Size = UDim2.new(0, 2, if i % 2 == 0 then 0.22 else 0.14, 0)
 		mark.BackgroundColor3 = Ui.Colors.Steel
 		mark.BackgroundTransparency = 0.45
 		mark.BorderSizePixel = 0
@@ -166,13 +166,23 @@ function HudController.init()
 		Parent = bagBar,
 	})
 
+	local refineryPlate = Instance.new("Frame")
+	refineryPlate.Name = "RefineryPlate"
+	refineryPlate.AnchorPoint = Vector2.new(0.5, 0)
+	refineryPlate.Position = UDim2.new(0.5, 0, 1, 5)
+	refineryPlate.Size = UDim2.fromOffset(270, 28)
+	refineryPlate.BackgroundColor3 = Ui.Colors.Panel
+	refineryPlate.Visible = false
+	refineryPlate.Parent = top
+	Ui.chunky(refineryPlate, 10, 2)
 	local refineryLabel = Ui.label({
 		Name = "Refinery",
 		Text = "",
-		Size = UDim2.fromOffset(358, 22),
-		Position = UDim2.new(0, 0, 1, 6),
+		Size = UDim2.new(1, -20, 0, 21),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
 		Color = Ui.Colors.Soft,
-		Parent = top,
+		Parent = refineryPlate,
 	})
 
 	-- Toasts under the top bar -------------------------------------------
@@ -246,6 +256,7 @@ function HudController.init()
 			then "Take your ore to your base!"
 			elseif queue > 0 then `Your refinery: {Ui.formatNumber(queue)} ore to go`
 			else ""
+		refineryPlate.Visible = refineryLabel.Text ~= ""
 	end
 
 	for _, name in { "Coins", "Ore", "Capacity", "RefineryQueue" } do

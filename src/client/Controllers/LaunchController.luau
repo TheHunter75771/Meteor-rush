@@ -3,8 +3,10 @@
 	LaunchController: plays a rocket launch on this device.
 
 	The server says when a launch began and who is flying (LaunchService). Everyone
-	sees the rocket leave the site. The pilot also gets the film: cameras around
-	the pad, the climb, and space at the end, with a button to skip it.
+	sees the rocket leave the site. The pilot also gets the film of the whole trip:
+	boarding, the capsule from the inside, the climb, space and the landing on
+	Vesper, with a button to skip it. It ends with the camera behind the pilot, so
+	the player goes on from there without a cut.
 
 	Only for show: skipping early just asks the server to put you back.
 ]]
@@ -21,12 +23,18 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Launch = require(ReplicatedStorage.Shared.Launch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
+local LaunchCabin = require(script.Parent.Parent.LaunchCabin)
+local LaunchLanding = require(script.Parent.Parent.LaunchLanding)
+local LaunchLook = require(script.Parent.Parent.LaunchLook)
+local LaunchPilot = require(script.Parent.Parent.LaunchPilot)
+local LaunchScreen = require(script.Parent.Parent.LaunchScreen)
 local LaunchSpace = require(script.Parent.Parent.LaunchSpace)
 local LaunchStage = require(script.Parent.Parent.LaunchStage)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local WorldSound = require(script.Parent.Parent.WorldSound)
 local EffectsController = require(script.Parent.EffectsController)
+local PlanetController = require(script.Parent.PlanetController)
 local RocketController = require(script.Parent.RocketController)
 local SkyController = require(script.Parent.SkyController)
 local SprintController = require(script.Parent.SprintController)
@@ -37,8 +45,6 @@ local LaunchController = {}
 local player = Players.LocalPlayer
 local tuning = Config.Rocket.Launch
 local STEP_NAME = "RocketLaunch"
-local WHITE_OUT = 0.9 -- seconds of cloud before space
-local FADE_OUT = 0.9 -- seconds to black at the very end
 
 local site: Instance -- the models (ReplicatedStorage.RocketSite)
 local places: Instance -- the launch site in the world
@@ -54,10 +60,14 @@ local shakeAt = 0
 -- The pilot's film.
 local riding = false
 local space: LaunchSpace.Space? = nil
+local cabin: LaunchCabin.Cabin? = nil
+local landing: LaunchLanding.Landing? = nil
+local double: LaunchPilot.Double? = nil
+local look: LaunchLook.Look? = nil
+local lost = false -- there is no planet to land on, so the screen stays black
 local homeFov = 70
 
-type Film = { Gui: ScreenGui, Cover: Frame, Bars: { Frame }, Count: TextLabel, Words: TextLabel, Skip: TextButton }
-local film: Film? = nil
+local film: LaunchScreen.Screen? = nil
 
 -- Sounds ---------------------------------------------------------------------------------
 
@@ -91,13 +101,36 @@ local function once(name: string, due: boolean): boolean
 	return false
 end
 
+-- What only the pilot hears, after the rocket has left the site.
+local CLANK, IMPACT = Config.Sounds.BuildClank, Config.Sounds.MeteorImpact
+type Cue = { Key: string, At: number, Sound: string, Spare: string, Volume: number, Speed: number }
+local CUES: { Cue } = {
+	{ Key = "score", At = 0, Sound = "Journey", Spare = "", Volume = 0.55, Speed = 1 },
+	{ Key = "hatch", At = Launch.Seated, Sound = "Clunk", Spare = CLANK, Volume = 0.8, Speed = 0.4 },
+	{ Key = "space", At = Launch.Space + 0.2, Sound = "Space", Spare = "", Volume = 0.6, Speed = 1 },
+	{ Key = "split", At = Launch.Space + Launch.Split, Sound = "Clunk", Spare = CLANK, Volume = 0.6, Speed = 0.5 },
+	{ Key = "legs", At = Launch.Space + Launch.Unfold, Sound = "Steam", Spare = "", Volume = 0.3, Speed = 1 },
+	{ Key = "rush", At = Launch.Space + Launch.Jump - 0.5, Sound = "Rush", Spare = "", Volume = 0.8, Speed = 1 },
+	{ Key = "part", At = Launch.Space + Launch.Release, Sound = "Clunk", Spare = CLANK, Volume = 0.5, Speed = 0.6 },
+	{
+		Key = "entry",
+		At = Launch.Land - 0.4,
+		Sound = "Entry",
+		Spare = Config.Sounds.RefineryHum,
+		Volume = 0.9,
+		Speed = 0.4,
+	},
+	{ Key = "touch", At = Launch.Land + Launch.Touch, Sound = "Touchdown", Spare = IMPACT, Volume = 0.6, Speed = 0.7 },
+	{ Key = "door", At = Launch.Land + Launch.Touch + 1, Sound = "Steam", Spare = "", Volume = 0.4, Speed = 1 },
+}
+
 local function playSounds(current: LaunchStage.Stage, t: number)
 	local at = current.Exhaust
 	-- `late` keeps someone who joins halfway from hearing everything at once.
 	local function moment(name: string, when: number): boolean
 		return once(name, t >= when) and t < when + 0.5
 	end
-	if moment("arm", tuning.BoardTime * 0.35) then
+	if moment("arm", Launch.Seated + 0.6) then
 		sound("Clunk", Config.Sounds.BuildClank, at, 0.7, 0.45)
 	end
 	if moment("steam", 0.3) then
@@ -119,101 +152,19 @@ local function playSounds(current: LaunchStage.Stage, t: number)
 		end
 	end
 	if riding then
-		if moment("space", Launch.Space + 0.2) then
-			sound("Space", "", SoundService, 0.6, 1)
-		end
-		if moment("split", Launch.Space + Launch.Split) then
-			sound("Clunk", Config.Sounds.BuildClank, SoundService, 0.6, 0.5)
+		for _, cue in CUES do
+			if moment(cue.Key, cue.At) then
+				sound(cue.Sound, cue.Spare, SoundService, cue.Volume, cue.Speed)
+			end
 		end
 	end
 end
 
 -- The pilot's film ----------------------------------------------------------------------
 
-local function makeFilm(): Film
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "RocketFilm"
-	gui.IgnoreGuiInset = true
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 4
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local function frame(name: string, size: UDim2, position: UDim2, color: Color3): Frame
-		local made = Instance.new("Frame")
-		made.Name = name
-		made.Size = size
-		made.Position = position
-		made.BackgroundColor3 = color
-		made.BorderSizePixel = 0
-		made.Parent = gui
-		return made
-	end
-	local cover = frame("Cover", UDim2.fromScale(1, 1), UDim2.new(), Color3.new())
-	cover.BackgroundTransparency = 1
-	local bars = {
-		frame("TopBar", UDim2.fromScale(1, 0.09), UDim2.new(), Color3.new()),
-		frame("BottomBar", UDim2.fromScale(1, 0.09), UDim2.fromScale(0, 0.91), Color3.new()),
-	}
-	local count = Ui.label({
-		Name = "Count",
-		Text = "",
-		Size = UDim2.fromScale(0.3, 0.2),
-		Position = UDim2.fromScale(0.5, 0.22),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = gui,
-	})
-	Ui.outline(count, 4)
-	local words = Ui.label({
-		Name = "Words",
-		Text = "",
-		Size = UDim2.fromScale(0.7, 0.07),
-		Position = UDim2.fromScale(0.5, 0.84),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Parent = gui,
-	})
-	Ui.outline(words, 3)
-	local skip = Ui.button({
-		Name = "Skip",
-		Text = "SKIP",
-		Size = UDim2.fromOffset(120, 52),
-		Position = UDim2.new(1, -24, 0.91, -14),
-		AnchorPoint = Vector2.new(1, 1),
-		Color = Ui.Colors.CardDeep,
-		Parent = gui,
-	})
-	skip.Activated:Connect(function()
-		Remotes.get().Launch:FireServer("Skip")
-	end)
-	gui.Parent = player:WaitForChild("PlayerGui")
-	return { Gui = gui, Cover = cover, Bars = bars, Count = count, Words = words, Skip = skip }
-end
-
-local function updateFilm(current: Film, t: number)
-	local count = Launch.count(t)
-	current.Count.Text = if count
-		then tostring(count)
-		elseif t >= Launch.Lift and t < Launch.Lift + 1.6 then "LIFTOFF!"
-		else ""
-	if count then
-		-- Every number pops in big and settles.
-		local age = 1 - ((Launch.Lift - t) % 1)
-		local size = 1 + 0.5 * math.max(0, 1 - age * 5)
-		current.Count.Size = UDim2.fromScale(0.3 * size, 0.2 * size)
-	end
-	current.Words.Text = if t > Launch.Finish - 3 then `Next stop: {Config.Planet.Name}` else ""
-
-	-- White through the clouds, black at the end and for the first moment.
-	local white = math.max(
-		Launch.ease(t, Launch.Space - WHITE_OUT, Launch.Space - 0.1) * (if t < Launch.Space then 1 else 0),
-		if t >= Launch.Space then 1 - Launch.ease(t, Launch.Space + 0.25, Launch.Space + 1.1) else 0
-	)
-	local black = math.max(1 - Launch.ease(t, 0, 0.5), Launch.ease(t, Launch.Finish - FADE_OUT, Launch.Finish - 0.15))
-	current.Cover.BackgroundColor3 = if black > 0 then Color3.new() else Color3.new(1, 1, 1)
-	current.Cover.BackgroundTransparency = 1 - math.max(white, black)
-end
-
-local function shakenView(shot: Launch.Shot, origin: CFrame, t: number, power: number): CFrame
+local function shakenView(shot: Launch.Shot, origin: CFrame, t: number): CFrame
 	local view = origin * CFrame.lookAt(shot.Eye, shot.Look)
-	local reach = math.rad(0.9) * power * tuning.Shake
+	local reach = math.rad(0.9) * shot.Shake * tuning.Shake
 	return view
 		* CFrame.Angles(
 			math.noise(t * 11, 1.5) * reach,
@@ -222,33 +173,69 @@ local function shakenView(shot: Launch.Shot, origin: CFrame, t: number, power: n
 		)
 end
 
+-- Builds and takes away the acts as the film gets to them.
+local function openAct(t: number)
+	if t >= Launch.Space and t < Launch.Land and space == nil then
+		WeatherController.setPaused(true)
+		SkyController.setSpace(true)
+		space = LaunchSpace.build(site, places)
+	elseif t >= Launch.Land and landing == nil and not lost then
+		if space then
+			LaunchSpace.destroy(space)
+			space = nil
+		end
+		if cabin then
+			LaunchCabin.destroy(cabin)
+			cabin = nil
+		end
+		SkyController.setSpace(false)
+		-- The server has moved us there by now, unless something went wrong.
+		if player:GetAttribute("World") == Config.Planet.Name then
+			PlanetController.setLanding(true)
+			landing = LaunchLanding.build(site)
+		end
+		lost = landing == nil
+	end
+end
+
 local function updateCamera(t: number)
 	local camera = Workspace.CurrentCamera
 	local current = stage
 	if camera == nil or current == nil then
 		return
 	end
-	local shot: Launch.Shot
-	local view: CFrame
-	if t < Launch.Space then
-		shot = Launch.siteShot(t)
-		view = shakenView(shot, current.PadAt, t, Launch.thrust(t))
-	else
-		local s = t - Launch.Space
-		if space == nil then
-			WeatherController.setPaused(true)
-			SkyController.setSpace(true)
-			space = LaunchSpace.build(site, places)
-		end
-		local scene = space
-		if scene == nil then
-			return
-		end
-		LaunchSpace.update(scene, s)
-		shot = Launch.spaceShot(s)
-		local bump = math.max(0, 1 - math.abs(s - Launch.Split - 0.15) / 0.35)
-		view = shakenView(shot, scene.At, t, bump)
+	openAct(t)
+	if lost then
+		return
 	end
+	local shot = Launch.shot(t)
+	local origins: { [string]: CFrame } = {
+		Site = current.PadAt,
+		Space = if space then space.At else current.PadAt,
+		Cabin = if space then LaunchSpace.cabinAt(space) else if cabin then cabin.At else current.PadAt,
+		Land = if landing then landing.At else current.PadAt,
+	}
+	if space then
+		LaunchSpace.update(space, t - Launch.Space)
+	end
+	if cabin then
+		LaunchCabin.update(cabin, t, if space then origins.Cabin else nil)
+	end
+	if landing then
+		LaunchLanding.update(landing, t - Launch.Land)
+	end
+	if double then
+		local pilot = Launch.pilot(t)
+		if pilot then
+			LaunchPilot.update(double, pilot.Pose, origins[pilot.Place] * pilot.At)
+		else
+			LaunchPilot.update(double, "", nil)
+		end
+	end
+	if look then
+		LaunchLook.update(look, shot)
+	end
+	local view = shakenView(shot, origins[shot.Place], t)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = view
 	camera.Focus = view * CFrame.new(0, 0, -20)
@@ -262,7 +249,12 @@ local function board()
 	Ui.setFocused(true)
 	PromptLock.set("Launch", true)
 	GuiService.TouchControlsEnabled = false
-	film = makeFilm()
+	film = LaunchScreen.build(function()
+		Remotes.get().Launch:FireServer("Skip")
+	end)
+	cabin = LaunchCabin.build(site)
+	double = LaunchPilot.build(player.Character)
+	look = LaunchLook.build()
 end
 
 -- Back to the player, after the end or a skip.
@@ -275,10 +267,28 @@ local function leave()
 		LaunchSpace.destroy(space)
 		space = nil
 	end
+	if cabin then
+		LaunchCabin.destroy(cabin)
+		cabin = nil
+	end
+	if landing then
+		LaunchLanding.destroy(landing)
+		landing = nil
+	end
+	if double then
+		LaunchPilot.destroy(double)
+		double = nil
+	end
+	if look then
+		LaunchLook.destroy(look)
+		look = nil
+	end
+	lost = false
 	SkyController.setSpace(false)
 	WeatherController.setPaused(false)
+	PlanetController.setLanding(false)
 	if film then
-		film.Gui:Destroy()
+		LaunchScreen.destroy(film)
 		film = nil
 	end
 	local camera = Workspace.CurrentCamera
@@ -360,7 +370,7 @@ local function update()
 	shakeOnFoot(current, t)
 	if riding and film then
 		updateCamera(t)
-		updateFilm(film, t)
+		LaunchScreen.update(film, t, lost)
 	end
 end
 

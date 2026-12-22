@@ -110,4 +110,16 @@ return {
 	Find = {
 		NumberRange.new(103.530, 104.730),
 	},
+	Rush = {
+		NumberRange.new(104.850, 108.450),
+	},
+	Entry = {
+		NumberRange.new(108.570, 112.770),
+	},
+	Touchdown = {
+		NumberRange.new(112.890, 115.090),
+	},
+	Journey = {
+		NumberRange.new(115.210, 162.210),
+	},
 } :: { [string]: { NumberRange } }

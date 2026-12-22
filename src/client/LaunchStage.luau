@@ -13,130 +13,38 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Launch = require(ReplicatedStorage.Shared.Launch)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
+local LaunchParts = require(script.Parent.LaunchParts)
 
 local LaunchStage = {}
 
-local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local PUFF = "rbxasset://textures/particles/explosion01_smoke_main.dds"
-local SPARKS = "rbxasset://textures/particles/fire_sparks_main.dds"
-local FIRE = "rbxasset://textures/particles/fire_main.dds"
-
-type Mover = { Parts: { BasePart }, Homes: { CFrame }, Frames: { CFrame } }
-type Flame = { Part: Part, Mesh: SpecialMesh, Width: number, Length: number }
+local SMOKE, PUFF, SPARKS, FIRE = LaunchParts.SMOKE, LaunchParts.PUFF, LaunchParts.SPARKS, LaunchParts.FIRE
+local emitter, hidden, flame, switch = LaunchParts.emitter, LaunchParts.hidden, LaunchParts.flame, LaunchParts.switch
+local move, mover = LaunchParts.move, LaunchParts.mover
 
 export type Stage = {
 	Folder: Folder,
-	Rocket: Mover,
-	Arm: Mover?,
+	Rocket: LaunchParts.Mover,
+	Arm: LaunchParts.Mover?,
 	Hinge: CFrame,
 	Hoses: BasePart?,
 	HosesAt: CFrame,
 	HosesSize: Vector3,
 	RocketAt: CFrame, -- the engines' foot before the launch
 	PadAt: CFrame,
-	Flames: { Flame },
+	Flame: LaunchParts.Flame,
 	Fire: { ParticleEmitter }, -- on while the engines burn
 	Ground: { ParticleEmitter }, -- smoke rolling away from the pad
+	Wave: { ParticleEmitter }, -- dust the engines blow over the land in one go
+	Frost: { ParticleEmitter }, -- ice that shakes loose from the cold tanks
+	Blaze: ParticleEmitter, -- fire on the pad itself
+	Mist: Part, -- the cone of mist around it at the speed of sound
+	MistRing: ParticleEmitter,
 	Steam: { ParticleEmitter },
 	Clouds: ParticleEmitter,
 	CloudPart: BasePart,
 	Exhaust: BasePart,
 	Glow: PointLight,
 }
-
-local function mover(models: { Instance }): Mover
-	local made: Mover = { Parts = {}, Homes = {}, Frames = {} }
-	for _, model in models do
-		for _, part in model:GetDescendants() do
-			if part:IsA("BasePart") then
-				table.insert(made.Parts, part)
-				table.insert(made.Homes, part.CFrame)
-				table.insert(made.Frames, part.CFrame)
-			end
-		end
-	end
-	return made
-end
-
--- Moves everything as one piece: `by` is how the thing at `origin` moved.
-local function move(what: Mover, origin: CFrame, by: CFrame)
-	local change = origin * by * origin:Inverse()
-	for i, home in what.Homes do
-		what.Frames[i] = change * home
-	end
-	Workspace:BulkMoveTo(what.Parts, what.Frames, Enum.BulkMoveMode.FireCFrameChanged)
-end
-
-local function hidden(parent: Instance, name: string, size: Vector3, cframe: CFrame): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.CFrame = cframe
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Transparency = 1
-	part.Parent = parent
-	return part
-end
-
-type Look = {
-	Texture: string,
-	From: Color3,
-	To: Color3,
-	Small: number,
-	Big: number,
-	Clear: number, -- how see-through it is at its thickest
-	Life: NumberRange,
-	Speed: NumberRange,
-	Spread: number,
-	Rate: number,
-	Side: Enum.NormalId,
-	Glow: number?, -- 1 = shines by itself
-	Drag: number?,
-	Lift: number?,
-}
-
-local function emitter(parent: Instance, look: Look): ParticleEmitter
-	local made = Instance.new("ParticleEmitter")
-	made.Texture = look.Texture
-	made.Color = ColorSequence.new(look.From, look.To)
-	made.Size = NumberSequence.new(look.Small, look.Big)
-	made.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.08, look.Clear),
-		NumberSequenceKeypoint.new(0.5, look.Clear + (1 - look.Clear) * 0.35),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	made.Lifetime = look.Life
-	made.Speed = look.Speed
-	made.SpreadAngle = Vector2.new(look.Spread, look.Spread)
-	made.Rate = look.Rate
-	made.EmissionDirection = look.Side
-	made.LightEmission = look.Glow or 0
-	made.LightInfluence = 1 - (look.Glow or 0)
-	made.Drag = look.Drag or 0
-	made.Acceleration = Vector3.new(0, look.Lift or 0, 0)
-	made.Rotation = NumberRange.new(0, 360)
-	made.RotSpeed = NumberRange.new(-25, 25)
-	made.Enabled = false
-	made.Parent = parent
-	return made
-end
-
-local function flame(parent: Instance, color: Color3, clear: number, width: number, length: number): Flame
-	local part = hidden(parent, "Flame", Vector3.one, CFrame.identity)
-	part.Material = Enum.Material.Neon
-	part.Color = color
-	part.Transparency = clear
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Scale = Vector3.zero
-	mesh.Parent = part
-	return { Part = part, Mesh = mesh, Width = width, Length = length }
-end
 
 -- `shown` lists the groups this player still sees, which need no copy. `mine` are
 -- the ones the player has built, so they can be stood on.
@@ -191,10 +99,10 @@ function LaunchStage.build(
 			Texture = FIRE,
 			From = Color3.fromRGB(255, 236, 170),
 			To = Color3.fromRGB(255, 110, 30),
-			Small = 5,
-			Big = 8,
-			Clear = 0.25,
-			Life = NumberRange.new(0.25, 0.5),
+			Small = 6,
+			Big = 11,
+			Clear = 0.15,
+			Life = NumberRange.new(0.3, 0.6),
 			Speed = NumberRange.new(60, 80),
 			Spread = 5,
 			Rate = 70,
@@ -220,9 +128,10 @@ function LaunchStage.build(
 			From = Color3.fromRGB(255, 214, 170),
 			To = Color3.fromRGB(196, 194, 192),
 			Small = 6,
-			Big = 15,
-			Clear = 0.35,
-			Life = NumberRange.new(2.4, 4.6),
+			Big = 24,
+			Clear = 0.12,
+			Fade = 0.15,
+			Life = NumberRange.new(3, 6),
 			Speed = NumberRange.new(22, 34),
 			Spread = 9,
 			Rate = 60,
@@ -243,29 +152,106 @@ function LaunchStage.build(
 	local function roll(cframe: CFrame, size: Vector3, speed: number, rate: number)
 		table.insert(
 			ground,
-			emitter(hidden(folder, "PadSmoke", size, padAt * cframe), {
+			emitter(hidden(folder, "PadSmoke", size, padAt * cframe * CFrame.Angles(math.rad(9), 0, 0)), {
 				Texture = PUFF,
-				From = Color3.fromRGB(250, 236, 220),
+				From = Color3.fromRGB(252, 238, 222),
 				To = white,
-				Small = 6,
-				Big = 22,
-				Clear = 0.12,
-				Life = NumberRange.new(3, 5),
+				Small = 12,
+				Big = 46,
+				Clear = 0.06,
+				Fade = 0.12,
+				Life = NumberRange.new(4.5, 8),
 				Speed = NumberRange.new(speed * 0.7, speed),
-				Spread = 16,
+				Spread = 11,
 				Rate = rate,
 				Side = Enum.NormalId.Front,
 				Drag = 1,
-				Lift = 1.6,
+				Lift = 3,
 			})
 		)
 	end
-	roll(CFrame.new(0, 3, 22) * CFrame.Angles(0, math.rad(180), 0), Vector3.new(8, 4, 1), 62, 46)
+	roll(CFrame.new(0, 3, 22) * CFrame.Angles(0, math.rad(180), 0), Vector3.new(10, 6, 1), 74, 60)
 	for i = 0, 5 do
 		-- Not through the trench, which has its own.
 		local angle = math.rad(-125 + i * 50)
-		roll(CFrame.Angles(0, angle, 0) * CFrame.new(0, 5, -10), Vector3.new(9, 2, 1), 40, 20)
+		roll(CFrame.Angles(0, angle, 0) * CFrame.new(0, 5, -10), Vector3.new(9, 2, 1), 44, 16)
 	end
+
+	-- Fire that splashes off the pad until the rocket is clear of it.
+	local blaze = emitter(hidden(folder, "Blaze", Vector3.new(9, 1, 9), rocketAt * CFrame.new(0, -3.5, 0)), {
+		Texture = FIRE,
+		From = Color3.fromRGB(255, 226, 150),
+		To = Color3.fromRGB(255, 104, 30),
+		Small = 5,
+		Big = 11,
+		Clear = 0.25,
+		Life = NumberRange.new(0.3, 0.65),
+		Speed = NumberRange.new(10, 24),
+		Spread = 80,
+		Rate = 90,
+		Side = Enum.NormalId.Top,
+		Glow = 1,
+	})
+
+	-- The first blast sweeps the dust off the land all around.
+	local wave: { ParticleEmitter } = {}
+	for i = 0, 7 do
+		local at = padAt * CFrame.Angles(0, math.rad(i * 45 + 20), 0) * CFrame.new(0, 2, -22)
+		table.insert(
+			wave,
+			emitter(hidden(folder, "Wave", Vector3.new(16, 1, 1), at), {
+				Texture = PUFF,
+				From = Color3.fromRGB(206, 192, 168),
+				To = Color3.fromRGB(226, 218, 204),
+				Small = 5,
+				Big = 17,
+				Clear = 0.45,
+				Life = NumberRange.new(1.6, 2.8),
+				Speed = NumberRange.new(55, 85),
+				Spread = 8,
+				Rate = 26,
+				Side = Enum.NormalId.Front,
+				Drag = 1.3,
+				Lift = 1,
+			})
+		)
+	end
+	local frost: { ParticleEmitter } = {}
+	for i = 0, 2 do
+		local angle = math.rad(i * 120 + 30)
+		local at = rocketAt * CFrame.Angles(0, angle, 0) * CFrame.new(0, 40, -5.2)
+		table.insert(
+			frost,
+			emitter(hidden(folder, "Frost", Vector3.new(6, 30, 0.4), at), {
+				Texture = SPARKS,
+				From = Color3.new(1, 1, 1),
+				To = Color3.fromRGB(214, 234, 250),
+				Small = 0.9,
+				Big = 0.5,
+				Clear = 0,
+				Life = NumberRange.new(1, 2),
+				Speed = NumberRange.new(1, 4),
+				Spread = 40,
+				Rate = 40,
+				Side = Enum.NormalId.Front,
+				Lift = -46,
+			})
+		)
+	end
+	local mist = hidden(folder, "Mist", Vector3.new(19, 2, 19), rocketAt)
+	local mistRing = emitter(mist, {
+		Texture = SMOKE,
+		From = Color3.new(1, 1, 1),
+		To = Color3.new(1, 1, 1),
+		Small = 7,
+		Big = 15,
+		Clear = 0.55,
+		Life = NumberRange.new(0.35, 0.6),
+		Speed = NumberRange.new(5, 14),
+		Spread = 60,
+		Rate = 170,
+		Side = down,
+	})
 
 	-- Cold gas hisses from the rocket's side until it leaves.
 	local steam: { ParticleEmitter } = {}
@@ -294,18 +280,18 @@ function LaunchStage.build(
 	end
 
 	-- Clouds it flies through. The part stays above the rocket and leaves them hanging.
-	local cloudPart = hidden(folder, "CloudMaker", Vector3.new(90, 1, 90), rocketAt)
+	local cloudPart = hidden(folder, "CloudMaker", Vector3.new(130, 1, 130), rocketAt)
 	local clouds = emitter(cloudPart, {
 		Texture = PUFF,
 		From = Color3.new(1, 1, 1),
 		To = Color3.fromRGB(240, 246, 252),
-		Small = 18,
-		Big = 26,
-		Clear = 0.1,
+		Small = 40,
+		Big = 58,
+		Clear = 0.5,
 		Life = NumberRange.new(1.6, 2.2),
 		Speed = NumberRange.new(0, 3),
 		Spread = 180,
-		Rate = 90,
+		Rate = 70,
 		Side = Enum.NormalId.Top,
 	})
 
@@ -320,27 +306,28 @@ function LaunchStage.build(
 		HosesSize = if hoses then hoses.Size else Vector3.one,
 		RocketAt = rocketAt,
 		PadAt = padAt,
-		Flames = {
-			flame(folder, Color3.fromRGB(255, 128, 40), 0.45, 9.5, 48),
-			flame(folder, Color3.fromRGB(255, 206, 110), 0.2, 6.4, 31),
-			flame(folder, Color3.fromRGB(255, 250, 232), 0, 3.8, 17),
-		},
+		Flame = flame(folder, {
+			Edge = Color3.fromRGB(255, 124, 26),
+			Core = Color3.fromRGB(255, 250, 232),
+			Width = 11,
+			Length = 66,
+			Tail = 0.6,
+			Strength = 1.6,
+			Glow = 0.12, -- it has to stand out against a bright sky
+		}),
 		Fire = fire,
 		Ground = ground,
+		Wave = wave,
+		Frost = frost,
+		Blaze = blaze,
+		Mist = mist,
+		MistRing = mistRing,
 		Steam = steam,
 		Clouds = clouds,
 		CloudPart = cloudPart,
 		Exhaust = exhaust,
 		Glow = glow,
 	}
-end
-
-local function switch(emitters: { ParticleEmitter }, on: boolean)
-	for _, item in emitters do
-		if item.Enabled ~= on then
-			item.Enabled = on
-		end
-	end
 end
 
 function LaunchStage.update(stage: Stage, t: number)
@@ -369,19 +356,22 @@ function LaunchStage.update(stage: Stage, t: number)
 	stage.Exhaust.CFrame = foot
 	stage.Glow.Brightness = 4 * thrust * (0.85 + 0.15 * math.noise(t * 14, 2.3))
 	-- On the pad there is no room for a long flame: it is a wide ball of fire at first.
-	local room = math.clamp(0.2 + up / 30, 0, 1)
-	local wide = thrust * (1.5 - 0.5 * room)
-	for i, item in stage.Flames do
-		local flicker = 1 + 0.16 * math.noise(t * 17, i * 5.1) + 0.05 * math.sin(t * 61 + i)
-		local length = item.Length * thrust * room * flicker
-		item.Mesh.Scale = Vector3.new(item.Width * wide, length, item.Width * wide)
-		item.Part.CFrame = foot * CFrame.new(0, 0.8 - length * 0.42, 0)
-	end
+	LaunchParts.burn(stage.Flame, foot * CFrame.new(0, 0.8, 0), thrust, math.clamp(0.2 + up / 30, 0, 1), t)
 	switch(stage.Fire, thrust > 0)
-	switch(stage.Ground, thrust > 0 and up < 90)
+	switch(stage.Ground, thrust > 0 and up < 170)
 	switch(stage.Steam, t < Launch.Lift)
+	switch(stage.Wave, t > Launch.Fire + 0.5 and t < Launch.Lift + 0.5)
+	switch(stage.Frost, t > Launch.Lift - 0.3 and t < Launch.Lift + 2)
+	for _, item in stage.Frost do
+		local part = item.Parent :: BasePart
+		part.CFrame += Vector3.yAxis * (foot.Y + 40 - part.Position.Y)
+	end
+	local mist = Launch.vapor(t)
+	stage.Mist.CFrame = foot * CFrame.new(0, 47 - 5 * mist, 0)
+	stage.MistRing.Enabled = mist > 0.3
+	stage.Blaze.Enabled = thrust > 0 and up < 16
 
-	local cloudy = t > Launch.Space - 3.2
+	local cloudy = t > Launch.Space - 2.6
 	stage.CloudPart.CFrame = foot * CFrame.new(0, 175, 0)
 	stage.Clouds.Enabled = cloudy and t < Launch.Space
 end
@@ -391,11 +381,13 @@ function LaunchStage.vanish(stage: Stage)
 	switch(stage.Fire, false)
 	switch(stage.Ground, false)
 	switch(stage.Steam, false)
+	switch(stage.Wave, false)
+	switch(stage.Frost, false)
 	stage.Clouds.Enabled = false
+	stage.MistRing.Enabled = false
+	stage.Blaze.Enabled = false
 	stage.Glow.Brightness = 0
-	for _, item in stage.Flames do
-		item.Part.Transparency = 1
-	end
+	LaunchParts.burn(stage.Flame, stage.RocketAt, 0, 1, 0)
 	for _, part in stage.Rocket.Parts do
 		part:Destroy()
 	end

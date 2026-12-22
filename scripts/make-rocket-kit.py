@@ -1066,5 +1066,112 @@ def PlanetCrystals(m, r):  # glowing crystals in some of the craters
             m.cyl(foot + d * tall * 0.6, foot + d * tall, tall * 0.16, 6, tall * 0.01)
 
 
+@piece
+def Halo(m, r):  # a ball turned inside out: only its rim shows around a world inside it
+    points, faces = globe(100, 5)
+    m.faces(points, [list(reversed(f)) for f in faces])
+
+
+# --- Inside the capsule: origin on the floor's middle, the pilot looks to -Z -------------
+
+CABIN = 4.6  # inside radius
+FRONT = (246, 294)  # the wide window, in degrees around the cabin (270 is straight ahead)
+SIDES = ((168, 192), (348, 372))  # a round window on either side
+
+
+def open_wall(angle, y):
+    """Is there a window at this spot of the cabin's wall?"""
+    if FRONT[0] < angle < FRONT[1]:
+        return 3.5 < y < 6.1
+    return any(low < a < high for low, high in SIDES for a in (angle, angle + 360)) and 3.5 < y < 5.6
+
+
+@piece
+def CabinWall(m, r):  # padded panels all around, leaning in toward the top, and a ribbed ceiling
+    rows = ((0.1, 1.7), (1.8, 3.4), (3.5, 4.8), (4.85, 6.1), (6.2, 7.3))
+    for low, high in rows:
+        mid = (low + high) / 2
+        radius = CABIN - max(0, mid - 3) * 0.24
+        for k in range(24):
+            a = k * 15 + 7.5
+            if open_wall(a, mid):
+                continue
+            wide = radius * math.radians(15) - 0.07
+            rot = facing(a) @ Matrix.Rotation(-0.22 if mid > 3 else 0, 3, "X")
+            m.box(spot(a, radius + 0.2, mid), (wide, high - low - 0.07, 0.4), 0.13, rot)
+            m.box(spot(a, radius + 0.45, mid), (wide + 0.24, high - low + 0.2, 0.1), 0, rot)  # no gaps
+            if r.random() < 0.55 and not open_wall(a, mid - 1):  # a stitched dimple in the padding
+                m.box(spot(a, radius - 0.01, mid), (wide * 0.55, 0.05, 0.05), 0, rot)
+    m.revolve([(0, 7.9), (1.6, 7.8), (3.7, 7.3), (4.1, 7.0), (4.4, 7.4), (0, 8.4), (0, 7.9)], sides=36)
+    m.revolve([(0, -0.3), (CABIN + 0.4, -0.3), (CABIN + 0.4, 0), (0, 0), (0, -0.3)], sides=36)
+
+
+@piece
+def CabinFrame(m, r):  # dark metal: window frames, ribs, grab rails, pipes and lockers
+    def frame(low, high, bottom, top, bars):
+        steps = 8
+        for y in (bottom, top):
+            radius = CABIN - max(0, y - 3) * 0.24 - 0.02
+            points = [spot(low + (high - low) * i / steps, radius, y) for i in range(steps + 1)]
+            for p, q in zip(points, points[1:]):
+                m.beam(p, q, 0.3, 0.34)
+        for i in range(bars + 1):
+            a = low + (high - low) * i / bars
+            m.beam(spot(a, CABIN - 0.14, bottom), spot(a, CABIN - max(0, top - 3) * 0.24, top), 0.24, 0.3, spot(a, 1, 0))
+            for y in (bottom, top):
+                m.bolt(spot(a, CABIN - max(0, y - 3) * 0.24 - 0.18, y), -spot(a, 1, 0), 0.07, 0.06)
+    frame(FRONT[0], FRONT[1], 3.45, 6.15, 3)
+    for low, high in SIDES:
+        frame(low, high, 3.45, 5.65, 1)
+    for a in (222, 318, 45, 90, 135):  # ribs from the floor to the ceiling
+        m.pipe([spot(a, CABIN - 0.05, 0.1), spot(a, CABIN - 0.05, 3), spot(a, CABIN - 0.9, 6.4), spot(a, 1.6, 7.7)],
+               0.11, 8, 0.5, 4)
+    for a in (205, 335):  # yellow-knuckle rails next to the window
+        rail = [spot(a, CABIN - 0.1, 3.9), spot(a, CABIN - 0.65, 3.9), spot(a, CABIN - 0.9, 5.4), spot(a, CABIN - 0.4, 5.4)]
+        m.pipe(rail, 0.08, 8, 0.2, 3)
+    for a, y in ((30, 2.6), (62, 2.6), (112, 2.6), (148, 2.6), (30, 4.6), (148, 4.6)):  # lockers at the back
+        rot = facing(a)
+        m.box(spot(a, CABIN - 0.35, y), (1.7, 1.5, 0.8), 0.1, rot)
+        m.box(spot(a, CABIN - 0.78, y + 0.45), (0.7, 0.1, 0.14), 0.03, rot)
+    for x in (-0.5, -0.2, 0.15, 0.45):  # cables over the ceiling
+        m.pipe([(x, 7.55, -3), (x * 1.5, 7.62, -1), (x * 0.8, 7.62, 1.4), (x * 2, 7.0, 3.6)], 0.07, 6, 0.6, 4)
+
+
+@piece
+def CabinDash(m, r):  # the desk under the front window, with a slanted top and three screens' housings
+    shape = [(-4.3, 0), (-2.9, 0), (-2.6, 1.9), (-2.35, 2.35), (-2.45, 2.6), (-3.7, 3.35), (-4.3, 3.35)]
+    m.extrude(shape, 5.6, lambda u, v, w: (w, v, u))
+    for x in (-1.75, 0, 1.75):
+        rot = Matrix.Rotation(0.54, 3, "X")
+        m.box((x, 3.02, -3.1), (1.6, 0.16, 1.16), 0.05, rot)
+    for s in (-1, 1):  # arms at both sides of the seat
+        m.box((s * 1.75, 2.0, -0.7), (0.72, 0.36, 2.5), 0.1)
+        m.box((s * 1.75, 1.0, -0.9), (0.5, 1.8, 0.8), 0.06)
+        m.cyl((s * 1.75, 2.15, -1.45), (s * 1.75, 2.75, -1.5), 0.1, 10)
+        m.box((s * 1.75, 2.9, -1.52), (0.3, 0.42, 0.34), 0.1)
+    for i in range(14):  # switches along the edge
+        m.cyl((-2.4 + i * 0.37, 2.42, -2.5), (-2.4 + i * 0.37, 2.62, -2.42), 0.05, 8)
+
+
+@piece
+def CabinSeat(m, r):  # a padded shell; its top is 1.7 above the floor
+    m.box((0, 1.45, -0.1), (2.3, 0.5, 2.3), 0.18)
+    lean = Matrix.Rotation(0.12, 3, "X")
+    m.box((0, 3.2, 1.28), (2.4, 3.2, 0.5), 0.2, lean)
+    m.box((0, 5.15, 1.5), (1.6, 0.9, 0.46), 0.18, lean)
+    for s in (-1, 1):
+        m.box((s * 1.2, 3.1, 1.0), (0.32, 2.9, 0.8), 0.12, lean)
+        m.box((s * 1.18, 1.75, 0), (0.3, 0.4, 1.9), 0.12)
+        m.box((s * 0.78, 5.15, 1.3), (0.26, 0.86, 0.6), 0.1, lean)
+    m.box((0, 0.6, 0.3), (1.3, 1.3, 1.4), 0.1)
+    m.box((0, 0.1, 0.3), (2.2, 0.2, 2.4), 0.05)
+
+
+@piece
+def CabinStraps(m, r):  # the belts over the pilot's shoulders, with a buckle
+    for s in (-1, 1):
+        m.pipe([(s * 0.52, 4.7, 1.1), (s * 0.5, 4.55, 0.2), (s * 0.45, 3.9, -0.62), (s * 0.12, 2.6, -0.68)], 0.1, 6, 0.4, 4)
+
+
 if __name__ == "__main__":
     kit.main()

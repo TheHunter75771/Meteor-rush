@@ -95,6 +95,45 @@ Config.Mining = {
 	LuckyPower = 3, -- times the damage
 }
 
+-- Guide trail -------------------------------------------------------------------
+-- The row of glowing dots that leads to a meteor, your base, a beacon or a quest.
+-- Distances are in studs from the player.
+Config.Guide = {
+	MeteorColor = Color3.fromRGB(190, 96, 255),
+	PlaceColor = Color3.fromRGB(255, 150, 20), -- your base, beacons, shops and quests
+	Length = 42, -- how far ahead the trail reaches
+	Spacing = 3, -- between two dots
+	Speed = 5, -- studs per second the dots drift toward the target
+	FadeInFrom = 3, -- invisible this close to you...
+	FadeInTo = 7, -- ...and fully visible from here
+	FadeOutFrom = 26, -- starts to fade away again, gone at Length
+	EndGap = 3, -- the last dot stops this far before the target
+	EndFade = 5,
+	FadeTime = 0.4, -- seconds the whole trail takes to appear or go away
+	Hover = 2.2, -- above the ground, so tall grass doesn't hide it
+	Bob = 0.12, -- how far the dots float up and down
+	BobSpeed = 2,
+	NearPixels = 20, -- how wide a dot's glow is on the screen, near the camera...
+	FarPixels = 13, -- ...and at the far end. The bright middle is about half of it.
+	CameraFadeFrom = 5, -- invisible this close to the camera...
+	CameraFadeTo = 11, -- ...and fully visible from here
+	-- The glow: circles on top of each other, as shares of its width.
+	Rings = {
+		{ Size = 1, Strength = 0.07, White = 0 },
+		{ Size = 0.84, Strength = 0.1, White = 0 },
+		{ Size = 0.69, Strength = 0.16, White = 0 },
+		{ Size = 0.55, Strength = 0.28, White = 0.05 },
+		{ Size = 0.42, Strength = 0.45, White = 0.15 },
+		{ Size = 0.28, Strength = 0.7, White = 0.35 },
+	},
+	RootHeight = 3, -- from the middle of a character down to its feet
+	LookUp = 5, -- looks for ground from this far above the last known height
+	LookDown = 40,
+	LookHigh = 30, -- the second look, for steep hills
+	LookupsPerFrame = 3,
+	Follow = 8, -- how fast a dot follows bumps in the ground
+}
+
 -- Refinery -------------------------------------------------------------------
 
 Config.Refinery = {
@@ -259,6 +298,7 @@ export type UpgradeConfig = {
 	DisplayName: string,
 	Description: string,
 	Unit: string, -- shown after the value, e.g. "ore"
+	UnitOne: string?, -- the same for exactly one
 	Order: number,
 	Color: Color3,
 	InRefinery: boolean?, -- sold by a button at a machine on your own belt, so the Upgrades panel skips it
@@ -469,6 +509,7 @@ Config.Upgrades = {
 		DisplayName = "Ore Beacons",
 		Description = "Unlock beacons that send ore home, nearest first",
 		Unit = "beacons",
+		UnitOne = "beacon",
 		Order = 4,
 		Color = Color3.fromRGB(120, 220, 255),
 		Station = "UpgradeShop",
@@ -676,6 +717,12 @@ Config.Village = {
 	VillagerSpeed = 5, -- studs per second
 	VillagerRange = 320, -- villagers stop moving when the camera is farther than this
 	GreetDistance = 11, -- villagers stop and look at you when you come this close
+	-- How worn the buildings look. Clearness is 0 (solid) to 1 (can't be seen).
+	Age = {
+		DampClearness = 0.9, -- damp along the foot of the walls (seven layers on top of each other)
+		StreakClearness = 0.68, -- rain streaks under the windows
+		MossEvery = 11, -- studs of roof edge for each patch of moss
+	},
 	-- Grass worn away where people walk (see World/VillageWear). Wear goes from 0 to 1.
 	Wear = {
 		Bare = 0.6, -- more worn than this is bare earth
@@ -885,7 +932,7 @@ Config.FirstSteps = {
 	MeteorRange = 45, -- it lands at most this many studs farther out than it has to
 	ReadSpeed = 22, -- letters per second people read; how long a radio message stays
 	TipTime = 6, -- seconds the tip about the controls stays
-	GuideDistance = 6, -- the beam to a shop or person goes away this close (studs)
+	GuideDistance = 6, -- the trail to a shop or person goes away this close (studs)
 }
 
 -- Rebirths ----------------------------------------------------------------------
@@ -936,11 +983,13 @@ Config.Rocket = {
 		-- planet to land on. In Studio launching always works while StudioTest is on.
 		Open = false,
 		StudioKey = Enum.KeyCode.L, -- in Studio, this key plays the launch from anywhere, with or without a rocket
-		BoardTime = 3.4, -- the bridge swings away
+		WalkTime = 3.2, -- the pilot walks over the bridge to the capsule
+		BoardTime = 5.8, -- until the countdown starts
 		CountTime = 5, -- countdown
 		FireLead = 1.6, -- the engines light this long before liftoff
-		FlightTime = 10, -- from liftoff until the view cuts to space
-		SpaceTime = 7.6,
+		FlightTime = 9.8, -- from liftoff until the view cuts to space
+		SpaceTime = 12.4,
+		LandTime = 13.7, -- from Vesper's sky until the player takes over
 		Rest = 8, -- after a launch, before the next one can start
 		Shake = 1, -- 0 = the camera never shakes
 		ShakeRange = 420, -- studs from the pad where other players still feel it

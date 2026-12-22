@@ -132,13 +132,22 @@ local function round(value: number): number
 	return math.floor(value * 10 + 0.5) / 10
 end
 
-local function stat(label: string, value: number, mine: number, best: number): Stat
+-- How much of its bar a value fills. Ore grows many times over from the first item to the
+-- last, so its bars are steeper at the start: every upgrade is a step you can see.
+local function share(value: number, best: number, steep: boolean?): number
+	if steep then
+		return math.clamp(math.log(1 + value) / math.log(1 + best), 0, 1)
+	end
+	return math.clamp(value / best, 0, 1)
+end
+
+local function stat(label: string, value: number, mine: number, best: number, steep: boolean?): Stat
 	local change = round(round(value) - round(mine))
 	return {
 		Label = label,
 		Text = tostring(round(value)),
-		Share = math.clamp(value / best, 0, 1),
-		Mine = math.clamp(mine / best, 0, 1),
+		Share = share(value, best, steep),
+		Mine = share(mine, best, steep),
 		Change = change,
 		ChangeText = if change > 0 then `+{change}` else tostring(change),
 	}
@@ -157,19 +166,20 @@ function ShopItems.stats(item: Item): { Stat }
 			perSecond = math.max(perSecond, other.Damage * other.OreYield * speed / other.SwingCooldown)
 		end
 		return {
-			stat("Ore per hit", ore, mineOre, mostOre),
+			stat("Ore per hit", ore, mineOre, mostOre, true),
 			stat("Hits per second", speed / pickaxe.SwingCooldown, speed / mine.SwingCooldown, hits),
 			stat(
 				"Ore per second",
 				ore * speed / pickaxe.SwingCooldown,
 				mineOre * speed / mine.SwingCooldown,
-				perSecond
+				perSecond,
+				true
 			),
 		}
 	end
 	local levels = Config.Upgrades.Backpack.Levels
 	local mine = levels[backpackLevel()].Value
-	return { stat("Ore it can carry", levels[item.Level or 1].Value, mine, levels[#levels].Value) }
+	return { stat("Ore it can carry", levels[item.Level or 1].Value, mine, levels[#levels].Value, true) }
 end
 
 -- One extra line about the item.
