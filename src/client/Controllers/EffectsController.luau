@@ -3,7 +3,7 @@
 	EffectsController: visual and sound polish. Nothing here changes game
 	state; it only reacts to what the server already decided.
 
-	- Meteor lands: shockwave ring, flying rocks, dust, camera shake, boom.
+	- Meteor lands: a wall of dust, flying rocks, camera shake, boom.
 	- Meteor hit: sparks, white flash, small "punch", thud. The thud gets higher
 	  as the meteor gets closer to breaking. Your own hits also show "+N ore" and
 	  ore chunks flying into you. A lucky hit flashes gold and rings a bell.
@@ -27,6 +27,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Ui = require(script.Parent.Parent.Ui)
+local Chips = require(script.Parent.Parent.Chips)
 local GiantEffects = require(script.Parent.Parent.GiantEffects)
 local SwingController = require(script.Parent.SwingController)
 local MeteorDamage = require(script.Parent.Parent.MeteorDamage)
@@ -203,39 +204,55 @@ local function onMeteorLanded(position: Vector3, size: number, kind: string)
 	local ground = position + Vector3.new(0, 0.3, 0)
 	local glow = IMPACT_COLORS[kind] or IMPACT_COLORS.Normal
 
-	-- Expanding shockwave ring.
+	-- A wall of dust that rolls out over the ground.
 	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
+	ring.Name = "ImpactDust"
+	ring.Transparency = 1
 	ring.Anchored = true
 	ring.CanCollide = false
 	ring.CanQuery = false
-	ring.Material = Enum.Material.Neon
-	ring.Color = glow
-	ring.Transparency = 0.2
-	ring.Size = Vector3.new(0.3, size, size)
-	ring.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
+	ring.CanTouch = false
+	ring.Size = Vector3.new(size * 1.6, 1, size * 1.6)
+	ring.CFrame = CFrame.new(ground + Vector3.yAxis)
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = DUST_TEXTURE
+	dust.Shape = Enum.ParticleEmitterShape.Cylinder
+	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	dust.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+	dust.Color = ColorSequence.new(Color3.fromRGB(150, 128, 108), Color3.fromRGB(112, 102, 94))
+	dust.LightInfluence = 1
+	dust.Size = NumberSequence.new(size * 0.35, size * 1.1)
+	dust.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.4, 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	dust.Lifetime = NumberRange.new(1.2, 2.6)
+	dust.Speed = NumberRange.new(size * 2, size * 4)
+	dust.Drag = 2.4
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.RotSpeed = NumberRange.new(-25, 25)
+	dust.Rate = 0
+	dust.Parent = ring
 	ring.Parent = effectsFolder
-	TweenService:Create(ring, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.3, size * 6, size * 6),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(ring, 0.7)
+	dust:Emit(30)
+	Debris:AddItem(ring, 3)
 
 	-- Rocks thrown out of the impact.
 	for _ = 1, Config.Effects.DebrisPerImpact do
-		local rock = Instance.new("Part")
-		local s = math.random() * 1.2 + 0.5
-		rock.Size = Vector3.new(s, s, s)
-		rock.Material = Enum.Material.Basalt
-		rock.Color = Color3.fromRGB(70, 50, 45)
-		rock.CanQuery = false
-		rock.CanTouch = false
-		rock.CFrame = CFrame.new(ground + Vector3.new(0, size * 0.5, 0))
+		local turned = CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+		local rock = Chips.make(
+			effectsFolder,
+			0.4 + math.random() ^ 2 * 1.8,
+			Color3.fromRGB(70, 56, 50):Lerp(Color3.fromRGB(34, 29, 28), math.random()),
+			Enum.Material.Basalt,
+			CFrame.new(ground + Vector3.new(0, size * 0.5, 0)) * turned
+		)
 		local angle = math.random() * math.pi * 2
-		rock.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * 30, 35 + math.random() * 25, math.sin(angle) * 30)
-		rock.AssemblyAngularVelocity = Vector3.new(math.random() * 10, math.random() * 10, math.random() * 10)
-		rock.Parent = effectsFolder
-		Debris:AddItem(rock, 2.5)
+		local out = 18 + math.random() * 20
+		rock.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * out, 30 + math.random() * 30, math.sin(angle) * out)
+		rock.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 22
+		Debris:AddItem(rock, 3.5)
 	end
 
 	burst(ground + Vector3.new(0, 2, 0), DUST_TEXTURE, Color3.fromRGB(140, 110, 100), 20, 25, size * 0.8)
@@ -326,19 +343,17 @@ end
 -- Rock shards that spray out of the hit spot and bounce off the ground.
 local function sprayShards(point: Vector3, normal: Vector3, color: Color3)
 	for _ = 1, Config.Effects.ShardsPerHit do
-		local shard = Instance.new("WedgePart")
-		local s = 0.25 + math.random() * 0.45
-		shard.Size = Vector3.new(s, s * (0.6 + math.random()), s * (0.8 + math.random()))
-		shard.Material = Enum.Material.Basalt
-		shard.Color = color:Lerp(Color3.fromRGB(255, 140, 60), math.random() * 0.3)
-		shard.CanQuery = false
-		shard.CanTouch = false
-		shard.CFrame = CFrame.new(point + normal * 0.3)
-			* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+		local shard = Chips.make(
+			effectsFolder,
+			0.2 + math.random() ^ 2 * 0.6,
+			color:Lerp(Color3.fromRGB(255, 140, 60), math.random() * 0.3),
+			Enum.Material.Basalt,
+			CFrame.new(point + normal * 0.3)
+				* CFrame.Angles(math.random() * 6.28, math.random() * 6.28, math.random() * 6.28)
+		)
 		local spread = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5) * 18
 		shard.AssemblyLinearVelocity = normal * (14 + math.random() * 12) + spread + Vector3.new(0, 10, 0)
 		shard.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 30
-		shard.Parent = effectsFolder
 		Debris:AddItem(shard, 1.6)
 	end
 end
