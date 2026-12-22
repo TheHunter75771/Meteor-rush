@@ -60,9 +60,13 @@ end
 -- model with a single MeshPart in it gives that one.
 local function findPiece(container: Instance, name: string?, byNameOnly: boolean?): MeshPart?
 	if name then
+		-- Roblox's importer names a piece's holder "<name>_Node" when the piece's
+		-- node and mesh share a name, and the MeshPart inside it "<name>".
 		local wanted = name:lower()
+		local holder = wanted .. "_node"
 		for _, item in container:GetDescendants() do
-			if item.Name:lower() == wanted then
+			local itemName = item.Name:lower()
+			if itemName == wanted or itemName == holder then
 				if item:IsA("MeshPart") then
 					return item
 				end
