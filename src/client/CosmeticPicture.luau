@@ -104,7 +104,8 @@ local function heldPickaxe(): Model?
 	return nil
 end
 
-local function skinned(skin: Cosmetics.Skin, plain: boolean): Shown?
+-- `close` looks at the head only, for small pictures.
+local function skinned(skin: Cosmetics.Skin, plain: boolean, close: boolean): Shown?
 	local model = heldPickaxe()
 	local handle = model and model.PrimaryPart
 	if model == nil or handle == nil then
@@ -119,8 +120,8 @@ local function skinned(skin: Cosmetics.Skin, plain: boolean): Shown?
 	return {
 		Model = model,
 		Pose = {
-			Middle = Vector3.new(0, long * 0.14, 0),
-			Away = long * 2.75,
+			Middle = Vector3.new(0, long * (if close then 0.32 else 0.15), 0),
+			Away = long * (if close then 1.75 else 2.4),
 			Yaw = 64,
 			Pitch = -8,
 			Roll = 34,
@@ -195,7 +196,7 @@ local function swinging(trail: Cosmetics.Trail): Shown?
 end
 
 -- A small model of the warehouse. Its door looks to +Z.
-local function warehouse(paint: Cosmetics.Paint): Shown
+local function warehouse(paint: Cosmetics.Paint, close: boolean): Shown
 	local model = Instance.new("Model")
 	local wide, tall, deep, peak = 6, 2.6, 7.4, 1.25
 	local dark, steel, glass = rgb(44, 48, 60), rgb(150, 158, 172), rgb(255, 226, 150)
@@ -207,8 +208,24 @@ local function warehouse(paint: Cosmetics.Paint): Shown
 		return add(Vector3.new(sx, sy, sz), CFrame.new(x, y, z), color)
 	end
 
-	box(wide + 2.2, 0.24, deep + 2.4, 0, -0.12, 0.2, rgb(112, 120, 138)) -- the ground it stands on
-	box(wide + 2.4, 0.12, deep + 2.6, 0, -0.26, 0.2, rgb(255, 200, 70))
+	-- A round lawn with a yard, a road and a few trees.
+	local lawn = CFrame.new(0, -0.36, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	add(Vector3.new(0.5, 16, 16), lawn, rgb(104, 176, 84), M.Grass, Enum.PartType.Cylinder)
+	add(Vector3.new(0.9, 15.4, 15.4), lawn * CFrame.new(-0.6, 0, 0), rgb(120, 84, 58), nil, Enum.PartType.Cylinder)
+	box(wide + 1.6, 0.16, deep + 1.8, 0, -0.06, 0.2, rgb(126, 134, 152))
+	box(2.9, 0.14, 2.8, 0, -0.06, 6.1, rgb(92, 98, 114))
+	for i = 0, 1 do
+		box(0.2, 0.16, 0.7, 0, -0.05, 5.5 + i * 1.2, rgb(255, 214, 90))
+	end
+	for i, spot in { { -5.6, 1.6, 1 }, { 5.7, 0.4, 0.85 }, { -4.9, -3.6, 1.15 }, { 5, -4, 1.05 }, { -4.4, 5, 0.7 } } do
+		local size = spot[3]
+		box(0.34 * size, 1.4 * size, 0.34 * size, spot[1], 0.6 * size, spot[2], rgb(122, 82, 52))
+		for level = 0, 2 do
+			local ball = Vector3.one * (2 - level * 0.42) * size
+			local green = rgb(76, 150, 74):Lerp(rgb(150, 206, 96), level * 0.3 + i % 2 * 0.1)
+			add(ball, CFrame.new(spot[1], (1.5 + level * 0.72) * size, spot[2]), green, nil, Enum.PartType.Ball)
+		end
+	end
 	box(wide + 0.1, 0.5, deep + 0.1, 0, 0.25, 0, rgb(176, 168, 152)) -- stone foot
 	box(wide, tall, deep, 0, tall / 2, 0, paint.Wall)
 	for _, side in { -1, 1 } do
@@ -268,7 +285,14 @@ local function warehouse(paint: Cosmetics.Paint): Shown
 	box(0.9, 0.5, 0.9, -1.5, 3.7, -1.2, steel)
 	return {
 		Model = model,
-		Pose = { Middle = Vector3.new(0, 1.7, 0), Away = 19, Yaw = 38, Pitch = -20, Roll = 0, Sway = 40 },
+		Pose = {
+			Middle = Vector3.new(0, 1.35, 0),
+			Away = if close then 21 else 25,
+			Yaw = 38,
+			Pitch = -20,
+			Roll = 0,
+			Sway = 40,
+		},
 	}
 end
 
@@ -283,17 +307,17 @@ local function starCrate(): Shown?
 	}
 end
 
-local function build(what: Cosmetics.Item | "Crate", plain: boolean): Shown?
+local function build(what: Cosmetics.Item | "Crate", plain: boolean, close: boolean): Shown?
 	if typeof(what) == "string" then
 		return starCrate()
 	end
 	local skin, trail, paint = Cosmetics.skin(what.Id), Cosmetics.trail(what.Id), Cosmetics.paint(what.Id)
 	if skin then
-		return skinned(skin, plain)
+		return skinned(skin, plain, close)
 	elseif trail then
 		return swinging(trail)
 	elseif paint then
-		return warehouse(paint)
+		return warehouse(paint, close)
 	end
 	return nil
 end
@@ -321,8 +345,8 @@ local function keyOf(what: Cosmetics.Item | "Crate", plain: boolean): string
 	return `{what.Id} {player:GetAttribute("EquippedPickaxe")} {skin} {plain}`
 end
 
--- A picture that fills `parent`.
-function CosmeticPicture.new(parent: Instance): Picture
+-- A picture that fills `parent`. `close` is for small ones: it zooms in more.
+function CosmeticPicture.new(parent: Instance, close: boolean?): Picture
 	local frame = Instance.new("Frame")
 	frame.Name = "Picture"
 	frame.Size = UDim2.fromScale(1, 1)
@@ -392,7 +416,7 @@ function CosmeticPicture.new(parent: Instance): Picture
 			return
 		end
 		local function try(): boolean
-			local made = build(what, simple)
+			local made = build(what, simple, close == true)
 			flat.Visible = made == nil
 			if made then
 				made.Model.Parent = view

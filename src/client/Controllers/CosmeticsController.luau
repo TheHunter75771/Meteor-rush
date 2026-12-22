@@ -42,6 +42,7 @@ local COLUMNS, GAP = 3, 8
 local CARD_WIDTH = 136
 local SHARD = CosmeticIcons.Shard
 local STALL = Color3.fromRGB(190, 78, 200)
+local CRATE_SKY = Color3.fromRGB(64, 170, 232) -- the crate is purple and gold
 local PLAIN = Color3.fromRGB(150, 160, 235) -- trails and paint have no rarity
 local GRAY = Color3.fromRGB(120, 122, 168)
 local WHITE = Color3.new(1, 1, 1)
@@ -179,6 +180,10 @@ type Card = {
 }
 type Page = { list: ScrollingFrame, cards: { Card } }
 
+local function isSlow(): boolean
+	return NatureController.quality() < PLAIN_BELOW
+end
+
 -- A dark pill along the bottom of a card with what it costs.
 local function pricePill(card: Instance, item: Cosmetics.Item, y: number): Frame
 	local pill = Look.box("Price", UDim2.fromOffset(70, 24), UDim2.fromOffset(8, y), Look.Night, card)
@@ -212,9 +217,14 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 	})
 	local rarity = Cosmetics.rarityOf(item)
 	if rarity then
-		Look.ribbon(scene.Frame, rarity, colorOf(item))
+		-- Pickaxes leave the bottom right corner free.
+		local ribbon = Look.ribbon(scene.Frame, rarity, colorOf(item))
+		if item.Kind == "Skin" then
+			ribbon.AnchorPoint = Vector2.new(1, 1)
+			ribbon.Position = UDim2.new(1, -5, 1, -5)
+		end
 	end
-	local picture = CosmeticPicture.new(scene.Frame)
+	local picture = CosmeticPicture.new(scene.Frame, true)
 	Look.leftLabel(button, "Name", Vector2.new(CARD_WIDTH - 20, 22), Vector2.new(10, height - 57)).Text =
 		item.DisplayName
 	local bonus = Cosmetics.coinBonus(item.Id)
@@ -244,17 +254,17 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 		owned = owned,
 		state = Look.leftLabel(owned, "State", Vector2.new(48, 17), Vector2.new(26, 4)),
 		draw = function()
-			picture.show(item, NatureController.quality() < PLAIN_BELOW)
+			picture.show(item, isSlow())
 		end,
 	}
 end
 
--- What a Star Crate can have, and how likely each is. The function draws the pictures
--- and ticks what you own.
-local function buildOdds(parent: Instance): (Frame, () -> (), () -> ())
+-- What a Star Crate can have, and how likely each is. Also gives a function per picture
+-- that draws it, and one that ticks what you own.
+local function buildOdds(parent: Instance): (Frame, { () -> () }, () -> ())
 	local odds = Look.box("Odds", UDim2.fromOffset(LIST_WIDTH, ROOM), UDim2.fromOffset(14, TOP), nil, parent)
 	local ticks: { [string]: Frame } = {}
-	local pictures: { [CosmeticPicture.Picture]: Cosmetics.Skin } = {}
+	local draws: { () -> () } = {}
 	local height = (ROOM - (#Cosmetics.Rarities - 1) * GAP) / #Cosmetics.Rarities
 	for i, name in Cosmetics.Rarities do
 		local rarity = Config.Cosmetics.Rarities[name]
@@ -272,7 +282,7 @@ local function buildOdds(parent: Instance): (Frame, () -> (), () -> ())
 			name
 		Look.leftLabel(row, "Each", Vector2.new(92, 16), Vector2.new(12, 60), Ui.Colors.Soft).Text =
 			`{percent(rarity.CrateOdds / #skins)} each`
-		local step = math.min(110, (LIST_WIDTH - 112) / #skins)
+		local step = math.min(170, (LIST_WIDTH - 112) / #skins)
 		for n, skin in skins do
 			local left = 106 + (n - 1) * step
 			local scene = Look.scene(row, Vector2.new(step - 8, height - 32), Vector2.new(left, 8), {
@@ -283,7 +293,10 @@ local function buildOdds(parent: Instance): (Frame, () -> (), () -> ())
 				Radius = 10,
 			})
 			scene.Frame.Name = skin.Id
-			pictures[CosmeticPicture.new(scene.Frame)] = skin
+			local picture = CosmeticPicture.new(scene.Frame, true)
+			table.insert(draws, function()
+				picture.show(skin, isSlow())
+			end)
 			ticks[skin.Id] = CosmeticIcons.tick({
 				Size = 20,
 				Position = UDim2.new(1, 4, 0, -4),
@@ -299,22 +312,17 @@ local function buildOdds(parent: Instance): (Frame, () -> (), () -> ())
 			})
 		end
 	end
-	return odds,
-		function()
-			for picture, skin in pictures do
-				picture.show(skin, true) -- too small for the ornaments
-			end
-		end,
-		function()
-			for id, tick in ticks do
-				tick.Visible = owns(id)
-			end
+	return odds, draws, function()
+		for id, tick in ticks do
+			tick.Visible = owns(id)
 		end
+	end
 end
 
 type Preview = {
 	Frame: Frame,
 	Scene: Look.Scene,
+	Stand: Frame,
 	Picture: CosmeticPicture.Picture,
 	Name: TextLabel,
 	State: TextLabel,
@@ -337,9 +345,10 @@ local function buildPreview(parent: Instance): Preview
 	)
 	Ui.chunky(side, 20, 4)
 	local inner = PREVIEW_WIDTH - 20
-	local scene = Look.scene(side, Vector2.new(inner, 172), Vector2.new(10, 10), { Color = STALL, Stars = 22 })
+	local scene =
+		Look.scene(side, Vector2.new(inner, 172), Vector2.new(10, 10), { Color = CRATE_SKY, Rays = true, Stars = 22 })
 	scene.Frame.Name = "Stage"
-	Look.stand(scene.Frame)
+	local stand = Look.stand(scene.Frame)
 	local holder = Look.box("Holder", UDim2.new(1, 0, 1, -14), UDim2.new(), nil, scene.Frame)
 	local picture = CosmeticPicture.new(holder)
 
@@ -391,6 +400,7 @@ local function buildPreview(parent: Instance): Preview
 	return {
 		Frame = side,
 		Scene = scene,
+		Stand = stand,
 		Picture = picture,
 		Name = name,
 		State = state,
@@ -417,7 +427,7 @@ local function buildPreview(parent: Instance): Preview
 			end
 			aboutLabel.Text = about or ""
 			rarityLabel.Text = rarity or ""
-			bonusLabel.Text = `+{bonus}%`
+			bonusLabel.Text = `+{bonus}% Coins`
 			local look = if rarity then Config.Cosmetics.Rarities[rarity] else nil
 			rarityLabel.TextColor3 = if look then look.Color:Lerp(WHITE, 0.2) else WHITE
 		end,
@@ -457,6 +467,10 @@ function CosmeticsController.init()
 	panel = frame
 
 	local header = Look.header(frame, "Skin Stall", STALL, Ui.pickIcon)
+	local shine = header:FindFirstChild("Shine")
+	if shine and shine:IsA("Frame") then
+		shine.Size = UDim2.fromOffset(290, 5) -- not behind the small words
+	end
 	local collected = Look.bar(header, "Collected", 170, Vector2.new(322, 4), Ui.Colors.Accent)
 	local purse = Look.box("Shards", UDim2.fromOffset(150, 36), UDim2.new(1, -8, 0.5, 0), Look.Night, header)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
@@ -479,7 +493,7 @@ function CosmeticsController.init()
 	}).Activated
 		:Connect(CosmeticsController.close)
 
-	local odds, drawOdds, tickOdds = buildOdds(frame)
+	local odds, oddsPictures, tickOdds = buildOdds(frame)
 	local preview = buildPreview(frame)
 	local action, second = preview.Action, preview.Second
 
@@ -560,6 +574,7 @@ function CosmeticsController.init()
 	local function show(item: Cosmetics.Item, plain: boolean?)
 		preview.Scene.setColor(skyOf(item))
 		preview.Scene.setRays(shines(item))
+		preview.Stand.Visible = item.Kind ~= "Paint" -- the warehouse stands on its own lawn
 		preview.Picture.show(item, plain)
 	end
 
@@ -570,8 +585,9 @@ function CosmeticsController.init()
 	end
 
 	local function showCrate()
-		preview.Scene.setColor(STALL)
+		preview.Scene.setColor(CRATE_SKY)
 		preview.Scene.setRays(true)
+		preview.Stand.Visible = true
 		preview.Picture.show("Crate")
 	end
 
@@ -646,6 +662,19 @@ function CosmeticsController.init()
 		return { list = list, cards = cards }
 	end
 
+	-- One picture per frame, so opening a tab doesn't make a hitch.
+	local function drawAll(newKind: Tab, draws: { () -> () })
+		task.spawn(function()
+			for _, drawOne in draws do
+				if kind ~= newKind or not frame.Visible then
+					return
+				end
+				drawOne()
+				RunService.RenderStepped:Wait()
+			end
+		end)
+	end
+
 	local function showKind(newKind: Tab)
 		if rolling then
 			return
@@ -657,9 +686,9 @@ function CosmeticsController.init()
 		end
 		if newKind == "Crate" then
 			found = nil
-			drawOdds()
 			showCrate()
 			refresh()
+			drawAll(newKind, oddsPictures)
 			return
 		end
 		local page = pages[newKind]
@@ -675,16 +704,11 @@ function CosmeticsController.init()
 			end
 		end
 		pick(start)
-		-- One picture per frame, so opening a tab doesn't make a hitch.
-		task.spawn(function()
-			for _, card in page.cards do
-				if kind ~= newKind or not frame.Visible then
-					return
-				end
-				card.draw()
-				RunService.RenderStepped:Wait()
-			end
-		end)
+		local draws = {}
+		for _, card in page.cards do
+			table.insert(draws, card.draw)
+		end
+		drawAll(newKind, draws)
 	end
 
 	local tabWidth = (WIDTH - 28 - (#TABS - 1) * GAP) / #TABS
