@@ -1,0 +1,229 @@
+--!strict
+--[[
+	LaunchLanding: the last act of the trip, which only the pilot sees. The lander
+	falls through Vesper's sky, brakes on its engine and sets down on the platform.
+
+	It ends exactly where the lander on the platform always stands. That one is out
+	of sight until then, so nothing changes when the player takes over. Everything
+	is measured from the middle of the platform (Shared/Launch).
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Launch = require(ReplicatedStorage.Shared.Launch)
+local LaunchParts = require(script.Parent.LaunchParts)
+
+local LaunchLanding = {}
+
+local settings = Config.Planet
+local DUST = Color3.fromRGB(150, 138, 146)
+
+export type Landing = {
+	Folder: Folder,
+	At: CFrame,
+	Lander: LaunchParts.Mover,
+	Still: { BasePart }, -- the lander that always stands there, hidden for now
+	Sign: BillboardGui?,
+	Heat: { LaunchParts.Flame },
+	HeatSparks: ParticleEmitter,
+	Fire: { LaunchParts.Flame },
+	FireSparks: ParticleEmitter,
+	Glow: PointLight,
+	Dust: { ParticleEmitter },
+	Steam: ParticleEmitter,
+	Door: PointLight,
+	Touched: boolean,
+}
+
+-- The middle of the platform (PlanetBuilder puts it on the ground at LandingSite).
+function LaunchLanding.site(): CFrame
+	return CFrame.new(settings.Center + settings.LandingSite + Vector3.new(0, settings.Ground + 1.35, 0))
+end
+
+local function hideStill(at: CFrame): ({ BasePart }, BillboardGui?)
+	local still: { BasePart } = {}
+	local sign: BillboardGui? = nil
+	local map = Workspace:FindFirstChild("Map")
+	for _, part in (map or Workspace):GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and part.Name:sub(1, 6) == "Lander"
+			and (part.Position - at.Position).Magnitude < 40
+		then
+			table.insert(still, part)
+			part.LocalTransparencyModifier = 1
+			sign = sign or part:FindFirstChildWhichIsA("BillboardGui", true)
+		end
+	end
+	if sign then
+		sign.Enabled = false
+	end
+	return still, sign
+end
+
+function LaunchLanding.build(site: Instance): Landing?
+	local original = site:FindFirstChild("Lander")
+	if original == nil then
+		return nil
+	end
+	local at = LaunchLanding.site()
+	local folder = Instance.new("Folder")
+	folder.Name = "LaunchLanding"
+	local copy = original:Clone()
+	copy.Parent = folder
+
+	-- The hot air it falls through, all around its belly and up behind it.
+	local belly = LaunchParts.hidden(folder, "Belly", Vector3.new(9, 1, 9), at)
+	local heat = {
+		LaunchParts.flame(folder, Color3.fromRGB(255, 96, 40), 0.72, 25, 92),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 160, 72), 0.6, 19, 56),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 236, 196), 0.5, 15, 22),
+	}
+	local heatSparks = LaunchParts.emitter(belly, {
+		Texture = LaunchParts.SPARKS,
+		From = Color3.fromRGB(255, 230, 170),
+		To = Color3.fromRGB(255, 120, 50),
+		Small = 2,
+		Big = 0.6,
+		Clear = 0,
+		Life = NumberRange.new(0.5, 1.3),
+		Speed = NumberRange.new(50, 110),
+		Spread = 16,
+		Rate = 70,
+		Side = Enum.NormalId.Bottom,
+		Glow = 1,
+	})
+	local fire = {
+		LaunchParts.flame(folder, Color3.fromRGB(255, 140, 60), 0.45, 5.4, 25),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 214, 140), 0.2, 3.6, 16),
+		LaunchParts.flame(folder, Color3.fromRGB(255, 252, 240), 0, 2, 8),
+	}
+	local fireSparks = LaunchParts.emitter(belly, {
+		Texture = LaunchParts.FIRE,
+		From = Color3.fromRGB(255, 230, 170),
+		To = Color3.fromRGB(255, 120, 50),
+		Small = 2.6,
+		Big = 4.4,
+		Clear = 0.3,
+		Life = NumberRange.new(0.2, 0.45),
+		Speed = NumberRange.new(34, 48),
+		Spread = 6,
+		Rate = 60,
+		Side = Enum.NormalId.Bottom,
+		Glow = 1,
+	})
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 176, 96)
+	glow.Range = 60
+	glow.Brightness = 0
+	glow.Parent = belly
+
+	-- Dust that races away over the platform and the ground around it.
+	local dust: { ParticleEmitter } = {}
+	for i = 0, 7 do
+		local from = at * CFrame.Angles(0, math.rad(i * 45 + 22), 0) * CFrame.new(0, 0.6, -5)
+		dust[i + 1] = LaunchParts.emitter(LaunchParts.hidden(folder, "Dust", Vector3.new(6, 0.4, 1), from), {
+			Texture = LaunchParts.PUFF,
+			From = DUST:Lerp(Color3.fromRGB(255, 190, 130), 0.35),
+			To = DUST,
+			Small = 2,
+			Big = 12,
+			Clear = 0.4,
+			Life = NumberRange.new(1.6, 3.4),
+			Speed = NumberRange.new(26, 44),
+			Spread = 7,
+			Rate = 22,
+			Side = Enum.NormalId.Front,
+			Drag = 1.1,
+			Lift = 0.8,
+		})
+	end
+	local steam = LaunchParts.emitter(belly, {
+		Texture = LaunchParts.SMOKE,
+		From = Color3.new(1, 1, 1),
+		To = Color3.fromRGB(226, 230, 244),
+		Small = 0.8,
+		Big = 5,
+		Clear = 0.5,
+		Life = NumberRange.new(1, 2.2),
+		Speed = NumberRange.new(5, 12),
+		Spread = 80,
+		Rate = 0,
+		Side = Enum.NormalId.Bottom,
+		Drag = 1.5,
+	})
+	local lamp = LaunchParts.hidden(folder, "DoorLight", Vector3.one, at * CFrame.new(0, 7, -4.6))
+	local door = Instance.new("PointLight")
+	door.Color = Color3.fromRGB(255, 214, 150)
+	door.Range = 22
+	door.Brightness = 0
+	door.Parent = lamp
+
+	local still, sign = hideStill(at)
+	folder.Parent = Workspace
+	return {
+		Folder = folder,
+		At = at,
+		Lander = LaunchParts.mover({ copy }),
+		Still = still,
+		Sign = sign,
+		Heat = heat,
+		HeatSparks = heatSparks,
+		Fire = fire,
+		FireSparks = fireSparks,
+		Glow = glow,
+		Dust = dust,
+		Steam = steam,
+		Door = door,
+		Touched = false,
+	}
+end
+
+function LaunchLanding.update(landing: Landing, l: number)
+	local at = landing.At
+	local spot = Launch.descent(l)
+	local foot = at * spot
+	-- The pieces are measured from the zero point, where they were built.
+	LaunchParts.move(landing.Lander, CFrame.identity, foot)
+
+	local heat = Launch.heat(l)
+	local belly = landing.Glow.Parent :: BasePart
+	if heat > 0 then
+		-- The fire streams up behind it, against the way it falls.
+		local way = (Launch.descent(l + 0.05).Position - spot.Position).Unit
+		local nose = foot.Position + at:VectorToWorldSpace(way) * 4 + foot.UpVector * 5
+		local along = CFrame.lookAt(nose, nose + at:VectorToWorldSpace(way)) * CFrame.Angles(math.rad(-90), 0, 0)
+		LaunchParts.burn(landing.Heat, along * CFrame.new(0, 5, 0), heat, 1, l)
+		belly.CFrame = along
+	else
+		LaunchParts.burn(landing.Heat, foot, 0, 1, l)
+		belly.CFrame = foot * CFrame.new(0, 1.6, 0)
+	end
+	landing.HeatSparks.Enabled = heat > 0.3
+
+	local brake = Launch.brake(l)
+	local height = spot.Position.Y
+	LaunchParts.burn(landing.Fire, foot * CFrame.new(0, 1.8, 0), brake, math.clamp(height / 22, 0.14, 1), l)
+	landing.FireSparks.Enabled = brake > 0 and heat < 0.3 and height > 5
+	landing.Glow.Brightness = 5 * math.max(brake, heat) * (0.85 + 0.2 * math.noise(l * 14, 2.3))
+	LaunchParts.switch(landing.Dust, brake > 0 and height < 55)
+	landing.Door.Brightness = 2.4 * Launch.ease(l, Launch.Touch + 1, Launch.Touch + 1.8)
+	if not landing.Touched and l >= Launch.Touch + 0.1 then
+		landing.Touched = true
+		landing.Steam:Emit(36)
+	end
+end
+
+function LaunchLanding.destroy(landing: Landing)
+	for _, part in landing.Still do
+		part.LocalTransparencyModifier = 0
+	end
+	if landing.Sign then
+		landing.Sign.Enabled = true
+	end
+	landing.Folder:Destroy()
+end
+
+return LaunchLanding

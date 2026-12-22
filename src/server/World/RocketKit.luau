@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
+local GlobePieces = require(script.Parent.GlobePieces)
 local RocketPieces = require(script.Parent.RocketPieces)
 
 local RocketKit = {}
@@ -51,6 +52,8 @@ local STAND_INS: { [string]: Box } = {
 	CapsuleStand = { Times = Vector3.one, Round = true },
 	RuinConcrete = { Times = Vector3.new(0.9, 0.3, 0.9), Round = true },
 	Bollard = ROUND,
+	CabinDash = { Times = Vector3.new(1, 0.9, 0.45) },
+	CabinSeat = { Times = Vector3.new(0.85, 1, 0.3) },
 }
 
 -- `cframe` is the point the piece is measured from (see the comment next to each
@@ -100,6 +103,34 @@ function RocketKit.place(
 	part.Material = material
 	part.Parent = parent
 	return part
+end
+
+-- The four painted pieces of a world (scripts/make-globes.py) as a ball with this
+-- radius around the origin. False, and nothing is placed, until all four are uploaded.
+function RocketKit.globe(parent: Instance, name: string, radius: number): boolean
+	local made: { MeshPart } = {}
+	for tile = 1, 4 do
+		local template = MeshAssets.kitPiece(name .. tile, "Rocket")
+		if template == nil then
+			return false
+		end
+		local info = GlobePieces[name .. tile]
+		local mesh = template:Clone()
+		mesh.Name = name .. tile
+		mesh.Size = info.Size * radius
+		mesh.CFrame = CFrame.new(info.Middle * radius) * TURN
+		mesh.Anchored = true
+		mesh.CanCollide = false
+		mesh.CanTouch = false
+		mesh.CanQuery = false
+		mesh.CastShadow = false
+		mesh.Material = Enum.Material.SmoothPlastic
+		table.insert(made, mesh)
+	end
+	for _, mesh in made do
+		mesh.Parent = parent
+	end
+	return true
 end
 
 return RocketKit

@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Launch = require(ReplicatedStorage.Shared.Launch)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -79,21 +80,52 @@ local function travel(player: Player, character: Model, root: BasePart, world: s
 	end)
 end
 
--- Lands a player with a living character on the planet. False if that can't be done.
-function PlanetService.arrive(player: Player): boolean
-	local planet = built
-	local character, root = living(player)
-	if planet == nil or character == nil or root == nil then
-		return false
-	end
-	travel(player, character, root, settings.Name, landingSpot(planet.Site))
-	PlotService.setSpawn(player, planet.Site * CFrame.new(5, 3.2, -12)) -- also after dying there
+local function greet(player: Player)
 	local data = DataService.getData(player)
 	if data and not data.Planet.Visited then
 		data.Planet.Visited = true
 		Remotes.get().Notify:FireClient(player, `Your first steps on {settings.Name}!`, "good")
 	end
+end
+
+-- Moves a player with a living character to `place`, or says no if that can't be done.
+local function bring(player: Player, place: (site: CFrame) -> CFrame): boolean
+	local planet = built
+	local character, root = living(player)
+	if planet == nil or character == nil or root == nil then
+		return false
+	end
+	travel(player, character, root, settings.Name, place(planet.Site))
+	PlotService.setSpawn(player, planet.Site * CFrame.new(5, 3.2, -12)) -- also after dying there
 	return true
+end
+
+-- Lands a player with a living character on the planet. False if that can't be done.
+function PlanetService.arrive(player: Player): boolean
+	if not bring(player, landingSpot) then
+		return false
+	end
+	greet(player)
+	return true
+end
+
+-- For the launch film, in two steps. First the player waits under the platform, so
+-- the ground there loads while the film shows space. The caller keeps them in place.
+function PlanetService.approach(player: Player): boolean
+	return bring(player, function(site)
+		return site * CFrame.new(0, -14, 0)
+	end)
+end
+
+-- Then they stand where the film ends, in front of the lander's ramp.
+function PlanetService.stepOut(player: Player): boolean
+	local done = bring(player, function(site)
+		return site * Launch.Stand * CFrame.new(0, 3.2, 0)
+	end)
+	if done then
+		greet(player)
+	end
+	return done
 end
 
 -- In front of the launch pad on Earth.

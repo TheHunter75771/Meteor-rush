@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
 local EarthShape = require(script.Parent.EarthShape)
 local MeshKit = require(script.Parent.MeshKit)
+local PlanetKit = require(script.Parent.PlanetKit)
 local RocketKit = require(script.Parent.RocketKit)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -476,6 +477,7 @@ end
 -- Earth and the first planet, for the end of a launch (LaunchSpace). Nobody sees
 -- these until then. Both are measured from their own middle.
 local EARTH_SIZE, PLANET_SIZE = 180, 50 -- radius, the same as in make-rocket-kit.py
+local PAINTED_SIZE = 100 -- radius of the painted worlds; the film makes them bigger
 
 local function buildSpace(): Folder
 	local folder = Instance.new("Folder")
@@ -496,18 +498,45 @@ local function buildSpace(): Folder
 		model.Parent = folder
 		return model
 	end
-	-- The meshes are only the sides you see, so the balls inside them are smaller.
+	-- The painted worlds, once they are uploaded. Until then the plain ones do.
 	local sea = Color3.fromRGB(32, 92, 168)
-	local earth = globe("Earth", EARTH_SIZE * 0.97, sea, M.SmoothPlastic)
-	place(earth, "EarthSea", CFrame.identity, sea, M.SmoothPlastic)
-	place(earth, "EarthLand", CFrame.identity, Color3.fromRGB(86, 134, 70), M.SmoothPlastic)
-	local clouds = place(earth, "EarthClouds", CFrame.identity, Color3.fromRGB(244, 247, 250), M.SmoothPlastic)
-	if clouds then
-		clouds.Transparency = 0.2
+	local earth = globe("Earth", PAINTED_SIZE * 0.98, Color3.fromRGB(24, 58, 108), M.SmoothPlastic)
+	if RocketKit.globe(earth, "EarthTile", PAINTED_SIZE) then
+		earth:SetAttribute("Radius", PAINTED_SIZE)
+	else
+		-- The meshes are only the sides you see, so the balls inside them are smaller.
+		earth:ClearAllChildren()
+		local ball = Vector3.one * EARTH_SIZE * 1.94
+		detail(
+			earth,
+			"Globe",
+			ball,
+			CFrame.identity,
+			sea,
+			M.SmoothPlastic,
+			{ Shape = Enum.PartType.Ball, Shadow = false }
+		)
+		place(earth, "EarthSea", CFrame.identity, sea, M.SmoothPlastic)
+		place(earth, "EarthLand", CFrame.identity, Color3.fromRGB(86, 134, 70), M.SmoothPlastic)
+		local clouds = place(earth, "EarthClouds", CFrame.identity, Color3.fromRGB(244, 247, 250), M.SmoothPlastic)
+		if clouds then
+			clouds.Transparency = 0.2
+		end
+		earth:SetAttribute("Radius", EARTH_SIZE)
 	end
-	local planet = globe("Planet", PLANET_SIZE * 0.95, Color3.fromRGB(116, 92, 148), M.Slate)
-	place(planet, "PlanetRock", CFrame.identity, Color3.fromRGB(140, 112, 172), M.Slate)
-	place(planet, "PlanetCrystals", CFrame.identity, Color3.fromRGB(110, 230, 255), M.Neon)
+	local planet = globe("Planet", PAINTED_SIZE * 0.98, Color3.fromRGB(96, 90, 108), M.Slate)
+	if RocketKit.globe(planet, "VesperTile", PAINTED_SIZE) then
+		planet:SetAttribute("Radius", PAINTED_SIZE)
+		planet:SetAttribute("Painted", true)
+	else
+		planet:ClearAllChildren()
+		local ball = Vector3.one * PLANET_SIZE * 1.9
+		local stone = Color3.fromRGB(116, 104, 118)
+		detail(planet, "Globe", ball, CFrame.identity, stone, M.Slate, { Shape = Enum.PartType.Ball, Shadow = false })
+		place(planet, "PlanetRock", CFrame.identity, Color3.fromRGB(134, 122, 134), M.Slate)
+		place(planet, "PlanetCrystals", CFrame.identity, Color3.fromRGB(110, 230, 255), M.Neon)
+		planet:SetAttribute("Radius", PLANET_SIZE)
+	end
 	for _, model in { earth, planet } do
 		for _, part in model:GetChildren() do
 			if part:IsA("BasePart") then
@@ -516,6 +545,33 @@ local function buildSpace(): Folder
 		end
 	end
 	return folder
+end
+
+-- The inside of the capsule, measured from the middle of its floor (LaunchCabin).
+local function buildCabin(): Model
+	local cabin = Instance.new("Model")
+	cabin.Name = "Cabin"
+	local at = CFrame.identity
+	place(cabin, "CabinWall", at, Color3.fromRGB(206, 208, 204), M.Fabric)
+	place(cabin, "CabinFrame", at, Color3.fromRGB(74, 80, 90), M.Metal)
+	place(cabin, "CabinDash", at, Color3.fromRGB(46, 52, 62), M.SmoothPlastic)
+	place(cabin, "CabinSeat", at, Color3.fromRGB(58, 62, 72), M.Fabric)
+	place(cabin, "CabinStraps", at, Color3.fromRGB(214, 110, 40), M.Fabric)
+	return cabin
+end
+
+-- The lander, the same as the one that waits on Vesper (PlanetBuilder), measured from
+-- the ground between its feet. The film shows it on its way there.
+local function buildLander(): Model
+	local lander = Instance.new("Model")
+	lander.Name = "Lander"
+	local at, scale = CFrame.identity, Vector3.one
+	PlanetKit.place(lander, "LanderHull", at, scale, Color3.fromRGB(232, 232, 240), M.SmoothPlastic)
+	PlanetKit.place(lander, "LanderTrim", at, scale, Color3.fromRGB(92, 88, 118), M.Metal)
+	PlanetKit.place(lander, "LanderLegs", at, scale, Color3.fromRGB(206, 122, 58), M.Metal)
+	PlanetKit.place(lander, "LanderGlass", at, scale, Color3.fromRGB(56, 90, 130), M.Glass)
+	PlanetKit.place(lander, "LanderGlow", at, scale, Color3.fromRGB(255, 206, 130), M.Neon)
+	return lander
 end
 
 -- What everyone sees the same ----------------------------------------------------------------
@@ -640,6 +696,8 @@ function RocketBuilder.build(map: Instance)
 		model.Parent = groups
 	end
 	buildSpace().Parent = groups
+	buildCabin().Parent = groups
+	buildLander().Parent = groups
 	groups.Parent = ReplicatedStorage
 
 	local folder = Instance.new("Folder")

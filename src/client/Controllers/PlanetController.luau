@@ -177,8 +177,9 @@ end
 
 -- Arriving and leaving ---------------------------------------------------------------------
 
--- Black for a moment, then the name of the place.
-local function showArrival(name: string, line: string)
+-- Black for a moment, then the name of the place. `smooth` = no black: you watched
+-- yourself land.
+local function showArrival(name: string, line: string, smooth: boolean)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Arrival"
 	gui.IgnoreGuiInset = true
@@ -188,6 +189,7 @@ local function showArrival(name: string, line: string)
 	black.Size = UDim2.fromScale(1, 1)
 	black.BackgroundColor3 = Color3.new()
 	black.BorderSizePixel = 0
+	black.Visible = not smooth
 	black.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local title = Ui.label({
@@ -250,6 +252,21 @@ local function setThere(on: boolean)
 	end
 end
 
+local landing = false
+local refreshNow: (() -> ())? = nil
+
+-- The last act of the launch film plays on the planet itself, so its sky, giant and
+-- light have to be there before the player is (LaunchController).
+function PlanetController.setLanding(on: boolean)
+	if on == landing then
+		return
+	end
+	landing = on
+	if refreshNow then
+		refreshNow()
+	end
+end
+
 function PlanetController.init()
 	wind = Instance.new("Sound")
 	wind.Name = "PlanetWind"
@@ -263,22 +280,28 @@ function PlanetController.init()
 
 	-- Not during the launch film: that has its own sky.
 	local arrivedAt = ""
+	local landed = false -- the film showed the landing
 	local function refresh()
 		local world = player:GetAttribute("World")
-		local on = world == settings.Name and player:GetAttribute("InLaunch") ~= true
+		local flying = player:GetAttribute("InLaunch") == true
+		local on = world == settings.Name and (landing or not flying)
 		if on ~= there then
 			setThere(on)
 		end
-		if player:GetAttribute("InLaunch") == true then
+		if flying then
 			arrivedAt = "" -- landing in the same world again is still an arrival
+			landed = landing
 			return
 		end
 		local name = if on then settings.Name else "Earth"
 		if name ~= arrivedAt and (on or arrivedAt == settings.Name) then
-			showArrival(name, if on then "Low gravity. Rare ores. Watch your step." else "Welcome home")
+			local line = if on then "Low gravity. Rare ores. Watch your step." else "Welcome home"
+			showArrival(name, line, on and landed)
 		end
+		landed = false
 		arrivedAt = name
 	end
+	refreshNow = refresh
 	-- One moment later, so the film has put Earth's sky back first.
 	local function soon()
 		task.defer(refresh)
