@@ -622,13 +622,14 @@ end
 
 -- The steel of a button lies over its own text, so the words go on a label on top.
 -- Scripts keep changing the button's Text and TextColor3 as always.
-local function buttonWords(b: TextButton)
+local function buttonWords(b: TextButton, round: boolean?)
+	local lip = if round then 0 else LIP
 	b.TextTransparency = 1
 	local words = Ui.label({
 		Name = "ButtonText",
 		Text = b.Text,
-		Size = UDim2.new(0.86, 0, 0.8, -LIP),
-		Position = UDim2.new(0.5, 0, 0.5, -LIP / 2),
+		Size = if round then UDim2.fromScale(0.74, 0.44) else UDim2.new(0.86, 0, 0.8, -lip),
+		Position = UDim2.new(0.5, 0, 0.5, -lip / 2),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = b,
 	})
@@ -665,6 +666,36 @@ local function drawButton(b: TextButton)
 	padding.Parent = b
 end
 
+-- A round button, for what a thumb presses while playing. Like the others it is lit from
+-- above, with a bright steel edge, and BackgroundColor3 colors all of it.
+local function drawRound(b: TextButton)
+	Ui.corner(b, 200) -- never more than half of its size
+	Ui.stroke(b, Ui.Colors.Outline, 3)
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new({ gray(0, 1), gray(0.5, 0.92), gray(1, 0.62) })
+	shade.Parent = b
+	local rim = Instance.new("Frame")
+	rim.Name = "Rim"
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.Position = UDim2.fromScale(0.5, 0.5)
+	rim.AnchorPoint = Vector2.new(0.5, 0.5)
+	rim.BackgroundColor3 = Color3.new(1, 1, 1)
+	rim.ZIndex = 0
+	rim.Parent = b
+	Ui.corner(rim, 200)
+	Ui.stroke(rim, Ui.Colors.Steel, 3)
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = 90
+	shine.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.68),
+		NumberSequenceKeypoint.new(0.48, 0.92),
+		NumberSequenceKeypoint.new(0.5, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	shine.Parent = rim
+end
+
 function Ui.button(
 	props: {
 		Name: string,
@@ -674,6 +705,7 @@ function Ui.button(
 		AnchorPoint: Vector2?,
 		Color: Color3?,
 		Quiet: boolean?, -- no sounds, for buttons that are held down
+		Round: boolean?, -- for thumbs on a touch screen
 		Sound: UiSound.Name?, -- when pressed; "Press" if left out, "Pick" for one of several
 		Parent: Instance,
 	}
@@ -691,7 +723,10 @@ function Ui.button(
 	b.AutoButtonColor = true
 	b.Parent = props.Parent
 	Ui.corner(b, 8)
-	if Skin.cover(b, "UiButton") then
+	if props.Round then
+		drawRound(b)
+		buttonWords(b, true)
+	elseif Skin.cover(b, "UiButton") then
 		buttonWords(b)
 	else
 		drawButton(b)

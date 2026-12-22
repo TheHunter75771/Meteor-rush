@@ -142,6 +142,7 @@ local function grow()
 
 	local crystal: Crystal = { Model = model, Ground = ground }
 	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "BloomPrompt"
 	prompt.ObjectText = "Bloom crystal"
 	prompt.ActionText = "Gather"
 	prompt.HoldDuration = settings.HoldTime

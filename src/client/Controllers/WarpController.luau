@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Look = require(script.Parent.Parent.Look)
+local ThumbButtons = require(script.Parent.Parent.ThumbButtons)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
 
@@ -104,6 +105,7 @@ function WarpController.init()
 
 	local button = Ui.button({
 		Name = "WarpButton",
+		Round = Ui.isPhone(),
 		Text = "WARP",
 		Size = UDim2.fromOffset(72, 72),
 		AnchorPoint = Vector2.new(1, 1),
@@ -112,7 +114,13 @@ function WarpController.init()
 	})
 	Ui.onTouch(function(touching)
 		-- On computers it is left of BEAM, above the Coin boosts in the corner.
-		button.Position = if touching then UDim2.new(1, -228, 1, -176) else UDim2.new(1, -200, 1, -138)
+		if touching then
+			ThumbButtons.put(button, "Warp")
+		else
+			ThumbButtons.release(button)
+			button.AnchorPoint = Vector2.new(1, 1)
+			button.Position = UDim2.new(1, -200, 1, -138)
+		end
 		-- On a phone, messages under the giant meteor bar would cover the menu's title.
 		panel.Position = UDim2.new(0.5, 0, 0.5, if touching then 36 else 0)
 	end)
