@@ -239,6 +239,20 @@ Cosmetics.Exclusives = {
 		Sparks = 12,
 		Exclusive = true,
 	},
+	{
+		Id = "SkinRocketeer", -- for finishing the rocket (Config.Rocket.Reward)
+		Kind = "Skin",
+		DisplayName = "Rocketeer",
+		Rarity = "Legendary",
+		Body = rgb(232, 236, 244),
+		BodyMaterial = M.SmoothPlastic,
+		Grip = rgb(206, 62, 40),
+		Glow = rgb(255, 158, 48),
+		GlowMaterial = M.Neon,
+		Light = 12,
+		Sparks = 18,
+		Exclusive = true,
+	},
 } :: { Skin }
 
 Cosmetics.Trails = {

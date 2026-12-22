@@ -281,7 +281,7 @@ local function refreshSigns(signs: { BasePart })
 			local done = Rocket.count(owned)
 			local text = if Rocket.isComplete(owned)
 				then "ROCKET READY FOR LAUNCH DAY"
-				else `{done} OF {#Config.Rocket.Pieces} PIECES BUILT`
+				else `{done} OF {#Config.Rocket.Pieces} BUILT. FINISH IT FOR A SKIN`
 			setText(thing:FindFirstChild("Display"), "Progress", text)
 			continue
 		end

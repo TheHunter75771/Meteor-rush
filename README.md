@@ -264,6 +264,10 @@ then, plain shapes stand in.
 In Studio every piece is unlocked and free, and nothing built there is saved. Set
 `StudioTest = false` under `Config.Rocket` to test the real prices and quests.
 
+Finishing it gives the Rocketeer pickaxe skin and the title "Rocket Builder"
+(`Config.Rocket.Reward`), also to players who finished before that existed. Studio gives and
+saves these two as well.
+
 A finished rocket can be launched from the hatch on the tower's bridge. The launch
 ends on the first planet. Both work only in Studio while `Config.Rocket.Launch.Open`
 is `false`; set it to `true` to open them to players. In Studio, press **L** anywhere
@@ -328,7 +332,8 @@ few percent to refinery Coins while worn; only the worn one counts.
 
 Star Shards come from breaking shower and Golden meteors (with a limit per shower)
 and from daily quests. They are never sold. A shower called with Robux gives none,
-because then shards would count as bought. Studio gives 20 times more, for testing.
+because then shards would count as bought. It has no Golden meteors either, so
+no luck is sold. Studio gives 20 times more, for testing.
 
 A skin needs its pickaxe cut into three meshes (handle, picks, glowing parts). They
 are made by `scripts/make-skin-pieces.py` and go in `meshes\skins`. Double-click

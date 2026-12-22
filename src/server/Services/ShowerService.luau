@@ -53,12 +53,20 @@ local function notifyAll(text: string, kind: string)
 	Remotes.get().Notify:FireAllClients(text, kind)
 end
 
-local function runShower(endsAt: number)
+-- A called shower was paid for, so it has no chance of Golden meteors: Roblox wants the
+-- exact odds of anything random shown before someone buys it.
+local function runShower(endsAt: number, called: boolean)
 	MeteorService.setShowerActive(true)
-	notifyAll("METEOR SHOWER! Blue meteors give 2x ore, Golden give 5x!", "good")
+	notifyAll(
+		if called
+			then `METEOR SHOWER! Every blue meteor gives {Config.Shower.ShowerOreMultiplier}x ore!`
+			else "METEOR SHOWER! Blue meteors give 2x ore, Golden give 5x!",
+		"good"
+	)
 	while Workspace:GetServerTimeNow() < endsAt and not Film.isOn() do
 		if #Players:GetPlayers() > 0 and MeteorService.countActive() < Config.Shower.MaxActive then
-			local kind = if random:NextNumber() < Config.Shower.GoldenChance then "Golden" else "Shower"
+			local golden = not called and random:NextNumber() < Config.Shower.GoldenChance
+			local kind: MeteorService.MeteorKind = if golden then "Golden" else "Shower"
 			if MeteorService.spawn(kind, MeteorService.pickPlot(Config.Shower.MaxActive)) and kind == "Golden" then
 				notifyAll("A GOLDEN meteor is falling!", "good")
 			end
@@ -112,7 +120,7 @@ function ShowerService.init()
 			if called then
 				called.Started = true
 			end
-			runShower(startsAt + Config.Shower.Duration)
+			runShower(startsAt + Config.Shower.Duration, called ~= nil)
 			paidRunning = false
 
 			-- Schedule the next one, start to start.
