@@ -23,6 +23,7 @@ local Grounds = require(script.Parent.VillageGrounds)
 local Kit = require(script.Parent.VillageKit)
 local Meshes = require(script.Parent.VillageMeshes)
 local PlotSigns = require(script.Parent.PlotSigns)
+local WayBuilder = require(script.Parent.WayBuilder)
 local Wear = require(script.Parent.VillageWear)
 local WorldParts = require(script.Parent.WorldParts)
 
@@ -348,6 +349,14 @@ local function buildArch(parent: Instance, degrees: number, plot: number?)
 	-- One side greets people coming in; the other points the way out.
 	local outside = at * CFrame.Angles(0, math.pi, 0)
 	Kit.sign(parent, outside * CFrame.new(0, 16, -0.4), 13, 2.8, "METEOR VILLAGE", Color3.fromRGB(150, 74, 52), 160)
+	-- A board under it, so newcomers know what they can buy here. It hangs clear of heads.
+	local board = outside * CFrame.new(0, 11.4, 0)
+	deco(parent, "ArchBoard", Vector3.new(7.6, 2.8, 0.3), board, Color3.fromRGB(126, 92, 62), M.Wood)
+	for _, x in { -3, 3 } do
+		deco(parent, "ArchChain", Vector3.new(0.12, 0.6, 0.12), board * CFrame.new(x, 1.6, 0), C.DarkTimber, M.Metal)
+	end
+	Kit.sign(parent, board * CFrame.new(1.2, 0, -0.3), 4.8, 1.6, "PICKAXES", Color3.fromRGB(66, 92, 128), 160)
+	WayBuilder.pickaxe(parent, board * CFrame.new(-2.5, -0.1, -0.35), 0.55)
 	local way = Kit.sign(
 		parent,
 		at * CFrame.new(0, if plot then 16.4 else 16, -0.4),

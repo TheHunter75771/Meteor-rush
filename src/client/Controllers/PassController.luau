@@ -115,9 +115,9 @@ local function addRow(
 	card.Parent = parent
 	Ui.chunky(card, 14, 3)
 	local spot = Look.box("Spot", UDim2.fromOffset(48, 46), UDim2.fromOffset(7, 7), Ui.Colors.Well, card)
-	Ui.well(spot)
+	Ui.tile(spot, offer.Color:Lerp(Ui.Colors.Well, 0.3))
 	Ui.picture(PICTURES[offer.Key] or "Coin", {
-		Size = 38,
+		Size = 40,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = spot,

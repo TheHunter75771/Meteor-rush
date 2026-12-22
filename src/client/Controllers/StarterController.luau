@@ -74,7 +74,7 @@ local function addRow(parent: Instance, index: number, about: string, icon: (Ui.
 	)
 	Ui.chunky(row, 16, 3)
 	local disc = Look.box("Disc", UDim2.fromOffset(46, 46), UDim2.fromOffset(9, 8), Look.Night, row)
-	Ui.well(disc)
+	Ui.tile(disc, TEAL:Lerp(Look.Night, 0.3))
 	icon({ Size = 38, Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Parent = disc })
 	Look.leftLabel(row, "About", Vector2.new(width - 78, 18), Vector2.new(66, 36), Ui.Colors.Soft).Text = about
 	return Look.leftLabel(row, "What", Vector2.new(width - 78, 25), Vector2.new(66, 9))
