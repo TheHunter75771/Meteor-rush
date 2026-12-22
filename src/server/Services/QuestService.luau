@@ -139,7 +139,7 @@ local function showTitle(player: Player)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = Color3.fromRGB(255, 208, 110)
 	label.TextStrokeTransparency = 0.4

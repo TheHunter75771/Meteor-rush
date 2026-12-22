@@ -285,7 +285,7 @@ local function buildRow(parent: Instance, index: number, confirm: (number) -> ()
 		Size = UDim2.fromOffset(160, 48),
 		Position = UDim2.new(1, -16, 1, -16),
 		AnchorPoint = Vector2.new(1, 1),
-		Color = Color3.fromRGB(104, 112, 130),
+		Color = Ui.Colors.Off,
 		Parent = row,
 	})
 	playButton.Activated:Connect(function()

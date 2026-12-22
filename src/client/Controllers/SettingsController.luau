@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local Options = require(script.Parent.Parent.Options)
 local SoundMix = require(script.Parent.Parent.SoundMix)
+local Look = require(script.Parent.Parent.Look)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -25,7 +26,7 @@ local player = Players.LocalPlayer
 
 local SettingsController = {}
 
-local WIDTH, HEIGHT = 560, 420
+local WIDTH, HEIGHT = 624, 414
 local ROW_HEIGHT, ROW_GAP = 72, 10
 local SEND_AFTER = 1 -- seconds without a change before the server is told
 
@@ -49,28 +50,28 @@ end
 
 -- The window -----------------------------------------------------------------------
 
-local function row(parent: Instance, index: number, title: string, note: string): Frame
+local function row(parent: Instance, index: number, title: string, note: string, picture: string): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = title
 	frame.Size = UDim2.new(1, -32, 0, ROW_HEIGHT)
-	frame.Position = UDim2.fromOffset(16, 82 + (index - 1) * (ROW_HEIGHT + ROW_GAP))
-	frame.BackgroundColor3 = Ui.Colors.Well
+	frame.Position = UDim2.fromOffset(16, 74 + (index - 1) * (ROW_HEIGHT + ROW_GAP))
+	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Parent = parent
-	Ui.corner(frame, 16)
-	Ui.stroke(frame, Ui.Colors.Outline, 3)
+	Ui.chunky(frame, 16, 3)
+	Look.disc(frame, Look.icon(picture), 52, Vector2.new(10, 10))
 	local name = Ui.label({
 		Name = "Title",
 		Text = title,
-		Size = UDim2.fromOffset(210, 28),
-		Position = UDim2.fromOffset(16, 11),
+		Size = UDim2.fromOffset(226, 28),
+		Position = UDim2.fromOffset(74, 11),
 		Parent = frame,
 	})
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	local small = Ui.label({
 		Name = "Note",
 		Text = note,
-		Size = UDim2.fromOffset(210, 19),
-		Position = UDim2.fromOffset(16, 42),
+		Size = UDim2.fromOffset(226, 19),
+		Position = UDim2.fromOffset(74, 42),
 		Color = Ui.Colors.Soft,
 		Parent = frame,
 	})
@@ -79,8 +80,15 @@ local function row(parent: Instance, index: number, title: string, note: string)
 end
 
 -- Minus, ten little bars, plus.
-local function volumeRow(parent: Instance, index: number, title: string, note: string, key: "Effects" | "Nature")
-	local frame = row(parent, index, title, note)
+local function volumeRow(
+	parent: Instance,
+	index: number,
+	title: string,
+	note: string,
+	picture: string,
+	key: "Effects" | "Nature"
+)
+	local frame = row(parent, index, title, note, picture)
 	local function step(name: string, text: string, x: number, by: number)
 		Ui.button({
 			Name = name,
@@ -99,16 +107,19 @@ local function volumeRow(parent: Instance, index: number, title: string, note: s
 	end
 	step("Less", "-", -226, -1)
 	step("More", "+", -12, 1)
+	local meter = Look.box("Meter", UDim2.fromOffset(154, 44), UDim2.new(1, -222, 0.5, 0), Look.Night, frame)
+	meter.AnchorPoint = Vector2.new(0, 0.5)
+	Ui.well(meter)
 	local bars: { Frame } = {}
 	for i = 1, Settings.STEPS do
 		local bar = Instance.new("Frame")
 		bar.Name = "Bar" .. i
 		bar.AnchorPoint = Vector2.new(0, 0.5)
 		bar.Size = UDim2.fromOffset(11, 32)
-		bar.Position = UDim2.new(1, -216 + (i - 1) * 14.4, 0.5, 0)
+		bar.Position = UDim2.new(0, 7 + (i - 1) * 14.2, 0.5, 0)
 		bar.BorderSizePixel = 0
-		bar.Parent = frame
-		Ui.corner(bar, 5)
+		bar.Parent = meter
+		Ui.tube(bar, 3)
 		table.insert(bars, bar)
 	end
 	Options.onChanged(function(settings)
@@ -123,11 +134,12 @@ local function choiceRow(
 	parent: Instance,
 	index: number,
 	title: string,
+	picture: string,
 	notes: { [string]: string },
 	key: string,
 	choices: { string }
 )
-	local frame = row(parent, index, title, "")
+	local frame = row(parent, index, title, "", picture)
 	local buttons: { [string]: TextButton } = {}
 	for i, choice in choices do
 		local button = Ui.button({
@@ -168,39 +180,17 @@ local function build(): Frame
 	Ui.chunky(frame, 24, 5)
 	Ui.fit(frame)
 
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, -92, 0, 58)
-	header.Position = UDim2.fromOffset(10, 10)
-	header.BackgroundColor3 = Ui.Colors.Accent
-	header.Parent = frame
-	Ui.chunky(header, 18, 3)
-	Ui.label({
-		Name = "Title",
-		Text = "Settings",
-		Size = UDim2.new(1, -28, 0, 38),
-		Position = UDim2.fromOffset(14, 10),
-		Parent = header,
-	})
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(60, 58),
-		Position = UDim2.new(1, -12, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = frame,
-	}).Activated
-		:Connect(SettingsController.close)
+	Look.header(frame, "Settings", Ui.Colors.Accent, Ui.gearIcon)
+	Look.close(frame, SettingsController.close)
 
-	volumeRow(frame, 1, "Sound effects", "Mining, steps, machines", "Effects")
-	volumeRow(frame, 2, "Nature sounds", "Wind, rain, birds, thunder", "Nature")
-	choiceRow(frame, 3, "Graphics", {
+	volumeRow(frame, 1, "Sound effects", "Mining, steps, machines", "Sound", "Effects")
+	volumeRow(frame, 2, "Nature sounds", "Wind, rain, birds, thunder", "Forest", "Nature")
+	choiceRow(frame, 3, "Graphics", "Screen", {
 		Auto = "Fits your device",
 		Low = "Smoother on phones",
 		Full = "Everything on",
 	}, "Graphics", { "Auto", "Low", "Full" })
-	choiceRow(frame, 4, "UI size", {
+	choiceRow(frame, 4, "UI size", "Gear", {
 		Small = "More room to see",
 		Normal = "Buttons and text",
 		Big = "Easier to read",

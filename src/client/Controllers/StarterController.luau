@@ -35,7 +35,7 @@ local LEFT = 250 -- how wide the picture is
 local ROW_HEIGHT, GAP = 62, 8
 local TOP = 74
 local BUNDLE = Config.StarterBundle
-local TEAL = Color3.fromRGB(28, 160, 152)
+local TEAL = Color3.fromRGB(24, 134, 128)
 
 local panel: Frame? = nil
 local onOpen: () -> () = function() end
@@ -74,8 +74,8 @@ local function addRow(parent: Instance, index: number, about: string, icon: (Ui.
 	)
 	Ui.chunky(row, 16, 3)
 	local disc = Look.box("Disc", UDim2.fromOffset(46, 46), UDim2.fromOffset(9, 8), Look.Night, row)
-	Ui.corner(disc, 23)
-	icon({ Size = 32, Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Parent = disc })
+	Ui.well(disc)
+	icon({ Size = 38, Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Parent = disc })
 	Look.leftLabel(row, "About", Vector2.new(width - 78, 18), Vector2.new(66, 36), Ui.Colors.Soft).Text = about
 	return Look.leftLabel(row, "What", Vector2.new(width - 78, 25), Vector2.new(66, 9))
 end
@@ -125,16 +125,7 @@ function StarterController.init()
 	panel = frame
 
 	Look.header(frame, BUNDLE.DisplayName, TEAL, CosmeticIcons.gift)
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(50, 50),
-		Position = UDim2.new(1, -10, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = frame,
-	}).Activated
-		:Connect(StarterController.close)
+	Look.close(frame, StarterController.close)
 
 	local listHeight = 3 * ROW_HEIGHT + 2 * GAP
 	local scene = Look.scene(frame, Vector2.new(LEFT, listHeight), Vector2.new(14, TOP), {
