@@ -19,7 +19,7 @@
 		SaveSlot (RemoteFunction)   (action: "List" | "Play" | "Erase" | "Restore", slot: number?) -> (ok: boolean, message: string, slots: { SlotInfo }) -- main menu only
 		Cosmetic (RemoteFunction)   (action: "Buy" | "Wear" | "TakeOff", id: string) -> (ok: boolean, message: string)
 		                            (action: "OpenCrate") -> (ok: boolean, message: string, skinId: string?, shardsBack: number?)
-		Claim (RemoteFunction)      (what: "Offline" | "Streak") -> (ok: boolean, message: string) -- collect a reward that is waiting
+		Claim (RemoteFunction)      (what: "Offline" | "Streak" | "Playtime") -> (ok: boolean, message: string) -- collect a reward that is waiting
 		UpgradeDrones (RemoteFunction) (upgradeId: string, level: number) -> (ok: boolean, message: string) -- level = the level the player has now
 		RedeemCode (RemoteFunction) (code: string) -> (ok: boolean, message: string)
 		BuyPass (RemoteEvent)       (key: string) -- the Key of a pass or a product; the server opens Roblox's purchase window

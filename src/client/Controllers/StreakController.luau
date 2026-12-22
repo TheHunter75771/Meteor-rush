@@ -51,12 +51,6 @@ local function short(n: number): string
 	return Ui.formatNumber(n)
 end
 
-local function describeWait(seconds: number): string
-	local minutes = math.ceil(seconds / 60)
-	local hours = math.floor(minutes / 60)
-	return if hours > 0 then `{hours} h {minutes % 60} min` else `{minutes} min`
-end
-
 local function buildTile(parent: Instance, day: number): Tile
 	local frame = Instance.new("Frame")
 	frame.Name = "Day" .. day
@@ -259,7 +253,7 @@ function StreakController.init()
 			claim.Text = `Collect day {taken + 1}`
 			claim.BackgroundColor3 = Ui.Colors.Good
 		else
-			claim.Text = `Next in {describeWait(Streaks.untilTomorrow())}`
+			claim.Text = `Next in {Ui.formatWait(Streaks.untilTomorrow())}`
 			claim.BackgroundColor3 = Ui.Colors.Off
 		end
 	end

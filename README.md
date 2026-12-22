@@ -77,9 +77,10 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
-| Change how small free Coins (away, daily, codes) stay for new players | `Config.FreeCoins` |
+| Change how small free Coins (away, daily, playtime, codes) stay for new players | `Config.FreeCoins` |
 | Change what players earn while away | `Config.Offline` |
 | Change the daily rewards | `Config.Streak` |
+| Change the playtime prizes, or turn them off (`Enabled = false`) | `Config.Playtime` |
 | Add a code for players to type in | Not in this file: see [Codes](#codes) |
 | Change what the machines cost or give | `Config.Upgrades` (the ones with `InRefinery`) |
 | Make each refined ore worth more | `Config.Refinery.CoinsPerOre` |

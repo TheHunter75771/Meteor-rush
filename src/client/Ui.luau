@@ -970,6 +970,19 @@ function Ui.onFocus(listener: (boolean) -> ())
 	table.insert(focusListeners, listener)
 end
 
+-- Like "4:05".
+function Ui.formatClock(seconds: number): string
+	local s = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- Like "5 h 12 min", rounded up to whole minutes.
+function Ui.formatWait(seconds: number): string
+	local minutes = math.ceil(seconds / 60)
+	local hours = minutes // 60
+	return if hours > 0 then `{hours} h {minutes % 60} min` else `{minutes} min`
+end
+
 -- 950, 12.5K, 3.4M: for places where a long number has no room.
 function Ui.shortNumber(n: number): string
 	for _, step in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } :: { { any } } do

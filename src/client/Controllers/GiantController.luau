@@ -214,7 +214,7 @@ function GiantController.init()
 		local left = getNumber("GiantTime") - Workspace:GetServerTimeNow()
 		local layer = layers[getNumber("GiantLayer")]
 		local helpers = getNumber("GiantHelpers")
-		panel.Time.Text = EventChip.formatTime(left)
+		panel.Time.Text = Ui.formatClock(left)
 		chip.set("Giant meteor", left, getSpot(), Config.Giant.CraterWidth)
 
 		if phase == "Warning" then

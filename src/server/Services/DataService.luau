@@ -104,6 +104,11 @@ export type PlayerData = {
 		Last: number, -- the day the last daily reward was taken (0 = never)
 		Count: number, -- rewards taken without a break
 	},
+	Playtime: { -- the playtime prizes (see Shared/Playtime)
+		Day: number, -- the day the rest is about (0 = never)
+		Seconds: number, -- played on that day
+		Taken: number, -- prizes collected on that day
+	},
 	Codes: { [string]: number }, -- codes used -> when (Unix time)
 	BoostLeft: number, -- seconds of the bought Coin boost left; runs only while playing
 	Receipts: { [string]: number }, -- purchases already given (purchase id -> when), so none is given twice
@@ -161,6 +166,7 @@ local SHARED = {
 	Erased = {},
 	Cosmetics = { Shards = 0, Owned = {}, Worn = { Skin = "", Trail = "", Paint = "", Drone = "" }, Daily = {} },
 	Streak = { Last = 0, Count = 0 },
+	Playtime = { Day = 0, Seconds = 0, Taken = 0 },
 	Codes = {},
 	BoostLeft = 0,
 	Receipts = {},
