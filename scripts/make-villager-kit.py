@@ -30,6 +30,9 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("refinery_kit", HERE / "make-refinery-kit.py")
 kit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kit)
+spec = importlib.util.spec_from_file_location("paint", HERE / "paint.py")
+paint = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(paint)
 
 kit.OUT = HERE.parent / "meshes" / "villagers"
 kit.SIZES = HERE.parent / "src" / "shared" / "VillagerPieces.luau"
@@ -1932,6 +1935,100 @@ def BasketGoods(m, r):  # apples
         a, far = i * 2.4, 0.09 * math.sqrt(i)
         at = (math.cos(a) * far, -0.72 + 0.1 * (1 - far * 2.5) + r.uniform(-0.02, 0.02), math.sin(a) * far * 1.4)
         m.revolve([(0, -0.1), (0.07, -0.09), (0.125, 0), (0.1, 0.09), (0.03, 0.1), (0, 0.07)], at, 9)
+
+
+# --- Light, blush and wear (see paint.py) ------------------------------------------------
+
+
+def near(p, at, size):
+    """1 at a point, fading to 0 about `size` studs away. The same on both sides of the body."""
+    q = (np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], axis=1) - np.array(at)) / np.array(size)
+    return np.exp(-(q**2).sum(axis=1))
+
+
+def tinted(amount, color):
+    return 1 - np.clip(amount, 0, 1)[:, None] * (1 - np.array(color))
+
+
+RED, SHADE, GOLD, BEARD = (0.97, 0.7, 0.66), (0.8, 0.66, 0.68), (1, 0.95, 0.84), (0.66, 0.66, 0.7)
+
+
+def face(man, old):
+    def skin(p, n):
+        warm = 0.75 * near(p, (0.27, 0.63, -0.34), (0.15, 0.13, 0.25)) + 0.6 * near(p, (0, 0.665, -0.6), (0.09, 0.07, 0.1))
+        warm += 0.7 * near(p, (0.53, 0.74, 0.06), (0.06, 0.2, 0.2)) + 0.3 * near(p, (0, 0.36, -0.42), (0.12, 0.08, 0.12))
+        warm += 0.35 * near(p, (0, 0.47, -0.45), (0.17, 0.07, 0.14))
+        dark = (0.75 if old else 0.45) * near(p, (EYE_X, EYE_Y - 0.13, EYE_Z), (0.1, 0.045, 0.14))
+        dark += 0.55 * near(p, (EYE_X, EYE_Y + 0.1, EYE_Z), (0.12, 0.05, 0.14))
+        dark += 0.4 * np.clip(0.42 - p[:, 1], 0, 0.3) / 0.3 * (p[:, 2] < 0.2)  # under the chin
+        color = tinted(warm, RED) * tinted(dark, SHADE) * tinted(0.6 * near(p, (0, 1.12, -0.4), (0.3, 0.16, 0.3)), GOLD)
+        if man:
+            jaw = np.clip((0.62 - p[:, 1]) / 0.12, 0, 1) * np.clip((p[:, 1] - 0.22) / 0.12, 0, 1) * np.clip((0.02 - p[:, 2]) / 0.2, 0, 1)
+            jaw *= 1 - near(p, (0, 0.47, -0.47), (0.1, 0.035, 0.1))
+            color = color * tinted(jaw * (0.55 + 0.3 * paint.blotches(p, 0.045)), BEARD)
+        if old:  # age spots
+            color = color * tinted(0.8 * np.clip(paint.blotches(p, 0.09, 4) * 5 - 3.9, 0, 1), (0.78, 0.68, 0.6))
+        return color
+    return skin
+
+
+def hand_skin(p, n):
+    joints = np.clip((-0.24 - p[:, 1]) / 0.1, 0, 1) * 0.35 + 0.4 * near(p, (0.05, -0.27, 0), (0.05, 0.05, 0.2))
+    return tinted(joints, RED)
+
+
+def strands(p, n):
+    """Thin light and dark lines from the crown down."""
+    way = np.stack([np.arctan2(p[:, 0], p[:, 2] - 0.05) * 7, p[:, 1] * 1.1, np.hypot(p[:, 0], p[:, 2]) * 2], axis=1)
+    lines = 0.6 * paint.blotches(way, 0.55, 3) + 0.4 * paint.blotches(way, 0.23, 9)
+    light = 0.62 + 0.46 * np.clip(lines * 1.7 - 0.35, 0, 1)
+    return light[:, None] * tinted(np.clip(lines - 0.5, 0, 0.5), (1, 0.9, 0.75))
+
+
+def eye_white(p, n):  # the lid shades the top of the eye, and the corners are pink
+    lid = np.clip((p[:, 1] - EYE_Y - 0.01) / 0.05, 0, 1) * 0.5
+    side = np.clip((np.abs(np.abs(p[:, 0]) - EYE_X) - 0.04) / 0.05, 0, 1) * 0.5
+    return tinted(lid, (0.55, 0.55, 0.62)) * tinted(side, (0.95, 0.72, 0.68))
+
+
+def iris(p, n):  # darker under the lid and lighter below, like light falling through it
+    return (0.62 + 0.38 * np.clip((EYE_Y + 0.035 - p[:, 1]) / 0.07, 0, 1))[:, None] * np.ones((1, 3))
+
+
+SKIN = dict(reach=0.3, shadow=0.6, tone=0, blotch=0.05, size=0.12, folds=0.07)
+CLOTH = dict(reach=0.4, shadow=0.7, tone=0, blotch=0.2, size=0.42, folds=0.24)
+LEATHER = dict(reach=0.25, shadow=0.7, tone=0.05, blotch=0.34, size=0.16, folds=0.22)
+HAIR = dict(reach=0.35, shadow=0.75, tone=0.08, blotch=0.05, size=0.3, folds=0.2, extra=strands)
+FLAT = dict(reach=0.1, shadow=0.2, tone=0.08, blotch=0.16, size=0.2)
+WOOD = dict(reach=0.2, shadow=0.7, tone=0.2, tint=0.05, blotch=0.3, size=0.2)
+PAINTS = [
+    (("EyeShine", "Pupils", "Lashes", "TrimIris"), None),
+    (("EyeWhites",), dict(FLAT, shadow=0, tone=0, blotch=0, extra=eye_white)),
+    (("Iris",), dict(FLAT, shadow=0, tone=0, blotch=0, extra=iris)),
+    (("HeadMan", "HeadBroad"), dict(SKIN, extra=face(True, False))),
+    (("HeadOld",), dict(SKIN, extra=face(False, True), blotch=0.1)),
+    (("Head",), dict(SKIN, extra=face(False, False))),
+    (("HandOpen", "HandGrip"), dict(SKIN, reach=0.09, extra=hand_skin)),
+    (("Forearm",), SKIN),
+    (("Hair", "Beard", "Moustache"), HAIR),
+    (("TrimSole", "TrimBuckle", "Buckle"), FLAT),
+    (("Boot",), dict(LEATHER, dirt=0.35, dirt_high=0.3)),
+    (("Belt", "Satchel", "Suspenders"), LEATHER),
+    (("Skirt", "Shin", "ApronLong"), dict(CLOTH, dirt=0.32, dirt_high=0.45)),
+    (("Trim",), FLAT),
+    (("Basket", "HandBasket", "Staff", "Broom", "Hammer", "Mug", "HatStraw", "Hoe"), WOOD),
+]
+
+
+def color(name, mesh):
+    style = next((style for starts, style in PAINTS if name.startswith(starts)), CLOTH)
+    if style is None:
+        return False
+    paint.paint(mesh, sum(map(ord, name)), **style)
+    return True
+
+
+kit.PAINT = color
 
 
 if __name__ == "__main__":

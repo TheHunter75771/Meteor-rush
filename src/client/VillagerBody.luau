@@ -24,6 +24,7 @@ local ALONG = CFrame.Angles(0, math.rad(90), 0) -- points a round part along the
 local BAMBOO = Color3.fromRGB(196, 158, 92)
 local TURN = CFrame.Angles(0, math.rad(Config.Refinery.MeshTurn), 0)
 local M = Enum.Material
+local CLOTH = M.Plaster -- a fine, dull weave. Fabric turns every color nearly black
 local BLACK = Color3.new(0, 0, 0)
 local WHITE = Color3.fromRGB(236, 233, 226)
 local PUPIL = Color3.fromRGB(22, 18, 18)
@@ -110,7 +111,7 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		local p = (kit:FindFirstChild(piece) :: BasePart):Clone()
 		p.Size = info.Size * by
 		p.Color = color
-		p.Material = material or M.Fabric
+		p.Material = material or CLOTH
 		p.CastShadow = not detail and info.Size.Magnitude > 1
 		local fine = detail and piece:sub(1, 4) == "Trim" and not PATTERNS[piece]
 		addPart(limb, p, (offset or CFrame.identity) * CFrame.new(info.Middle * by) * TURN, detail, fine)
@@ -226,7 +227,7 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		trim("Body", "Braces", BRASS, M.Metal, wide)
 	end
 	if look.Apron then
-		local cloth = if look.LeatherApron then M.Leather else M.Fabric
+		local cloth = if look.LeatherApron then M.Leather else CLOTH
 		add("Body", "ApronBib", look.Apron, cloth, fitted)
 		add("Hips", if look.Dress then "ApronLong" else "ApronShort", look.Apron, cloth, wide)
 		local seam = if look.LeatherApron then STRAW else look.Apron:Lerp(BLACK, 0.45)
@@ -364,7 +365,7 @@ function VillagerBody.build(look: VillagerTypes.Look, addPart: VillagerTypes.Add
 		-- Cork above and below the hands, and a brass reel under the rod.
 		round("Tool", 0.95, 0.17, CFrame.new(0, 0, 0.15) * ALONG, CORK, M.Sand)
 		round("Tool", 0.1, 0.19, CFrame.new(0, 0, -0.36) * ALONG, BRASS, M.Metal)
-		round("Tool", 0.14, 0.24, CFrame.new(0, -0.22, -0.62), LINEN, M.Fabric)
+		round("Tool", 0.14, 0.24, CFrame.new(0, -0.22, -0.62), LINEN, CLOTH)
 		for _, x in { -0.09, 0.09 } do
 			round("Tool", 0.03, 0.34, CFrame.new(x, -0.22, -0.62), BRASS, M.Metal)
 		end

@@ -114,7 +114,7 @@ local ICONS: { [string]: (parent: Instance, at: CFrame) -> () } = {
 	end,
 	BackpackShop = function(parent, at)
 		local cloth = Color3.fromRGB(158, 104, 222)
-		deco(parent, "IconBag", Vector3.new(4, 4.4, 0.9), at * CFrame.new(0, -0.4, 0), cloth, M.Fabric)
+		deco(parent, "IconBag", Vector3.new(4, 4.4, 0.9), at * CFrame.new(0, -0.4, 0), cloth, M.Plaster)
 		deco(parent, "IconFlap", Vector3.new(4.4, 1.6, 1.1), at * CFrame.new(0, 1.4, -0.05), C.DarkTimber, M.Leather)
 		deco(parent, "IconPocket", Vector3.new(2.8, 1.6, 0.5), at * CFrame.new(0, -1.5, -0.5), C.Timber, M.Leather)
 		deco(parent, "IconBuckle", Vector3.new(0.8, 0.8, 0.3), at * CFrame.new(0, 0.6, -0.7), GOLD, M.Metal)
@@ -195,10 +195,10 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 				deco(
 					parent,
 					"RackPeg",
-					Vector3.new(0.3, 0.3, 1),
+					Vector3.new(0.18, 0.18, 0.9),
 					panel * CFrame.new(side * 0.6, 0.9, -0.5),
-					C.Iron,
-					M.Metal
+					C.DarkTimber,
+					M.SmoothPlastic
 				)
 			end
 			local spot = marker(parent, "PickaxeDisplay", "DisplaySpot", panel * CFrame.new(0, 0, -0.9))
@@ -260,9 +260,9 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 		end
 		-- Rolls of cloth stacked at the side.
 		local rolls = back * CFrame.new(-15.4, 0.15, -6)
-		if Meshes.place(parent, "ClothBolts", rolls, Color3.fromRGB(168, 84, 78), M.Fabric, Vector3.one * 1.5) then
+		if Meshes.place(parent, "ClothBolts", rolls, Color3.fromRGB(168, 84, 78), M.Plaster, Vector3.one * 1.5) then
 			local more = back * CFrame.new(15.6, 0.15, -6)
-			Meshes.place(parent, "ClothBolts", more, Color3.fromRGB(84, 118, 158), M.Fabric, Vector3.one * 1.5)
+			Meshes.place(parent, "ClothBolts", more, Color3.fromRGB(84, 118, 158), M.Plaster, Vector3.one * 1.5)
 			return
 		end
 		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(90, 140, 200), Color3.fromRGB(220, 180, 90) } do
@@ -272,7 +272,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 				Vector3.new(5, 1.3, 1.3),
 				back * CFrame.new(-16, 1.4 + (i // 3) * 1.2, -5.4 - (i % 2) * 1.35) * CFrame.new((i // 3) * 0.6, 0, 0),
 				color,
-				M.Fabric,
+				M.Plaster,
 				Enum.PartType.Cylinder
 			)
 		end
@@ -333,7 +333,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 				"Curtain",
 				if side < 0 then rail else rail * CFrame.Angles(0, math.pi, 0),
 				Color3.fromRGB(128, 34, 46),
-				M.Fabric,
+				M.Plaster,
 				Vector3.new(0.9, 1.05, 1)
 			)
 			for i = 0, if hung then -1 else 3 do
@@ -343,7 +343,7 @@ local FITTINGS: { [string]: (parent: Instance, back: CFrame) -> () } = {
 					Vector3.new(1.3, 9.4, 0.7 + (i % 2) * 0.4),
 					back * CFrame.new(side * (11.4 - i * 1.25), 5.3, -0.9),
 					Color3.fromRGB(150, 36, 52):Lerp(Color3.new(), (i % 2) * 0.18),
-					M.Fabric
+					M.Plaster
 				)
 			end
 			pillar(parent, "Pedestal", 3.6, 2.2, back * CFrame.new(side * 5.4, 2.6, -4), WHITE, M.Marble)
@@ -422,7 +422,7 @@ local COUNTER_GOODS: { [string]: (parent: Instance, top: CFrame) -> () } = {
 		for i, color in { Color3.fromRGB(168, 84, 78), Color3.fromRGB(204, 180, 120), Color3.fromRGB(84, 118, 158) } do
 			local pile = top * CFrame.new(-6.6 - i * 2.5, 0, 0) * CFrame.Angles(0, i * 0.3 - 0.6, 0)
 			local by = Vector3.new(0.9, 0.75 + (i % 2) * 0.35, 0.9)
-			folded = Meshes.place(parent, "FoldedCloth", pile, color, M.Fabric, by) ~= nil
+			folded = Meshes.place(parent, "FoldedCloth", pile, color, M.Plaster, by) ~= nil
 		end
 		for i, color in { Color3.fromRGB(196, 90, 90), Color3.fromRGB(230, 200, 110), Color3.fromRGB(90, 140, 200) } do
 			if not folded then
@@ -432,12 +432,12 @@ local COUNTER_GOODS: { [string]: (parent: Instance, top: CFrame) -> () } = {
 					Vector3.new(2.4, 0.42, 1.7),
 					top * CFrame.new(-9, i * 0.42 - 0.2, 0) * CFrame.Angles(0, i * 0.12 - 0.2, 0),
 					color,
-					M.Fabric
+					M.Plaster
 				)
 			end
 			local spool = top * CFrame.new(7.6 + i * 0.9, 0.5, (i % 2) * 0.6 - 0.3)
 			pillar(parent, "Spool", 1, 0.7, spool, C.Plank, M.Wood)
-			pillar(parent, "Thread", 0.7, 0.82, spool, color, M.Fabric)
+			pillar(parent, "Thread", 0.7, 0.82, spool, color, M.Plaster)
 		end
 	end,
 	UpgradeShop = function(parent, top)
@@ -507,19 +507,19 @@ local WARES: { [string]: { Ware } } = {
 		{ Piece = "Ingots", Color = Color3.fromRGB(176, 108, 72), Material = M.Metal },
 	},
 	BackpackShop = {
-		{ Piece = "FoldedCloth", Color = Color3.fromRGB(168, 84, 78), Material = M.Fabric },
-		{ Piece = "ClothBolts", Color = Color3.fromRGB(120, 100, 140), Material = M.Fabric },
-		{ Piece = "FoldedCloth", Color = Color3.fromRGB(204, 180, 120), Material = M.Fabric },
+		{ Piece = "FoldedCloth", Color = Color3.fromRGB(168, 84, 78), Material = M.Plaster },
+		{ Piece = "ClothBolts", Color = Color3.fromRGB(120, 100, 140), Material = M.Plaster },
+		{ Piece = "FoldedCloth", Color = Color3.fromRGB(204, 180, 120), Material = M.Plaster },
 		{ Piece = "WallJars", Color = OCHRE, Material = M.Slate },
 	},
 	UpgradeShop = {
-		{ Piece = "Books", Color = INK, Material = M.Fabric },
+		{ Piece = "Books", Color = INK, Material = M.Plaster },
 		{ Piece = "WallJars", Color = OCHRE, Material = M.Slate },
 		{ Piece = "Ingots", Color = Color3.fromRGB(176, 108, 72), Material = M.Metal },
-		{ Piece = "Books", Color = LEATHER, Material = M.Fabric },
+		{ Piece = "Books", Color = LEATHER, Material = M.Plaster },
 	},
 	PassShop = {
-		{ Piece = "Books", Color = LEATHER, Material = M.Fabric },
+		{ Piece = "Books", Color = LEATHER, Material = M.Plaster },
 		{ Piece = "Trophy", Color = Color3.fromRGB(214, 168, 72), Material = M.Metal },
 		{ Piece = "WallJars", Color = INK, Material = M.Slate },
 		{ Piece = "CoinHeap", Color = Color3.fromRGB(214, 168, 72), Material = M.Metal },
@@ -562,8 +562,8 @@ local function sideShelves(parent: Instance, floor: CFrame, reach: number, shop:
 		end
 	end
 	-- A round rug behind the counter.
-	pillar(parent, "Rug", 0.12, 10, floor * CFrame.new(0, 0.2, 1.5), color, M.Fabric)
-	pillar(parent, "Rug", 0.14, 7.6, floor * CFrame.new(0, 0.22, 1.5), color:Lerp(WHITE, 0.55), M.Fabric)
+	pillar(parent, "Rug", 0.12, 10, floor * CFrame.new(0, 0.2, 1.5), color, M.Plaster)
+	pillar(parent, "Rug", 0.14, 7.6, floor * CFrame.new(0, 0.22, 1.5), color:Lerp(WHITE, 0.55), M.Plaster)
 end
 
 -- Turns the bare inside of a shop into a room: boards up to shoulder height with a
@@ -661,7 +661,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 					Vector3.one * 1.1,
 					basket * CFrame.new(math.cos(j * 2.1) * 0.5, 1.8, math.sin(j * 2.1) * 0.5),
 					color,
-					M.Fabric,
+					M.Plaster,
 					BALL
 				)
 			end
@@ -731,7 +731,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 				Vector3.new(2.4, 6.6, 0.15),
 				pole * CFrame.new(1.3, 8.2, 0),
 				if i == 1 then Color3.fromRGB(158, 62, 62) else Color3.fromRGB(214, 146, 40),
-				M.Fabric
+				M.Plaster
 			)
 			deco(
 				parent,
@@ -739,7 +739,7 @@ local OUTSIDE: { [string]: (parent: Instance, at: CFrame) -> () } = {
 				Vector3.new(1, 1, 0.2),
 				pole * CFrame.new(1.3, 9, -0.05) * CFrame.Angles(0, 0, math.rad(45)),
 				WHITE,
-				M.Fabric
+				M.Plaster
 			)
 		end
 	end,
@@ -884,9 +884,9 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		Vector3.new(6, 2.4, 0.2),
 		base * CFrame.new(0, 2.1, front - 0.45),
 		Kit.faded(shop.Color, 0.25),
-		M.Fabric
+		M.Plaster
 	)
-	deco(model, "CounterClothTrim", Vector3.new(6, 0.35, 0.25), base * CFrame.new(0, 1, front - 0.45), GOLD, M.Fabric)
+	deco(model, "CounterClothTrim", Vector3.new(6, 0.35, 0.25), base * CFrame.new(0, 1, front - 0.45), GOLD, M.Plaster)
 	-- Coins, scales and an open ledger on the counter.
 	local till = base * CFrame.new(5.6, 3.4, front + 0.5)
 	if Meshes.place(model, "CoinHeap", till, Color3.fromRGB(214, 168, 72), M.Metal) then
@@ -894,7 +894,7 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 		Meshes.place(model, "Scales", scales, Color3.fromRGB(168, 130, 70), M.Metal, Vector3.one * 0.95)
 		-- The shopkeeper reads it, so it faces in.
 		local book = base * CFrame.new(-5.4, 3.4, front + 0.6) * CFrame.Angles(0, math.rad(12), 0)
-		Meshes.place(model, "Ledger", book, Color3.fromRGB(226, 214, 184), M.Fabric)
+		Meshes.place(model, "Ledger", book, Color3.fromRGB(226, 214, 184), M.Plaster)
 	else
 		deco(
 			model,
@@ -956,8 +956,8 @@ function VillageBuildings.shop(folder: Instance, at: CFrame, shop: Shops.Shop, r
 	paneling(model, base, W, D, OPEN)
 	OUTSIDE[shop.Id](model, at * CFrame.new(W / 2 + 4, 0, front + 1))
 	-- A welcome mat in front of the counter shows where to stand.
-	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), Kit.faded(shop.Color), M.Fabric)
-	deco(model, "MatTrim", Vector3.new(9.8, 0.16, 4.8), at * CFrame.new(0, 0.42, front - 3.4), GOLD, M.Fabric)
+	deco(model, "Mat", Vector3.new(9, 0.2, 4), at * CFrame.new(0, 0.45, front - 3.4), Kit.faded(shop.Color), M.Plaster)
+	deco(model, "MatTrim", Vector3.new(9.8, 0.16, 4.8), at * CFrame.new(0, 0.42, front - 3.4), GOLD, M.Plaster)
 
 	-- Goods stacked outside.
 	Kit.barrel(model, at * CFrame.new(-W / 2 - 1.6, 0, front - 1.6), shop.Color)
@@ -1362,7 +1362,7 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 	for i = 0, 3 do
 		local arm = hub * CFrame.Angles(0, 0, i * math.pi / 2)
 		if Meshes.place(blades, "MillSail", arm * CFrame.new(0, 0, -0.3), C.Timber, M.Wood) then
-			Meshes.place(blades, "MillCloth", arm * CFrame.new(0, 0, -0.3), Color3.fromRGB(226, 216, 194), M.Fabric)
+			Meshes.place(blades, "MillCloth", arm * CFrame.new(0, 0, -0.3), Color3.fromRGB(226, 216, 194), M.Plaster)
 			continue
 		end
 		deco(blades, "Arm", Vector3.new(0.6, 14, 0.5), arm * CFrame.new(0, 7.4, -0.3), C.Timber, M.Wood)
@@ -1372,7 +1372,7 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 			Vector3.new(3.4, 10.4, 0.15),
 			arm * CFrame.new(1.8, 8.8, -0.2) * CFrame.Angles(0, math.rad(12), 0),
 			WHITE,
-			M.Fabric
+			M.Plaster
 		)
 		for j = 0, 3 do
 			deco(
@@ -1397,7 +1397,7 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 	for i, spot in { { 6.4, -7.6, 2.4 }, { 8.4, -5.8, 2.1 }, { 6.6, -9.8, 1.9 } } do
 		local sack = at * CFrame.new(spot[1], 0, spot[2]) * CFrame.Angles(0, i * 2, 0)
 		local canvas = Color3.fromRGB(186, 164, 124)
-		if Meshes.place(model, "Sack", sack, canvas, M.Fabric, Vector3.one * spot[3] / 2) then
+		if Meshes.place(model, "Sack", sack, canvas, M.Plaster, Vector3.one * spot[3] / 2) then
 			continue
 		end
 		deco(
@@ -1406,7 +1406,7 @@ function VillageBuildings.windmill(folder: Instance, at: CFrame)
 			Vector3.new(spot[3], spot[3] * 1.2, spot[3]),
 			at * CFrame.new(spot[1], spot[3] * 0.55, spot[2]) * CFrame.Angles(0, i, math.rad(6)),
 			Color3.fromRGB(205, 180, 135),
-			M.Fabric
+			M.Plaster
 		)
 	end
 	model.Parent = folder
@@ -1565,8 +1565,8 @@ function VillageBuildings.leaderboard(folder: Instance, at: CFrame, board: Confi
 	local behind = middle * CFrame.new(0, 0, 0.5) * CFrame.Angles(0, math.pi, 0)
 	deco(model, "NoticeBoard", Vector3.new(W - 0.6, H - 0.6, 0.15), behind, C.Plank, M.WoodPlanks)
 	local notices, larger = behind * CFrame.new(0, 0, -0.2), Vector3.new(1.2, 1.35, 1)
-	Meshes.place(model, "Papers", notices, Color3.fromRGB(222, 208, 172), M.Fabric, larger)
-	local ink = Meshes.place(model, "PaperInk", notices, Color3.fromRGB(58, 48, 44), M.Fabric, larger)
+	Meshes.place(model, "Papers", notices, Color3.fromRGB(222, 208, 172), M.Plaster, larger)
+	local ink = Meshes.place(model, "PaperInk", notices, Color3.fromRGB(58, 48, 44), M.Plaster, larger)
 	if ink then
 		ink.CastShadow = false
 	end

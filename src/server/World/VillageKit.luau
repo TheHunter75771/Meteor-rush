@@ -92,7 +92,8 @@ local function woodMesh(
 		end
 		local turn = CFrame.fromMatrix(Vector3.zero, along:Cross(thin), along, thin)
 		local by = Vector3.new(middle / 8, longest / 8, shortest)
-		mesh = Meshes.place(parent, "Boards", cframe * turn, color, material, by)
+		-- Plain wood: the plank texture would draw a second set of gaps across the boards.
+		mesh = Meshes.place(parent, "Boards", cframe * turn, color, M.Wood, by)
 	end
 	if mesh then
 		mesh.Name = name
@@ -465,6 +466,7 @@ function VillageKit.window(
 	CollectionService:AddTag(glass, "NightWindow")
 	if flowers == nil and height > 3 then
 		Age.streaks(parent, cframe * CFrame.new(0, -height / 2 - 0.35, 0.14), width + 0.8)
+		Age.windowCrack(parent, cframe * CFrame.new(0, 0, 0.14), width, height)
 	end
 	local by = Vector3.new(width / 3.6, height / 3.6, 1)
 	if Meshes.place(parent, "WindowFrame", cframe, C.DarkTimber, M.Wood, by) then
@@ -483,8 +485,8 @@ function VillageKit.window(
 			local box = cframe * CFrame.new(0, -height / 2 - 0.55, 0)
 			local wide = Vector3.new((width + 0.6) / 4.4, 1, 1)
 			Meshes.place(parent, "FlowerBox", box, C.Plank, M.Wood, wide)
-			Meshes.place(parent, "BoxLeaves", box, C.Leaf, M.Grass, wide)
-			Meshes.place(parent, "BoxBlooms", box, faded(flowers, 0.15), M.Fabric, wide)
+			Meshes.place(parent, "BoxLeaves", box, C.Leaf, M.Plaster, wide)
+			Meshes.place(parent, "BoxBlooms", box, faded(flowers, 0.15), M.Plaster, wide)
 		end
 		return
 	end
@@ -519,7 +521,14 @@ function VillageKit.window(
 	if flowers then
 		local sill = cframe * CFrame.new(0, -height / 2 - 0.6, -0.7)
 		deco(parent, "FlowerBox", Vector3.new(width + 0.6, 0.8, 1), sill, C.Plank, M.WoodPlanks)
-		deco(parent, "FlowerLeaves", Vector3.new(width + 0.3, 0.5, 0.9), sill * CFrame.new(0, 0.55, 0), C.Leaf, M.Grass)
+		deco(
+			parent,
+			"FlowerLeaves",
+			Vector3.new(width + 0.3, 0.5, 0.9),
+			sill * CFrame.new(0, 0.55, 0),
+			C.Leaf,
+			M.Plaster
+		)
 		for i = -1, 1 do
 			deco(
 				parent,
@@ -695,10 +704,10 @@ function VillageKit.awning(parent: Instance, cframe: CFrame, width: number, pain
 		local x = -width / 2 + (i - 0.5) * stripe
 		local shade = if i % 2 == 0 then Color3.fromRGB(228, 218, 196) else color
 		local by = Vector3.new(stripe / 2.6, 0.85, 1)
-		if Meshes.place(parent, "AwningStripe", cframe * CFrame.new(x, 0, 0), shade, M.Fabric, by) then
+		if Meshes.place(parent, "AwningStripe", cframe * CFrame.new(x, 0, 0), shade, M.Plaster, by) then
 			continue
 		end
-		deco(parent, "Awning", Vector3.new(stripe, 0.25, reach), tilt * CFrame.new(x, 0, -reach / 2), shade, M.Fabric)
+		deco(parent, "Awning", Vector3.new(stripe, 0.25, reach), tilt * CFrame.new(x, 0, -reach / 2), shade, M.Plaster)
 		-- A little flap hangs off the front of each stripe.
 		deco(
 			parent,
@@ -708,7 +717,7 @@ function VillageKit.awning(parent: Instance, cframe: CFrame, width: number, pain
 				* cframe.Rotation
 				* CFrame.new(0, -0.35, 0),
 			shade,
-			M.Fabric
+			M.Plaster
 		)
 	end
 end
@@ -764,7 +773,7 @@ end
 
 -- A woven basket, open at the top.
 function VillageKit.basket(parent: Instance, at: CFrame)
-	if not Meshes.place(parent, "Basket", at, C.Plank, M.Fabric) then
+	if not Meshes.place(parent, "Basket", at, C.Plank, M.Plaster) then
 		pillar(parent, "Basket", 1.6, 2.3, at * CFrame.new(0, 0.8, 0), C.Plank, M.WoodPlanks)
 	end
 end
@@ -787,7 +796,7 @@ function VillageKit.bush(parent: Instance, at: CFrame, size: number, flowers: Co
 	if flowers then
 		local top = at * CFrame.new(0, size * 0.72 - 1.35, 0)
 		local wide = Vector3.new(size * 0.38, 1, size * 0.38)
-		Meshes.place(parent, "FlowerHeads", top, faded(flowers, 0.15), M.Fabric, wide)
+		Meshes.place(parent, "FlowerHeads", top, faded(flowers, 0.15), M.Plaster, wide)
 	end
 end
 
@@ -795,8 +804,8 @@ end
 function VillageKit.flowers(parent: Instance, at: CFrame, color: Color3, random: Random)
 	local turn = at * CFrame.Angles(0, random:NextNumber(0, 6), 0)
 	local size = Vector3.one * random:NextNumber(0.8, 1.15)
-	if Meshes.place(parent, "FlowerStems", turn, C.Leaf, M.Grass, size) then
-		Meshes.place(parent, "FlowerHeads", turn, faded(color, 0.15), M.Fabric, size)
+	if Meshes.place(parent, "FlowerStems", turn, C.Leaf, M.Plaster, size) then
+		Meshes.place(parent, "FlowerHeads", turn, faded(color, 0.15), M.Plaster, size)
 		return
 	end
 	for i, clump in { { 0, 0, 1.9 }, { 1, 0.6, 1.4 } } do
@@ -806,7 +815,7 @@ function VillageKit.flowers(parent: Instance, at: CFrame, color: Color3, random:
 			Vector3.one * clump[3],
 			turn * CFrame.new(clump[1], -0.1, clump[2]),
 			if i == 1 then C.DarkLeaf else C.Leaf,
-			M.LeafyGrass,
+			M.Plaster,
 			Enum.PartType.Ball
 		)
 	end
@@ -832,7 +841,7 @@ end
 -- outside, with -Z pointing away from the wall. The ivy spreads toward +X.
 function VillageKit.ivy(parent: Instance, cframe: CFrame, width: number, height: number, random: Random)
 	local by = Vector3.new(width / 6, height / 8.4 * random:NextNumber(0.85, 1), 1)
-	if Meshes.place(parent, "Ivy", cframe * CFrame.new(width / 2, 0, 0), C.DarkLeaf, M.Grass, by) then
+	if Meshes.place(parent, "Ivy", cframe * CFrame.new(width / 2, 0, 0), C.DarkLeaf, M.Plaster, by) then
 		return
 	end
 	local rows = math.floor(height / 1.9)
@@ -848,7 +857,7 @@ function VillageKit.ivy(parent: Instance, cframe: CFrame, width: number, height:
 					* CFrame.new(i * 2.2 + random:NextNumber(-0.2, 0.2), 1 + row * 1.9, -0.35)
 					* CFrame.Angles(0, 0, random:NextNumber(-0.5, 0.5)),
 				C.DarkLeaf:Lerp(C.Leaf, random:NextNumber()),
-				M.LeafyGrass
+				M.Plaster
 			)
 		end
 	end
@@ -891,12 +900,12 @@ function VillageKit.planter(parent: Instance, at: CFrame, width: number, flowers
 	local by = Vector3.new(width / 8, 1, 1)
 	if Meshes.place(parent, "Trough", at, C.Stone, M.Slate, by) then
 		stopper(parent, Vector3.new(width, 1.5, 2.4), at * CFrame.new(0, 0.75, 0))
-		Meshes.place(parent, "TroughLeaves", at, C.Leaf, M.Grass, by)
-		Meshes.place(parent, "TroughBlooms", at, faded(flowers, 0.15), M.Fabric, by)
+		Meshes.place(parent, "TroughLeaves", at, C.Leaf, M.Plaster, by)
+		Meshes.place(parent, "TroughBlooms", at, faded(flowers, 0.15), M.Plaster, by)
 		return
 	end
 	block(parent, "Planter", Vector3.new(width, 1.5, 2.4), at * CFrame.new(0, 0.75, 0), C.Stone, M.Cobblestone)
-	deco(parent, "PlanterLeaves", Vector3.new(width - 0.5, 0.8, 1.9), at * CFrame.new(0, 1.7, 0), C.Leaf, M.Grass)
+	deco(parent, "PlanterLeaves", Vector3.new(width - 0.5, 0.8, 1.9), at * CFrame.new(0, 1.7, 0), C.Leaf, M.Plaster)
 	local count = math.floor(width / 1.7)
 	for i = 0, count - 1 do
 		deco(

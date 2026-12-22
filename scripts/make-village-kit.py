@@ -26,6 +26,9 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("refinery_kit", HERE / "make-refinery-kit.py")
 kit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kit)
+spec = importlib.util.spec_from_file_location("paint", HERE / "paint.py")
+paint = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(paint)
 
 kit.OUT = HERE.parent / "meshes" / "village"
 kit.SIZES = HERE.parent / "src" / "server" / "World" / "VillagePieces.luau"
@@ -115,16 +118,21 @@ def timber(m, r, a, b, width, height, up=Y, wear=0.05, steps=5):
 
 
 def leaf(m, r, at, normal, size, droop=0.25):
-    """One folded leaf, seen from both sides."""
+    """One pointed leaf that bends down toward its tip, seen from both sides."""
     normal = Vector(normal).normalized()
     side = normal.orthogonal().normalized()
     side.rotate(Matrix.Rotation(r.uniform(0, TAU), 3, normal))
     out = normal.cross(side)
     at = Vector(at)
-    points = [at - out * size * 0.5, at + side * size * 0.36 + normal * size * 0.14,
-              at + out * size * 0.6 - normal * size * droop, at - side * size * 0.36 + normal * size * 0.14]
-    back = [p - normal * size * 0.04 for p in points]
-    m.faces(points + back, [(0, 1, 2), (0, 2, 3), (6, 5, 4), (7, 6, 4)])
+    wide, droop = size * r.uniform(0.24, 0.34), droop * r.uniform(0.5, 1.5)
+    points = [at - out * size * 0.55]
+    for t, w, bend in ((-0.2, 0.9, 0.12), (0.22, 1, 0.08)):
+        middle = at + out * size * t + normal * size * bend
+        points += [middle - side * wide * w, middle + side * wide * w]
+    points.append(at + out * size * 0.7 - normal * size * droop)
+    back = [p - normal * size * 0.03 for p in points]
+    front = [(0, 1, 2), (1, 3, 4, 2), (3, 5, 4)]
+    m.faces(points + back, front + [tuple(6 + k for k in reversed(f)) for f in front])
 
 
 def leafy(m, r, blobs, count, size, up=0.35):
@@ -295,14 +303,14 @@ def box_spots(r, count):
 @piece
 def BoxLeaves(m, r):  # greenery for a FlowerBox, spilling over the front
     for x, z in box_spots(r, 26):
-        for _ in range(9):
+        for _ in range(7):
             leaf(m, r, (x + r.uniform(-0.3, 0.3), r.uniform(0.05, 0.62), z + r.uniform(-0.25, 0.25)),
-                 (r.uniform(-1, 1), 0.7, r.uniform(-1.4, 0.3)), 0.42)
-    for _ in range(90):
+                 (r.uniform(-1, 1), 0.7, r.uniform(-1.4, 0.3)), 0.5)
+    for _ in range(64):
         x = r.uniform(-2.1, 2.1)
         y = -r.random() ** 1.6 * 1.1
         leaf(m, r, (x, y * (0.6 + 0.4 * math.sin(x * 4)), -1.24 + r.uniform(-0.1, 0.05)),
-             (r.uniform(-0.4, 0.4), 0.2, -1), 0.36)
+             (r.uniform(-0.4, 0.4), 0.2, -1), 0.44)
 
 
 @piece
@@ -605,12 +613,12 @@ def trough_spots(r, count):
 def TroughLeaves(m, r):  # greenery for a Trough, same origin
     for x, z in trough_spots(r, 70):
         top = r.uniform(1.6, 2.5)
-        for _ in range(7):
+        for _ in range(5):
             leaf(m, r, (x + r.uniform(-0.3, 0.3), top + r.uniform(-0.4, 0.15), z + r.uniform(-0.3, 0.3)),
-                 (r.uniform(-1, 1), 0.8, r.uniform(-1, 1)), 0.5)
-    for _ in range(120):
+                 (r.uniform(-1, 1), 0.8, r.uniform(-1, 1)), 0.62)
+    for _ in range(84):
         side = r.choice((-1, 1))
-        leaf(m, r, (r.uniform(-3.8, 3.8), 1.65 - r.random() ** 2 * 1.0, side * 1.35), (0, 0.4, side), 0.42)
+        leaf(m, r, (r.uniform(-3.8, 3.8), 1.65 - r.random() ** 2 * 1.0, side * 1.35), (0, 0.4, side), 0.54)
 
 
 @piece
@@ -630,10 +638,10 @@ def Ivy(m, r):  # climbs 8 tall and 5 wide at the bottom, wall at z = 0
             x += r.uniform(-0.24, 0.24) - x * 0.03
         m.pipe(path, 0.05, 5)
         for px, py, _ in path:
-            for _ in range(int(10 * (1.15 - py / (high + 1)))):
+            for _ in range(int(8 * (1.15 - py / (high + 1)))):
                 reach = 0.95 * (1.1 - py / (high + 2))
                 leaf(m, r, (px + r.gauss(0, reach * 0.6), max(0.1, py + r.uniform(-0.4, 0.5)), -0.14 - r.random() * 0.22),
-                     (r.uniform(-0.5, 0.5), 0.45, -1), r.uniform(0.38, 0.62))
+                     (r.uniform(-0.5, 0.5), 0.45, -1), r.uniform(0.46, 0.72))
 
 
 @piece
@@ -1853,21 +1861,60 @@ def PaperInk(m, r):  # headings, lines of writing and small drawings on the Pape
     def stroke(i, u, v, wide, tall):
         m.faces([on_notice(i, u + p * wide, v + q * tall, 0.012) for p, q in ((-0.5, 0.5), (0.5, 0.5), (0.5, -0.5), (-0.5, -0.5))], [(0, 1, 2, 3)])
 
+    def line(i, points, wide):
+        for (a, b), (c, d) in zip(points, points[1:]):
+            along = Vector((c - a, d - b, 0)).normalized() * wide / 2
+            m.faces([on_notice(i, x + sx * along.y, y - sx * along.x, 0.012) for x, y, sx in ((a, b, -1), (a, b, 1), (c, d, 1), (c, d, -1))],
+                    [(3, 2, 1, 0)])
+
+    def writing(i, w, h, top, bottom, left=-0.39, wide=0.78):
+        v = h * top
+        while v > h * bottom:
+            long = w * wide * r.uniform(0.55, 1)
+            stroke(i, long / 2 + w * left, v, long, h * 0.02)
+            v -= h * 0.07
+
     for i, (_, _, w, h, _) in enumerate(NOTICES):
-        stroke(i, 0, h * 0.36, w * 0.66, h * 0.075)
-        v = h * 0.22
-        if i % 3 == 2:  # a drawing: a falling meteor with its trail
-            for k in range(8):
-                a = k / 8 * TAU
-                stroke(i, math.cos(a) * w * 0.13 - w * 0.08, math.sin(a) * w * 0.13, w * 0.09, w * 0.09)
+        kind = ("news", "wanted", "map", "list", "meteor", "news", "sale", "map")[i]
+        if kind == "news":  # a heading and two columns
+            stroke(i, 0, h * 0.35, w * 0.8, h * 0.11)
+            writing(i, w, h, 0.22, -0.42, -0.42, 0.38)
+            writing(i, w, h, 0.22, -0.42, 0.04, 0.38)
+        elif kind == "wanted":  # big letters over a portrait
+            stroke(i, 0, h * 0.36, w * 0.82, h * 0.12)
+            line(i, [(-w * 0.3, h * 0.24), (w * 0.3, h * 0.24), (w * 0.3, -h * 0.2), (-w * 0.3, -h * 0.2), (-w * 0.3, h * 0.24)], 0.04)
+            for k in range(7):  # head and shoulders
+                t = (k + 0.5) / 7 * 2 - 1
+                stroke(i, 0, h * (0.09 + t * 0.09), w * 0.24 * math.sqrt(1 - t * t), h * 0.03)
+                stroke(i, 0, h * (-0.05 - k * 0.02), w * (0.12 + 0.34 * math.sin((k + 1) / 7 * 1.5)), h * 0.022)
+            stroke(i, 0, -h * 0.31, w * 0.6, h * 0.09)
+        elif kind == "map":  # hills, a dotted path and a cross
+            for x, y in ((-0.25, 0.3), (-0.05, 0.34), (0.22, 0.26), (-0.3, -0.12), (0.3, -0.05)):
+                line(i, [(w * (x - 0.1), h * (y - 0.05)), (w * x, h * (y + 0.05)), (w * (x + 0.1), h * (y - 0.05))], 0.05)
+            for k in range(11):
+                t = k / 10
+                stroke(i, w * (-0.3 + 0.55 * t + 0.1 * math.sin(t * 7)), h * (-0.38 + 0.5 * t), w * 0.045, w * 0.045)
+            x, y, q = w * 0.28, h * 0.17, w * 0.07
+            line(i, [(x - q, y - q), (x + q, y + q)], 0.07)
+            line(i, [(x - q, y + q), (x + q, y - q)], 0.07)
+        elif kind == "list":  # a heading and boxes to tick
+            stroke(i, -w * 0.1, h * 0.36, w * 0.5, h * 0.09)
+            for k in range(6):
+                y, q = h * (0.22 - k * 0.11), w * 0.045
+                line(i, [(-w * 0.34 - q, y - q), (-w * 0.34 + q, y - q), (-w * 0.34 + q, y + q), (-w * 0.34 - q, y + q), (-w * 0.34 - q, y - q)], 0.025)
+                long = w * r.uniform(0.3, 0.58)
+                stroke(i, long / 2 - w * 0.22, y, long, h * 0.026)
+        elif kind == "sale":  # few words, large
+            for y, long, tall in ((0.3, 0.8, 0.14), (0.08, 0.5, 0.08), (-0.1, 0.7, 0.14), (-0.32, 0.4, 0.05)):
+                stroke(i, 0, h * y, w * long, h * tall)
+        else:  # a falling meteor with its trail
+            stroke(i, 0, h * 0.38, w * 0.66, h * 0.08)
+            for k in range(6):
+                t = (k + 0.5) / 6 * 2 - 1
+                stroke(i, -w * 0.12, h * 0.02 + t * w * 0.17, w * 0.34 * math.sqrt(1 - t * t), w * 0.06)
             for k in range(3):
-                for q in range(4):
-                    stroke(i, w * (0.1 + q * 0.07 + k * 0.02), w * (0.12 + q * 0.07 - k * 0.07), w * 0.05, 0.05)
-            v = -h * 0.22
-        while v > -h * 0.4:
-            long = w * r.uniform(0.45, 0.78)
-            stroke(i, long / 2 - w * 0.39, v, long, h * 0.022)
-            v -= h * 0.075
+                line(i, [(w * (-0.02 + k * 0.05), h * 0.02 + w * (0.17 - k * 0.09)), (w * (0.28 + k * 0.05), h * 0.02 + w * (0.44 - k * 0.11))], 0.06)
+            writing(i, w, h, -0.2, -0.42)
         m.revolve([(0, -0.1), (0.05, -0.08), (0.07, -0.03), (0, 0)], on_notice(i, 0, h * 0.46), 8, Z)
 
 
@@ -1894,33 +1941,68 @@ def LightBulbs(m, r):  # the bulbs of a LightCable, same origin
 # --- Age --------------------------------------------------------------------------
 
 
-@piece
-def BareBricks(m, r):  # bricks where the plaster fell off, about 5 wide and 3.4 tall, centered, wall at z = 0
-    for row in range(9):
-        y = (row - 4) * 0.38
-        reach = 2.4 * math.sqrt(max(0, 1 - (y / 1.9) ** 2)) * r.uniform(0.75, 1.1)
-        x = -reach + (0.45 if row % 2 else 0)
-        while x < reach:
-            wide = r.uniform(0.78, 0.92)
-            stone(m, r, (x + wide / 2, y, -0.03 + r.uniform(-0.03, 0.02)), (wide - 0.06, 0.32, 0.2), 0.02, 0.03)
-            x += wide
+def hole(a, seed):
+    """The ragged outline of a spot without plaster: how far it reaches in direction a."""
+    d = Vector((math.cos(a), math.sin(a), 0))
+    q = 1 + noise.noise(d * 1.3 + Vector((seed, 0, 0))) * 0.75 + noise.noise(d * 4 + Vector((0, seed, 0))) * 0.34
+    return Vector((d.x * 2.55 * q, d.y * 1.75 * q, 0))
+
+
+for letter, seed in (("", 3.1), ("B", 12.4), ("C", 27.9)):
+    def bricks(m, r, seed=seed):  # bricks where the plaster fell off, about 5 wide and 3.4 tall, centered, wall at z = 0
+        for row in range(-7, 8):
+            y, x = row * 0.38, -4.2 + (0.45 if row % 2 else 0)
+            while x < 4.2:
+                wide = r.uniform(0.78, 0.92)
+                middle = Vector((x + wide / 2, y, 0))
+                edge = hole(math.atan2(middle.y / 1.75, middle.x / 2.55), seed)
+                if middle.length < edge.length * 1.04:
+                    deep = r.uniform(-0.05, 0.03) + (0.07 if r.random() < 0.12 else 0)
+                    stone(m, r, (middle.x, y, -0.03 + deep), (wide - 0.06, 0.32, 0.2), 0.025, 0.035)
+                x += wide
+
+    bricks.__name__ = "BareBricks" + letter
+    piece(bricks)
+
+    def rim(m, r, seed=seed):  # the broken edge of the plaster around the bricks, same origin
+        count, inner, outer = 84, [], []
+        for k in range(count):
+            a = k / count * TAU
+            edge = hole(a, seed)
+            chip = noise.noise(Vector((math.cos(a) * 9, math.sin(a) * 9, seed)))
+            inner.append(edge * (0.97 + 0.12 * chip + r.uniform(-0.025, 0.025)))
+            outer.append(edge * 1.05 + edge.normalized() * (0.34 + 0.2 * noise.noise(Vector((math.cos(a) * 3, math.sin(a) * 3, seed)))))
+        points = [p + Z * 0.02 for p in inner] + [p + Z * -0.17 for p in inner] + [p + Z * 0.015 for p in outer]
+        faces = []
+        for k in range(count):
+            j = (k + 1) % count
+            faces += [(count + k, count + j, count * 2 + j, count * 2 + k), (k, j, count + j, count + k)]
+        m.faces(points, faces)
+
+    rim.__name__ = "PlasterEdge" + letter
+    piece(rim)
+
+
+def crack(m, r, at, angle, long, wide, forks):
+    """A thin dark crack that wanders, gets thinner and splits."""
+    steps, points = max(3, int(long / 0.22)), []
+    x, y = at
+    for k in range(steps + 1):
+        t = k / steps
+        w = wide * (1 - t) ** 0.7 * r.uniform(0.6, 1.2) + 0.006
+        points += [(x - math.sin(angle) * w, y + math.cos(angle) * w, -0.022), (x + math.sin(angle) * w, y - math.cos(angle) * w, -0.022)]
+        if forks and k and r.random() < 0.26:
+            crack(m, r, (x, y), angle + r.choice((-1, 1)) * r.uniform(0.5, 1.0), long * (1 - t) * 0.6, wide * (1 - t) * 0.8, forks - 1)
+        step = angle + r.uniform(-0.7, 0.7)
+        x, y = x + math.cos(step) * long / steps, y + math.sin(step) * long / steps
+    m.faces(points, [(k * 2 + 2, k * 2 + 3, k * 2 + 1, k * 2) for k in range(steps)])
 
 
 @piece
-def PlasterEdge(m, r):  # the broken rim of plaster around BareBricks, same origin
-    count, inner, outer = 34, [], []
-    for k in range(count):
-        a = k / count * TAU
-        q = 1 + noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 7.7))) * 0.3
-        d = Vector((math.cos(a) * 2.75 * q, math.sin(a) * 1.95 * q, 0))
-        inner.append(d * r.uniform(0.88, 0.95))
-        outer.append(d * r.uniform(1.13, 1.24))
-    points = [p + Z * -0.16 for p in inner] + [p + Z * 0.02 for p in inner] + [p + Z * 0.02 for p in outer]
-    faces = []
-    for k in range(count):
-        j = (k + 1) % count
-        faces += [(k, j, count * 2 + j, count * 2 + k), (count + j, j, k, count + k)]
-    m.faces(points, faces)
+def Cracks(m, r):  # cracks in plaster, from the origin about 4 up and to the right (+X), wall at z = 0
+    crack(m, r, (0, 0), 0.9, 4.2, 0.045, 2)
+    crack(m, r, (0, 0), 0.25, 2.2, 0.03, 1)
+    crack(m, r, (0, 0), 1.9, 1.4, 0.025, 1)
 
 
 def damp_sheet(m, r, width, low, high, z, columns):
@@ -1970,6 +2052,67 @@ def RoofMoss(m, r):  # clumps of moss for a roof slope, 6 down the slope (+X) by
         for v in fresh(m):
             p = v.co * (1 + 0.45 * noise.noise(v.co * 1.7 + seed))
             v.co = Vector((x + p.x * size * 1.25, max(-0.05, p.y * size * 0.34 + 0.04), z + p.z * size))
+
+
+# --- Light and dark (see paint.py) ---------------------------------------------------
+# The first line whose start fits a piece's name is used. None: glowing or see-through.
+
+STONE = dict(tone=0.24, tint=0.07, blotch=0.22, size=1.1, worn=0.16)
+WOOD = dict(tone=0.24, tint=0.07, blotch=0.2, size=0.8, worn=0.14, reach=0.9)
+TILES = dict(tone=0.34, tint=0.1, blotch=0.22, size=2.2, worn=0.1, reach=0.8)
+LEAVES = dict(tone=0.42, tint=0.16, blotch=0.12, size=0.6, reach=0.9, shadow=0.95)
+PETALS = dict(tone=0.26, tint=0.1, blotch=0.1, size=0.5, reach=0.6, shadow=0.85)
+CLOTH = dict(tone=0.12, tint=0.04, blotch=0.16, size=0.9, reach=0.8)
+METAL = dict(tone=0.12, blotch=0.26, size=0.5, worn=0.2, reach=0.7)
+FOOD = dict(tone=0.24, tint=0.14, blotch=0.16, size=0.3, reach=0.6)
+PAINTS = [
+    (("LanternGlass", "LightBulbs", "MeteorCracks", "MeteorCrystals", "SteelPickGlow", "ObsidianPickGlow",
+      "MagmaPickGlow", "FrostPickGlow", "VoidPickGlow", "StarforgedPickGlow", "Damp", "Streaks", "PaperInk", "Cracks"), None),
+    (("BenchIron", "DoorIron", "BarrelHoops", "ToolHeads", "Ingots", "Coin", "Scales", "Cog", "Trophy", "Bell",
+      "Lantern"), METAL),
+    (("Awning", "StallStripe", "MillCloth", "Curtain", "Sack", "RopeCoil", "Sheep"), CLOTH),
+    (("RoofMoss", "BoxLeaves", "TroughLeaves", "Ivy", "FlowerStems", "Wheat", "HayBale"), LEAVES),
+    (("BoxBlooms", "TroughBlooms", "FlowerHeads"), PETALS),
+    (("RoofTiles", "RidgeTiles", "SpireTiles", "ConeTiles"), TILES),
+    (("RoadStones", "EdgeStones", "PavingRing"), dict(STONE, tone=0.36, tint=0.1, blotch=0.26, size=1.6, reach=0.7)),
+    (("StoneBase", "StoneFace", "StonePier", "TowerStones", "StoneWall"), dict(STONE, dirt=0.3, dirt_high=1.6)),
+    (("Chimney", "BareBricks", "Quoins"), dict(STONE, tone=0.32, tint=0.12)),
+    (("Fountain", "Pedestal", "Meteor", "MonumentClaw"), dict(STONE, size=2.4, reach=1.8)),
+    (("Boards", "Timber", "Window", "Shutter", "Door", "Barrel", "WoodCrate", "Trough", "Fence", "Bench", "Cart",
+      "Wheel", "Stall", "Tray", "Sign", "Tool", "Firewood", "LogSeat", "Basket", "LampPost", "MillSail"), WOOD),
+    (("FruitHeap", "BreadHeap", "Pumpkin", "Cabbage", "Books", "WallJars", "ClothBolts", "FoldedCloth", "GemHeap"),
+     FOOD),
+    (("Papers",), dict(tone=0.34, tint=0.07, blotch=0.3, size=0.7, reach=0.4)),
+]
+
+
+def color(name, mesh):
+    style = next((style for starts, style in PAINTS if name.startswith(starts)), CLOTH)
+    if style is None:
+        return False
+    paint.paint(mesh, sum(map(ord, name)), **style)
+    if style in (LEAVES, PETALS) and name != "RoofMoss":
+        soften(mesh, name == "Ivy")
+    return True
+
+
+def soften(mesh, on_wall):
+    """Lights a clump of leaves as one round, soft shape instead of as hundreds of flat facets."""
+    points = [v.co.copy() for v in mesh.vertices]
+    low = min(p.y for p in points)
+    middle = sum(p.z for p in points) / len(points)
+    normals = []
+    for p, v in zip(points, mesh.vertices):
+        if on_wall:
+            out = Vector((noise.noise(p * 0.9) * 1.2, 0.5 + noise.noise(p * 0.9 + X * 9) * 1.2, -1))
+        else:
+            out = Vector((p.x * 0.12, p.y - low + 0.5, p.z - middle))
+        own = v.normal if v.normal.dot(out) > 0 else -v.normal
+        normals.append((out.normalized() * 0.68 + own * 0.32).normalized())
+    mesh.normals_split_custom_set_from_vertices(normals)
+
+
+kit.PAINT = color
 
 
 if __name__ == "__main__":

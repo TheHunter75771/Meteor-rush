@@ -68,6 +68,7 @@ export type Pose = {
 	Lean: number?, -- whole upper body forward
 	Turn: number?, -- upper body left or right
 	Tip: number?, -- upper body sideways
+	Shift: number?, -- hips to the right, over that foot. The feet stay where they are
 	HeadTurn: number?,
 	HeadNod: number?, -- down
 	HeadTip: number?, -- sideways

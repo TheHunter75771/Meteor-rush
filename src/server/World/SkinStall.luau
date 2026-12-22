@@ -60,7 +60,7 @@ local function pennant(parent: Instance, at: CFrame, wide: number, long: number,
 				* CFrame.Angles(0, turn, 0)
 				* CFrame.new(0, long / 2, -wide / 4),
 			color,
-			M.Fabric,
+			M.Plaster,
 			WEDGE
 		)
 	end
@@ -155,7 +155,7 @@ local function starCrate(parent: Instance, at: CFrame)
 		Vector3.new(W - 0.3, 0.06, D - 0.3),
 		lid * CFrame.new(0, -0.02, 0),
 		VELVET,
-		M.Fabric
+		M.Plaster
 	)
 	-- Gold corners, bands and studs.
 	for _, x in { -1, 1 } do
@@ -247,11 +247,11 @@ local SHOWN = {
 local function counterGoods(parent: Instance, at: CFrame)
 	-- A velvet runner that hangs over the front, with a gold hem.
 	local top = at * CFrame.new(0, COUNTER, -0.6)
-	deco(parent, "Runner", Vector3.new(8.2, 0.06, 2.5), top * CFrame.new(0, 0.03, -0.5), VELVET, M.Fabric)
-	deco(parent, "RunnerHem", Vector3.new(8.2, 0.05, 0.12), top * CFrame.new(0, 0.05, 0.78), GOLD, M.Fabric)
+	deco(parent, "Runner", Vector3.new(8.2, 0.06, 2.5), top * CFrame.new(0, 0.03, -0.5), VELVET, M.Plaster)
+	deco(parent, "RunnerHem", Vector3.new(8.2, 0.05, 0.12), top * CFrame.new(0, 0.05, 0.78), GOLD, M.Plaster)
 	local front = at * CFrame.new(0, COUNTER, -2.66)
-	deco(parent, "RunnerFront", Vector3.new(8.2, 0.9, 0.08), front * CFrame.new(0, -0.4, 0), VELVET, M.Fabric)
-	deco(parent, "RunnerHem", Vector3.new(8.2, 0.1, 0.12), front * CFrame.new(0, -0.82, 0), GOLD, M.Fabric)
+	deco(parent, "RunnerFront", Vector3.new(8.2, 0.9, 0.08), front * CFrame.new(0, -0.4, 0), VELVET, M.Plaster)
+	deco(parent, "RunnerHem", Vector3.new(8.2, 0.1, 0.12), front * CFrame.new(0, -0.82, 0), GOLD, M.Plaster)
 	for i = 0, 7 do
 		pennant(
 			parent,
@@ -279,7 +279,7 @@ local function counterGoods(parent: Instance, at: CFrame)
 		pillar(parent, "SkinStand", 0.16, 1.9, stand * CFrame.new(0, 0.08, 0), GOLD, M.Metal)
 		pillar(parent, "SkinStand", 0.3, 1.6, stand * CFrame.new(0, 0.3, 0), C.DarkTimber, M.Wood)
 		pillar(parent, "SkinStandRim", 0.1, 1.76, stand * CFrame.new(0, 0.48, 0), GOLD, M.Metal)
-		pillar(parent, "SkinCushion", 0.12, 1.5, stand * CFrame.new(0, 0.56, 0), VELVET, M.Fabric)
+		pillar(parent, "SkinCushion", 0.12, 1.5, stand * CFrame.new(0, 0.56, 0), VELVET, M.Plaster)
 		local ring = pillar(parent, "SkinStandGlow", 0.05, 1.2, stand * CFrame.new(0, 0.62, 0), skin.Glow, M.Neon)
 		ring.CastShadow = false
 		glow(ring, skin.Glow, 5, 0.8)
@@ -367,7 +367,7 @@ local function counterGoods(parent: Instance, at: CFrame)
 				Vector3.new(0.15, 0.26, 0.09),
 				brush * CFrame.new(0, 0.82, 0),
 				paint.Wall,
-				M.Fabric
+				M.Plaster
 			)
 		end
 	end
@@ -417,7 +417,7 @@ local function backWall(parent: Instance, at: CFrame)
 		local skin = Cosmetics.skin(skinId)
 		if skin then
 			local panel = wall * CFrame.new(x, 5.75, -0.18)
-			deco(parent, "ShowPanel", Vector3.new(1.12, 2.9, 0.1), panel, skin.Body:Lerp(NIGHT, 0.72), M.Fabric)
+			deco(parent, "ShowPanel", Vector3.new(1.12, 2.9, 0.1), panel, skin.Body:Lerp(NIGHT, 0.72), M.Plaster)
 			deco(
 				parent,
 				"ShowPanelTop",
@@ -507,12 +507,12 @@ local function backWall(parent: Instance, at: CFrame)
 				Vector3.new(0.11, 0.62, 0.62),
 				spool * CFrame.new(-0.24 + n * 0.12, 0, 0),
 				color,
-				M.Fabric,
+				M.Plaster,
 				CYLINDER
 			)
 			-- The loose end hangs over the edge of the shelf.
 			local tail = spool * CFrame.new(-0.24 + n * 0.12, -0.62, -0.5)
-			deco(parent, "SpoolTail", Vector3.new(0.11, 0.9 + (i % 3) * 0.16, 0.04), tail, color, M.Fabric)
+			deco(parent, "SpoolTail", Vector3.new(0.11, 0.9 + (i % 3) * 0.16, 0.04), tail, color, M.Plaster)
 		end
 	end
 end
@@ -574,7 +574,7 @@ local function dressFront(parent: Instance, at: CFrame, color: Color3)
 	for _, x in { -4.2, 4.2 } do
 		for i = 0, 6 do
 			local wrap = at * CFrame.new(x, 3.7 + i * 0.5, -2.4) * CFrame.Angles(0, 0, 0.1)
-			deco(parent, "PostWrap", Vector3.new(0.6, 0.18, 0.6), wrap, if i % 2 == 0 then VELVET else GOLD, M.Fabric)
+			deco(parent, "PostWrap", Vector3.new(0.6, 0.18, 0.6), wrap, if i % 2 == 0 then VELVET else GOLD, M.Plaster)
 		end
 		-- A curtain tied back at each rear corner.
 		for i = 0, 2 do
@@ -585,7 +585,7 @@ local function dressFront(parent: Instance, at: CFrame, color: Color3)
 				Vector3.new(0.24, 4.4, 0.24),
 				fold,
 				if i % 2 == 0 then VELVET else color:Lerp(VELVET, 0.4),
-				M.Fabric,
+				M.Plaster,
 				Enum.PartType.Block
 			)
 		end
@@ -595,7 +595,7 @@ local function dressFront(parent: Instance, at: CFrame, color: Color3)
 			Vector3.new(0.8, 0.2, 0.44),
 			at * CFrame.new(x - math.sign(x) * 0.2, 5.1, 2.5),
 			GOLD,
-			M.Fabric
+			M.Plaster
 		)
 	end
 end
@@ -662,7 +662,7 @@ function SkinStall.build(parent: Instance, at: CFrame, color: Color3)
 			Enum.PartType.Block
 		)
 	end
-	deco(parent, "CrateStageCloth", Vector3.new(3.3, 0.06, 2.5), stage * CFrame.new(0, 1.2, 0), VELVET, M.Fabric)
+	deco(parent, "CrateStageCloth", Vector3.new(3.3, 0.06, 2.5), stage * CFrame.new(0, 1.2, 0), VELVET, M.Plaster)
 	starCrate(parent, stage * CFrame.new(0, 1.36, 0.1))
 	-- And one for the picture on the Skin Stall screen (CosmeticPicture).
 	local copy = Instance.new("Model")
@@ -673,12 +673,12 @@ function SkinStall.build(parent: Instance, at: CFrame, color: Color3)
 	priceBoard(parent, at * CFrame.new(-6.5, 0, -2) * CFrame.Angles(math.rad(8), 0.25, 0))
 	-- A rug where customers stand.
 	local rug = at * CFrame.new(0, 0, -5)
-	deco(parent, "RugEdge", Vector3.new(7.6, 0.08, 3.6), rug * CFrame.new(0, 0.05, 0), GOLD, M.Fabric)
-	deco(parent, "Rug", Vector3.new(7.2, 0.08, 3.2), rug * CFrame.new(0, 0.08, 0), VELVET, M.Fabric)
-	deco(parent, "RugMiddle", Vector3.new(6.2, 0.08, 2.2), rug * CFrame.new(0, 0.1, 0), NIGHT, M.Fabric)
+	deco(parent, "RugEdge", Vector3.new(7.6, 0.08, 3.6), rug * CFrame.new(0, 0.05, 0), GOLD, M.Plaster)
+	deco(parent, "Rug", Vector3.new(7.2, 0.08, 3.2), rug * CFrame.new(0, 0.08, 0), VELVET, M.Plaster)
+	deco(parent, "RugMiddle", Vector3.new(6.2, 0.08, 2.2), rug * CFrame.new(0, 0.1, 0), NIGHT, M.Plaster)
 	for i = -2, 2 do
 		local diamond = rug * CFrame.new(i * 1.2, 0.12, 0) * CFrame.Angles(0, math.pi / 4, 0)
-		deco(parent, "RugDiamond", Vector3.new(0.6, 0.08, 0.6), diamond, if i % 2 == 0 then GOLD else color, M.Fabric)
+		deco(parent, "RugDiamond", Vector3.new(0.6, 0.08, 0.6), diamond, if i % 2 == 0 then GOLD else color, M.Plaster)
 	end
 end
 

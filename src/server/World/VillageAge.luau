@@ -18,7 +18,10 @@ local AGE = Config.Village.Age
 local BRICK = Color3.fromRGB(138, 98, 82)
 local DAMP = Color3.fromRGB(92, 88, 66)
 local STREAK = Color3.fromRGB(104, 94, 78)
+local CRACK = Color3.fromRGB(74, 66, 56)
 local MOSS = Color3.fromRGB(94, 112, 54)
+
+local PATCHES = { "", "B", "C" } -- shapes of the bare spots
 
 local VillageAge = {}
 
@@ -46,20 +49,41 @@ function VillageAge.streaks(parent: Instance, at: CFrame, width: number)
 	stain(Meshes.place(parent, "Streaks", at, STREAK, Enum.Material.Plaster, size), AGE.StreakClearness)
 end
 
+local function crack(parent: Instance, at: CFrame, size: Vector3)
+	stain(Meshes.place(parent, "Cracks", at, CRACK, Enum.Material.Plaster, size), 0)
+end
+
+-- A crack running up from a top corner of some windows, where real walls give way
+-- first. `at` is the middle of the window, on the wall.
+function VillageAge.windowCrack(parent: Instance, at: CFrame, width: number, height: number)
+	-- Taken from where the window is, so it never changes.
+	local spot = at.Position
+	local random = Random.new(math.floor(spot.X * 11 + spot.Y * 29 + spot.Z * 17))
+	if random:NextNumber() > AGE.CrackedWindows then
+		return
+	end
+	local side = if random:NextNumber() < 0.5 then -1 else 1
+	local corner = at * CFrame.new(side * width / 2, height / 2, 0)
+	-- Leaning the crack instead of mirroring it: a mirrored mesh would be inside out.
+	local lean = if side < 0 then 0.9 else -0.2
+	crack(parent, corner * CFrame.Angles(0, 0, lean), Vector3.one * random:NextNumber(0.45, 0.75))
+end
+
 -- A spot where the plaster fell off and the bricks show. `at` is its middle.
 function VillageAge.patch(parent: Instance, at: CFrame, size: number, plaster: Color3, random: Random)
-	local turned = at * CFrame.Angles(0, 0, random:NextNumber(-0.12, 0.12))
 	local by = Vector3.new(size, size * random:NextNumber(0.85, 1.15), 1)
-	-- The bricks stay level; only the broken edge leans.
-	local bricks = Meshes.place(parent, "BareBricks", at, BRICK, Enum.Material.Brick, by)
+	local kind = PATCHES[random:NextInteger(1, #PATCHES)]
+	local bricks = Meshes.place(parent, "BareBricks" .. kind, at, BRICK, Enum.Material.Sand, by)
 	if bricks then
 		bricks.CastShadow = false
 	end
-	local edge = plaster:Lerp(Color3.new(), 0.12)
-	local rim = Meshes.place(parent, "PlasterEdge", turned, edge, Enum.Material.Plaster, by)
+	local edge = plaster:Lerp(Color3.new(), 0.05)
+	local rim = Meshes.place(parent, "PlasterEdge" .. kind, at, edge, Enum.Material.Plaster, by)
 	if rim then
 		rim.CastShadow = false
 	end
+	crack(parent, at * CFrame.new(2 * size, 1.3 * size, 0), by)
+	crack(parent, at * CFrame.new(-1.9 * size, -1.2 * size, 0) * CFrame.Angles(0, 0, 2.6), by * 0.7)
 end
 
 -- Moss on one side of a roof. `slope` lies on the tiles at the ridge, with +X
@@ -74,7 +98,7 @@ function VillageAge.moss(parent: Instance, slope: CFrame, long: number, wide: nu
 		local x = math.max(0, long - 5.6 * size - random:NextNumber(0, long * 0.25))
 		local shade = MOSS:Lerp(Color3.fromRGB(122, 122, 70), random:NextNumber(0, 0.6))
 		local at = slope * CFrame.new(x, 0, z)
-		local moss = Meshes.place(parent, "RoofMoss", at, shade, Enum.Material.LeafyGrass, Vector3.new(size, 1, size))
+		local moss = Meshes.place(parent, "RoofMoss", at, shade, Enum.Material.Plaster, Vector3.new(size, 1, size))
 		if moss then
 			moss.CastShadow = false
 		end

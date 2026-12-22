@@ -50,14 +50,14 @@ function VillageGrounds.stall(
 	end
 	if not modeled then
 		block(parent, "StallTable", Vector3.new(9, 0.5, 4), at * CFrame.new(0, 3, -0.6), C.Plank, M.WoodPlanks)
-		deco(parent, "StallSkirt", Vector3.new(9, 2.6, 0.2), at * CFrame.new(0, 1.5, -2.5), cloth, M.Fabric)
+		deco(parent, "StallSkirt", Vector3.new(9, 2.6, 0.2), at * CFrame.new(0, 1.5, -2.5), cloth, M.Plaster)
 	end
 	for i = 0, 3 do
 		local x = -3.75 + i * 2.5
 		for _, side in { -1, 1 } do
 			local ridge = at * CFrame.new(x, 9.75, 0) * CFrame.Angles(0, if side > 0 then math.pi else 0, 0)
 			local stripe = if i % 2 == 0 then dyed else Color3.fromRGB(228, 218, 196)
-			if Meshes.place(parent, "StallStripe", ridge, stripe, M.Fabric) then
+			if Meshes.place(parent, "StallStripe", ridge, stripe, M.Plaster) then
 				continue
 			end
 			deco(
@@ -66,7 +66,7 @@ function VillageGrounds.stall(
 				Vector3.new(2.5, 0.25, 3.9),
 				at * CFrame.new(x, 8.9, side * 1.8) * CFrame.Angles(math.rad(side * 24), 0, 0),
 				if i % 2 == 0 then cloth else WHITE,
-				M.Fabric
+				M.Plaster
 			)
 		end
 	end
@@ -142,7 +142,7 @@ function VillageGrounds.well(parent: Instance, at: CFrame)
 		C.Plank,
 		M.Wood
 	)
-	deco(parent, "WellRope", Vector3.new(0.15, 2.2, 0.15), at * CFrame.new(0, 6, 0), C.Plank, M.Fabric)
+	deco(parent, "WellRope", Vector3.new(0.15, 2.2, 0.15), at * CFrame.new(0, 6, 0), C.Plank, M.Plaster)
 	pillar(parent, "WellBucket", 1.2, 1.2, at * CFrame.new(0, 4.5, 0), C.Timber, M.WoodPlanks)
 	Kit.roof(
 		parent,
@@ -264,7 +264,7 @@ function VillageGrounds.bunting(parent: Instance, from: Vector3, to: Vector3, co
 	for i = 1, count do
 		local t = i / count
 		local point = from:Lerp(to, t) - Vector3.new(0, math.sin(t * math.pi) * 2.5, 0)
-		beam(parent, "BuntingRope", last, point, 0.12, C.Plank, M.Fabric)
+		beam(parent, "BuntingRope", last, point, 0.12, C.Plank, M.Plaster)
 		if i < count then
 			local along = CFrame.lookAt(point, to)
 			deco(
@@ -273,7 +273,7 @@ function VillageGrounds.bunting(parent: Instance, from: Vector3, to: Vector3, co
 				Vector3.new(0.12, 1.3, 1.3),
 				CFrame.new(point - Vector3.new(0, 0.5, 0)) * along.Rotation * CFrame.Angles(math.rad(45), 0, 0),
 				colors[i % #colors + 1]:Lerp(Color3.new(1, 1, 1), 0.2),
-				M.Fabric
+				M.Plaster
 			)
 		end
 		last = point
@@ -340,7 +340,7 @@ function VillageGrounds.laundry(parent: Instance, at: CFrame)
 		block(parent, "LaundryPole", Vector3.new(0.5, 7, 0.5), at * CFrame.new(x, 3.5, 0), C.Timber, M.Wood)
 		deco(parent, "LaundryArm", Vector3.new(0.4, 0.4, 2.4), at * CFrame.new(x, 6.8, 0), C.Timber, M.Wood)
 	end
-	deco(parent, "LaundryLine", Vector3.new(12, 0.1, 0.1), at * CFrame.new(0, 6.7, 0), WHITE, M.Fabric)
+	deco(parent, "LaundryLine", Vector3.new(12, 0.1, 0.1), at * CFrame.new(0, 6.7, 0), WHITE, M.Plaster)
 	local colors = {
 		WHITE,
 		Color3.fromRGB(120, 160, 210),
@@ -356,7 +356,7 @@ function VillageGrounds.laundry(parent: Instance, at: CFrame)
 			size,
 			at * CFrame.new(-6.4 + i * 2.15, 6.7 - size.Y / 2, 0) * CFrame.Angles(math.rad(i % 3 * 4 - 4), 0, 0),
 			color,
-			M.Fabric
+			M.Plaster
 		)
 	end
 end
@@ -365,7 +365,7 @@ end
 
 local function duck(parent: Instance, at: CFrame, color: Color3)
 	local paint = Kit.faded(color, 0.1)
-	if Meshes.place(parent, "Duck", at, paint, M.Fabric) then
+	if Meshes.place(parent, "Duck", at, paint, M.Plaster) then
 		Meshes.place(parent, "DuckBill", at, Color3.fromRGB(206, 140, 50), M.SmoothPlastic)
 		return
 	end
@@ -401,7 +401,7 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 			local height = random:NextNumber(2.6, 4.2)
 			local reed = at
 				* CFrame.new(math.cos(a) * 15 + j * 0.6, water + height / 2 - 0.6, math.sin(a) * 15 + j * 0.3)
-			deco(parent, "Reed", Vector3.new(0.18, height, 0.18), reed, C.Leaf, M.Grass)
+			deco(parent, "Reed", Vector3.new(0.18, height, 0.18), reed, C.Leaf, M.Plaster)
 			if j == 0 then
 				deco(
 					parent,
@@ -409,13 +409,13 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 					Vector3.new(0.45, 1.1, 0.45),
 					reed * CFrame.new(0, height / 2, 0),
 					C.Timber,
-					M.Fabric
+					M.Plaster
 				)
 			end
 		end
 	end
 	for i, pad in { { -8, 3 }, { -10, -1 }, { 6, 9 }, { 9, 6 }, { -4, 11 } } do
-		pillar(parent, "LilyPad", 0.1, 2.4, at * CFrame.new(pad[1], water + 0.1, pad[2]), C.Leaf, M.Grass)
+		pillar(parent, "LilyPad", 0.1, 2.4, at * CFrame.new(pad[1], water + 0.1, pad[2]), C.Leaf, M.Plaster)
 		if i % 2 == 1 then
 			deco(
 				parent,
@@ -455,19 +455,19 @@ function VillageGrounds.pond(parent: Instance, at: CFrame, random: Random)
 end
 
 local function sheep(parent: Instance, at: CFrame)
-	if Meshes.place(parent, "SheepWool", at, Color3.fromRGB(222, 214, 198), M.Fabric) then
-		Meshes.place(parent, "SheepSkin", at, Color3.fromRGB(58, 50, 48), M.Fabric)
+	if Meshes.place(parent, "SheepWool", at, Color3.fromRGB(222, 214, 198), M.Plaster) then
+		Meshes.place(parent, "SheepSkin", at, Color3.fromRGB(58, 50, 48), M.Plaster)
 		return
 	end
 	local wool = Color3.fromRGB(240, 236, 226)
 	local dark = Color3.fromRGB(58, 50, 48)
-	deco(parent, "Sheep", Vector3.new(2.2, 2, 3.2), at * CFrame.new(0, 2.3, 0), wool, M.Fabric)
-	deco(parent, "Sheep", Vector3.new(1.8, 0.6, 2.6), at * CFrame.new(0, 3.5, 0), wool, M.Fabric)
-	deco(parent, "SheepHead", Vector3.new(1, 1.2, 1.3), at * CFrame.new(0, 2.9, -2), dark, M.Fabric)
-	deco(parent, "SheepHead", Vector3.new(1.9, 0.3, 0.5), at * CFrame.new(0, 3.2, -1.8), dark, M.Fabric)
+	deco(parent, "Sheep", Vector3.new(2.2, 2, 3.2), at * CFrame.new(0, 2.3, 0), wool, M.Plaster)
+	deco(parent, "Sheep", Vector3.new(1.8, 0.6, 2.6), at * CFrame.new(0, 3.5, 0), wool, M.Plaster)
+	deco(parent, "SheepHead", Vector3.new(1, 1.2, 1.3), at * CFrame.new(0, 2.9, -2), dark, M.Plaster)
+	deco(parent, "SheepHead", Vector3.new(1.9, 0.3, 0.5), at * CFrame.new(0, 3.2, -1.8), dark, M.Plaster)
 	for _, x in { -0.7, 0.7 } do
 		for _, z in { -1, 1 } do
-			deco(parent, "SheepLeg", Vector3.new(0.4, 1.4, 0.4), at * CFrame.new(x, 0.7, z), dark, M.Fabric)
+			deco(parent, "SheepLeg", Vector3.new(0.4, 1.4, 0.4), at * CFrame.new(x, 0.7, z), dark, M.Plaster)
 		end
 	end
 end
@@ -564,7 +564,9 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 			local plant = bed * CFrame.new(j * 2.1, 0.9, 0)
 			local size = Vector3.one * random:NextNumber(0.85, 1.15)
 			local spun = plant * CFrame.Angles(0, j * 2.3, 0)
-			if row % 2 == 0 and Meshes.place(parent, "Cabbage", spun, Color3.fromRGB(112, 142, 84), M.Grass, size) then
+			if
+				row % 2 == 0 and Meshes.place(parent, "Cabbage", spun, Color3.fromRGB(112, 142, 84), M.Plaster, size)
+			then
 				continue
 			elseif
 				row % 2 == 1
@@ -573,7 +575,7 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 				continue
 			end
 			if row % 2 == 0 then
-				deco(parent, "Cabbage", Vector3.one * random:NextNumber(1.2, 1.6), plant, C.Leaf, M.Grass, BALL)
+				deco(parent, "Cabbage", Vector3.one * random:NextNumber(1.2, 1.6), plant, C.Leaf, M.Plaster, BALL)
 			else
 				deco(
 					parent,
@@ -597,7 +599,7 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 		Vector3.new(4.2, 1.1, 0.9),
 		crow * CFrame.new(0, 4.9, 0),
 		Color3.fromRGB(170, 66, 58),
-		M.Fabric
+		M.Plaster
 	)
 	deco(
 		parent,
@@ -605,11 +607,11 @@ function VillageGrounds.farm(parent: Instance, at: CFrame, random: Random)
 		Vector3.new(1.9, 2.2, 1),
 		crow * CFrame.new(0, 4.2, 0),
 		Color3.fromRGB(170, 66, 58),
-		M.Fabric
+		M.Plaster
 	)
-	deco(parent, "ScarecrowHead", Vector3.one * 1.4, crow * CFrame.new(0, 6.5, 0), HAY, M.Fabric, BALL)
-	pillar(parent, "ScarecrowHat", 0.2, 2.8, crow * CFrame.new(0, 7, 0), C.Timber, M.Fabric)
-	pillar(parent, "ScarecrowHat", 1, 1.4, crow * CFrame.new(0, 7.5, 0), C.Timber, M.Fabric)
+	deco(parent, "ScarecrowHead", Vector3.one * 1.4, crow * CFrame.new(0, 6.5, 0), HAY, M.Plaster, BALL)
+	pillar(parent, "ScarecrowHat", 0.2, 2.8, crow * CFrame.new(0, 7, 0), C.Timber, M.Plaster)
+	pillar(parent, "ScarecrowHat", 1, 1.4, crow * CFrame.new(0, 7.5, 0), C.Timber, M.Plaster)
 	Kit.villagerSpot(parent, field * CFrame.new(-4, 0.3, -7.5), "Hoe", "Farmer")
 	Kit.villagerSpot(parent, field * CFrame.new(5, 0.3, 7.5) * CFrame.Angles(0, 1.2, 0), "Hoe")
 
@@ -674,7 +676,7 @@ function VillageGrounds.orchard(parent: Instance, at: CFrame, random: Random)
 		local hive = at * CFrame.new(-20 + i * 4.5, 0, 25)
 		block(parent, "HiveStand", Vector3.new(2.6, 1.4, 2.6), hive * CFrame.new(0, 0.7, 0), C.Timber, M.Wood)
 		for j = 0, 3 do
-			pillar(parent, "Hive", 0.8, 2.6 - j * 0.45, hive * CFrame.new(0, 1.8 + j * 0.75, 0), HAY, M.Fabric)
+			pillar(parent, "Hive", 0.8, 2.6 - j * 0.45, hive * CFrame.new(0, 1.8 + j * 0.75, 0), HAY, M.Plaster)
 		end
 	end
 	Kit.villagerSpot(parent, at * CFrame.new(-7.5, 0, -12) * CFrame.Angles(0, 2.4, 0), "Pick")

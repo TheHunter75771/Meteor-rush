@@ -174,6 +174,7 @@ class Mesh:
 
 
 PIECES = {}
+PAINT = None  # a kit can set a function here that colors a mesh's points, see paint.py
 
 
 def piece(build):
@@ -3213,9 +3214,11 @@ def export(name):
     high = [max(v.co[i] for v in mesh.vertices) for i in range(3)]
     thing = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(thing)
+    painted = PAINT is not None and PAINT(name, mesh)
+    options = dict(export_vertex_color="ACTIVE") if painted else {}
     bpy.ops.export_scene.gltf(
         filepath=str(OUT / f"{name}.glb"), export_format="GLB", export_yup=False, export_materials="NONE",
-        export_animations=False)
+        export_animations=False, **options)
     size = [max(0.05, round(b - a, 3)) for a, b in zip(low, high)]
     middle = [round((a + b) / 2, 3) for a, b in zip(low, high)]
     return size, middle, triangles

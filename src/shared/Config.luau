@@ -722,6 +722,7 @@ Config.Village = {
 		DampClearness = 0.9, -- damp along the foot of the walls (seven layers on top of each other)
 		StreakClearness = 0.68, -- rain streaks under the windows
 		MossEvery = 11, -- studs of roof edge for each patch of moss
+		CrackedWindows = 0.3, -- share of windows with a crack in the wall above them
 	},
 	-- Grass worn away where people walk (see World/VillageWear). Wear goes from 0 to 1.
 	Wear = {

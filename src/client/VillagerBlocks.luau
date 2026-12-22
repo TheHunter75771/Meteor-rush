@@ -30,7 +30,7 @@ local WOOD = Color3.fromRGB(140, 98, 60)
 
 -- Calls `add` for every part. `at` is measured from the limb's joint.
 function VillagerBlocks.build(look: VillagerTypes.Look, addPart: VillagerTypes.AddPart)
-	local fabric = Enum.Material.Fabric
+	local fabric = Enum.Material.Plaster
 	local function add(limb: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?): Part
 		local p = Instance.new("Part")
 		p.Size = size
