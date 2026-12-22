@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Pickaxes = require(ReplicatedStorage.Shared.Pickaxes)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Shops = require(ReplicatedStorage.Shared.Shops)
+local TopSpot = require(script.Parent.Parent.TopSpot)
 local CosmeticsController = require(script.Parent.CosmeticsController)
 local HudController = require(script.Parent.HudController)
 local PassController = require(script.Parent.PassController)
@@ -34,6 +35,61 @@ local function rootPosition(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+-- "You can afford..." messages -----------------------------------------------------
+
+local told: { [string]: string } = {}
+
+local function tellOnce(key: string, text: string)
+	if not told[key] then
+		told[key] = text
+		HudController.notify(text, "good", "Info")
+	end
+end
+
+-- In a shop you see for yourself what you can buy.
+local function takeBack()
+	for key, text in told do
+		if TopSpot.cancel(text) then
+			told[key] = nil -- not seen yet, so it may come again later
+		end
+	end
+end
+
+local function checkAffordable()
+	if openCounter then
+		return
+	end
+	local coins = player:GetAttribute("Coins")
+	local owned = player:GetAttribute("OwnedPickaxes")
+	if typeof(coins) ~= "number" or typeof(owned) ~= "string" then
+		return
+	end
+	local rebirths = Rebirths.of(player)
+	for _, pickaxe in Pickaxes.sorted() do
+		if not table.find(owned:split(","), pickaxe.Id) then
+			-- Only the next pickaxe matters; the ones after it cost more.
+			if coins >= Rebirths.price(pickaxe.Price, rebirths) then
+				tellOnce(pickaxe.Id, `You can afford the {pickaxe.DisplayName}! Visit the Pickaxe Shop in the village.`)
+			end
+			break
+		end
+	end
+	for _, shop in Shops do
+		for _, upgrade in Config.Upgrades do
+			local level = player:GetAttribute("Upgrade" .. upgrade.Id)
+			if upgrade.Station == shop.Id and typeof(level) == "number" then
+				local nextLevel = upgrade.Levels[level + 1]
+				if nextLevel and coins >= Rebirths.price(nextLevel.Price, rebirths) then
+					tellOnce(
+						upgrade.Id .. level,
+						`You can afford a {upgrade.DisplayName} upgrade! Visit the {shop.DisplayName}.`
+					)
+				end
+			end
+		end
+	end
+end
+
 local function closeAll()
 	openCounter = nil
 	openedAt = nil
@@ -41,10 +97,12 @@ local function closeAll()
 	UpgradeController.close()
 	PassController.close()
 	CosmeticsController.close()
+	task.defer(checkAffordable) -- what came up in the meantime
 end
 
 local function openShop(counter: BasePart)
 	local id = counter:GetAttribute("Station")
+	takeBack()
 	if id == "SkinStall" then
 		closeAll()
 		openCounter = counter
@@ -89,49 +147,6 @@ end
 local function walkedOff(): boolean
 	local from, now = openedAt, rootPosition()
 	return from ~= nil and (now == nil or (now - from).Magnitude > Config.ShopView.WalkAway)
-end
-
--- "You can afford..." messages -----------------------------------------------------
-
-local told: { [string]: boolean } = {}
-
-local function tellOnce(key: string, text: string)
-	if not told[key] then
-		told[key] = true
-		HudController.notify(text, "good", "Info")
-	end
-end
-
-local function checkAffordable()
-	local coins = player:GetAttribute("Coins")
-	local owned = player:GetAttribute("OwnedPickaxes")
-	if typeof(coins) ~= "number" or typeof(owned) ~= "string" then
-		return
-	end
-	local rebirths = Rebirths.of(player)
-	for _, pickaxe in Pickaxes.sorted() do
-		if not table.find(owned:split(","), pickaxe.Id) then
-			-- Only the next pickaxe matters; the ones after it cost more.
-			if coins >= Rebirths.price(pickaxe.Price, rebirths) then
-				tellOnce(pickaxe.Id, `You can afford the {pickaxe.DisplayName}! Visit the Pickaxe Shop in the village.`)
-			end
-			break
-		end
-	end
-	for _, shop in Shops do
-		for _, upgrade in Config.Upgrades do
-			local level = player:GetAttribute("Upgrade" .. upgrade.Id)
-			if upgrade.Station == shop.Id and typeof(level) == "number" then
-				local nextLevel = upgrade.Levels[level + 1]
-				if nextLevel and coins >= Rebirths.price(nextLevel.Price, rebirths) then
-					tellOnce(
-						upgrade.Id .. level,
-						`You can afford a {upgrade.DisplayName} upgrade! Visit the {shop.DisplayName}.`
-					)
-				end
-			end
-		end
-	end
 end
 
 function StationController.init()

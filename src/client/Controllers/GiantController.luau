@@ -71,8 +71,8 @@ local function buildPanel(): Panel
 	local frame = Instance.new("Frame")
 	frame.Name = "GiantPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
-	TopSpot.onMoved(function(below)
-		frame.Position = UDim2.new(0.5, 0, 0, below + 12)
+	TopSpot.onMoved(function(below, shift)
+		frame.Position = UDim2.new(0.5, shift, 0, below + 12)
 	end)
 	frame.Size = UDim2.fromOffset(400, PANEL_HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
