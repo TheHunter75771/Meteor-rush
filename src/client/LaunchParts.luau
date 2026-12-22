@@ -14,7 +14,26 @@ LaunchParts.SPARKS = "rbxasset://textures/particles/fire_sparks_main.dds"
 LaunchParts.FIRE = "rbxasset://textures/particles/fire_main.dds"
 
 export type Mover = { Parts: { BasePart }, Homes: { CFrame }, Frames: { CFrame } }
-export type Flame = { Part: Part, Mesh: SpecialMesh, Width: number, Length: number }
+export type Flame = {
+	Part: Part, -- its top is where the fire comes out, and it burns downward
+	Tip: Attachment,
+	Beams: { Beam },
+	Shares: { number }, -- how wide each beam is, compared to the whole flame
+	Heart: ParticleEmitter,
+	Width: number,
+	Length: number,
+	Tail: number,
+}
+export type Fire = {
+	Edge: Color3,
+	Core: Color3,
+	Width: number,
+	Length: number,
+	Tail: number, -- how wide the far end is: 1 = as wide as the top
+	Strength: number, -- 1 = you can hardly look through the middle
+	Soft: boolean?, -- it starts slowly, for air that glows instead of an engine
+	Glow: number, -- 1 only adds light, for a dark sky; less keeps its color by day
+}
 
 function LaunchParts.mover(models: { Instance }): Mover
 	local made: Mover = { Parts = {}, Homes = {}, Frames = {} }
@@ -100,27 +119,95 @@ function LaunchParts.emitter(parent: Instance, look: Look): ParticleEmitter
 	return made
 end
 
-function LaunchParts.flame(parent: Instance, color: Color3, clear: number, width: number, length: number): Flame
+-- Fire without a hard edge: see-through beams inside each other that always face the
+-- camera. Where they overlap it gets brighter, so it glows from the middle outward.
+local LAYERS = 13
+
+function LaunchParts.flame(parent: Instance, look: Fire): Flame
 	local part = hidden(parent, "Flame", Vector3.one, CFrame.identity)
-	part.Material = Enum.Material.Neon
-	part.Color = color
-	part.Transparency = clear
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Scale = Vector3.zero
-	mesh.Parent = part
-	return { Part = part, Mesh = mesh, Width = width, Length = length }
+	local top = Instance.new("Attachment")
+	top.Name = "Top"
+	top.Parent = part
+	local tip = Instance.new("Attachment")
+	tip.Name = "Tip"
+	tip.Parent = part
+	local beams: { Beam } = {}
+	local shares: { number } = {}
+	for i = 1, LAYERS do
+		local inward = (i - 1) / (LAYERS - 1) -- 0 = the outside, 1 = the white heart
+		local thick = look.Strength * (0.03 + 0.3 * inward * inward)
+		local reach = 1 - 0.55 * inward -- the hot middle burns out sooner
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = top
+		beam.Attachment1 = tip
+		beam.FaceCamera = true
+		beam.Segments = 20 -- it only fades smoothly along the flame if it is cut up
+		beam.Color =
+			ColorSequence.new(look.Edge:Lerp(look.Core, inward), look.Edge:Lerp(look.Core, inward * inward * 0.5))
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1 - thick * (if look.Soft then 0 else 0.5)),
+			NumberSequenceKeypoint.new(if look.Soft then 0.17 else 0.06, 1 - thick),
+			NumberSequenceKeypoint.new(reach * 0.45, 1 - thick * 0.7),
+			NumberSequenceKeypoint.new(reach * 0.75, 1 - thick * 0.25),
+			NumberSequenceKeypoint.new(reach - 0.01, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		beam.LightEmission = look.Glow
+		beam.LightInfluence = 0
+		beam.Enabled = false
+		beam.Parent = part
+		beams[i] = beam
+		shares[i] = 1 - 0.84 * inward
+	end
+	-- A round glow at the top, so it also looks right from behind.
+	local heart = LaunchParts.emitter(part, {
+		Texture = LaunchParts.SMOKE,
+		From = look.Core,
+		To = look.Edge,
+		Small = look.Width * 0.8,
+		Big = look.Width * 1.25,
+		Clear = 1 - 0.25 * look.Strength,
+		Life = NumberRange.new(0.12, 0.22),
+		Speed = NumberRange.new(0, 0),
+		Spread = 0,
+		Rate = 30,
+		Side = Enum.NormalId.Bottom,
+		Glow = look.Glow,
+	})
+	heart.LockedToPart = true
+	return {
+		Part = part,
+		Tip = tip,
+		Beams = beams,
+		Shares = shares,
+		Heart = heart,
+		Width = look.Width,
+		Length = look.Length,
+		Tail = look.Tail,
+	}
 end
 
 -- Flickering fire below `foot`, which points up. `room` is less than 1 where there is
 -- no space for a long flame yet.
-function LaunchParts.burn(flames: { Flame }, foot: CFrame, thrust: number, room: number, t: number)
-	local wide = thrust * (1.5 - 0.5 * room)
-	for i, item in flames do
-		local flicker = 1 + 0.16 * math.noise(t * 17, i * 5.1) + 0.05 * math.sin(t * 61 + i)
-		local length = item.Length * thrust * room * flicker
-		item.Mesh.Scale = Vector3.new(item.Width * wide, length, item.Width * wide)
-		item.Part.CFrame = foot * CFrame.new(0, -length * 0.42, 0)
+function LaunchParts.burn(flame: Flame, foot: CFrame, thrust: number, room: number, t: number)
+	local on = thrust > 0.01
+	if flame.Heart.Enabled ~= on then
+		flame.Heart.Enabled = on
+		for _, beam in flame.Beams do
+			beam.Enabled = on
+		end
+	end
+	if not on then
+		return
+	end
+	local wide = flame.Width * thrust * (1.5 - 0.5 * room)
+	local length = flame.Length * thrust * room * (1 + 0.12 * math.noise(t * 17, 5.1) + 0.04 * math.sin(t * 61))
+	flame.Part.CFrame = foot
+	flame.Tip.Position = Vector3.new(0, -length, 0)
+	for i, beam in flame.Beams do
+		local flicker = wide * flame.Shares[i] * (1 + 0.22 * math.noise(t * 13, i * 3.7))
+		beam.Width0 = flicker
+		beam.Width1 = flicker * flame.Tail
 	end
 end
 

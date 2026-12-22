@@ -35,7 +35,7 @@ export type Space = {
 	Earth: Model?,
 	Planet: Model?,
 	Giant: Folder,
-	Flames: { LaunchParts.Flame },
+	Flame: LaunchParts.Flame,
 	Glow: PointLight,
 	Puff: ParticleEmitter,
 	Bits: ParticleEmitter,
@@ -270,10 +270,15 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 		Side = Enum.NormalId.Bottom,
 		Glow = 0.8,
 	})
-	local flames = {
-		LaunchParts.flame(folder, Color3.fromRGB(110, 170, 255), 0.55, 1.25, 9),
-		LaunchParts.flame(folder, Color3.fromRGB(220, 236, 255), 0.1, 0.7, 4.5),
-	}
+	local flame = LaunchParts.flame(folder, {
+		Edge = Color3.fromRGB(70, 130, 255),
+		Core = Color3.fromRGB(236, 244, 255),
+		Width = 1.6,
+		Length = 13,
+		Tail = 0.55,
+		Strength = 1,
+		Glow = 1,
+	})
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(150, 196, 255)
 	glow.Range = 14
@@ -298,7 +303,7 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 		Earth = earth,
 		Planet = planet,
 		Giant = giant,
-		Flames = flames,
+		Flame = flame,
 		Glow = glow,
 		Puff = puff,
 		Bits = bits,
@@ -354,7 +359,7 @@ function LaunchSpace.update(space: Space, s: number)
 	end
 
 	local burn = if inside then 0 else Launch.burn(s)
-	LaunchParts.burn(space.Flames, foot * CFrame.new(0, 0.7, 0), burn, 1, s)
+	LaunchParts.burn(space.Flame, foot * CFrame.new(0, 0.7, 0), burn, 1, s)
 	space.Glow.Brightness = 5 * burn
 	local joint = space.Puff.Parent :: BasePart
 	joint.CFrame = if s < Launch.Split + 1 then at * Launch.capsule(s) else foot
