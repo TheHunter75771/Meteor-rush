@@ -482,10 +482,23 @@ end
 
 local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> ()
 	-- Soft shadows behind the buttons and along the bottom, so they stand out from any sky.
-	local shadow = box("Shadow", UDim2.fromScale(1, 1), UDim2.new(), SHADE, screen)
+	-- They have a screen of their own, which reaches every edge, also beside a phone's
+	-- camera notch. The buttons stay clear of it.
+	local back = Instance.new("ScreenGui")
+	back.Name = "MeteorRushTitleShade"
+	back.ScreenInsets = Enum.ScreenInsets.None
+	back.DisplayOrder = screen.DisplayOrder - 1
+	back.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	back.ResetOnSpawn = false
+	back.Enabled = screen.Enabled
+	back.Parent = screen.Parent
+	screen:GetPropertyChangedSignal("Enabled"):Connect(function()
+		back.Enabled = screen.Enabled
+	end)
+	local shadow = box("Shadow", UDim2.fromScale(1, 1), UDim2.new(), SHADE, back)
 	local fade = Instance.new("UIGradient")
 	fade.Parent = shadow
-	local floor = box("Floor", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0.7), SHADE, screen)
+	local floor = box("Floor", UDim2.fromScale(1, 0.3), UDim2.fromScale(0, 0.7), SHADE, back)
 	local rise = Instance.new("UIGradient")
 	rise.Rotation = 90
 	rise.Transparency = NumberSequence.new(1, 0.35)
@@ -720,7 +733,7 @@ end
 -- Shows the menu, and waits until the player has picked a save and stands in the world.
 function MainMenu.run()
 	local screen = Ui.getTitleScreen()
-	screen.IgnoreGuiInset = true -- the shadow reaches the top edge
+	screen.IgnoreGuiInset = true -- level with Roblox's own buttons
 	local saves: Frame
 	local setTitle = buildTitle(screen, function()
 		say("")
