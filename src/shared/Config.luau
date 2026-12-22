@@ -981,7 +981,38 @@ Config.Rocket = {
 	LowerHeight = 36,
 	LowerTime = 3.2,
 	LowerGap = 1.4,
-	-- The launch. Times are in seconds and add up to about 26.
+	-- The launch. Times are in seconds and add up to about 47.
+	-- The physics of the trip to Vesper (Shared/Flight). Distances are studs, times are
+	-- seconds of the film. Speeds and forces come out of these; nothing else sets them.
+	Physics = {
+		EarthGravity = 13, -- 9.8 meters at the rocket's scale, 1 stud = 75 cm
+		VesperGravity = 4.1, -- as much weaker as it is for players there
+		Climb = {
+			Time = 12, -- a little longer than the film shows
+			Thrust = 1.24, -- the engines' push, compared to the full rocket's weight
+			Burn = 0.055, -- share of the full weight burned each second
+			Drag = 0.0024,
+			AirDepth = 90, -- every so many studs up, the air is 2.7 times thinner
+			TurnAt = 3.6, -- it leans over a little, and gravity does the rest
+			TurnTime = 0.9,
+			Turn = math.rad(5),
+		},
+		Fall = {
+			Height = 665, -- where it starts, a little above what the film shows
+			Speed = 300,
+			Lean = math.rad(45), -- how flat it comes in, 0 = straight down
+			Drag = 0.0171,
+			AirDepth = 138,
+			Engine = 8.8, -- how much speed the engine takes off each second
+			EngineStart = 0.25, -- until it burns at full power
+			MostLean = 0.6, -- how far the engine may tip it to stop it going sideways
+			Straighten = 1.4, -- how quickly it straightens up as that speed goes
+			TouchSpeed = 4.5,
+			Rock = 0.55, -- how fast it rocks in the wind
+			LegSpring = 7.5, -- how stiff its legs are
+			LegDamping = 0.35,
+		},
+	},
 	Launch = {
 		-- true lets players launch in the live game. Keep it false until there is a
 		-- planet to land on. In Studio launching always works while StudioTest is on.

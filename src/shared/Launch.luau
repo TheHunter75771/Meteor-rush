@@ -5,7 +5,7 @@
 	Nothing here makes parts. Give it `t`, the seconds since the launch began, and
 	it answers with positions, so every device draws the same trip. LaunchStage,
 	LaunchCabin, LaunchSpace and LaunchLanding draw it; LaunchService on the server
-	starts it.
+	starts it. How the ship moves through the air comes from Shared/Flight.
 
 	The film has three acts, each measured from its own middle:
 	- the launch site, from the middle of the pad on the ground: X is the tower's
@@ -16,6 +16,7 @@
 ]]
 
 local Config = require(script.Parent.Config)
+local Flight = require(script.Parent.Flight)
 
 local Launch = {}
 
@@ -64,16 +65,28 @@ function Launch.count(t: number): number?
 	return math.ceil(left)
 end
 
--- How high the rocket is above its mount. Slow at first, then faster and faster.
+-- How high the rocket is above its mount.
 function Launch.height(t: number): number
-	local f = math.max(0, t - Launch.Lift)
-	return 1.3 * f ^ 2 + 0.34 * f ^ 3
+	return Flight.climb(t - Launch.Lift).Height
 end
 
 -- How the rocket has moved from where it stood: up, and leaning over a little.
 function Launch.flight(t: number): CFrame
-	local lean = ease(t, Launch.Lift + 4, Launch.Space + 2)
-	return CFrame.new(0, Launch.height(t), lean * 40) * CFrame.Angles(rad(11) * lean, 0, 0)
+	local now = Flight.climb(t - Launch.Lift)
+	return CFrame.new(0, now.Height, now.Side) * CFrame.Angles(now.Tilt, 0, 0)
+end
+
+-- How dense the air around the rocket is, 1 = on the ground. Its flames spread out as
+-- the air gets thin.
+function Launch.air(t: number): number
+	return Flight.climb(t - Launch.Lift).Air
+end
+
+-- How the ship shakes on the way up: the engines close to the ground, then the wind,
+-- most where the air presses hardest.
+local function climbShake(t: number): number
+	local now = Flight.climb(t - Launch.Lift)
+	return Launch.thrust(t) * (0.25 + 0.75 * now.Air) + 1.1 * now.Press * now.Press
 end
 
 -- How far the bridge has swung aside, in degrees. It waits until the pilot is inside.
@@ -94,8 +107,8 @@ function Launch.thrust(t: number): number
 	return 0.35 + 0.65 * ease(t, Launch.Fire + 0.3, Launch.Lift)
 end
 
--- The cone of mist around the rocket as it goes through the speed of sound, 0 to 1.
-Launch.Boom = Launch.Lift + 6.9
+-- The cone of mist around the rocket where the air presses hardest, 0 to 1.
+Launch.Boom = Launch.Lift + Flight.MostPress
 function Launch.vapor(t: number): number
 	return pulse(t, Launch.Boom, 0.35, 0.8)
 end
@@ -108,7 +121,7 @@ end
 local function siteShot(t: number): Shot
 	local lift = Launch.Lift
 	local up = Launch.height(t)
-	local shake = Launch.thrust(t)
+	local shake = climbShake(t)
 	if t < Launch.Seated then -- the pilot walks over the bridge, high above the land
 		local k = ease(t, -0.6, Launch.Seated + 0.6)
 		return shot(
@@ -129,15 +142,21 @@ local function siteShot(t: number): Shot
 	elseif t < lift + 4.4 then -- it rises, seen from behind the pad, where the smoke comes out
 		return shot("Site", Vector3.new(-40, 10, 62), Vector3.new(0, 36 + up * 0.92, 0), 70, shake)
 	elseif t < lift + 6 then -- pressed into the seat
-		return faceShot(t - lift - 4.4, 1.8)
+		return faceShot(t - lift - 4.4, shake * 1.4)
 	elseif t < lift + 8.2 then -- next to it, looking down at the land
 		local at = Launch.flight(t).Position
 		local k = (t - lift - 6) / 2.2
-		return shot("Site", at + Vector3.new(-33 + 7 * k, 100 - 14 * k, -36), at + Vector3.new(2, 36, 0), 72, 0.8)
+		return shot(
+			"Site",
+			at + Vector3.new(-33 + 7 * k, 100 - 14 * k, -36),
+			at + Vector3.new(2, 36, 0),
+			72,
+			shake * 0.7
+		)
 	end
 	-- From below, going into the clouds.
 	local at = Launch.flight(t).Position
-	return shot("Site", at + Vector3.new(-34, -14, -44), at + Vector3.new(0, 36, 2), 74, 0.7)
+	return shot("Site", at + Vector3.new(-34, -14, -44), at + Vector3.new(0, 36, 2), 74, shake * 0.7)
 end
 
 -- Space. `s` is seconds since the cut to space ------------------------------------------
@@ -164,23 +183,31 @@ local LANDER_TALL = 14.4 -- from its feet to where the capsule rests
 
 local function forward(s: number): number
 	if s >= INSIDE then
-		return 0
+		return 0 -- from here on the view moves along with it
 	end
 	return 3 * s + 5 * math.max(0, s - Launch.Burn) ^ 2
 end
 
+-- Springs push two parts of the ship away from each other. After that nothing slows them
+-- down out here, so they keep their speed. Answers how far they are apart at a speed of 1.
+local SPRING = 0.12 -- how long the push takes
+local function drift(since: number): number
+	local a = math.max(0, since)
+	return a - SPRING * (1 - math.exp(-a / SPRING))
+end
+
 -- The foot of the lower part (engines and body).
 function Launch.booster(s: number): CFrame
-	local after = math.max(0, s - Launch.Split)
-	return CFrame.new(0.5 * after, -0.9 * after ^ 1.4, CAPSULE_UP * Launch.SpaceScale - 3 * s + 4.6 * after ^ 1.15)
+	local after = drift(s - Launch.Split)
+	return CFrame.new(0.5 * after, -1.3 * after, CAPSULE_UP * Launch.SpaceScale - 3 * s + 5.2 * after)
 		* CFrame.Angles(rad(-6) * after, rad(3) * after, rad(5) * after)
 		* NOSE_FIRST
 end
 
 -- The foot of the capsule.
 function Launch.capsule(s: number): CFrame
-	local away = math.max(0, s - Launch.Release)
-	return CFrame.new(0.5 * away ^ 1.6, 1.4 * away ^ 1.6, 0.8 * away - forward(s))
+	local away = drift(s - Launch.Release)
+	return CFrame.new(0.8 * away, 2.1 * away, 1.2 * away - forward(s))
 		* CFrame.Angles(rad(5) * away, 0, rad(4) * s)
 		* NOSE_FIRST
 end
@@ -188,13 +215,16 @@ end
 -- The lander's feet. It hangs under the capsule until they part.
 function Launch.lander(s: number): CFrame
 	local hang = CFrame.new(0, 0, LANDER_TALL * Launch.LanderScale)
-	local away = math.max(0, s - Launch.Release)
+	local away = drift(s - Launch.Release)
 	if away == 0 then
 		local at = Launch.capsule(s)
 		return CFrame.new(at.Position) * CFrame.Angles(0, 0, rad(4) * s) * hang * NOSE_FIRST
 	end
-	return CFrame.new(-1.1 * away ^ 1.7, -1.8 * away ^ 1.8, -3 * away ^ 2.1)
-		* CFrame.Angles(rad(-9) * math.min(away, 2), rad(7) * math.min(away, 2), rad(4) * s)
+	-- Then its own engine pushes it, always as hard.
+	local pushed = math.max(0, s - Launch.Release - 0.5)
+	local turn = ease(s, Launch.Release, Launch.Release + 2.4)
+	return CFrame.new(-1.5 * away, -2.4 * away, -1.2 * away - 3.6 * pushed ^ 2)
+		* CFrame.Angles(rad(-16) * turn, rad(12) * turn, rad(4) * s)
 		* hang
 		* NOSE_FIRST
 end
@@ -235,8 +265,8 @@ local function spaceShot(s: number): Shot
 		local k = s - INSIDE
 		return shot(
 			"Cabin",
-			Vector3.new(2.7 - 0.1 * k, 6, 1.7 - 0.2 * k),
-			Vector3.new(-0.5, 3.8, -4),
+			Vector3.new(2.9 - 0.1 * k, 6.1, 1.8 - 0.2 * k),
+			Vector3.new(-0.3, 3.7, -4),
 			70,
 			0.9 * Launch.rush(s)
 		)
@@ -252,37 +282,37 @@ end
 
 -- The landing. `l` is seconds since the cut to Vesper's sky ---------------------------------
 
-local ENTRY = 3.3 -- the fall through the upper air
+local ENTRY = 4 -- the fall through the upper air, until the glow is gone
 Launch.Touch = 8.2 -- the feet touch the platform
-local CLOSE = 6.5 -- the camera moves next to the legs
+local CLOSE = 6.4 -- the camera moves next to the legs
 local OUT = 9.7 -- the door
 local WALK_FROM, WALK_TO = 9.9, 13
 
 local REST = CFrame.new(0, -0.05, 2) -- where the lander stands on the platform
 
--- The lander's feet.
+local COMES_FROM = Vector3.new(-0.43, 0, 0.9).Unit -- where in the sky, seen from the platform
+local LEANS = Vector3.new(0, 1, 0):Cross(COMES_FROM) -- leaning around this tips it back that way
+
+local function falling(l: number): Flight.Fall
+	return Flight.fall(Launch.Touch - l)
+end
+
+-- The lander's feet. Its belly always points where it is going, as the air pushes it.
 function Launch.descent(l: number): CFrame
-	if l < ENTRY then
-		-- Belly first through the air.
-		local k = l / ENTRY
-		local at = Vector3.new(-250, 470, 520):Lerp(Vector3.new(-60, 250, 190), k)
-		return CFrame.new(at) * CFrame.Angles(rad(-34 + 10 * k), rad(-20), rad(3 * math.sin(l * 5)))
-	end
-	local left = math.clamp((Launch.Touch - l) / (Launch.Touch - ENTRY), 0, 1)
-	local sink = 0.55 * pulse(l, Launch.Touch + 0.12, 0.14, 0.7) -- the legs give a little
-	return REST
-		* CFrame.new(-30 * left ^ 2, 165 * left ^ 2 - sink, 24 * left ^ 2)
-		* CFrame.Angles(rad(-9) * left, 0, rad(-13) * left * (1 - left) * 2 + rad(1.5) * left * math.sin(l * 3))
+	local now = falling(l)
+	local at = COMES_FROM * -now.Along + Vector3.yAxis * (now.Height - Flight.legs(l - Launch.Touch))
+	local settled = ease(l, Launch.Touch, Launch.Touch + 0.35) -- it comes to stand on all its legs
+	return REST * CFrame.new(at) * CFrame.fromAxisAngle(LEANS, (now.Lean + now.Rock) * (1 - settled))
 end
 
 -- The glow of the hot air around it, 0 to 1.
 function Launch.heat(l: number): number
-	return 1 - ease(l, ENTRY - 0.7, ENTRY)
+	return if l < ENTRY then falling(l).Heat else 0
 end
 
 -- How hard its engine brakes, 0 to 1.
 function Launch.brake(l: number): number
-	return ease(l, ENTRY - 0.2, ENTRY + 0.4) * (1 - ease(l, Launch.Touch - 0.1, Launch.Touch + 0.25))
+	return falling(l).Burn * (1 - ease(l, Launch.Touch, Launch.Touch + 0.25))
 end
 
 local DOOR = Vector3.new(0, 4.4, -2.8) -- the threshold, and the way down from there
@@ -303,11 +333,17 @@ local function landShot(l: number): Shot
 	local at = Launch.descent(l).Position
 	if l < ENTRY then -- falling next to it, with the whole valley below
 		local k = l / ENTRY
-		return shot("Land", at + Vector3.new(24 - 6 * k, 15, 27), at + Vector3.new(4, 1, -8), 66, 1.5)
+		return shot(
+			"Land",
+			at + Vector3.new(24 - 6 * k, 15, 27),
+			at + Vector3.new(4, 1, -8),
+			66,
+			0.15 + 1.9 * falling(l).Drag
+		)
 	elseif l < CLOSE then -- from the valley, with the mountains behind it
-		local shake = 0.25 + 0.5 * ease(l, ENTRY, CLOSE)
+		local shake = 0.7 * falling(l).Drag + 0.4 * Launch.brake(l)
 		local look = Vector3.new(at.X * 0.8, 7 + at.Y * 0.8, at.Z)
-		return shot("Land", Vector3.new(-50, 9, -86), look, 26 + 10 * ease(l, ENTRY, CLOSE), shake)
+		return shot("Land", Vector3.new(-42, 15, -84), look, 26 + 10 * ease(l, ENTRY, CLOSE), shake)
 	elseif l < OUT then -- next to the feet
 		local k = (l - CLOSE) / (OUT - CLOSE)
 		local bump = 1.4 * pulse(l, Launch.Touch + 0.05, 0.05, 0.5)
@@ -358,6 +394,30 @@ function Launch.pilot(t: number): Pilot?
 		}
 	end
 	return nil
+end
+
+-- What the pilot feels, in Earth's gravity, or nil while standing on the ground.
+function Launch.force(t: number): number?
+	local s, l = t - Launch.Space, t - Launch.Land
+	if t < Launch.Lift or l > Launch.Touch then
+		return nil
+	elseif s < 0 then
+		return Flight.climb(t - Launch.Lift).Force
+	elseif l < 0 then
+		return Launch.burn(s) * 0.8 -- without the engine they float
+	end
+	return falling(l).Force
+end
+
+-- What is going on, in a word or two for the panel.
+function Launch.phase(t: number): string
+	local s, l = t - Launch.Space, t - Launch.Land
+	if s < 0 then
+		return if math.abs(t - Launch.Boom) < 1 then "MOST AIR PRESSURE" else "CLIMBING"
+	elseif l < 0 then
+		return if Launch.burn(s) > 0 then "ENGINE ON" else "FLOATING"
+	end
+	return if Launch.brake(l) > 0 then "ENGINE BRAKES" else "AIR BRAKES"
 end
 
 -- What covers the picture for a moment: how much, and its color.

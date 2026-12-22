@@ -34,6 +34,12 @@ local CUTS: { [string]: Cut } = {
 local scale = 1
 local cuts: { [ImageLabel]: number } = setmetatable({}, { __mode = "k" }) :: any
 
+-- The picture itself, for things that are not on the screen, like smoke.
+function Skin.id(name: string): string?
+	local id = pictures[name]
+	return if id then `rbxassetid://{id}` else nil
+end
+
 function Skin.has(name: string): boolean
 	return pictures[name] ~= nil
 end
