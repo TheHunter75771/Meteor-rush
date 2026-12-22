@@ -1013,113 +1013,113 @@
                         "kind":  "nature",
                         "name":  "Range01",
                         "file":  "nature/Range01.glb",
-                        "hash":  "ae811fefcf9e15e69c4d25e280da290d8603d256f6468ecc66a40fee3169ec8f",
-                        "modelId":  "116650866564194"
+                        "hash":  "f1c764246e6ce32bbb8bdf12322a9ae642f78a044c6ca5386a1df534be2286a5",
+                        "modelId":  "107563200758236"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range02",
                         "file":  "nature/Range02.glb",
-                        "hash":  "db3c03e7a5706097cd010abf03c4c45578e5d20b49da303243a4f0f00abf752a",
-                        "modelId":  "138846996753734"
+                        "hash":  "f8ae4b7f2cb7840f6c87a59e126454b82527ed306b8489659d2eea74fbff1cc6",
+                        "modelId":  "106641172204024"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range03",
                         "file":  "nature/Range03.glb",
-                        "hash":  "9726ec2336943aab855f3ba52ed26f9fef5b45dbee364a425ce2a063926df36f",
-                        "modelId":  "114421206744181"
+                        "hash":  "1f92c89a2e9532b24b2ec760cec9209e293376ea8a5fefcae15b2cb99a9d0b7f",
+                        "modelId":  "109326620071266"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range04",
                         "file":  "nature/Range04.glb",
-                        "hash":  "3ae32df0e8c75996ddaa574a7ae1cdb7128e938b4423fc00ece61aa3bf22af50",
-                        "modelId":  "97313229799921"
+                        "hash":  "90cdea98a3df4361befd323c10cc01b0aea7b425f84c0219976697c68ed035dc",
+                        "modelId":  "73887231260668"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range05",
                         "file":  "nature/Range05.glb",
-                        "hash":  "3c239a92d4da47076ff33163886219f79e007994a749eca5bb8df5a73db97099",
-                        "modelId":  "104598805464791"
+                        "hash":  "10d856f011963360a7f97e22c6a67febb51e36356ced34a84ab0ab701fdef0b5",
+                        "modelId":  "123256719302653"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range06",
                         "file":  "nature/Range06.glb",
-                        "hash":  "3a9c21e62b407124f55b4fe8151081738fc42dab852f26164d2f8548b585006e",
-                        "modelId":  "85477184496969"
+                        "hash":  "f9069ad83851859dd96dda8b29c92f516e131f0b05ccbe12e01b0534c6c71081",
+                        "modelId":  "70382968437678"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range07",
                         "file":  "nature/Range07.glb",
-                        "hash":  "502bbd147d00476447438f9d3f28ee17123dc8b9fafed9f30ca319ace7a1564c",
-                        "modelId":  "103877776404971"
+                        "hash":  "e2c5c85f750a3b0101682b11f58fc4908e73f9aa4da02fd720802d0165bcf629",
+                        "modelId":  "110777489748281"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range08",
                         "file":  "nature/Range08.glb",
-                        "hash":  "7e509ebe18408e8db292b2aae600c8fcb5575bf1466e40f52d0d40e888f73bf3",
-                        "modelId":  "87123292016025"
+                        "hash":  "7f05d9ec930f4cc63833c8dcfd9b86d5183aaf99b0f289be968e7ee1e6130e86",
+                        "modelId":  "127484934600392"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range09",
                         "file":  "nature/Range09.glb",
-                        "hash":  "ab2b57325aed158be737b86e9270496c52e62dbbab999777b9a9f4f6f6a6da95",
-                        "modelId":  "74415500643135"
+                        "hash":  "97f190ef66947de2daa6d5da75f9bbb8dc55dfdfa7bdf29f3eba8d9cb93ecaec",
+                        "modelId":  "135824345785384"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range10",
                         "file":  "nature/Range10.glb",
-                        "hash":  "e6c45d0334ae2a555c8318db3c42a69deec33e78bc1252fa219dab0ce37901dc",
-                        "modelId":  "140001528689884"
+                        "hash":  "93c07c74cbd9bcca5dec6ee04cb11d17b5756f4f8ff50013a059ac5572f620a5",
+                        "modelId":  "101377010754079"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range11",
                         "file":  "nature/Range11.glb",
-                        "hash":  "cad81ae58d80be8a87ee07965fcb790bf679fa0a95948b5679d7b4cf61254863",
-                        "modelId":  "100203780968701"
+                        "hash":  "d461ee223014ceeca5a9bb3e51021a17291fa63b609c16e189e6958deb632a01",
+                        "modelId":  "120727441719618"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range12",
                         "file":  "nature/Range12.glb",
-                        "hash":  "856b40b12285512a2a5c10e2b55710ea71b4e3cbb96f68cfe71e8c2cc4c030eb",
-                        "modelId":  "114128442135322"
+                        "hash":  "8f7570a359ea06b7ff8bbbc0dac6c936826b18180822d8a14d54bdebb9b8e590",
+                        "modelId":  "111686698648775"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range13",
                         "file":  "nature/Range13.glb",
-                        "hash":  "64e3cccf0f84396242a714d78cb7bc94073f99ea9c45e81e667304191ac10e7e",
-                        "modelId":  "95691177771082"
+                        "hash":  "30b694a5b81ef755a2a2d716667e4713f8368fb5d01f40f789d5f0ca558a4375",
+                        "modelId":  "78176066196843"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range14",
                         "file":  "nature/Range14.glb",
-                        "hash":  "897e95fc580aca57e153d5686ec81696136ca9d1bf56961fbbc17b165a70ad2d",
-                        "modelId":  "74057319181426"
+                        "hash":  "134f63aa394f72463f69bc4d537a38c55a6e9bb92dfb3d46b9c6353fb68eb9ea",
+                        "modelId":  "76433471259318"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range15",
                         "file":  "nature/Range15.glb",
-                        "hash":  "1c0b0695aa02c718dbb821aa1583c39f3d03c0ab9567c595f1f9e8c437fe9fca",
-                        "modelId":  "112835910335506"
+                        "hash":  "0bb98c29172486f6d3f81f609b7929a9fb5ff877e25412ee459799f753273701",
+                        "modelId":  "72570265165488"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range16",
                         "file":  "nature/Range16.glb",
-                        "hash":  "b8ffa1bae58f423235659c22811ce47a95b71c454efa08b7c3111d708c42bee5",
-                        "modelId":  "113273355314607"
+                        "hash":  "66cb31054c87d4a5308e060f80659450477a364ad20a4bd5cb5d61811c417c5a",
+                        "modelId":  "94033430313993"
                     },
                     {
                         "kind":  "nature",
@@ -5267,6 +5267,20 @@
                     },
                     {
                         "kind":  "village",
+                        "name":  "PlasterHigh",
+                        "file":  "village/PlasterHigh.glb",
+                        "hash":  "356fd1c729cda53ac20cb600b1fd8ca4d1a724bb232513c2cdff9855667ccb46",
+                        "modelId":  "71672416420787"
+                    },
+                    {
+                        "kind":  "village",
+                        "name":  "PlasterLow",
+                        "file":  "village/PlasterLow.glb",
+                        "hash":  "cfee284464e212aff335829930084da3d6169552674db4f5d4388d3d51aa913d",
+                        "modelId":  "73151126941787"
+                    },
+                    {
+                        "kind":  "village",
                         "name":  "Pumpkin",
                         "file":  "village/Pumpkin.glb",
                         "hash":  "4285266b111438c89b2aba3f8551767972638999e0c0d634258d4b25db9bcb9b",
@@ -6046,8 +6060,8 @@
                         "kind":  "villagers",
                         "name":  "Shawl",
                         "file":  "villagers/Shawl.glb",
-                        "hash":  "59068e8e07375ac905ebe3b58bbc853c24944204b22636f57e763bcd73270dd1",
-                        "modelId":  "110908579514851"
+                        "hash":  "ffa70df9fb54fd124838d261cd3113cbe81b55813344f7e71f7d3a58b9f39edc",
+                        "modelId":  "81089752206790"
                     },
                     {
                         "kind":  "villagers",
@@ -6361,8 +6375,8 @@
                         "kind":  "villagers",
                         "name":  "TrimShawl",
                         "file":  "villagers/TrimShawl.glb",
-                        "hash":  "a2938c5cdae05a9cd0d3b903fcd4e9ef8063c794cf2e4d655d2550fb422778b0",
-                        "modelId":  "108506236669235"
+                        "hash":  "bdee83f07cb4499c50352de7dd00c1dfc92815778c728529c3e06d870e4f7915",
+                        "modelId":  "113482176885700"
                     },
                     {
                         "kind":  "villagers",
