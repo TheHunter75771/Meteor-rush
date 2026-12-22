@@ -18,6 +18,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local BuySound = require(script.Parent.Parent.BuySound)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local HudController = require(script.Parent.HudController)
 
 local player = Players.LocalPlayer
@@ -221,7 +222,10 @@ function UpgradeController.init()
 
 		local busy = false
 		button.Activated:Connect(function()
-			if busy or levelOf(upgrade.Id) >= #upgrade.Levels then
+			if busy then
+				return
+			elseif levelOf(upgrade.Id) >= #upgrade.Levels then
+				UiSound.play("Bad")
 				return
 			end
 			busy = true

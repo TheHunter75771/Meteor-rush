@@ -1194,13 +1194,16 @@ local function spawnWave()
 			spawned += 1
 			local rare = Config.RareMeteors[kind]
 			if rare then
-				Remotes.get().Notify:FireAllClients(`A {rare.Label} meteor is falling!`, "good")
+				Remotes.get().Notify:FireAllClients(`A {rare.Label} meteor is falling!`, "good", "Info")
 			end
 		end
 	end
 	if spawned > 0 then
-		Remotes.get().Notify
-			:FireAllClients(if spawned == 1 then "A meteor is falling!" else `{spawned} meteors are falling!`, "info")
+		Remotes.get().Notify:FireAllClients(
+			if spawned == 1 then "A meteor is falling!" else `{spawned} meteors are falling!`,
+			"info",
+			"None"
+		)
 	end
 end
 

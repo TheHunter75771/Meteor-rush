@@ -27,6 +27,7 @@ local GateFilm = require(script.Parent.Parent.GateFilm)
 local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -167,7 +168,10 @@ end
 
 local function press()
 	local cost = Rebirths.cost(Rebirths.of(player))
-	if busy or cost == nil or not canPay(cost) then
+	if busy then
+		return
+	elseif cost == nil or not canPay(cost) then
+		UiSound.play("Bad")
 		return
 	end
 	local now = os.clock()
@@ -182,7 +186,9 @@ local function press()
 	filming = true
 	RebirthController.close() -- the film needs the screen
 	if model == nil or not GateFilm.rebirth(model, trade) then
-		trade()
+		if trade() then
+			UiSound.play("Rebirth") -- the film has its own
+		end
 	end
 	busy = false
 	filming = false
@@ -371,7 +377,8 @@ local function tellWhenReady()
 		if isAwake()
 			then "You can pay for a rebirth! The ring is behind the waterfall."
 			else "You can pay for a rebirth! Elder Maren knows where to find one.",
-		"good"
+		"good",
+		"Info"
 	)
 end
 

@@ -128,7 +128,7 @@ local function buy(player: Player, id: string): (boolean, string)
 	local isNew = finished and reward(player, data, true)
 	DataService.sync(player) -- also runs publish
 	if finished then
-		Remotes.get().Notify:FireAllClients(`{player.DisplayName} finished building their rocket!`, "good")
+		Remotes.get().Notify:FireAllClients(`{player.DisplayName} finished building their rocket!`, "good", "Info")
 		return true,
 			if isNew
 				then `The rocket is finished! {rewardText()}`
@@ -153,7 +153,8 @@ local function checkPlayer(player: Player)
 			if standingOn[player] ~= id then
 				standingOn[player] = id
 				local ok, message = buy(player, id)
-				Remotes.get().Notify:FireClient(player, message, if ok then "good" else "bad")
+				Remotes.get().Notify
+					:FireClient(player, message, if ok then "good" else "bad", if ok then "Buy" else nil)
 			end
 			return
 		end

@@ -265,7 +265,7 @@ function CrateShow.play(window: Frame, skin: Cosmetics.Skin, color: Color3, shar
 		scene.setColor(color)
 		scene.setRays(true)
 		Cutscene.sound("ThunderNear", if skin.Rarity == "Legendary" then 0.8 else 0.45, 1.7)
-		Cutscene.sound(if skin.Rarity == "Common" then "Find" else "Win", 0.6, 1)
+		Cutscene.sound(if skin.Rarity == "Legendary" then "Win" else "Find", 0.6, 1)
 		-- A skip also ends here: the skin still bursts out, just without the wait.
 		skipped = false
 		local burst = os.clock()

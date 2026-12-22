@@ -4,6 +4,7 @@
 local Controllers = script.Controllers
 
 require(script.Skin).preload()
+require(script.WorldSound).init() -- the main menu already has buttons
 
 require(Controllers.SettingsController).init() -- before the save, so the menu can open it
 
@@ -25,6 +26,7 @@ require(Controllers.PlayerListController).init()
 require(Controllers.KeyHintsController).init()
 require(Controllers.BeaconController).init()
 require(Controllers.SwingController).init()
+require(Controllers.BodyController).init()
 require(Controllers.MiningController).init()
 require(Controllers.SprintController).init()
 require(Controllers.ShopController).init()
@@ -43,6 +45,7 @@ require(Controllers.BookController).init()
 require(Controllers.EffectsController).init()
 require(Controllers.BeltController).init()
 require(Controllers.TycoonController).init()
+require(Controllers.WayController).init()
 require(Controllers.DroneController).init()
 require(Controllers.DroneBayController).init()
 require(Controllers.RebirthController).init()

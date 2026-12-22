@@ -61,7 +61,7 @@ local function onRebirth(player: Player, count: unknown): (boolean, string)
 	TycoonService.refresh(player)
 	UpgradeService.refresh(player)
 	PlotService.sendHome(player)
-	Remotes.get().Notify:FireAllClients(`{player.DisplayName} reached rebirth {data.Rebirths}!`, "good")
+	Remotes.get().Notify:FireAllClients(`{player.DisplayName} reached rebirth {data.Rebirths}!`, "good", "Info")
 	return true, `Rebirth {data.Rebirths}!`
 end
 

@@ -157,7 +157,7 @@ local function run(event: WorldEvents.Event)
 	Workspace:SetAttribute("WorldEventSpot", spot)
 	Workspace:SetAttribute("WorldEventEndsAt", Workspace:GetServerTimeNow() + rules.Length)
 	Workspace:SetAttribute("WorldEvent", event)
-	notify:FireAllClients(rules.Hello, "good")
+	notify:FireAllClients(rules.Hello, "good", "Info")
 	while WorldEvents.timeLeft() > 0 and not Film.isOn() do
 		task.wait(1)
 		if rules.step and not rules.step() then

@@ -176,23 +176,30 @@ def rim():
     save("UiRim", rgb, alpha)
 
 
-def button():
-    """Light and shadow of a thick machined button."""
+def button(name="UiButton", sunk=0):
+    """Light and shadow of a thick machined button: a face standing on a darker lower
+    layer. `sunk` moves the face down onto that layer, for the pressed picture."""
     n = 132
+    lip = 22
     x, y = grid(n, n)
-    d = inside(x, y, 0, 0, n, n, 24)
-    lip = 15
-    face = inside(x, y, 7, 6, n - 7, n - 6 - lip, 18)
-    height = step(0, 5, d) * 4 + step(-2, 5, face) * 6
+    d = inside(x, y, 0, 0, n, n, 22)
+    face = inside(x, y, 6, 6 + sunk, n - 6, n - 6 - lip + sunk, 16)
+    height = step(0, 5, d) * 3 + step(-2, 5, face) * 6
     shade = light(height, 0.55, 20)
     on = step(-1, 1, face)
-    top = np.clip(1 - (y - 8) / (n * 0.46), 0, 1)
-    low = np.clip((y - n * 0.5) / (n * 0.4), 0, 1)
-    shade += on * (top * 0.26 - low * 0.20)
-    shade += on * 0.18 * step(2, 0, np.abs(face - 3.5)) * np.clip(1 - y / 60, 0, 1)
-    shade -= (1 - on) * 0.42 * step(n * 0.6, n, y)
+    top = np.clip(1 - (y - sunk - 8) / (n * 0.46), 0, 1)
+    low = np.clip((y - sunk - n * 0.46) / (n * 0.4), 0, 1)
+    shade += on * (top * 0.28 - low * 0.16)
+    shade += on * 0.24 * step(2, 0, np.abs(face - 3.5)) * np.clip(1 - (y - sunk) / 60, 0, 1)
+    lower = 0.52 - 0.14 * step(n - lip, n, y)
+    shade = on * shade + (1 - on) * np.minimum(shade, lower)
+    if sunk:
+        shade = np.where((face < 0) & (y < n * 0.5), np.minimum(shade, 0.22), shade)  # the empty slot above
+        shade -= on * 0.10
+    seam = step(0, -1.2, face) * step(-4.4, -3.2, face)
+    shade -= seam * 0.30  # a dark line between the face and the lower layer
     shade -= step(3.4, 1.4, d) * 0.8  # the dark edge around it
-    layer("UiButton", np.clip(shade, 0.02, 1.75), step(-0.7, 0.7, d))
+    layer(name, np.clip(shade, 0.02, 1.75), step(-0.7, 0.7, d))
 
 
 def well():
@@ -279,6 +286,7 @@ if __name__ == "__main__":
     frame()
     rim()
     button()
+    button("UiButtonDown", sunk=15)
     well()
     tube()
     hazard()

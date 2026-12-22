@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cutscene = require(script.Parent.Cutscene)
 local LaunchPilot = require(script.Parent.LaunchPilot)
+local WorldSound = require(script.Parent.WorldSound)
 
 local GateFilm = {}
 
@@ -507,7 +508,7 @@ function GateFilm.rebirth(gate: Model, trade: () -> (boolean, string, string)): 
 		stage.setSkip(true)
 		stage.setTitle(title, below, GOLD)
 		Cutscene.sound("ThunderNear", 0.9, 1.35)
-		Cutscene.sound("Win", 0.7, 1)
+		Cutscene.sound(if WorldSound.has("Rebirth") then "Rebirth" else "Win", 0.7, 1)
 		local middle = heights(character, root)
 		stage.play(HOME_TIME, function(t)
 			local head = root.Position + Vector3.new(0, eyes - middle, 0)

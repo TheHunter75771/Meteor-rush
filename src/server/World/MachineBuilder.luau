@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
+local WayLights = require(ReplicatedStorage.Shared.WayLights)
 local MeshKit = require(script.Parent.MeshKit)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local WorldParts = require(script.Parent.WorldParts)
@@ -101,7 +102,15 @@ local function workLight(parent: BasePart, name: string, color: Color3, range: n
 end
 
 -- Enamel name plates on both ends of a machine, `reach` studs from its middle.
-local function nameplates(parent: Instance, at: CFrame, y: number, reach: number, text: string, color: Color3)
+local function nameplates(
+	parent: Instance,
+	at: CFrame,
+	y: number,
+	reach: number,
+	text: string,
+	color: Color3,
+	when: WayLights.When?
+)
 	for _, degrees in { 0, 180 } do
 		local spot = at * turned(degrees) * CFrame.new(0, y, -reach)
 		local board = add(parent, "MachineSign", Vector3.new(8.4, 1.8, 0.2), spot, BLACK, METAL)
@@ -128,6 +137,9 @@ local function nameplates(parent: Instance, at: CFrame, y: number, reach: number
 			color:Lerp(Color3.new(1, 1, 1), 0.35),
 			Enum.Font.Oswald
 		)
+		if when then
+			WayLights.mark(board, when, true)
+		end
 	end
 end
 
@@ -184,7 +196,7 @@ function MachineBuilder.hopper(parent: Instance, base: CFrame)
 	for _, side in { -1, 1 } do
 		gauge(parent, at * CFrame.new(side * 6.55, 5.4, -5.2) * turned(if side > 0 then 0 else 180))
 	end
-	nameplates(parent, at, 12.4, 6.75, "INTAKE", Config.Upgrades.RefineryStorage.Color)
+	nameplates(parent, at, 12.4, 6.75, "ORE DROP", Config.Upgrades.RefineryStorage.Color, "Carrying")
 end
 
 -- The pipe that beacon ore drops out of. It hangs from the steel frame.

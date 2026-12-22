@@ -116,6 +116,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change pickaxe size on the character | `Config.PickaxeScale` |
 | Change the card and confetti for a finished quest | `Config.Moments` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
+| Turn off feet that follow the ground, heads that look around and the reaching hand, or change how strong they are | `Config.BodyMotion` (`Enabled`; in Studio press K to compare) |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Make every screen and button bigger or smaller | `Config.Ui` |
 | Change what the settings menu does and starts with | `Config.Settings` |

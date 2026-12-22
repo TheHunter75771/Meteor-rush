@@ -405,6 +405,7 @@ local function showCard(prompt: ProximityPrompt, model: Model, inputType: Enum.P
 		Parent = glass,
 	})
 	local button = Ui.button({
+		Quiet = true, -- it works when it goes down, and then the window is heard
 		Name = "Talk",
 		Text = "",
 		Size = UDim2.new(1, -40, 0, 42),

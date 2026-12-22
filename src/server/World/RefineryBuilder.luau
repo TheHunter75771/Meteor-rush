@@ -29,6 +29,7 @@ local Layout = require(ReplicatedStorage.Shared.RefineryLayout)
 local Overdrive = require(ReplicatedStorage.Shared.Overdrive)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local WayLights = require(ReplicatedStorage.Shared.WayLights)
 local ButtonBuilder = require(script.Parent.ButtonBuilder)
 local DetailBuilder = require(script.Parent.DetailBuilder)
 local ExteriorBuilder = require(script.Parent.ExteriorBuilder)
@@ -72,24 +73,19 @@ local function buildDropPad(plot: Model, parent: Instance, base: CFrame)
 		SOLID
 	)
 	local pad = add(plot, "DepositPad", Vector3.new(16, 1, 9), padCFrame, YELLOW, Enum.Material.DiamondPlate, SOLID)
-	-- Lit edges, so it is easy to find from the gate.
+	WayLights.mark(pad, "Carrying")
+	-- Lit edges, so it is easy to find from the gate. For the owner they are only
+	-- lit while there is ore to drop.
 	for _, side in { -1, 1 } do
-		add(
-			parent,
-			"PadGlow",
-			Vector3.new(16.6, 0.2, 0.25),
-			padCFrame * CFrame.new(0, 0.46, side * 4.75),
-			YELLOW,
-			Enum.Material.Neon
-		)
-		add(
-			parent,
-			"PadGlow",
-			Vector3.new(0.25, 0.2, 9.6),
-			padCFrame * CFrame.new(side * 8.25, 0.46, 0),
-			YELLOW,
-			Enum.Material.Neon
-		)
+		for _, edge in
+			{
+				{ Size = Vector3.new(16.6, 0.2, 0.25), At = Vector3.new(0, 0.46, side * 4.75) },
+				{ Size = Vector3.new(0.25, 0.2, 9.6), At = Vector3.new(side * 8.25, 0.46, 0) },
+			}
+		do
+			local glow = add(parent, "PadGlow", edge.Size, padCFrame * CFrame.new(edge.At), YELLOW, Enum.Material.Neon)
+			WayLights.mark(glow, "Carrying")
+		end
 	end
 	local paint = WorldParts.surfaceScreen(pad, "Paint", Enum.NormalId.Top)
 	paint.PixelsPerStud = 30

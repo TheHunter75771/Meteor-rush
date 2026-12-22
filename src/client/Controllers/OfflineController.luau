@@ -149,7 +149,7 @@ function OfflineController.init()
 		end)
 		busy = false
 		if worked and ok == true then
-			HudController.notify(`+{Ui.formatNumber(coins)} Coins from your refinery!`, "good")
+			HudController.notify(`+{Ui.formatNumber(coins)} Coins from your refinery!`, "good", "Collect")
 		else
 			HudController.notify(
 				if worked then tostring(message) else "That didn't go through. Please try again.",

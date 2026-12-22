@@ -10,9 +10,11 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -28,8 +30,15 @@ local function attrNumber(name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
-function HudController.notify(text: string, kind: string?)
+-- `sound` is a name from UiSound, or "None". Left out, it follows from the kind: "good"
+-- sounds like something the player just did worked, so news needs "Info".
+function HudController.notify(text: string, kind: string?, sound: string?)
 	local color = if kind == "good" then Ui.Colors.Good elseif kind == "bad" then Ui.Colors.Bad else Ui.Colors.Info
+	if UiSound.isName(sound) then
+		UiSound.play(sound :: any)
+	elseif sound ~= "None" then
+		UiSound.play(if kind == "good" then "Good" elseif kind == "bad" then "Bad" else "Info")
+	end
 
 	local toast = Instance.new("Frame")
 	toast.Name = "Toast"
@@ -264,10 +273,26 @@ function HudController.init()
 	end
 	refresh()
 
-	Remotes.get().Notify.OnClientEvent:Connect(function(text: unknown, kind: unknown)
-		if typeof(text) == "string" then
-			HudController.notify(text, if typeof(kind) == "string" then kind else nil)
+	-- While you hold MINE, the server says "Backpack full!" again and again. Once is enough
+	-- to hear.
+	local heardAt: { [string]: number } = {}
+	Remotes.get().Notify.OnClientEvent:Connect(function(text: unknown, kind: unknown, sound: unknown)
+		if typeof(text) ~= "string" then
+			return
 		end
+		local now = os.clock()
+		for heard, at in heardAt do
+			if now - at >= Config.UiSounds.RepeatAfter then
+				heardAt[heard] = nil
+			end
+		end
+		local again = heardAt[text] ~= nil
+		heardAt[text] = heardAt[text] or now
+		HudController.notify(
+			text,
+			if typeof(kind) == "string" then kind else nil,
+			if again then "None" elseif typeof(sound) == "string" then sound else nil
+		)
 	end)
 end
 
