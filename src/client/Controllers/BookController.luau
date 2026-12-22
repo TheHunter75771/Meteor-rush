@@ -122,7 +122,6 @@ local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: V
 	local known = isKnown(find)
 	local scene = Look.scene(parent, size, at, {
 		Color = find.Color,
-		Rays = known and (find.Rarity == "Rare" or find.Rarity == "Epic"),
 		Seed = #find.Name * 31 + size.X,
 	})
 	if not known then
