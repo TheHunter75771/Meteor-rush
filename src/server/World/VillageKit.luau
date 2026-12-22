@@ -97,6 +97,9 @@ local function woodMesh(
 	end
 	if mesh then
 		mesh.Name = name
+		if name == "Timber" then
+			mesh.CastShadow = false -- framing that lies on a wall
+		end
 	end
 	return mesh
 end

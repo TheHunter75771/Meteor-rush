@@ -434,7 +434,8 @@ local function meshTree(
 	end
 	mesh(tree, piece .. "Shade", at, scale, shady, Enum.Material.Grass, true)
 	-- The outer needles of a pine let the light through, or the woods get black.
-	mesh(tree, piece .. "Sun", at, scale, shade(random, sunny, 0.1), Enum.Material.Grass, kind ~= "Pine")
+	-- The two halves of a crown have nearly the same outline, so one shadow is enough.
+	mesh(tree, piece .. "Sun", at, scale, shade(random, sunny, 0.1), Enum.Material.Grass, false)
 	if kind == "Apple" then
 		for k = 1, 9 do
 			local a = k * 2.4
