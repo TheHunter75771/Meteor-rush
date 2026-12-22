@@ -19,7 +19,6 @@ export type Look = { Grade: ColorCorrectionEffect, Bloom: BloomEffect?, Blur: De
 function LaunchLook.build(): Look
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "LaunchGrade"
-	grade.Contrast = 0.12
 	grade.Saturation = 0.06
 	grade.Parent = Lighting
 	local look: Look = { Grade = grade }
@@ -41,6 +40,10 @@ function LaunchLook.build(): Look
 end
 
 function LaunchLook.update(look: Look, shot: Launch.Shot)
+	-- Vesper's night is too dark for a film, so it gets lifted there.
+	local night = shot.Place == "Land"
+	look.Grade.Contrast = if night then -0.04 else 0.08
+	look.Grade.Brightness = if night then 0.07 else 0
 	local blur = look.Blur
 	if blur then
 		local far = (shot.Look - shot.Eye).Magnitude

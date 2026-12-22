@@ -119,12 +119,19 @@ function LaunchCabin.build(site: Instance): Cabin?
 		Blinkers = blinkers,
 		Loose = loose,
 	}
-	folder.Parent = Workspace
 	return cabin
 end
 
--- `at` is where the cabin's floor should be, or nil for its usual place.
-function LaunchCabin.update(cabin: Cabin, t: number, at: CFrame?)
+-- `at` is where the cabin's floor should be, or nil for its usual place. It is only there
+-- while the camera is `inside`, or it would hang in front of the ship in space.
+function LaunchCabin.update(cabin: Cabin, t: number, at: CFrame?, inside: boolean)
+	local parent = if inside then Workspace else nil
+	if cabin.Folder.Parent ~= parent then
+		cabin.Folder.Parent = parent
+	end
+	if not inside then
+		return
+	end
 	local want = at or HOME
 	if want ~= cabin.At then
 		cabin.At = want
