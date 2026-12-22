@@ -126,30 +126,37 @@ function Cutscene.start(): Stage?
 	PromptLock.set(LOCK, true)
 	setControls(false)
 
+	-- The cover and the bars reach every edge, also beside a notch.
+	local back = Instance.new("ScreenGui")
+	back.Name = "CutsceneBack"
+	back.ResetOnSpawn = false
+	back.ScreenInsets = Enum.ScreenInsets.None
+	back.DisplayOrder = 20
+	back.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	-- The words and SKIP stay clear of it.
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Cutscene"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 20
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	gui.DisplayOrder = 21
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local scale = Instance.new("UIScale")
 	scale.Scale = Ui.getScale()
 	scale.Parent = gui
-	-- The screen is scaled, so everything that has to fill it is made bigger again.
-	local full = 1 / scale.Scale
-	local cover = box("Cover", gui, Color3.new(0, 0, 0), 1)
-	cover.Size = UDim2.fromScale(full, full)
+	-- It changes only offsets, so in here a scale of 1 is still the whole width.
+	local cover = box("Cover", back, Color3.new(0, 0, 0), 1)
+	cover.Size = UDim2.fromScale(1, 1)
 	cover.BackgroundTransparency = 1
 	for _, top in { true, false } do
-		local bar = box("Bar", gui, Color3.new(0, 0, 0), 2)
-		bar.Size = UDim2.fromScale(full, BAR * full)
-		bar.Position = UDim2.fromScale(0, if top then 0 else (1 - BAR) * full)
+		local bar = box("Bar", back, Color3.new(0, 0, 0), 2)
+		bar.Size = UDim2.fromScale(1, BAR)
+		bar.Position = UDim2.fromScale(0, if top then 0 else 1 - BAR)
 	end
 	local title = Ui.label({
 		Name = "Title",
 		Text = "",
-		Size = UDim2.fromOffset(760, 96),
-		Position = UDim2.fromScale(0.5 * full, WORDS * full),
+		Size = UDim2.new(1, -40, 0, 96),
+		Position = UDim2.fromScale(0.5, WORDS),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gui,
 	})
@@ -157,8 +164,8 @@ function Cutscene.start(): Stage?
 	local below = Ui.label({
 		Name = "Below",
 		Text = "",
-		Size = UDim2.fromOffset(760, 34),
-		Position = UDim2.new(0.5 * full, 0, WORDS * full, 66),
+		Size = UDim2.new(1, -40, 0, 34),
+		Position = UDim2.new(0.5, 0, WORDS, 66),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = gui,
 	})
@@ -179,7 +186,7 @@ function Cutscene.start(): Stage?
 		Name = "Skip",
 		Text = "SKIP",
 		Size = UDim2.fromOffset(124, 54),
-		Position = UDim2.new(full, -24, (1 - BAR) * full, -16),
+		Position = UDim2.new(1, -24, 1 - BAR, -16),
 		AnchorPoint = Vector2.new(1, 1),
 		Color = Ui.Colors.Card,
 		Parent = gui,
@@ -188,7 +195,9 @@ function Cutscene.start(): Stage?
 	skip.Activated:Connect(function()
 		skipped = true
 	end)
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local playerGui = player:WaitForChild("PlayerGui")
+	back.Parent = playerGui
+	gui.Parent = playerGui
 
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "CutsceneGrade"
@@ -272,6 +281,7 @@ function Cutscene.start(): Stage?
 		-- The player may have started or stopped sprinting since, which changes the lens.
 		SprintController.refresh()
 		grade:Destroy()
+		back:Destroy()
 		gui:Destroy()
 		SoundMix.hush(0)
 		setControls(true)
