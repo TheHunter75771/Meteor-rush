@@ -312,6 +312,10 @@ planets and so on) are in `Shared/SkinDecor` and fit every pickaxe.
 Each device adds them only to its own player's pickaxe and the nearest others. If phones
 lag near skins, lower `Config.Cosmetics.Ornaments`.
 
+The screen is `CosmeticsController`. Its 3D pictures come from `CosmeticPicture`, its small
+icons from `CosmeticIcons`, and its style from `Look`, which the main menu and the
+collection book use too.
+
 A Star Crate costs 12 shards and has one random skin. Its odds are in
 `Config.Cosmetics.Rarities` (`CrateOdds`, must add up to 100) and the screen shows
 them. A skin you already own gives some shards back. Keep crates away from Robux: if
