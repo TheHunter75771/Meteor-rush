@@ -2,7 +2,8 @@
 --[[
 	BuySound: what you hear when you buy something.
 
-	- bought(): two bright coin notes, for every purchase in a shop or on a button.
+	- bought(): two bright coin notes, for every purchase in a shop or on a button. Call it
+	  after the server said yes.
 	- landed(): a soft knock where a new piece of a refinery or rocket sets down.
 
 	Both are our own sounds in World.ogg (see WorldSound). Until the newest file
@@ -11,36 +12,16 @@
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local UiSound = require(script.Parent.UiSound)
 local WorldSound = require(script.Parent.WorldSound)
 
 local BuySound = {}
 
-local coins: Sound? = nil
-
 function BuySound.bought()
-	local volume = Config.PurchaseSounds.Volume
-	if WorldSound.has("Buy") then
-		local sound = coins or WorldSound.create(SoundService, 10, 100)
-		coins = sound
-		WorldSound.play(sound, "Buy", volume, 1)
-		return
-	end
-	-- Two quick ticks, the second one higher.
-	for i, speed in { 1.3, 1.75 } do
-		task.delay((i - 1) * 0.09, function()
-			local tick = Instance.new("Sound")
-			tick.SoundId = Config.Sounds.Purchase
-			tick.Volume = volume
-			tick.PlaybackSpeed = speed
-			tick.Parent = SoundService
-			tick:Play()
-			Debris:AddItem(tick, 2)
-		end)
-	end
+	UiSound.play("Buy")
 end
 
 -- `range` is how far away it can be heard, in studs.
@@ -53,11 +34,7 @@ function BuySound.landed(position: Vector3, range: number)
 	if WorldSound.has("Place") then
 		WorldSound.play(sound, "Place", volume, 0.95 + math.random() * 0.1)
 	else
-		sound.PlaybackRegionsEnabled = false
-		sound.SoundId = Config.Sounds.BuildThud
-		sound.PlaybackSpeed = 0.7
-		sound.Volume = volume
-		sound:Play()
+		WorldSound.playPlain(sound, Config.Sounds.BuildThud, volume, 0.7)
 	end
 	Debris:AddItem(spot, 5)
 end

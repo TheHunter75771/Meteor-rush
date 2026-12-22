@@ -20,6 +20,7 @@ local StarterController = require(script.Parent.StarterController)
 local Look = require(script.Parent.Parent.Look)
 local RobuxPrice = require(script.Parent.Parent.RobuxPrice)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 
 local player = Players.LocalPlayer
 
@@ -114,9 +115,9 @@ local function addRow(
 	card.Parent = parent
 	Ui.chunky(card, 14, 3)
 	local spot = Look.box("Spot", UDim2.fromOffset(48, 46), UDim2.fromOffset(7, 7), Ui.Colors.Well, card)
-	Ui.well(spot)
+	Ui.tile(spot, offer.Color:Lerp(Ui.Colors.Well, 0.3))
 	Ui.picture(PICTURES[offer.Key] or "Coin", {
-		Size = 38,
+		Size = 40,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = spot,
@@ -142,6 +143,8 @@ local function addRow(
 			look()
 		elseif offer.Id ~= 0 or RunService:IsStudio() then
 			Remotes.get().BuyPass:FireServer(offer.Key)
+		else
+			UiSound.play("Bad") -- opening soon
 		end
 	end)
 

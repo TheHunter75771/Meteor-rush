@@ -29,6 +29,7 @@ local CosmeticIcons = require(script.Parent.Parent.CosmeticIcons)
 local CosmeticPicture = require(script.Parent.Parent.CosmeticPicture)
 local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
+local UiSound = require(script.Parent.Parent.UiSound)
 local HudController = require(script.Parent.HudController)
 local NatureController = require(script.Parent.NatureController)
 
@@ -208,11 +209,11 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 	button.LayoutOrder = order
 	button.BackgroundColor3 = Ui.Colors.Panel
 	button.Parent = list
+	UiSound.button(button, "Pick")
 	Ui.chunky(button, 16, 3)
 	local size = Vector2.new(CARD_WIDTH - 16, height - 68)
 	local scene = Look.scene(button, size, Vector2.new(8, 8), {
 		Color = skyOf(item),
-		Rays = shines(item),
 		Stars = 9,
 		Seed = order,
 	})
@@ -288,7 +289,6 @@ local function buildOdds(parent: Instance): (Frame, { () -> () }, () -> ())
 			local left = 106 + (n - 1) * step
 			local scene = Look.scene(row, Vector2.new(step - 8, height - 32), Vector2.new(left, 8), {
 				Color = skyOf(skin),
-				Rays = shines(skin),
 				Stars = 6,
 				Seed = i * 10 + n,
 			})
@@ -605,10 +605,12 @@ function CosmeticsController.init()
 			end
 			last = pass
 			show(Cosmetics.Skins[pass], true)
+			UiSound.play("Pick", 0.9 + 0.4 * i / steps)
 			-- The waits grow evenly and add up to the time that is left.
 			task.wait((total - shake) * 2 * i / (steps * (steps + 1)))
 		end
 		show(skin)
+		UiSound.play(if skin.Rarity == "Legendary" then "Win" else "Find")
 		-- A flash in the color of its rarity.
 		local flash =
 			Look.box("Flash", UDim2.fromScale(1, 1), UDim2.new(), colorOf(skin):Lerp(WHITE, 0.6), preview.Scene.Frame)
@@ -765,7 +767,7 @@ function CosmeticsController.init()
 			if ok and what == "Buy" then
 				BuySound.bought()
 			end
-			HudController.notify(message, if ok then "good" else "bad")
+			HudController.notify(message, if ok then "good" else "bad", if ok then "Equip" else nil)
 		end
 		busy = false
 	end

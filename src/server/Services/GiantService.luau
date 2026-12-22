@@ -54,8 +54,8 @@ local current: Giant? = nil
 local doneFor = 0 -- the shower that the last giant came before
 local lastCoreHint: { [Player]: number } = {}
 
-local function notifyAll(text: string, kind: string)
-	Remotes.get().Notify:FireAllClients(text, kind)
+local function notifyAll(text: string, kind: string, sound: string?)
+	Remotes.get().Notify:FireAllClients(text, kind, sound)
 end
 
 local function countHelpers(giant: Giant): number
@@ -109,7 +109,7 @@ local function payLayer(giant: Giant)
 			QuestService.count(data, "Break", 1)
 		end
 		DataService.sync(player)
-		Remotes.get().Notify:FireClient(player, `{layer.Name} broken! +{coins} Coins`, "good")
+		Remotes.get().Notify:FireClient(player, `{layer.Name} broken! +{coins} Coins`, "good", "Collect")
 	end
 end
 
@@ -165,7 +165,7 @@ local function run()
 	Workspace:SetAttribute("GiantSpot", ground)
 	Workspace:SetAttribute("GiantTime", landsAt)
 	Workspace:SetAttribute("GiantPhase", "Warning")
-	notifyAll("A GIANT meteor is coming!", "good")
+	notifyAll("A GIANT meteor is coming!", "good", "Info")
 	task.wait(Config.Giant.WarningTime - fall)
 	if Film.isOn() then -- the trailer mode started in the meantime
 		MeteorService.releaseGiantSpot()
@@ -215,7 +215,7 @@ local function run()
 			"info"
 		)
 	else
-		notifyAll("The giant meteor is broken to the core!", "good")
+		notifyAll("The giant meteor is broken to the core!", "good", "Info")
 	end
 end
 

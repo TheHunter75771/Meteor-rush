@@ -26,6 +26,7 @@ local CUTS: { [string]: Cut } = {
 	UiFrame = { Size = 270, Edge = 90, Out = 24 },
 	UiRim = { Size = 120, Edge = 40, Out = 6 },
 	UiButton = { Size = 132, Edge = 44, Out = 0 },
+	UiButtonDown = { Size = 132, Edge = 44, Out = 0 },
 	UiWell = { Size = 120, Edge = 36, Out = 0 },
 	UiShadow = { Size = 264, Edge = 110, Out = 84 },
 	UiGlow = { Size = 192, Edge = 74, Out = 48 },
@@ -74,6 +75,14 @@ function Skin.cover(parent: Instance, name: string, size: number?): ImageLabel?
 		cuts[label] = share
 	end
 	return label
+end
+
+-- Shows another picture in a box that already has one, like a pressed button.
+function Skin.swap(label: ImageLabel, name: string)
+	local id = pictures[name]
+	if id then
+		label.Image = `rbxassetid://{id}`
+	end
 end
 
 -- Scratched paint over a box, a little inside its edge so round corners stay clean.

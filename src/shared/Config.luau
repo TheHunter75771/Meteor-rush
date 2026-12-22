@@ -2147,7 +2147,6 @@ Config.Effects = {
 Config.Moments = {
 	RewardTime = 2.4, -- seconds the card for a finished quest stays
 	Confetti = 26, -- paper pieces around it (0 = none)
-	Volume = 0.5, -- loudness of the fanfare and of the sound for a new find
 }
 
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
@@ -2209,8 +2208,7 @@ Config.Sounds = {
 	MineHit = "rbxasset://sounds/action_jump_land.mp3",
 	MeteorBreak = "rbxasset://sounds/impact_explosion_03.mp3",
 	Deposit = "rbxasset://sounds/volume_slider.ogg",
-	Purchase = "rbxasset://sounds/volume_slider.ogg",
-	Click = "rbxasset://sounds/volume_slider.ogg", -- any button in the UI
+	Click = "rbxasset://sounds/volume_slider.ogg", -- stands in for the sounds of buttons and windows
 	BuildThud = "rbxasset://sounds/action_jump_land.mp3", -- a new rocket piece or the press hammer lands
 	BuildClank = "rbxasset://sounds/action_jump_land.mp3",
 	-- The rushing-wind sound, sped up and cut short, makes the swing whoosh.
@@ -2248,11 +2246,38 @@ Config.FlyIn = {
 	SolidFrom = 0.55,
 }
 
--- The coin notes when you buy something, and the knock when a new piece lands.
--- Until the newest World.ogg is uploaded, Sounds.Purchase and Sounds.BuildThud play.
+-- The knock when a piece you bought lands. Until World.ogg is uploaded, Sounds.BuildThud plays.
 Config.PurchaseSounds = {
-	Volume = 0.6,
 	LandVolume = 0.5,
+}
+
+-- Buttons, windows and messages (client/UiSound says what each name is for).
+-- They also follow the player's own "Sound effects" setting.
+Config.UiSounds = {
+	Volume = 1, -- all of them at once (0 = silent)
+	UnderResult = 0.45, -- how loud a press is while a result, such as the coin notes, is still heard
+	FadeTime = 0.05, -- seconds in which an old sound makes way for a new one
+	RepeatAfter = 6, -- the same message from the server again within this many seconds is silent
+	Each = {
+		Hover = 0.18,
+		Press = 0.4,
+		Pick = 0.4,
+		Step = 0.45,
+		SwitchOn = 0.45,
+		SwitchOff = 0.45,
+		Open = 0.45,
+		Close = 0.4,
+		Info = 0.25,
+		Good = 0.45,
+		Bad = 0.5,
+		Equip = 0.5,
+		Deposit = 0.5,
+		Buy = 0.6,
+		Collect = 0.55,
+		Find = 0.5,
+		Win = 0.5,
+		Rebirth = 0.6,
+	} :: { [string]: number },
 }
 
 -- Footsteps. The sounds are our own, made by scripts/make-sounds.py; run
@@ -2274,6 +2299,43 @@ Config.Footsteps = {
 		Metal = 1,
 		Water = 1,
 	} :: { [string]: number },
+}
+
+-- Bodies that react to the world -----------------------------------------------
+-- Feet stand on slopes, steps and rocks, heads turn to what is close, and the free
+-- hand reaches for what you use. Drawn on each player's own device, on top of the
+-- animations. Old blocky avatars (R6) have no knees and stay as they were.
+
+Config.BodyMotion = {
+	Enabled = true, -- false turns all of it off, everywhere
+	ToggleKey = Enum.KeyCode.K, -- Studio only: switches it off and on, to compare
+	Feet = true,
+	Heads = true,
+	Hands = true,
+	Villagers = true, -- villagers turn their head to you before you are close enough to stop them
+	Players = 8, -- how many players near the camera get it, you included
+	Range = 80, -- studs from the camera
+	SlowPlayers = 2, -- the same for slow devices
+	SlowRange = 40,
+	-- Feet. The shares are of the length of a leg, so small and tall avatars work alike.
+	StepUp = 0.5, -- ground higher than this is not stepped on
+	StepDown = 0.4, -- ground lower than this is left alone, such as at the edge of a cliff
+	MaxTilt = 35, -- degrees the sole turns to a slope at most
+	FootSpeed = 24, -- how fast feet follow the ground (higher = snappier)
+	HipSpeed = 9, -- how fast the hips sink so that the lower foot reaches
+	RunningHips = 0.4, -- how much of that is left at full sprint, so running doesn't bob
+	-- Heads
+	LookRanges = { Item = 12, Villager = 14, Player = 16, Meteor = 26, Falling = 260 }, -- studs
+	LookShare = 0.85, -- 0 = the animation keeps the head, 1 = eyes fixed on the thing
+	MaxTurn = 65, -- degrees left and right
+	MaxNod = 28, -- degrees up and down
+	LookAngle = 85, -- things farther to the side than this are not looked at
+	HeadSpeed = 6,
+	VillagerRange = 24, -- studs from which walking villagers look at you
+	-- Hands
+	ReachIn = 0.18, -- seconds to stretch the arm out
+	ReachHold = 0.3,
+	ReachOut = 0.35,
 }
 
 -- Trailer mode ---------------------------------------------------------------

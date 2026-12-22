@@ -114,7 +114,7 @@ local function gather(player: Player, crystal: Crystal)
 	data.Coins += coins
 	data.Stats.CoinsEarned += coins
 	DataService.sync(player)
-	Remotes.get().Notify:FireClient(player, `Crystal {count} of {settings.MaxEach}: +{coins} Coins`, "good")
+	Remotes.get().Notify:FireClient(player, `Crystal {count} of {settings.MaxEach}: +{coins} Coins`, "good", "None") -- the crystal rings
 end
 
 local function grow()

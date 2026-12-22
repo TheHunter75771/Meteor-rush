@@ -340,6 +340,11 @@ function SwingController.impactDelay(minerUserId: number): number
 	return SwingController.impactTime(miner)
 end
 
+-- Is this character swinging right now?
+function SwingController.isSwinging(character: Model): boolean
+	return active[character] ~= nil
+end
+
 -- Plays your own swing right away (called by MiningController when it asks
 -- the server to mine). `target` is the meteor to turn toward.
 function SwingController.playLocal(target: Vector3?)

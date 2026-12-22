@@ -189,7 +189,7 @@ local function give(player: Player, data: DataService.PlayerData, product: Confi
 		message = `{product.DisplayName} is on for {math.ceil(data.BoostLeft / 60)} minutes. Thank you!`
 	end
 	DataService.sync(player)
-	Remotes.get().Notify:FireClient(player, message, "good")
+	Remotes.get().Notify:FireClient(player, message, "good", "Buy")
 end
 
 -- Forgets the oldest purchases, so saves don't grow forever. Roblox only asks
@@ -388,7 +388,7 @@ function PassService.init()
 		for _, pass in Config.GamePasses do
 			if pass.Id ~= 0 and pass.Id == passId then
 				setPass(player, pass.Key, true)
-				Remotes.get().Notify:FireClient(player, `{pass.DisplayName} is yours. Thank you!`, "good")
+				Remotes.get().Notify:FireClient(player, `{pass.DisplayName} is yours. Thank you!`, "good", "Buy")
 			end
 		end
 	end)
