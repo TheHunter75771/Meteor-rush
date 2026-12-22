@@ -77,6 +77,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
+| Change how small free Coins (away, daily, codes) stay for new players | `Config.FreeCoins` |
 | Change what players earn while away | `Config.Offline` |
 | Change the daily rewards | `Config.Streak` |
 | Add a code for players to type in | Not in this file: see [Codes](#codes) |
@@ -461,7 +462,7 @@ Players type codes in the Daily rewards window (the calendar button). You add co
 2. The first time, click **Create config**. Name it `Codes`, exactly like that, and choose the type **string**. After that, click **Edit** on it.
 3. Write the codes with commas between them, for example: `LAUNCH 10, STORM 5 2027-01-31`
    - First the code (letters and numbers only).
-   - Then how many minutes of the player's own refinery income it pays (at most 14).
+   - Then how many minutes of the player's own refinery income it pays (at most 14). New players get less: `LAUNCH 10` pays a brand new player 100 Coins.
    - Then, if you like, the last day it works, as year-month-day.
 4. Click **Publish now**. It reaches players within a few minutes.
 

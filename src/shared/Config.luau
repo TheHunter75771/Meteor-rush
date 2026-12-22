@@ -734,9 +734,19 @@ Config.Drones = {
 	HumVolume = 0.12, -- loudness right next to one (0 = silent)
 }
 
+-- Free Coins ----------------------------------------------------------------------
+-- Offline earnings, the daily streak and codes pay in minutes of the player's own
+-- refinery income. A new player can't keep even the first refinery busy, so this
+-- keeps those rewards small until they have earned a lot of Coins themselves.
+
+Config.FreeCoins = {
+	EarnedPercent = 1, -- one minute of a free reward is worth at most this % of all the Coins the player earned by playing
+	MinPerMinute = 10, -- and at least this many Coins, so someone brand new still gets something
+}
+
 -- Offline earnings ---------------------------------------------------------------
 -- The refinery keeps making some Coins while a player is away. Paid in minutes of
--- their own refinery's income, so it stays worth coming back for.
+-- their own refinery's income (see FreeCoins), so it stays worth coming back for.
 
 Config.Offline = {
 	MinutesPerHour = 2, -- minutes of refinery income for each hour away

@@ -23,11 +23,10 @@ local function claim(player: Player, data: DataService.PlayerData): (boolean, st
 	end
 	local count = Streaks.count(data.Streak.Last, data.Streak.Count, today)
 	local step = Streaks.step(count)
-	local coins = Streaks.coins(step, RefineryService.coinsPerSecond(player, data))
+	local coins = Streaks.coins(step, RefineryService.freeCoinsPerSecond(player, data))
 	data.Streak.Last = today
 	data.Streak.Count = count + 1
-	data.Coins += coins
-	data.Stats.CoinsEarned += coins
+	data.Coins += coins -- not in Stats.CoinsEarned: see RefineryService.freeCoinsPerSecond
 	DataService.sync(player)
 	return true, `Day {step} reward collected!`
 end
@@ -35,6 +34,7 @@ end
 function StreakService.init()
 	Claims.add("Streak", claim)
 	DataService.onSync(function(player, data)
+		player:SetAttribute("FreeIncome", RefineryService.freeCoinsPerSecond(player, data))
 		player:SetAttribute("StreakCount", data.Streak.Count)
 		player:SetAttribute("StreakLast", data.Streak.Last) -- last: the client redraws on this one
 	end)
