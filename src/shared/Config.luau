@@ -1042,6 +1042,7 @@ Config.Planet = {
 	Spires = 26,
 	Arches = 5,
 	Boulders = 80,
+	RockFalls = 26, -- heaps of rock at the foot of the mountains
 	Plants = 110,
 	Vents = 10,
 	FloatingRocks = 16,
@@ -1106,14 +1107,31 @@ Config.Planet = {
 	Look = {
 		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
 		Brightness = 2.6,
-		OutdoorAmbient = Color3.fromRGB(128, 108, 168),
-		AtmosphereDensity = 0.27,
-		AtmosphereHaze = 1.5,
+		OutdoorAmbient = Color3.fromRGB(100, 98, 126),
+		AtmosphereDensity = 0.32,
+		AtmosphereHaze = 1.8,
 		AtmosphereGlare = 0.2,
-		AtmosphereColor = Color3.fromRGB(150, 104, 200),
-		AtmosphereDecay = Color3.fromRGB(74, 44, 128),
+		AtmosphereColor = Color3.fromRGB(142, 122, 160),
+		AtmosphereDecay = Color3.fromRGB(62, 56, 100),
 		Clouds = 0,
 	},
+	-- The river and the lake, on the device of whoever is there.
+	Water = {
+		Color = Color3.fromRGB(16, 84, 96),
+		Clearness = 0.72, -- 1 = you see straight to the bottom
+		Shine = 0.75, -- how much the sky mirrors in it (0 to 1)
+		Waves = 0.14, -- wave size (0 to 1)
+	},
+	-- The color of each kind of ground (PlanetShape says where it is).
+	GroundColors = {
+		Dust = Color3.fromRGB(122, 107, 116),
+		Dark = Color3.fromRGB(72, 65, 78),
+		Pale = Color3.fromRGB(172, 157, 154),
+		Ice = Color3.fromRGB(92, 158, 168),
+		Moss = Color3.fromRGB(62, 92, 82),
+		Coral = Color3.fromRGB(158, 108, 102),
+		Paving = Color3.fromRGB(136, 128, 130),
+	} :: { [string]: Color3 },
 	WindVolume = 0.35, -- the low wind you hear there
 }
 

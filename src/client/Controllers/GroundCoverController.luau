@@ -360,8 +360,8 @@ local function planetPiece(
 	end
 end
 
-local TEAL, VIOLET, ROSE = Color3.fromRGB(62, 168, 160), Color3.fromRGB(112, 84, 184), Color3.fromRGB(232, 120, 176)
-local GLOWS = { Color3.fromRGB(84, 236, 240), Color3.fromRGB(150, 130, 255), Color3.fromRGB(255, 130, 220) }
+local TEAL, VIOLET, ROSE = Color3.fromRGB(80, 124, 104), Color3.fromRGB(112, 98, 132), Color3.fromRGB(172, 108, 112)
+local GLOWS = { Color3.fromRGB(74, 202, 214), Color3.fromRGB(134, 116, 214), Color3.fromRGB(216, 110, 172) }
 
 -- What grows on each kind of ground there. The materials are set in PlanetTerrain.
 local function growPlanet(at: CFrame, ground: Enum.Material, random: Random): Model?
@@ -387,28 +387,28 @@ local function growPlanet(at: CFrame, ground: Enum.Material, random: Random): Mo
 	end
 	if ground == M.Concrete then -- moss
 		if roll < 0.5 then
-			local green = TEAL:Lerp(Color3.fromRGB(40, 104, 130), random:NextNumber())
+			local green = TEAL:Lerp(Color3.fromRGB(52, 82, 70), random:NextNumber())
 			planetPiece(model, `Moss{random:NextInteger(1, 2)}`, at, size, green, M.Grass)
 		end
 		if roll < 0.2 or roll > 0.78 then
-			tendrils(TEAL:Lerp(Color3.fromRGB(150, 236, 200), random:NextNumber(0, 0.6)))
+			tendrils(TEAL:Lerp(Color3.fromRGB(150, 168, 118), random:NextNumber(0, 0.6)))
 		elseif roll > 0.6 then
 			local spot = near()
-			planetPiece(model, "CapsStems", spot, size, Color3.fromRGB(190, 176, 214), M.SmoothPlastic)
+			planetPiece(model, "CapsStems", spot, size, Color3.fromRGB(190, 178, 166), M.SmoothPlastic)
 			planetPiece(model, "CapsTops", spot, size, GLOWS[random:NextInteger(1, #GLOWS)], M.Neon)
 		end
 	elseif ground == M.Ice then -- coral sand
 		if roll < 0.4 then
-			local coral = ROSE:Lerp(Color3.fromRGB(255, 196, 150), random:NextNumber())
+			local coral = ROSE:Lerp(Color3.fromRGB(202, 158, 116), random:NextNumber())
 			planetPiece(model, "Buttons", at, size, coral, M.SmoothPlastic)
 		elseif roll < 0.6 then
 			tendrils(ROSE)
 		elseif roll < 0.85 then
-			pebble(Color3.fromRGB(240, 200, 214))
+			pebble(Color3.fromRGB(206, 178, 164))
 		end
 	elseif ground == M.Slate then -- dust
 		if roll < 0.42 then
-			pebble(Color3.fromRGB(128, 98, 164))
+			pebble(Color3.fromRGB(126, 114, 120))
 		elseif roll < 0.72 then
 			tendrils(VIOLET:Lerp(TEAL, random:NextNumber()))
 		elseif roll > 0.92 then
@@ -416,13 +416,13 @@ local function growPlanet(at: CFrame, ground: Enum.Material, random: Random): Mo
 		end
 	elseif ground == M.Asphalt then -- dark rock
 		if roll < 0.5 then
-			pebble(Color3.fromRGB(92, 70, 124))
+			pebble(Color3.fromRGB(88, 80, 92))
 		elseif roll > 0.78 then
 			sliver()
 		end
 	elseif ground == M.Salt then -- pale ground and trails
 		if roll < 0.55 then
-			pebble(Color3.fromRGB(176, 150, 204))
+			pebble(Color3.fromRGB(176, 162, 156))
 		elseif roll > 0.94 then
 			sliver()
 		end
@@ -432,7 +432,7 @@ local function growPlanet(at: CFrame, ground: Enum.Material, random: Random): Mo
 		end
 	elseif ground == M.Brick then -- the floor of the ruins
 		if roll < 0.25 then
-			pebble(Color3.fromRGB(150, 134, 172))
+			pebble(Color3.fromRGB(150, 140, 136))
 		elseif roll < 0.4 then
 			tendrils(TEAL)
 		end
