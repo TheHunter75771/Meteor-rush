@@ -26,6 +26,7 @@ export type Skin = {
 	Sparks: number?, -- particles per second
 	Spikes: number?, -- crystals growing along the head
 	Halo: ("Crown" | "Neck")?, -- a ring of floating gems
+	Exclusive: boolean?, -- see Cosmetics.Exclusives
 }
 
 export type Trail = {
@@ -218,6 +219,25 @@ Cosmetics.Skins = {
 		Sparks = 30,
 		Spikes = 5,
 		Halo = "Neck",
+	},
+} :: { Skin }
+
+-- Skins that crates never have and that Star Shards can't buy. The Skin Stall shows them
+-- only to players who own them.
+Cosmetics.Exclusives = {
+	{
+		Id = "SkinMeteorHeart", -- from Config.StarterBundle
+		Kind = "Skin",
+		DisplayName = "Meteor Heart",
+		Rarity = "Rare",
+		Body = rgb(58, 54, 74),
+		BodyMaterial = M.Basalt,
+		Grip = rgb(74, 58, 92),
+		Glow = rgb(64, 240, 216),
+		GlowMaterial = M.Neon,
+		Light = 9,
+		Sparks = 12,
+		Exclusive = true,
 	},
 } :: { Skin }
 
@@ -423,6 +443,11 @@ for _, list in LISTS do
 	end
 end
 
+for _, skin in Cosmetics.Exclusives do
+	assert(byId[skin.Id] == nil, `Two cosmetics are called {skin.Id}`)
+	byId[skin.Id] = skin
+end
+
 function Cosmetics.get(id: string): Item?
 	return byId[id]
 end
@@ -451,6 +476,12 @@ function Cosmetics.droneSkin(id: string): DroneSkin?
 	return if item and item.Kind == "Drone" then item :: any else nil
 end
 
+-- True for a skin that can't be bought with Star Shards or found in a crate.
+function Cosmetics.isExclusive(id: string): boolean
+	local skin = Cosmetics.skin(id)
+	return skin ~= nil and skin.Exclusive == true
+end
+
 -- The rarity of a skin, for a pickaxe or a drone. Trails and paint have none.
 function Cosmetics.rarityOf(item: Item): string?
 	local skin = Cosmetics.skin(item.Id) or Cosmetics.droneSkin(item.Id)
@@ -469,7 +500,7 @@ end
 -- The product that sells this skin for Robux. An Id of 0 means it isn't for sale yet.
 function Cosmetics.product(skinId: string): Config.ProductConfig?
 	local skin = Cosmetics.skin(skinId)
-	if skin == nil then
+	if skin == nil or skin.Exclusive then
 		return nil
 	end
 	local rarity = Config.Cosmetics.Rarities[skin.Rarity]

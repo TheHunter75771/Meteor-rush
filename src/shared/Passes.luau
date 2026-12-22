@@ -37,10 +37,10 @@ function Passes.product(key: string): Config.ProductConfig?
 			return product
 		end
 	end
-	return nil
+	return if Config.StarterBundle.Key == key then Config.StarterBundle else nil
 end
 
--- Coins in a Coin pack for a player whose refinery earns this much. PassService
+-- Coins in a Coin pack or the Starter Bundle for a player whose refinery earns this much. PassService
 -- keeps the player's "RefineryIncome" attribute up to date for the shop.
 function Passes.packCoins(product: Config.ProductConfig, coinsPerSecond: number): number
 	local coins = coinsPerSecond * (product.Minutes or 0) * 60

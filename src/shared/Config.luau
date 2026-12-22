@@ -1294,12 +1294,15 @@ export type ProductConfig = {
 	Key: string,
 	Id: number, -- from the Creator Dashboard, 0 = not made yet
 	Robux: number,
-	Kind: "Coins" | "Boost" | "Shower" | "Skin", -- Skin: see Cosmetics.product
+	Kind: "Coins" | "Boost" | "Shower" | "Skin" | "Bundle", -- Skin: see Cosmetics.product
 	DisplayName: string,
 	Description: string,
 	Color: Color3,
 	Minutes: number?, -- Coins: minutes of refinery income it gives. Boost: minutes it lasts
 	MinCoins: number?, -- Coins: never fewer than this
+	-- Only for a Bundle, which has a Coin pack (Minutes and MinCoins) as well:
+	Skin: string?, -- id of the pickaxe skin in it
+	BoostMinutes: number?, -- minutes of 2x Coins in it
 }
 
 Config.Products = {
@@ -1356,6 +1359,24 @@ Config.Products = {
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 } :: { ProductConfig }
+
+-- One per player, offered once they have bought their first pickaxe. While the Id is 0
+-- nobody in the live game sees it, and Studio gives it free. Its skin is in no crate
+-- and has the bonus of its rarity, like any other skin.
+Config.StarterBundle = {
+	Key = "StarterBundle",
+	Id = 0,
+	Robux = 99,
+	Kind = "Bundle",
+	DisplayName = "Starter Bundle",
+	Description = "A skin, Coins and 2x Coins. One per player",
+	Color = Color3.fromRGB(64, 224, 208),
+	Minutes = 15,
+	MinCoins = 1000,
+	Skin = "SkinMeteorHeart",
+	BoostMinutes = 15,
+} :: ProductConfig
+Config.StarterBundleDelay = 4 -- seconds after leaving the shop with a first pickaxe until its window opens, once
 
 -- Extra Coins from refined ore for playing on the same server as Roblox friends.
 Config.FriendBoost = {
