@@ -81,13 +81,38 @@ local function border(parent: Instance, thickness: number, color: Color3?)
 	stroke.Parent = parent
 end
 
+-- A stretchy steel picture over a box, once uploaded. The same as Skin.cover, which hasn't
+-- arrived yet. `edge` and `size` are in the picture's own pixels, 3 to a unit.
+local function steel(parent: Instance, name: string, size: number, edge: number, out: number, scale: number): boolean
+	local image = Logo.picture(name, parent)
+	if image == nil then
+		return false
+	end
+	image.ZIndex = 0
+	image.ScaleType = Enum.ScaleType.Slice
+	image.SliceCenter = Rect.new(edge, edge, size - edge, size - edge)
+	image.SliceScale = scale / 3
+	image.Position = UDim2.fromOffset(-out, -out)
+	image.Size = UDim2.new(1, 2 * out, 1, 2 * out)
+	return true
+end
+
+local function paint(parent: Instance)
+	local image = Logo.picture("UiPlate", parent)
+	if image then
+		image.ZIndex = 0
+		image.ScaleType = Enum.ScaleType.Tile
+		image.TileSize = UDim2.fromOffset(300, 300)
+	end
+end
+
 local function addText(parent: Instance, name: string, size: UDim2, position: UDim2, color: Color3): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.Position = position
 	label.Size = size
 	label.BackgroundTransparency = 1
-	label.Font = Logo.Font
+	label.FontFace = Logo.Face
 	label.TextColor3 = color
 	label.TextScaled = true
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -108,7 +133,7 @@ local function build(): Screen
 	local group = Instance.new("CanvasGroup")
 	group.Name = "Group"
 	group.Size = UDim2.fromScale(1, 1)
-	group.BackgroundColor3 = Color3.fromRGB(22, 18, 62)
+	group.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
 	group.BorderSizePixel = 0
 	group.Active = true -- nothing behind it can be pressed
 	group.Parent = gui
@@ -140,53 +165,65 @@ local function build(): Screen
 	percent.TextXAlignment = Enum.TextXAlignment.Right
 	border(percent, 2 * scale)
 
+	-- A steel housing with a glass tube in it, which fills with fire.
+	local housing = Instance.new("Frame")
+	housing.Name = "Housing"
+	housing.Position = UDim2.fromOffset(0, 44)
+	housing.Size = UDim2.new(1, 0, 0, 46)
+	housing.BackgroundColor3 = Color3.fromRGB(56, 62, 76)
+	housing.BorderSizePixel = 0
+	housing.Parent = panel
+	round(housing, UDim.new(0, 8))
+	paint(housing)
+	if not steel(housing, "UiFrame", 270, 90, 8, scale) then
+		border(housing, 3 * scale)
+	end
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.fromOffset(0, 46)
-	bar.Size = UDim2.new(1, 0, 0, 36)
-	bar.BackgroundColor3 = Color3.fromRGB(44, 34, 96)
-	bar.Parent = panel
-	round(bar)
-	border(bar, 5 * scale)
+	bar.Position = UDim2.fromOffset(9, 9)
+	bar.Size = UDim2.new(1, -18, 1, -18)
+	bar.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
+	bar.BorderSizePixel = 0
+	bar.Parent = housing
+	round(bar, UDim.new(0, 6))
+	steel(bar, "UiWell", 120, 36, 0, scale)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BackgroundColor3 = white
 	fill.BorderSizePixel = 0
 	fill.Parent = bar
-	round(fill)
+	round(fill, UDim.new(0, 5))
 	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new(Color3.fromRGB(255, 92, 48), Color3.fromRGB(255, 214, 74))
+	shade.Color = ColorSequence.new(Color3.fromRGB(226, 52, 20), Color3.fromRGB(255, 196, 52))
 	shade.Parent = fill
-	local shine = Instance.new("Frame") -- a light stripe, so the bar looks round
-	shine.Name = "Shine"
-	shine.Position = UDim2.new(0, 14, 0.16, 0)
-	shine.Size = UDim2.new(1, -28, 0.2, 0)
-	shine.BackgroundColor3 = white
-	shine.BackgroundTransparency = 0.55
-	shine.BorderSizePixel = 0
-	shine.Parent = fill
-	round(shine)
+	local tube = Logo.picture("UiTube", fill)
+	if tube then
+		tube.ZIndex = 0
+	end
 	-- A meteor flies ahead of the fill.
-	local head = Logo.meteor(bar, 58, UDim2.fromScale(0, 0.5), scale, 180)
+	local head = Logo.meteor(bar, 54, UDim2.fromScale(0, 0.5), scale, 180)
 
 	local card = Instance.new("Frame")
 	card.Name = "TipCard"
 	card.Position = UDim2.fromOffset(0, 104)
 	card.Size = UDim2.new(1, 0, 0, 54)
-	card.BackgroundColor3 = Color3.fromRGB(24, 16, 62)
-	card.BackgroundTransparency = 0.2
+	card.BackgroundColor3 = Color3.fromRGB(52, 58, 70)
+	card.BackgroundTransparency = 0.08
 	card.BorderSizePixel = 0
 	card.Parent = panel
-	round(card, UDim.new(0, 16))
-	border(card, 2 * scale, Color3.fromRGB(120, 100, 220))
+	round(card, UDim.new(0, 7))
+	paint(card)
+	if not steel(card, "UiRim", 120, 40, 2, scale) then
+		border(card, 2 * scale, Color3.fromRGB(150, 160, 178))
+	end
 	local tag = Instance.new("Frame")
 	tag.Name = "Tag"
 	tag.Position = UDim2.fromOffset(10, 10)
 	tag.Size = UDim2.fromOffset(74, 34)
-	tag.BackgroundColor3 = Color3.fromRGB(255, 184, 52)
+	tag.BackgroundColor3 = Color3.fromRGB(250, 170, 26)
 	tag.BorderSizePixel = 0
 	tag.Parent = card
-	round(tag, UDim.new(0, 10))
+	round(tag, UDim.new(0, 4))
 	local word = addText(tag, "Word", UDim2.new(1, 0, 1, -8), UDim2.fromOffset(0, 4), Logo.Outline)
 	word.Text = "TIP"
 	word.TextXAlignment = Enum.TextXAlignment.Center
