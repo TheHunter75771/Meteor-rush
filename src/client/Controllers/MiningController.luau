@@ -283,25 +283,25 @@ local function buildMineButton()
 	local button = Ui.button({
 		Quiet = true,
 		Name = "MineButton",
-		Text = "MINE",
+		Text = "",
 		Size = UDim2.fromOffset(108, 108),
 		Position = UDim2.new(1, -24, 1, -190),
 		AnchorPoint = Vector2.new(1, 1),
-		Color = Color3.fromRGB(255, 134, 40),
+		Color = Color3.fromRGB(236, 116, 22),
 		Parent = screen,
 	})
-	Ui.corner(button, 54)
-	Ui.stroke(button, Ui.Colors.Outline, 4)
-	-- A pickaxe above the word. Places inside a button count from its padding.
-	local padding = button:FindFirstChildOfClass("UIPadding")
-	if padding then
-		padding.PaddingTop = UDim.new(0.52, 0)
-		padding.PaddingBottom = UDim.new(0.2, 0)
-	end
 	Ui.pickIcon({
-		Size = 48,
-		Position = UDim2.fromScale(0.5, -0.62),
+		Size = 58,
+		Position = UDim2.fromScale(0.5, 0.36),
 		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = button,
+	})
+	Ui.label({
+		Name = "Word",
+		Text = "MINE",
+		Size = UDim2.new(1, -16, 0, 34),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		AnchorPoint = Vector2.new(0.5, 1),
 		Parent = button,
 	})
 
@@ -313,7 +313,7 @@ local function buildMineButton()
 	ring.BackgroundTransparency = 1
 	ring.Visible = false
 	ring.Parent = screen
-	Ui.corner(ring, 90)
+	Ui.corner(ring, 14)
 	Ui.stroke(ring, Ui.Colors.Gold, 6)
 	pulse(ring, UDim2.fromOffset(108, 108), UDim2.fromOffset(152, 152))
 	mineRing = ring

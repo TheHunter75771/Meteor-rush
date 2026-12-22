@@ -6,17 +6,6 @@ local Ui = require(script.Parent.Ui)
 
 local BookIcons = {}
 
-local function box(name: string, props: Ui.IconProps): Frame
-	local f = Instance.new("Frame")
-	f.Name = name
-	f.Size = UDim2.fromOffset(props.Size, props.Size)
-	f.Position = props.Position
-	f.AnchorPoint = props.AnchorPoint or Vector2.zero
-	f.BackgroundTransparency = 1
-	f.Parent = props.Parent
-	return f
-end
-
 -- Places and sizes are shares of the picture, measured from the shape's middle.
 local function shape(
 	parent: Frame,
@@ -41,7 +30,10 @@ local function shape(
 end
 
 function BookIcons.book(props: Ui.IconProps): Frame
-	local f = box("BookIcon", props)
+	local f, done = Ui.iconBox("BookIcon", "Book", props)
+	if done then
+		return f
+	end
 	shape(f, 0.5, 0.56, 0.84, 0.8, Color3.fromRGB(146, 52, 60))
 	shape(f, 0.53, 0.48, 0.74, 0.74, Color3.fromRGB(250, 240, 216))
 	shape(f, 0.5, 0.44, 0.82, 0.72, Color3.fromRGB(224, 84, 84))
@@ -80,8 +72,10 @@ function BookIcons.page(id: string, props: Ui.IconProps): Frame
 	if draw == nil then
 		return Ui.meteorIcon(props)
 	end
-	local f = box("PageIcon", props)
-	draw(f)
+	local f, done = Ui.iconBox("PageIcon", id, props) -- the pictures are named after the pages
+	if not done then
+		draw(f)
+	end
 	return f
 end
 

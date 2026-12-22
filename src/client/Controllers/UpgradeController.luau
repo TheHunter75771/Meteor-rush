@@ -124,13 +124,13 @@ function UpgradeController.init()
 			local maxLevel = #upgrade.Levels
 			row.level.Text = `Level {level}/{maxLevel}`
 			for i, pip in row.pips do
-				pip.BackgroundColor3 = if i <= level then upgrade.Color else Ui.Colors.Outline
+				pip.BackgroundColor3 = if i <= level then upgrade.Color else Color3.fromRGB(38, 44, 56)
 			end
 			local current = upgrade.Levels[level].Value
 			if level >= maxLevel then
 				row.change.Text = `{formatValue(current, upgrade.Unit)} (max)`
 				row.button.Text = "MAXED"
-				row.button.BackgroundColor3 = Color3.fromRGB(120, 122, 168)
+				row.button.BackgroundColor3 = Color3.fromRGB(104, 112, 130)
 			else
 				local nextLevel = upgrade.Levels[level + 1]
 				row.change.Text =
@@ -150,17 +150,17 @@ function UpgradeController.init()
 		frame.Name = upgrade.Id
 		frame.LayoutOrder = index
 		frame.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
-		frame.BackgroundColor3 = Ui.Colors.Well
+		frame.BackgroundColor3 = Ui.Colors.CardDeep
 		frame.Parent = list
-		Ui.corner(frame)
+		Ui.chunky(frame, 16, 3)
 
 		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromOffset(10, 70)
+		swatch.Size = UDim2.fromOffset(9, 66)
 		swatch.Position = UDim2.new(0, 10, 0.5, 0)
 		swatch.AnchorPoint = Vector2.new(0, 0.5)
 		swatch.BackgroundColor3 = upgrade.Color
 		swatch.Parent = frame
-		Ui.corner(swatch, 5)
+		Ui.tube(swatch, 3)
 
 		Ui.label({
 			Name = "Name",
@@ -206,7 +206,7 @@ function UpgradeController.init()
 			pip.Size = UDim2.new(1 / #upgrade.Levels, -4, 1, 0)
 			pip.BorderSizePixel = 0
 			pip.Parent = pipRow
-			Ui.corner(pip, 4)
+			Ui.tube(pip, 3)
 			table.insert(pips, pip)
 		end
 

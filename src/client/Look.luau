@@ -11,7 +11,7 @@ local Ui = require(script.Parent.Ui)
 
 local Look = {}
 
-Look.Night = Color3.fromRGB(24, 18, 66)
+Look.Night = Ui.Colors.Well -- dark glass
 Look.Gold = Color3.fromRGB(255, 206, 84)
 
 local WHITE = Color3.new(1, 1, 1)
@@ -46,15 +46,6 @@ function Look.leftLabel(parent: Instance, name: string, size: Vector2, at: Vecto
 	return label
 end
 
--- A light edge along the top, for big buttons and headers.
-function Look.shine(parent: GuiObject): Frame
-	local shine = Look.box("Shine", UDim2.new(1, -28, 0, 5), UDim2.fromOffset(14, 6), Ui.Colors.Text, parent)
-	shine.BackgroundTransparency = 0.6
-	shine.ZIndex = 0 -- under the words and pictures
-	Ui.corner(shine, 3)
-	return shine
-end
-
 -- A small dark pill with a picture and a few words. Without a picture, the words are
 -- in the middle.
 function Look.chip(
@@ -65,7 +56,7 @@ function Look.chip(
 	icon: ((Ui.IconProps) -> GuiObject)?
 ): TextLabel
 	local pill = Look.box(name, UDim2.fromOffset(width, 34), UDim2.fromOffset(at.X, at.Y), Look.Night, parent)
-	Ui.corner(pill, 17)
+	Ui.well(pill)
 	if icon == nil then
 		local words = Look.leftLabel(pill, "Text", Vector2.new(width - 24, 20), Vector2.new(12, 7))
 		words.TextXAlignment = Enum.TextXAlignment.Center
@@ -90,11 +81,9 @@ function Look.bar(parent: Instance, name: string, width: number, at: Vector2, co
 	})
 	count.TextXAlignment = Enum.TextXAlignment.Right
 	local track = Look.box("Track", UDim2.new(1, 0, 0, 14), UDim2.fromOffset(0, 24), Look.Night, holder)
-	Ui.corner(track, 7)
-	Ui.stroke(track, Ui.Colors.Outline, 2)
+	Ui.well(track, 4)
 	local fill = Look.box("Fill", UDim2.fromScale(0, 1), UDim2.new(), color, track)
-	Ui.corner(fill, 7)
-	Ui.shade(fill)
+	Ui.tube(fill, 3)
 	return {
 		set = function(have, all)
 			count.Text = `{have}/{all}`
@@ -124,8 +113,8 @@ end
 function Look.ribbon(parent: Instance, text: string, color: Color3): (Frame, TextLabel)
 	local ribbon = Look.box("Ribbon", UDim2.fromOffset(18 + #text * 8, 20), UDim2.fromOffset(6, 6), color, parent)
 	ribbon.ZIndex = 3
-	Ui.corner(ribbon, 7)
-	Ui.stroke(ribbon, Ui.Colors.Outline, 2)
+	Ui.corner(ribbon, 3)
+	Ui.stroke(ribbon, Ui.Colors.Outline, 1.5)
 	Ui.shade(ribbon, 0.8)
 	local label = Ui.label({
 		Name = "Word",
@@ -244,11 +233,10 @@ function Look.header(
 ): (Frame, TextLabel)
 	local header = Look.box("Header", UDim2.new(1, -78, 0, 50), UDim2.fromOffset(10, 10), color, parent)
 	Ui.chunky(header, 18, 3)
-	Look.shine(header)
-	local disc = Look.box("Disc", UDim2.fromOffset(42, 42), UDim2.fromOffset(6, 4), Look.Night, header)
-	Ui.corner(disc, 21)
+	local disc = Look.box("Disc", UDim2.fromOffset(44, 40), UDim2.fromOffset(6, 5), Look.Night, header)
+	Ui.well(disc)
 	icon({
-		Size = 30,
+		Size = 32,
 		Position = UDim2.fromScale(0.5, 0.5),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = disc,
@@ -301,7 +289,6 @@ function Look.iconButton(props: IconButtonProps): TextButton
 		Parent = button,
 	})
 	words.TextXAlignment = Enum.TextXAlignment.Left
-	Look.shine(button)
 	return button
 end
 

@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local StarterController = require(script.Parent.StarterController)
+local Look = require(script.Parent.Parent.Look)
 local RobuxPrice = require(script.Parent.Parent.RobuxPrice)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -28,6 +29,19 @@ local PassController = {}
 local WIDTH, HEIGHT = 600, 512
 local ROW_WIDTH, ROW_HEIGHT, GAP = 556, 60, 9
 local BUTTON_WIDTH = 168
+local PICTURES: { [string]: string } = {
+	FasterSprint = "Speed",
+	AutoMine = "PickSteel",
+	VIP = "Crown",
+	Teleport = "Warp",
+	PocketBeacon = "Radio",
+	DoubleOre = "Shard",
+	CoinsMedium = "Crate",
+	CoinsLarge = "Lock",
+	CoinBoost = "Clock",
+	MeteorShower = "Meteor",
+	StarterBundle = "Gift",
+}
 
 local panel: Frame? = nil
 local prices: { [number]: string } = {}
@@ -96,15 +110,24 @@ local function addRow(
 	card.Name = offer.Key
 	card.Size = UDim2.fromOffset(ROW_WIDTH, ROW_HEIGHT)
 	card.Position = UDim2.fromOffset(3, y)
-	card.BackgroundColor3 = Ui.Colors.Well
+	card.BackgroundColor3 = Ui.Colors.CardDeep:Lerp(offer.Color, 0.14)
 	card.Parent = parent
-	Ui.corner(card, 14)
-	Ui.stroke(card, offer.Color, 3)
+	Ui.chunky(card, 14, 3)
+	local spot = Look.box("Spot", UDim2.fromOffset(48, 46), UDim2.fromOffset(7, 7), Ui.Colors.Well, card)
+	Ui.well(spot)
+	Ui.picture(PICTURES[offer.Key] or "Coin", {
+		Size = 38,
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = spot,
+	}, Ui.coin)
 
-	local name = addText(card, "Name", offer.DisplayName, 26, 6, offer.Color)
-	name.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 26)
+	local name = addText(card, "Name", offer.DisplayName, 26, 6, offer.Color:Lerp(Ui.Colors.Text, 0.3))
+	name.Size = UDim2.new(1, -BUTTON_WIDTH - 90, 0, name.Size.Y.Offset)
+	name.Position += UDim2.fromOffset(50, 0)
 	local description = addText(card, "Description", "", 19, 34, Ui.Colors.Soft)
-	description.Size = UDim2.new(1, -BUTTON_WIDTH - 40, 0, 19)
+	description.Size = UDim2.new(1, -BUTTON_WIDTH - 90, 0, description.Size.Y.Offset)
+	description.Position += UDim2.fromOffset(50, 0)
 	local button = Ui.button({
 		Name = "Buy",
 		Text = "",
@@ -131,13 +154,13 @@ local function addRow(
 			button.BackgroundColor3 = Ui.Colors.Info
 		elseif owned() then
 			button.Text = if live then "Owned" else "On (tap to stop)"
-			button.BackgroundColor3 = Ui.Colors.Card
+			button.BackgroundColor3 = Color3.fromRGB(104, 112, 130)
 		elseif live then
 			button.Text = prices[offer.Id] or "Buy"
 			button.BackgroundColor3 = Ui.Colors.Good
 		else
 			button.Text = if studio then "Try free (Studio)" else "Opening soon"
-			button.BackgroundColor3 = if studio then Ui.Colors.Accent else Ui.Colors.CardDeep
+			button.BackgroundColor3 = if studio then Ui.Colors.Accent else Color3.fromRGB(104, 112, 130)
 		end
 	end)
 end
@@ -252,13 +275,12 @@ function PassController.init()
 	Ui.fit(frame)
 	panel = frame
 
-	local title = addText(frame, "Title", "Game Pass Shop", 40, 16, Ui.Colors.Gold)
-	title.Size = UDim2.new(1, -100, 0, 40)
+	Look.header(frame, "Game Pass Shop", Color3.fromRGB(196, 124, 20), Ui.crownIcon)
 	Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(48, 48),
-		Position = UDim2.new(1, -12, 0, 12),
+		Size = UDim2.fromOffset(50, 50),
+		Position = UDim2.new(1, -12, 0, 10),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
 		Parent = frame,
