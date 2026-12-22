@@ -17,6 +17,7 @@ local terrain = Workspace.Terrain
 
 local BOTTOM = -32 -- how deep the ground goes (deeper than any meteor crater)
 local CHUNK = 64 -- cells written at once
+local BREATH = 0.1 -- seconds of work between pauses
 
 local G = EarthShape.Ground
 local MATERIALS: { [number]: Enum.Material } = {
@@ -155,8 +156,9 @@ function EarthTerrain.build()
 	for x0 = 0, last, CHUNK do
 		for z0 = 0, last, CHUNK do
 			writeChunk(x0, math.min(last, x0 + CHUNK - 1), z0, math.min(last, z0 + CHUNK - 1))
-			-- Slow computers: take a breath so the server never times out.
-			if os.clock() - started > 4 then
+			-- Take a breath often. The 3D pieces load meanwhile, and the next ones are only
+			-- asked for when this pauses. It also keeps slow computers from timing out.
+			if os.clock() - started > BREATH then
 				task.wait()
 				started = os.clock()
 			end
