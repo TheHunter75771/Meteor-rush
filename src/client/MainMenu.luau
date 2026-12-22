@@ -696,8 +696,16 @@ function MainMenu.waitForWorld()
 	setRobloxUi(false)
 	Ui.setFocused(true)
 	local started = os.clock()
-	-- If the server broke while starting, it spawns players without a menu.
-	while player:GetAttribute("SaveReady") ~= true and player.Character == nil do
+	while player:GetAttribute("SaveReady") ~= true or Workspace:GetAttribute("ServerReady") ~= true do
+		local problem = Workspace:GetAttribute("StartProblem")
+		if typeof(problem) == "string" then
+			LoadingScreen.fail(
+				"The game could not start",
+				if problem ~= "" then problem else "Something went wrong on this server. Please leave and join again."
+			)
+			setRobloxUi(true)
+			coroutine.yield() -- for good: nothing in the game works without the server
+		end
 		if os.clock() - started > SLOW_LOAD then
 			LoadingScreen.setStage("Still opening your saves, hang on", 0.95)
 		end
@@ -707,32 +715,28 @@ end
 
 -- Shows the menu, and waits until the player has picked a save and stands in the world.
 function MainMenu.run()
-	if player:GetAttribute("SaveReady") == true then
-		local screen = Ui.getTitleScreen()
-		screen.IgnoreGuiInset = true -- the shadow reaches the top edge
-		local saves: Frame
-		local setTitle = buildTitle(screen, function()
-			say("")
-			Ui.setOpen(saves, true)
-		end)
-		saves = buildSaves(screen)
-		saves:GetPropertyChangedSignal("Visible"):Connect(function()
-			setTitle(not saves.Visible)
-		end)
-		while not ask("List") or #slots == 0 do
-			task.wait(1)
-		end
-		startCamera()
-		task.spawn(MenuHero.show)
-		refresh()
-		LoadingScreen.hide()
-		while not picked do
-			task.wait()
-		end
-		LoadingScreen.setStage("Landing at your base", 0.95)
-	else
-		MainMenu.finish()
+	local screen = Ui.getTitleScreen()
+	screen.IgnoreGuiInset = true -- the shadow reaches the top edge
+	local saves: Frame
+	local setTitle = buildTitle(screen, function()
+		say("")
+		Ui.setOpen(saves, true)
+	end)
+	saves = buildSaves(screen)
+	saves:GetPropertyChangedSignal("Visible"):Connect(function()
+		setTitle(not saves.Visible)
+	end)
+	while not ask("List") or #slots == 0 do
+		task.wait(1)
 	end
+	startCamera()
+	task.spawn(MenuHero.show)
+	refresh()
+	LoadingScreen.hide()
+	while not picked do
+		task.wait()
+	end
+	LoadingScreen.setStage("Landing at your base", 0.95)
 
 	while player:GetAttribute("DataLoaded") ~= true do
 		player:GetAttributeChangedSignal("DataLoaded"):Wait()
