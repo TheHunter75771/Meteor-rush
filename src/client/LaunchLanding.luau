@@ -103,9 +103,9 @@ function LaunchLanding.build(site: Instance): Landing?
 		Texture = LaunchParts.SMOKE,
 		From = Color3.fromRGB(255, 214, 160),
 		To = Color3.fromRGB(255, 104, 44),
-		Small = 13,
-		Big = 19,
-		Clear = 0.82,
+		Small = 9,
+		Big = 14,
+		Clear = 0.88,
 		Life = NumberRange.new(0.16, 0.3),
 		Speed = NumberRange.new(0, 0),
 		Spread = 0,
@@ -276,7 +276,7 @@ function LaunchLanding.update(landing: Landing, l: number)
 	local height = spot.Position.Y
 	LaunchParts.burn(landing.Fire, foot * CFrame.new(0, 1.8, 0), brake, math.clamp(height / 22, 0.14, 1), l)
 	landing.FireSparks.Enabled = brake > 0 and heat < 0.3 and height > 5
-	landing.Glow.Brightness = 5 * math.max(brake, heat) * (0.85 + 0.2 * math.noise(l * 14, 2.3))
+	landing.Glow.Brightness = 1.8 * math.max(brake, heat) * (0.85 + 0.2 * math.noise(l * 14, 2.3))
 	LaunchParts.switch(landing.Dust, brake > 0 and height < 55)
 	landing.Door.Brightness = 2.4 * Launch.ease(l, Launch.Touch + 1, Launch.Touch + 1.8)
 	if not landing.Touched and l >= Launch.Touch + 0.1 then

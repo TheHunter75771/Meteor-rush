@@ -391,7 +391,7 @@ function LaunchSpace.update(space: Space, s: number)
 
 	local burn = if inside then 0 else Launch.burn(s)
 	LaunchParts.burn(space.Flame, foot * CFrame.new(0, 0.7, 0), burn, 1, s)
-	space.Glow.Brightness = 5 * burn
+	space.Glow.Brightness = 1.5 * burn
 	local joint = space.Puff.Parent :: BasePart
 	joint.CFrame = if s < Launch.Split + 1 then at * Launch.capsule(s) else foot
 

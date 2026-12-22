@@ -249,7 +249,7 @@ function SkyController.init()
 	local function updateAir(dt: number)
 		if inSpace then
 			Lighting.ClockTime = SPACE_HOUR
-			Lighting.Brightness = 3
+			Lighting.Brightness = 2.1 -- more burns out the white ship and the bright side of a world
 			lightShade(SPACE_LIGHT)
 			Lighting.ExposureCompensation = 0
 			tint.Saturation = 0
