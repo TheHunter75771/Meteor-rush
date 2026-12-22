@@ -129,7 +129,7 @@ local function build(): Screen
 	local scale = getScale()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LoadingScreen"
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- every edge, also beside a phone's camera notch
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 300 -- above the settings window too
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
