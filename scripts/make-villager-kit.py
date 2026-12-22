@@ -576,7 +576,7 @@ for grip, curl in (("Open", 0.12), ("Grip", 1.0)):
 
 # --- Heads: measured from the bottom of the neck ----------------------------------------------
 
-EYE_X, EYE_Y, EYE_SIZE = 0.19, 0.785, np.array((0.118, 0.132, 0.105))
+EYE_X, EYE_Y, EYE_SIZE = 0.19, 0.785, np.array((0.106, 0.108, 0.1))
 SKULL, SKULL_SIZE = np.array((0, 0.97, 0.07)), np.array((0.5, 0.5, 0.56))
 
 
@@ -602,12 +602,12 @@ def head(p, jaw=0.0, cheek=0.0, nose=1.0, brow=0.0, old=False, features=True):
         d = cut(d, ball(p, eye + (0, 0, -0.06), EYE_SIZE * (1.12, 1.0, 1.0)), 0.07)
         d = join(d, ball(p, eye, EYE_SIZE * 0.93), 0.01)
         lid = ball(p, eye, EYE_SIZE + 0.022)
-        slope = p[:, 1] - eye[1] - (0.074 if old else 0.092) + (p[:, 0] - eye[0]) * s * (0.12 if old else 0.0) + 2.6 * (p[:, 0] - eye[0]) ** 2
+        slope = p[:, 1] - eye[1] - (0.046 if old else 0.06) + (p[:, 0] - eye[0]) * s * (0.12 if old else 0.0) + 2.6 * (p[:, 0] - eye[0]) ** 2
         d = join(d, both(lid, -slope, 0.012), 0.025)  # upper lid
-        d = join(d, both(lid + 0.004, p[:, 1] - eye[1] + 0.092, 0.02), 0.02)  # lower lid
-        bag = path(p, [eye + (-s * 0.07, -0.135, -0.06), eye + (0, -0.165, -0.07), eye + (s * 0.085, -0.13, -0.035)], (0.012, 0.016, 0.01))
+        d = join(d, both(lid + 0.004, p[:, 1] - eye[1] + 0.066, 0.02), 0.02)  # lower lid
+        bag = path(p, [eye + (-s * 0.07, -0.115, -0.06), eye + (0, -0.143, -0.07), eye + (s * 0.085, -0.11, -0.035)], (0.012, 0.016, 0.01))
         d = cut(d, bag + (0.006 if old else 0.022), 0.04)  # the crease under the eye
-        fold = path(p, [eye + (-s * 0.09, 0.1, -0.07), eye + (0, 0.14, -0.085), eye + (s * 0.1, 0.09, -0.04)], (0.008, 0.012, 0.008))
+        fold = path(p, [eye + (-s * 0.09, 0.08, -0.07), eye + (0, 0.115, -0.085), eye + (s * 0.1, 0.07, -0.04)], (0.008, 0.012, 0.008))
         d = cut(d, fold, 0.02)  # and over the lid
         # Ears: a rim around a hollow.
         q = swing(p - np.array((s * 0.485, 0.74, 0.06)), 0.15)
@@ -716,24 +716,24 @@ def EyeWhites(m, r):
 
 @piece
 def Iris(m, r):
-    eye_dome(m, 0.083, 0.006, 2, 24)
+    eye_dome(m, 0.07, 0.006, 2, 24)
 
 
 @piece
 def TrimIris(m, r):  # the dark edge of the iris and the thin streaks in it
-    eye_dome(m, 0.0855, 0.0085, 1, 24, 0.073, 0.0035)
+    eye_dome(m, 0.072, 0.0085, 1, 24, 0.061, 0.003)
 
 
 @piece
 def Pupils(m, r):
-    eye_dome(m, 0.045, 0.011, 1, 20)
+    eye_dome(m, 0.034, 0.011, 1, 20)
 
 
 @piece
 def EyeShine(m, r):  # the small light spot that makes eyes look alive
     for s in (-1, 1):
-        x, y = s * EYE_X + 0.026, EYE_Y + 0.036
-        flat = 1 - (0.026 / EYE_SIZE[0]) ** 2 - (0.036 / EYE_SIZE[1]) ** 2
+        x, y = s * EYE_X + 0.022, EYE_Y + 0.024
+        flat = 1 - (0.022 / EYE_SIZE[0]) ** 2 - (0.024 / EYE_SIZE[1]) ** 2
         m.revolve([(0, 0.009), (0.012, 0.007), (0.0175, 0.001), (0.0175, -0.01), (0, -0.01)],
                   (x, y, EYE_Z - EYE_SIZE[2] * math.sqrt(flat) - 0.006), 8, -kit.Z)
 
@@ -741,7 +741,7 @@ def EyeShine(m, r):  # the small light spot that makes eyes look alive
 @piece
 def Lashes(m, r):  # a dark line along the upper lid, for women and children
     def shape(q, s):
-        slope = q[:, 1] - 0.092 + 2.6 * q[:, 0] ** 2 - 0.35 * np.clip(q[:, 0] * s - 0.07, 0, 1)
+        slope = q[:, 1] - 0.058 + 2.6 * q[:, 0] ** 2 - 0.35 * np.clip(q[:, 0] * s - 0.07, 0, 1)
         return both(both(ball(q, (0, 0, 0), EYE_SIZE + 0.036), np.abs(slope) - 0.0125, 0.006), q[:, 2] + 0.03)
     eyes(m, shape, 420)
 
@@ -1279,6 +1279,7 @@ def VestWoman(m, r):  # a laced bodice
     def shape(p):
         x, y, z = p.T
         d = both(vest(torso_woman, 0.66)(p), y - 1.25 + 0.25 * np.exp(-((x / 0.3) ** 2)) * (z < 0), 0.02)
+        d = both(d, 0.01 - y, 0.02)  # ends under the waistband of the skirt
         for k in range(4):
             at = 0.25 + k * 0.17
             lace = np.maximum(np.abs(np.abs(x) * 0.5 + y - at - 0.05) - 0.022, np.abs(x) - 0.16)
@@ -1358,7 +1359,8 @@ def Skirt(m, r):  # to the ankles, open at the bottom
         y = p[:, 1]
         d = both(skirt(p), np.maximum(y - 0.12, -y - 1.95 - 0.02 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 5)), 0.03)
         hem = both(skirt(p, 0.02), np.abs(y + 1.82) - 0.03, 0.02)
-        return cut(join(d, hem, 0.01), np.maximum(skirt(p, -0.09), y + 1.0), 0.02)
+        band = both(belt_line(p, 0.042), np.abs(y - 0.045) - 0.1, 0.02)  # covers where the shirt or bodice ends
+        return cut(join(join(d, hem, 0.01), band, 0.015), np.maximum(skirt(p, -0.09), y + 1.0), 0.02)
     carve(m, shape, (-1.25, -2.15, -1.1), (1.25, 0.3, 1.1), 0.033, 3000)
 
 

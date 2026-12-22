@@ -153,13 +153,16 @@ def bloom(m, r, at, normal, size, petals=5):
     other = normal.cross(side)
     at = Vector(at)
     for i in range(petals):
-        a = i / petals * TAU
+        a = (i + r.uniform(-0.12, 0.12)) / petals * TAU
         d, s = side * math.cos(a) + other * math.sin(a), side * -math.sin(a) + other * math.cos(a)
-        tip = at + d * size * 0.5 + normal * size * 0.16
-        points = [at, at + d * size * 0.3 + s * size * 0.2 + normal * size * 0.1, tip,
-                  at + d * size * 0.3 - s * size * 0.2 + normal * size * 0.1]
-        m.faces(points + [p - normal * size * 0.05 for p in points], [(0, 1, 2, 3), (7, 6, 5, 4)])
-    m.cyl(at, at + normal * size * 0.14, size * 0.12, 5)
+        long, up = size * r.uniform(0.44, 0.52), r.uniform(0.7, 1.3)
+        # A rounded petal, cupped along its middle. Only its upper side is ever seen.
+        rows = [(0.45, 0.17, 0.1), (0.85, 0.15, 0.19)]
+        points = [at] + [at + d * long * t + s * size * w * e + normal * size * h * up * (1.25 if e else 1)
+                         for t, w, h in rows for e in (-1, 1)] + [at + d * long + normal * size * 0.15 * up]
+        m.faces(points, [(0, 1, 2), (1, 3, 4, 2), (3, 5, 4)])
+    ring = [at + (side * math.cos(k / 5 * TAU) + other * math.sin(k / 5 * TAU)) * size * 0.1 + normal * size * 0.06 for k in range(5)]
+    m.faces(ring + [at + normal * size * 0.16], [(k, (k + 1) % 5, 5) for k in range(5)])
 
 
 def plank_field(m, r, width, height, thick, count, z=0.0, gap=0.05, wear=0.03):
@@ -305,11 +308,11 @@ def BoxLeaves(m, r):  # greenery for a FlowerBox, spilling over the front
 @piece
 def BoxBlooms(m, r):  # flowers for a FlowerBox
     for x, z in box_spots(r, 13):
-        for _ in range(2):
+        for _ in range(3):
             bloom(m, r, (x + r.uniform(-0.2, 0.2), r.uniform(0.45, 0.85), z + r.uniform(-0.25, 0.1)),
-                  (r.uniform(-0.5, 0.5), 0.8, -0.9), r.uniform(0.42, 0.6))
-    for _ in range(8):
-        bloom(m, r, (r.uniform(-2, 2), r.uniform(-0.5, 0.1), -1.34), (r.uniform(-0.4, 0.4), 0.3, -1), 0.42)
+                  (r.uniform(-0.5, 0.5), 0.8, -0.9), r.uniform(0.32, 0.46))
+    for _ in range(12):
+        bloom(m, r, (r.uniform(-2, 2), r.uniform(-0.5, 0.1), -1.34), (r.uniform(-0.4, 0.4), 0.3, -1), 0.34)
 
 
 ARCH = 1.1  # how far the top of a door rises in the middle
@@ -612,8 +615,8 @@ def TroughLeaves(m, r):  # greenery for a Trough, same origin
 
 @piece
 def TroughBlooms(m, r):  # flowers for a Trough, same origin
-    for x, z in trough_spots(r, 46):
-        bloom(m, r, (x, r.uniform(2.35, 2.85), z), (r.uniform(-0.6, 0.6), 1, r.uniform(-0.8, 0.8)), r.uniform(0.55, 0.8))
+    for x, z in trough_spots(r, 74):
+        bloom(m, r, (x, r.uniform(2.35, 2.85), z), (r.uniform(-0.6, 0.6), 1, r.uniform(-0.8, 0.8)), r.uniform(0.4, 0.6))
 
 
 @piece
@@ -653,7 +656,7 @@ def FlowerHeads(m, r):  # flowers for FlowerStems, same origin
     for i in range(15):
         a, q = i * 2.4, math.sqrt((i + 0.5) / 15) * 1.45
         bloom(m, r, (math.cos(a) * q, r.uniform(1.15, 1.65) - q * 0.15, math.sin(a) * q),
-              (math.cos(a) * 0.6, 1, math.sin(a) * 0.6), r.uniform(0.5, 0.72), 6)
+              (math.cos(a) * 0.6, 1, math.sin(a) * 0.6), r.uniform(0.46, 0.66), 6)
 
 
 @piece
@@ -1936,9 +1939,9 @@ def damp_sheet(m, r, width, low, high, z, columns):
 
 @piece
 def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, in layers that fade out upward, wall at z = 0
-    for i in range(11):
-        low = 1.9 - i * 0.17
-        damp_sheet(m, r, 8, low, low + 1.0 - i * 0.05, -0.02 - i * 0.006, 48)
+    for i in range(7):
+        low = 1.9 - i * 0.26
+        damp_sheet(m, r, 8, low, low + 1.0 - i * 0.08, -0.02 - i * 0.008, 24)
 
 
 @piece
@@ -1962,7 +1965,7 @@ def RoofMoss(m, r):  # clumps of moss for a roof slope, 6 down the slope (+X) by
         x, z = 1.2 + math.cos(a) * q * 2.6 + 1.6, math.sin(a) * q * 2.8
         size = r.uniform(0.28, 0.75) * (1.15 - q * 0.6)
         fresh(m)
-        kit.bmesh.ops.create_icosphere(m.bm, subdivisions=2, radius=1)
+        kit.bmesh.ops.create_icosphere(m.bm, subdivisions=1, radius=1)
         seed = Vector((r.uniform(-9, 9), r.uniform(-9, 9), 0))
         for v in fresh(m):
             p = v.co * (1 + 0.45 * noise.noise(v.co * 1.7 + seed))
