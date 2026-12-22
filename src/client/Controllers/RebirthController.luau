@@ -2,7 +2,9 @@
 --[[
 	RebirthController: the rebirth gate in the hidden cave, and its window.
 
-	The gate is asleep until this player has found it (Elder Maren's last quests).
+	The gate is asleep until this player has found it (Elder Maren's last quests). It
+	wakes up with a short film when they walk up to it, and a rebirth is one too
+	(GateFilm).
 
 	Shows what a rebirth gives, what it takes away and what stays. It takes two
 	taps, because it can't be undone. The server (RebirthService) checks the
@@ -14,7 +16,6 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Drones = require(ReplicatedStorage.Shared.Drones)
@@ -22,6 +23,7 @@ local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
+local GateFilm = require(script.Parent.Parent.GateFilm)
 local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
@@ -54,6 +56,13 @@ local window: Window? = nil
 local gate: BasePart? = nil -- the gate whose window is open
 local sureUntil = 0
 local busy = false
+local filming = false
+-- The gate just woke up, but the player hasn't walked up to it yet. In Studio it is
+-- always awake, so there the film plays on the first visit.
+local wakeDue = FREE
+local wasAsleep = false
+
+local repaint: () -> () -- draws the gate again after a film
 
 local function coins(): number
 	local value = player:GetAttribute("Coins")
@@ -61,7 +70,7 @@ local function coins(): number
 end
 
 local function isAwake(): boolean
-	return FREE or QuestController.isGateOpen()
+	return not wakeDue and (FREE or QuestController.isGateOpen())
 end
 
 local function canPay(cost: number): boolean
@@ -141,30 +150,20 @@ local function open(part: BasePart)
 	refresh()
 end
 
--- A flash of light with the new number in it.
-local function celebrate(count: number)
-	local flash = Instance.new("Frame")
-	flash.Name = "RebirthFlash"
-	flash.Size = UDim2.fromScale(2, 2) -- the screen is scaled, so cover more than all of it
-	flash.Position = UDim2.fromScale(0.5, 0.5)
-	flash.AnchorPoint = Vector2.new(0.5, 0.5)
-	flash.BackgroundColor3 = Color3.fromRGB(236, 220, 255)
-	flash.Parent = Ui.getMessageScreen()
-	local words = Ui.label({
-		Name = "Words",
-		Text = `Rebirth {count}!`,
-		Size = UDim2.fromOffset(620, 120),
-		Position = UDim2.fromScale(0.5, 0.4),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Color = Ui.Colors.Gold,
-		Parent = Ui.getMessageScreen(),
-	})
-	Ui.outline(words, 5)
-	TweenService:Create(flash, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
-	task.delay(2.2, function()
-		flash:Destroy()
-		words:Destroy()
+-- Asks the server for the rebirth. Also gives the words that celebrate it.
+local function trade(): (boolean, string, string)
+	local worked, ok, message = pcall(function()
+		return Remotes.get().Rebirth:InvokeServer(Rebirths.of(player))
 	end)
+	if not (worked and ok == true) then
+		HudController.notify(if worked then tostring(message) else "That didn't go through. Please try again.", "bad")
+		return false, "", ""
+	end
+	local count = Rebirths.of(player)
+	local below = if count == Config.Rocket.RebirthsNeeded
+		then "You can build the rocket now!"
+		else `x{Rebirths.coins(count)} Coins and x{Rebirths.speed(count)} speed, for good`
+	return true, `Rebirth {count}!`, below
 end
 
 local function press()
@@ -182,21 +181,18 @@ local function press()
 		task.delay(SURE_FOR + 0.05, refresh)
 		return
 	end
-	sureUntil = 0
+	local model = gate and gate:FindFirstAncestorOfClass("Model")
 	busy = true
-	refresh()
-	local worked, ok, message = pcall(function()
-		return Remotes.get().Rebirth:InvokeServer(Rebirths.of(player))
-	end)
-	busy = false
-	if worked and ok == true then
-		RebirthController.close()
-		UiSound.play("Rebirth")
-		celebrate(Rebirths.of(player))
-	else
-		HudController.notify(if worked then tostring(message) else "That didn't go through. Please try again.", "bad")
-		refresh()
+	filming = true
+	RebirthController.close() -- the film needs the screen
+	if model == nil or not GateFilm.rebirth(model, trade) then
+		if trade() then
+			UiSound.play("Rebirth") -- the film has its own
+		end
 	end
+	busy = false
+	filming = false
+	repaint()
 end
 
 -- A box with a heading, and a picture and some text per entry.
@@ -338,6 +334,36 @@ local function paintGates()
 	end
 end
 
+function repaint()
+	painted = ""
+	paintGates()
+end
+
+-- The first time a player walks up to the ring after it woke, it wakes before their eyes.
+local function wakeNearby()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not wakeDue or filming or root == nil or not root:IsA("BasePart") then
+		return
+	end
+	for _, model in CollectionService:GetTagged(GATE_TAG) do
+		local portal = model:FindFirstChild("Portal")
+		if
+			model:IsA("Model")
+			and portal
+			and portal:IsA("BasePart")
+			and (portal.Position - root.Position).Magnitude < Config.Cutscenes.WakeDistance
+			and not Ui.isFocused()
+		then
+			filming = true
+			GateFilm.wake(model)
+			filming, wakeDue = false, false
+			repaint()
+			return
+		end
+	end
+end
+
 -- Says once per rebirth that there are enough Coins for the next one, and where to go.
 local toldFor = -1
 local function tellWhenReady()
@@ -367,6 +393,13 @@ function RebirthController.init()
 	-- The gate comes and goes with the part of the map around the player.
 	CollectionService:GetInstanceAddedSignal(GATE_TAG):Connect(paintGate)
 	QuestController.onChanged(function()
+		if player:GetAttribute("Quests") ~= nil and not FREE then
+			local found = QuestController.isGateOpen()
+			if found and wasAsleep and Rebirths.of(player) == 0 then
+				wakeDue = true
+			end
+			wasAsleep = not found
+		end
 		paintGates()
 		task.defer(tellWhenReady)
 	end)
@@ -392,6 +425,7 @@ function RebirthController.init()
 			if part and walkedAway(part) then
 				RebirthController.close()
 			end
+			wakeNearby()
 		end
 	end)
 end

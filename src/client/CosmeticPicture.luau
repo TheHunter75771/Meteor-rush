@@ -37,13 +37,14 @@ type Pose = {
 	Roll: number,
 	Sway: number, -- how far it swings to each side when turning
 }
-type Shown = { Model: Model, Pose: Pose }
+type Shown = { Model: Model, Pose: Pose, Lid: ((open: number) -> ())? }
 
 export type Picture = {
 	Frame: Frame,
 	-- "Crate" or a cosmetic. `plain` leaves out the small ornaments of a skin.
 	show: (what: Cosmetics.Item | "Crate", plain: boolean?) -> (),
 	turn: (clock: number) -> (), -- call it every frame to move the camera
+	setLid: (open: number) -> (), -- of a crate on show: 0 = shut, 1 = wide open, as it stands at the stall
 }
 
 local function newPart(
@@ -301,9 +302,33 @@ local function starCrate(): Shown?
 	if original == nil or not original:IsA("Model") or #original:GetChildren() == 0 then
 		return nil
 	end
+	local model = original:Clone()
+	local hingeAt, wideOpen = model:GetAttribute("Hinge"), model:GetAttribute("LidOpen")
+	local hinge = if typeof(hingeAt) == "CFrame" then hingeAt else CFrame.identity
+	local wide = if typeof(wideOpen) == "number" then wideOpen else 0
+	local lid: { [BasePart]: CFrame } = {} -- each piece of it, and where it is when open
+	local shards: { [BasePart]: number } = {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			if part:GetAttribute("OnLid") then
+				lid[part] = part.CFrame
+			elseif part.Name == "StarShard" then
+				shards[part] = part.Transparency
+			end
+		end
+	end
 	return {
-		Model = original:Clone(),
+		Model = model,
 		Pose = { Middle = Vector3.new(0, 1.22, 0.3), Away = 8.6, Yaw = 204, Pitch = -17, Roll = 0, Sway = 22 },
+		Lid = function(open)
+			local turn = hinge * CFrame.Angles(wide * (open - 1), 0, 0) * hinge:Inverse()
+			for part, at in lid do
+				part.CFrame = turn * at
+			end
+			for part, clear in shards do
+				part.Transparency = if open < 0.6 then 1 else clear -- they would stick out of a shut lid
+			end
+		end,
 	}
 end
 
@@ -431,6 +456,11 @@ function CosmeticPicture.new(parent: Instance, close: boolean?): Picture
 					task.wait(TRY_EVERY)
 				until key ~= wanted or frame.Parent == nil or try()
 			end)
+		end
+	end
+	function picture.setLid(open: number)
+		if shown and shown.Lid then
+			shown.Lid(open)
 		end
 	end
 	function picture.turn(clock: number)

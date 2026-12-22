@@ -8,16 +8,14 @@
 	The style comes from Look and the 3D pictures from CosmeticPicture.
 
 	Only asks the server (CosmeticService); what you own and wear comes back as
-	Attributes. What a crate has is decided on the server: the spinning here is just for
-	show.
+	Attributes. What a crate has is decided on the server: the opening (CrateShow) is just
+	for show.
 ]]
 
-local Debris = game:GetService("Debris")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(ReplicatedStorage.Shared.Cosmetics)
@@ -27,6 +25,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BuySound = require(script.Parent.Parent.BuySound)
 local CosmeticIcons = require(script.Parent.Parent.CosmeticIcons)
 local CosmeticPicture = require(script.Parent.Parent.CosmeticPicture)
+local CrateShow = require(script.Parent.Parent.CrateShow)
 local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
 local UiSound = require(script.Parent.Parent.UiSound)
@@ -584,42 +583,6 @@ function CosmeticsController.init()
 		preview.Picture.show("Crate")
 	end
 
-	-- Shakes the crate, then runs past skins, slower and slower, up to the one it had.
-	local function playCrate(skin: Cosmetics.Skin)
-		local total = Config.Cosmetics.CrateOpenTime
-		local shake = total * 0.3
-		local began = os.clock()
-		local art = preview.Picture.Frame
-		while os.clock() - began < shake do
-			local t = (os.clock() - began) / shake
-			art.Position = UDim2.fromOffset(math.sin(os.clock() * 42) * (2 + 7 * t), 0)
-			RunService.RenderStepped:Wait()
-		end
-		art.Position = UDim2.new()
-		local steps = 12
-		local last = 0
-		for i = 1, steps do
-			local pass = math.random(1, #Cosmetics.Skins - 1)
-			if pass >= last then
-				pass += 1 -- never the same one twice in a row
-			end
-			last = pass
-			show(Cosmetics.Skins[pass], true)
-			UiSound.play("Pick", 0.9 + 0.4 * i / steps)
-			-- The waits grow evenly and add up to the time that is left.
-			task.wait((total - shake) * 2 * i / (steps * (steps + 1)))
-		end
-		show(skin)
-		UiSound.play(if skin.Rarity == "Legendary" then "Win" else "Find")
-		-- A flash in the color of its rarity.
-		local flash =
-			Look.box("Flash", UDim2.fromScale(1, 1), UDim2.new(), colorOf(skin):Lerp(WHITE, 0.6), preview.Scene.Frame)
-		flash.ZIndex = 5
-		Ui.corner(flash, 6)
-		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
-		Debris:AddItem(flash, 0.7)
-	end
-
 	local function buildPage(newKind: Cosmetics.Kind): Page
 		local items = table.clone(Cosmetics.list(newKind))
 		if newKind == "Skin" then
@@ -742,13 +705,11 @@ function CosmeticsController.init()
 		local ok, message, skinId, back = ask("OpenCrate")
 		local skin = if ok and typeof(skinId) == "string" then Cosmetics.skin(skinId) else nil
 		if skin then
-			showCrate()
-			preview.Name.Text = "Star Crate"
-			preview.setFacts(nil, 0, "What will it be?")
-			preview.State.Text = ""
-			playCrate(skin)
 			found = skin
 			shardsBack = if typeof(back) == "number" then back else 0
+			CrateShow.play(frame, skin, colorOf(skin), shardsBack, function()
+				show(skin) -- behind the show, so it is ready when that is gone
+			end)
 		end
 		rolling = false
 		refresh()

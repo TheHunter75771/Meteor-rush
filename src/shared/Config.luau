@@ -1475,7 +1475,8 @@ Config.Cosmetics = {
 		Others = 8, -- pickaxes, the ones on show at the Skin Stall included
 	},
 	CrateShards = 12, -- price of a Star Crate: one random skin
-	CrateOpenTime = 2.6, -- seconds the opening takes on screen
+	CrateOpenTime = 4.8, -- seconds the opening takes on screen (see CrateShow), at most
+	CrateGap = 0.5, -- seconds between two crates at least, for players who skip the opening
 	TrailShards = 60, -- price of any swing trail
 	PaintShards = 80, -- price of any warehouse paint
 
@@ -2147,6 +2148,17 @@ Config.Effects = {
 Config.Moments = {
 	RewardTime = 2.4, -- seconds the card for a finished quest stays
 	Confetti = 26, -- paper pieces around it (0 = none)
+}
+
+-- Cutscenes on Earth (client/Cutscene and client/GateFilm): the ring in the cave
+-- waking up, and a rebirth. Both can be skipped. The times are in GateFilm.
+
+Config.Cutscenes = {
+	WakeDistance = 18, -- studs from the ring: the first time you come this near, it wakes up
+	Shake = 1, -- how much the camera shakes (0 = not at all)
+	Pebbles = 14, -- small stones that rise around the ring (0 = none)
+	Volume = 0.8, -- loudness of the rumble, the chimes and the burst
+	AnswerTime = 5, -- seconds the dark lasts at most while the server does the rebirth
 }
 
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---

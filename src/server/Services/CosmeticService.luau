@@ -193,7 +193,7 @@ local function wear(player: Player, data: DataService.PlayerData, kind: Cosmetic
 end
 
 local random = Random.new()
-local opening: { [Player]: number } = {} -- when a player's last crate finishes opening
+local opening: { [Player]: number } = {} -- when a player may open the next crate
 
 local function openCrate(player: Player, data: DataService.PlayerData): (boolean, string, ...any)
 	local now = os.clock()
@@ -208,7 +208,7 @@ local function openCrate(player: Player, data: DataService.PlayerData): (boolean
 	if mine.Shards < price then
 		return false, `You need {price - mine.Shards} more Star Shards.`
 	end
-	opening[player] = now + Config.Cosmetics.CrateOpenTime * 0.8 -- a little early, for slow connections
+	opening[player] = now + Config.Cosmetics.CrateGap
 	local skin = Cosmetics.crateSkin(random:NextNumber(), random:NextNumber())
 	local rarity = Config.Cosmetics.Rarities[skin.Rarity]
 	local again = mine.Owned[skin.Id] == true
@@ -221,7 +221,7 @@ local function openCrate(player: Player, data: DataService.PlayerData): (boolean
 	DataService.sync(player)
 	if skin.Rarity == "Legendary" and not again then
 		-- Once their own crate is open, so it isn't given away.
-		task.delay(Config.Cosmetics.CrateOpenTime + 0.5, function()
+		task.delay(Config.Cosmetics.CrateOpenTime, function()
 			Remotes.get().Notify
 				:FireAllClients(`{player.DisplayName} found the {skin.DisplayName} skin in a crate!`, "good", "Info")
 		end)
