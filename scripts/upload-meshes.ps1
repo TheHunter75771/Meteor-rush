@@ -53,6 +53,12 @@ $SettingsFile = Join-Path $SettingsRoot "MeteorRush\open-cloud.json"
 $GroupId = "351078463"
 $Owner = "group:$GroupId"
 $MaxBytes = 20MB
+# Kits made by scripts have hundreds of small pieces. Each kit goes up as a few
+# files that hold many pieces, so a new server asks Roblox for about 10 files
+# instead of 800. A file stays well under the 20 MB upload limit.
+$BundleKinds = @("item", "refinery", "village", "nature", "villagers", "rocket", "planet", "drones", "wildlife")
+$BundleBytes = 12MB
+$BundlePieces = 100
 $ContentTypes = @{ ".fbx" = "model/fbx"; ".glb" = "model/gltf-binary" }
 $SoundTypes = @{ ".ogg" = "audio/ogg" }
 $PictureTypes = @{ ".png" = "image/png"; ".jpg" = "image/jpeg" }
@@ -191,7 +197,9 @@ function Write-Manifest($entries) {
     $json = [ordered]@{
         note    = "Written by upload-meshes.cmd. Remove an entry to take that mesh out of the game."
         uploads = @($sorted | ForEach-Object {
-                [ordered]@{ kind = $_.kind; name = $_.name; file = $_.file; hash = $_.hash; modelId = $_.modelId; owner = "$($_.owner)" }
+                $row = [ordered]@{ kind = $_.kind; name = $_.name; file = $_.file; hash = $_.hash; modelId = $_.modelId; owner = "$($_.owner)" }
+                if ($_.bundle) { $row.bundle = "$($_.bundle)" }
+                $row
             })
     } | ConvertTo-Json -Depth 5
     Write-Utf8 $ManifestFile (($json -replace "`r`n", "`n") + "`n")
@@ -314,6 +322,182 @@ function Save-ToGit($summary) {
     }
 }
 
+# --- Kit files ---------------------------------------------------------------
+
+# Reads a .glb file: its JSON part (as objects) and its binary part (as bytes).
+function Read-Glb($path) {
+    $bytes = [IO.File]::ReadAllBytes($path)
+    if ($bytes.Length -lt 20 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 4) -ne "glTF") {
+        throw "$path is not a .glb file."
+    }
+    $jsonLength = [BitConverter]::ToUInt32($bytes, 12)
+    $json = [Text.Encoding]::UTF8.GetString($bytes, 20, $jsonLength) | ConvertFrom-Json
+    $bin = [byte[]]@()
+    $at = 20 + $jsonLength
+    if ($at + 8 -le $bytes.Length) {
+        $binLength = [BitConverter]::ToUInt32($bytes, $at)
+        $bin = [byte[]]::new($binLength)
+        [Array]::Copy($bytes, $at + 8, $bin, 0, $binLength)
+    }
+    return @{ Json = $json; Bin = $bin }
+}
+
+function Get-List($object, $name) {
+    if ($null -eq $object -or -not ($object.PSObject.Properties.Name -contains $name)) { return @() }
+    return @($object.$name)
+}
+
+function Set-Field($object, $name, $value) {
+    if ($object.PSObject.Properties.Name -contains $name) { $object.$name = $value }
+    else { $object | Add-Member -NotePropertyName $name -NotePropertyValue $value }
+}
+
+# Joins kit pieces into one .glb. Each piece keeps its own mesh, colors and
+# picture, and its node and mesh take the piece's name, so the Roblox importer
+# makes one MeshPart per piece, named after it. Nothing is moved, turned or
+# scaled: each piece stands exactly where it stood in its own file.
+function Join-Glb($pieces, $outPath) {
+    $out = @{ bufferViews = @(); accessors = @(); meshes = @(); nodes = @(); materials = @(); textures = @(); images = @(); samplers = @() }
+    $roots = @()
+    $bin = [IO.MemoryStream]::new()
+    foreach ($piece in $pieces) {
+        $glb = Read-Glb $piece.path
+        $j = $glb.Json
+        # Every block of data starts on a 4-byte boundary, as glTF asks.
+        while ($bin.Length % 4 -ne 0) { $bin.WriteByte(0) }
+        $base = $bin.Length
+        $bin.Write($glb.Bin, 0, $glb.Bin.Length)
+        $bv0 = $out.bufferViews.Count; $acc0 = $out.accessors.Count; $mesh0 = $out.meshes.Count
+        $node0 = $out.nodes.Count; $mat0 = $out.materials.Count; $tex0 = $out.textures.Count
+        $img0 = $out.images.Count; $smp0 = $out.samplers.Count
+
+        foreach ($v in Get-List $j "bufferViews") {
+            $offset = if ($v.PSObject.Properties.Name -contains "byteOffset") { [long]$v.byteOffset } else { 0 }
+            Set-Field $v "buffer" 0
+            Set-Field $v "byteOffset" ($offset + $base)
+            $out.bufferViews += $v
+        }
+        foreach ($a in Get-List $j "accessors") {
+            if ($a.PSObject.Properties.Name -contains "bufferView") { $a.bufferView = $a.bufferView + $bv0 }
+            $out.accessors += $a
+        }
+        foreach ($i in Get-List $j "images") {
+            if ($i.PSObject.Properties.Name -contains "bufferView") { $i.bufferView = $i.bufferView + $bv0 }
+            $out.images += $i
+        }
+        foreach ($x in Get-List $j "samplers") { $out.samplers += $x }
+        foreach ($t in Get-List $j "textures") {
+            if ($t.PSObject.Properties.Name -contains "sampler") { $t.sampler = $t.sampler + $smp0 }
+            if ($t.PSObject.Properties.Name -contains "source") { $t.source = $t.source + $img0 }
+            $out.textures += $t
+        }
+        foreach ($m in Get-List $j "materials") {
+            $holders = @($m)
+            if ($m.PSObject.Properties.Name -contains "pbrMetallicRoughness") { $holders += $m.pbrMetallicRoughness }
+            foreach ($h in $holders) {
+                foreach ($slot in @("baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture")) {
+                    if ($h.PSObject.Properties.Name -contains $slot) { $h.$slot.index = $h.$slot.index + $tex0 }
+                }
+            }
+            $out.materials += $m
+        }
+        $meshes = @(Get-List $j "meshes")
+        foreach ($m in $meshes) {
+            if ($meshes.Count -eq 1) { Set-Field $m "name" $piece.name }
+            foreach ($p in $m.primitives) {
+                foreach ($attr in @($p.attributes.PSObject.Properties)) { $attr.Value = $attr.Value + $acc0 }
+                if ($p.PSObject.Properties.Name -contains "indices") { $p.indices = $p.indices + $acc0 }
+                if ($p.PSObject.Properties.Name -contains "material") { $p.material = $p.material + $mat0 }
+                if ($p.PSObject.Properties.Name -contains "targets") { throw "$($piece.file) has morph targets, which a kit file can't hold." }
+            }
+            $out.meshes += $m
+        }
+        foreach ($n in Get-List $j "nodes") {
+            if ($n.PSObject.Properties.Name -contains "skin") { throw "$($piece.file) has a skin, which a kit file can't hold." }
+            if ($n.PSObject.Properties.Name -contains "mesh") { $n.mesh = $n.mesh + $mesh0 }
+            if ($n.PSObject.Properties.Name -contains "children") { $n.children = @($n.children | ForEach-Object { $_ + $node0 }) }
+            $out.nodes += $n
+        }
+        $scene = @(Get-List $j "scenes")[0]
+        $sceneRoots = @(Get-List $scene "nodes" | ForEach-Object { $_ + $node0 })
+        if ($sceneRoots.Count -eq 1) {
+            # The usual case: one node, which becomes the piece.
+            Set-Field $out.nodes[$sceneRoots[0]] "name" $piece.name
+            $roots += $sceneRoots[0]
+        } else {
+            # Several nodes: an empty node named after the piece holds them.
+            $roots += $out.nodes.Count
+            $out.nodes += [pscustomobject]@{ name = $piece.name; children = $sceneRoots }
+        }
+    }
+    while ($bin.Length % 4 -ne 0) { $bin.WriteByte(0) }
+    $doc = [ordered]@{
+        asset       = @{ version = "2.0"; generator = "Meteor Rush upload-meshes.cmd" }
+        scene       = 0
+        scenes      = @(@{ nodes = $roots })
+        nodes       = $out.nodes
+        meshes      = $out.meshes
+        accessors   = $out.accessors
+        bufferViews = $out.bufferViews
+        buffers     = @(@{ byteLength = $bin.Length })
+    }
+    foreach ($name in @("materials", "textures", "images", "samplers")) {
+        if ($out[$name].Count -gt 0) { $doc[$name] = $out[$name] }
+    }
+    $jsonBytes = [Text.Encoding]::UTF8.GetBytes(($doc | ConvertTo-Json -Depth 30 -Compress))
+    $jsonPad = (4 - $jsonBytes.Length % 4) % 4
+    $jsonLength = $jsonBytes.Length + $jsonPad
+    $binBytes = $bin.ToArray()
+    $total = 12 + 8 + $jsonLength + 8 + $binBytes.Length
+    $file = [IO.File]::Create($outPath)
+    try {
+        $w = [IO.BinaryWriter]::new($file)
+        $w.Write([Text.Encoding]::ASCII.GetBytes("glTF")); $w.Write([uint32]2); $w.Write([uint32]$total)
+        $w.Write([uint32]$jsonLength); $w.Write([uint32]0x4E4F534A); $w.Write($jsonBytes)
+        for ($k = 0; $k -lt $jsonPad; $k++) { $w.Write([byte]0x20) }
+        $w.Write([uint32]$binBytes.Length); $w.Write([uint32]0x004E4942); $w.Write($binBytes)
+        $w.Flush()
+    } finally {
+        $file.Dispose()
+    }
+}
+
+# Splits a kit's pieces into files of at most $BundleBytes and $BundlePieces.
+# A piece's file depends only on its name, so adding one piece changes one file.
+function Split-Kit($kind, $pieces) {
+    $bytes = 0
+    foreach ($p in $pieces) { $bytes += $p.bytes }
+    $count = [Math]::Max([Math]::Ceiling($bytes / $BundleBytes), [Math]::Ceiling($pieces.Count / $BundlePieces))
+    $count = [Math]::Max(1, [int]$count)
+    while ($true) {
+        $groups = @(1..$count | ForEach-Object { , [System.Collections.ArrayList]::new() })
+        foreach ($p in $pieces) {
+            $sum = 0
+            foreach ($c in [Text.Encoding]::UTF8.GetBytes($p.name)) { $sum = ($sum * 31 + $c) % 1000003 }
+            [void]$groups[$sum % $count].Add($p)
+        }
+        $fits = $true
+        foreach ($g in $groups) {
+            $size = 0
+            foreach ($p in $g) { $size += $p.bytes }
+            if ($size -gt $BundleBytes -or $g.Count -gt $BundlePieces) { $fits = $false }
+        }
+        if ($fits) { break }
+        $count++
+    }
+    $files = @()
+    for ($i = 0; $i -lt $count; $i++) {
+        $group = @($groups[$i] | Sort-Object name)
+        if ($group.Count -eq 0) { continue }
+        $lines = @("$kind $($i + 1)/$count") + @($group | ForEach-Object { "$($_.name)=$($_.hash)" })
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $key = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($lines -join "`n")) | ForEach-Object { $_.ToString("x2") })
+        $sha.Dispose()
+        $files += [pscustomobject]@{ kind = $kind; part = $i + 1; parts = $count; pieces = $group; key = $key.Substring(0, 16) }
+    }
+    return $files
+}
+
 # --- Main --------------------------------------------------------------------
 
 Step "Checking the meshes folder"
@@ -391,8 +575,18 @@ foreach ($entry in $entries) { $byKey["$($entry.kind)|$($entry.name)"] = $entry 
 $pending = [System.Collections.ArrayList]::new()
 $skipped = 0
 $moving = 0 # files that didn't change but belong to another account
+$kitPieces = @{}
 foreach ($item in $found) {
     $hash = Get-CachedHash $item.path
+    if ($item.kind -in $BundleKinds -and $item.path.ToLower().EndsWith(".glb")) {
+        # Kit pieces go up together, in kit files (below).
+        if (-not $kitPieces[$item.kind]) { $kitPieces[$item.kind] = [System.Collections.ArrayList]::new() }
+        [void]$kitPieces[$item.kind].Add([pscustomobject]@{
+                kind = $item.kind; name = $item.name; path = $item.path; file = $item.file; hash = $hash
+                bytes = (Get-Item -LiteralPath $item.path).Length
+            })
+        continue
+    }
     $existing = $byKey["$($item.kind)|$($item.name)"]
     if ($existing -and $existing.hash -eq $hash) {
         if ($existing.owner -eq $Owner) {
@@ -402,9 +596,38 @@ foreach ($item in $found) {
         $moving++
     }
     [void]$pending.Add([pscustomobject]@{
-            Item = $item; Hash = $hash; Tries = 0; NotBefore = [DateTime]::MinValue
+            Item = $item; Hash = $hash; Pieces = $null; Tries = 0; NotBefore = [DateTime]::MinValue
             Phase = ""; Task = $null; Operation = ""; NextCheck = [DateTime]::MinValue; Checks = 0
         })
+}
+# A kit file is up to date when every piece in it was uploaded in that same
+# file (same pieces, same contents) and belongs to the group.
+foreach ($kind in $BundleKinds) {
+    if (-not $kitPieces[$kind]) { continue }
+    foreach ($kitFile in Split-Kit $kind @($kitPieces[$kind])) {
+        $current = $true
+        $otherOwner = $false
+        foreach ($p in $kitFile.pieces) {
+            $existing = $byKey["$($p.kind)|$($p.name)"]
+            if ($existing -and $existing.owner -ne $Owner) { $otherOwner = $true }
+            if (-not ($existing -and $existing.hash -eq $p.hash -and $existing.bundle -eq $kitFile.key -and $existing.owner -eq $Owner)) { $current = $false }
+        }
+        if ($current) {
+            $skipped += $kitFile.pieces.Count
+            continue
+        }
+        # Pieces that are in the game under another account move to the group too.
+        if ($otherOwner) { $moving++ }
+        $label = if ($kitFile.parts -gt 1) { "$($kitFile.kind) kit, file $($kitFile.part) of $($kitFile.parts)" } else { "$($kitFile.kind) kit" }
+        $item = [pscustomobject]@{
+            kind = $kitFile.kind; name = "$($kitFile.kind)$($kitFile.part)"; path = $null
+            file = "$label ($($kitFile.pieces.Count) pieces)"
+        }
+        [void]$pending.Add([pscustomobject]@{
+                Item = $item; Hash = $kitFile.key; Pieces = $kitFile.pieces; Tries = 0; NotBefore = [DateTime]::MinValue
+                Phase = ""; Task = $null; Operation = ""; NextCheck = [DateTime]::MinValue; Checks = 0
+            })
+    }
 }
 New-Item -ItemType Directory -Force -Path (Split-Path $HashCacheFile) | Out-Null
 $hashCache | ConvertTo-Json -Depth 3 -Compress | Set-Content -Path $HashCacheFile -Encoding UTF8
@@ -458,6 +681,9 @@ if ($moving -gt 0) {
     }
 }
 
+$BundleDir = Join-Path ([IO.Path]::GetTempPath()) "MeteorRush-kits"
+New-Item -ItemType Directory -Force -Path $BundleDir | Out-Null
+
 if ($pending.Count -gt 0) {
     Step "Signing in to Roblox Open Cloud"
     $settings = Read-Settings
@@ -479,6 +705,23 @@ if ($pending.Count -gt 0) {
                 [void]$pending.Remove($next)
                 $next.Tries++
                 $next.Checks = 0
+                if ($next.Pieces) {
+                    # Join the kit's pieces into one file just before it goes up.
+                    $next.Item.path = Join-Path $BundleDir "$($next.Item.name).glb"
+                    try {
+                        Join-Glb $next.Pieces $next.Item.path
+                    } catch {
+                        Write-Host "  $($next.Item.file): could not join the pieces." -ForegroundColor Red
+                        Write-Host "    $($_.Exception.Message)" -ForegroundColor Red
+                        $failed++
+                        continue
+                    }
+                    if ((Get-Item -LiteralPath $next.Item.path).Length -gt $MaxBytes) {
+                        Write-Host "  $($next.Item.file): the joined file is over 20 MB. Lower BundleBytes in upload-meshes.ps1." -ForegroundColor Red
+                        $failed++
+                        continue
+                    }
+                }
                 $request = New-UploadRequest $settings $next.Item.path "Meteor Rush $($next.Item.kind) $($next.Item.name)" (Get-MadeWith $next.Item.kind)
                 $next.Task = $client.SendAsync($request)
                 $next.Phase = "upload"
@@ -533,12 +776,25 @@ if ($pending.Count -gt 0) {
 
                 $modelId = "$($operation.response.assetId)"
                 $item = $job.Item
-                $key = "$($item.kind)|$($item.name)"
-                $existing = $byKey[$key]
-                if ($existing) { $entries.Remove($existing) }
-                $entry = [pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $job.Hash; modelId = $modelId; owner = $Owner }
-                [void]$entries.Add($entry)
-                $byKey[$key] = $entry
+                if ($job.Pieces) {
+                    # Every piece of a kit file shares its id; the game finds each by name.
+                    foreach ($p in $job.Pieces) {
+                        $key = "$($p.kind)|$($p.name)"
+                        $existing = $byKey[$key]
+                        if ($existing) { $entries.Remove($existing) }
+                        $entry = [pscustomobject]@{ kind = $p.kind; name = $p.name; file = $p.file; hash = $p.hash; modelId = $modelId; owner = $Owner; bundle = $job.Hash }
+                        [void]$entries.Add($entry)
+                        $byKey[$key] = $entry
+                    }
+                    Remove-Item -LiteralPath $item.path -ErrorAction SilentlyContinue
+                } else {
+                    $key = "$($item.kind)|$($item.name)"
+                    $existing = $byKey[$key]
+                    if ($existing) { $entries.Remove($existing) }
+                    $entry = [pscustomobject]@{ kind = $item.kind; name = $item.name; file = $item.file; hash = $job.Hash; modelId = $modelId; owner = $Owner }
+                    [void]$entries.Add($entry)
+                    $byKey[$key] = $entry
+                }
                 $changes += "$($item.kind) $($item.name)"
                 $unsaved = $true
                 [void]$active.Remove($job)
