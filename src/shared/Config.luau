@@ -95,6 +95,38 @@ Config.Mining = {
 	LuckyPower = 3, -- times the damage
 }
 
+-- Guide trail -------------------------------------------------------------------
+-- The row of glowing dots that leads to a meteor, your base, a beacon or a quest.
+-- Distances are in studs from the player.
+Config.Guide = {
+	MeteorColor = Color3.fromRGB(190, 96, 255),
+	PlaceColor = Color3.fromRGB(255, 150, 20), -- your base, beacons, shops and quests
+	Length = 42, -- how far ahead the trail reaches
+	Spacing = 3, -- between two dots
+	Speed = 5, -- studs per second the dots drift toward the target
+	FadeInFrom = 3, -- invisible this close to you...
+	FadeInTo = 9, -- ...and fully visible from here
+	FadeOutFrom = 26, -- starts to fade away again, gone at Length
+	EndGap = 3, -- the last dot stops this far before the target
+	EndFade = 5,
+	FadeTime = 0.4, -- seconds the whole trail takes to appear or go away
+	Hover = 2.2, -- above the ground, so tall grass doesn't hide it
+	Bob = 0.12, -- how far the dots float up and down
+	BobSpeed = 2,
+	SizePerStud = 0.017, -- dot size per stud from the camera
+	MinSize = 0.34,
+	MaxSize = 0.9,
+	CoreStrength = 0.9, -- 1 = solid
+	HaloSize = 2.1, -- the soft glow around a dot, times the dot's size
+	HaloStrength = 0.3,
+	RootHeight = 3, -- from the middle of a character down to its feet
+	LookUp = 5, -- looks for ground from this far above the last known height
+	LookDown = 40,
+	LookHigh = 30, -- the second look, for steep hills
+	LookupsPerFrame = 3,
+	Follow = 8, -- how fast a dot follows bumps in the ground
+}
+
 -- Refinery -------------------------------------------------------------------
 
 Config.Refinery = {
@@ -885,7 +917,7 @@ Config.FirstSteps = {
 	MeteorRange = 45, -- it lands at most this many studs farther out than it has to
 	ReadSpeed = 22, -- letters per second people read; how long a radio message stays
 	TipTime = 6, -- seconds the tip about the controls stays
-	GuideDistance = 6, -- the beam to a shop or person goes away this close (studs)
+	GuideDistance = 6, -- the trail to a shop or person goes away this close (studs)
 }
 
 -- Rebirths ----------------------------------------------------------------------
@@ -1653,6 +1685,7 @@ Config.Decor = {
 Config.Earth = {
 	Density = 1, -- 1 = everything, 0.5 = half as many plants and rocks
 	ForestPines = 290,
+	MountainPines = 520, -- small, light ones on the slopes around the map
 	ForestTrees = 70, -- leafy trees between the pines
 	LakeTrees = 110,
 	MeadowTrees = 85,
@@ -1704,7 +1737,7 @@ Config.DayCycle = {
 	},
 	Night = {
 		Brightness = 1.7,
-		OutdoorAmbient = Color3.fromRGB(88, 96, 122), -- raise this if nights are too dark
+		OutdoorAmbient = Color3.fromRGB(112, 122, 150), -- raise this if nights are too dark
 		AtmosphereDensity = 0.2,
 		AtmosphereHaze = 0.4,
 		AtmosphereGlare = 0,
@@ -2020,6 +2053,9 @@ Config.WorldEvents = {
 -- Effects (visual and sound polish; lower these if phones lag) -----------------
 
 Config.Effects = {
+	-- The yellow arrow over your drop pad fades out as the camera gets close, so it
+	-- never blocks the view: gone at Min studs, solid from Max studs.
+	PadArrowFade = NumberRange.new(12, 24),
 	ViewDistance = 300, -- studs from the camera: other players' hits farther away make no sparks or sounds
 	CameraShakeRange = 70, -- studs: players closer than this feel a meteor land
 	CameraShakeStrength = 0.8, -- studs of camera wobble at the impact point

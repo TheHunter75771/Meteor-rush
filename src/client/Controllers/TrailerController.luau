@@ -308,7 +308,7 @@ local function buildCurtain(): (ScreenGui, TextLabel)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = Color3.new()
 	label.TextColor3 = Color3.fromRGB(120, 120, 130)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	label.TextSize = 28
 	label.Text = "Setting up the trailer..."
 	label.Parent = gui

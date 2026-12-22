@@ -34,6 +34,7 @@ Ui.Colors = {
 	Muted = Color3.fromRGB(190, 200, 216),
 	Card = Color3.fromRGB(74, 82, 98),
 	CardDeep = Color3.fromRGB(56, 62, 76),
+	Off = Color3.fromRGB(104, 112, 130), -- buttons that do nothing right now
 	Well = Color3.fromRGB(15, 19, 27), -- dark glass: sunken boxes for numbers and pictures
 	Outline = Color3.fromRGB(11, 13, 18),
 	Steel = Color3.fromRGB(186, 196, 212), -- rims, bolts and frames

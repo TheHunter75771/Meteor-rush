@@ -25,11 +25,13 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
 local Film = require(ReplicatedStorage.Shared.Film)
 local Planet = require(ReplicatedStorage.Shared.Planet)
+local NaturePieces = require(ReplicatedStorage.Shared.NaturePieces)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Stars = require(ReplicatedStorage.Shared.Stars)
 local MapService = require(script.Parent.MapService)
 local MeshAssets = require(script.Parent.MeshAssets)
+local NatureKit = require(script.Parent.Parent.World.NatureKit)
 local PlanetKit = require(script.Parent.Parent.World.PlanetKit)
 local PlanetTerrain = require(script.Parent.Parent.World.PlanetTerrain)
 
@@ -259,16 +261,16 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	local back = Instance.new("Frame")
 	back.Name = "Back"
 	back.Size = UDim2.fromScale(1, 1)
-	back.BackgroundColor3 = Color3.fromRGB(20, 18, 28)
-	back.BackgroundTransparency = 0.15
+	back.BackgroundColor3 = Color3.fromRGB(15, 19, 27)
+	back.BackgroundTransparency = 0.05
 	back.BorderSizePixel = 0
 	back.Parent = gui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.CornerRadius = UDim.new(0.16, 0)
 	corner.Parent = back
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(0, 0, 0)
-	stroke.Thickness = 1.5
+	stroke.Color = Color3.fromRGB(186, 196, 212) -- the bare metal of the rims on the HUD
+	stroke.Thickness = 2
 	stroke.Parent = back
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0.15, 0)
@@ -284,7 +286,7 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.3, 0)
+	fillCorner.CornerRadius = UDim.new(0.16, 0)
 	fillCorner.Parent = fill
 	local gradient = Instance.new("UIGradient")
 	gradient.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(Color3.new(0, 0, 0), 0.25))
@@ -295,7 +297,7 @@ local function makeHealthBar(part: Part, radius: number, color: Color3)
 	label.Name = "Value"
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
@@ -399,6 +401,32 @@ local function oreLook(ore: Config.PlanetOre): Look
 	}
 end
 
+-- A loose piece of rock with broken edges, about `size` studs wide. Decoration only.
+local function brokenRock(size: number, at: CFrame, color: Color3, material: Enum.Material): BasePart
+	local folder = MapService.getMeteorFolder()
+	local piece = if size < 1 then "Stone" .. random:NextInteger(1, 2) else "Rock" .. random:NextInteger(1, 4)
+	local info = NaturePieces[piece]
+	local scale = size / math.max(info.Size.X, info.Size.Y, info.Size.Z)
+	local rock: BasePart? = NatureKit.place(folder, piece, at, Vector3.one * scale, color, material, size > 1)
+	if rock == nil then
+		-- Until the rocks are uploaded.
+		local block = Instance.new("Part")
+		block.Size = Vector3.new(size, size * 0.7, size * 0.9)
+		block.CFrame = at
+		block.Color = color
+		block.Material = material
+		block.Anchored = true
+		block.CanCollide = false
+		block.CanQuery = false
+		block.CanTouch = false
+		block.Parent = folder
+		rock = block
+	end
+	local chunk = rock :: BasePart
+	chunk.Name = "Rubble"
+	return chunk
+end
+
 -- Digs a gaping crater into the terrain: a deep bowl lined with scorched
 -- rock, a raised rim and rubble thrown around it. Because it is terrain, it
 -- follows slopes and blends with the ground. The terrain before and after
@@ -453,9 +481,13 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 				local distance = (voxel - bowlCenter).Magnitude
 				-- Smooth edge: fully empty inside the bowl, back to normal 4 studs out.
 				local occupancy = math.min(before, math.clamp((distance - bowlRadius) / 4, 0, 1))
-				if occupancy > 0 and distance < bowlRadius + lining then
-					-- Scorched walls, with a little molten rock at the very bottom.
-					material = if voxel.Y < floorY then molten else scorched
+				-- The burnt ground has a ragged edge, never a neat circle.
+				local ragged = 0.62 + math.noise(voxel.X / 11, voxel.Z / 11, 3.3) * 1.1
+				local burnt = lining * math.clamp(ragged, 0.15, 1)
+				if occupancy > 0 and distance < bowlRadius + burnt then
+					-- Scorched walls, with patches of molten rock at the very bottom.
+					local hot = math.noise(voxel.X / 7, voxel.Z / 7, 8.1) > -0.12
+					material = if voxel.Y < floorY and hot then molten else scorched
 				end
 				if occupancy <= 0 then
 					material = Enum.Material.Air
@@ -471,28 +503,30 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 	end
 	terrain:WriteVoxels(region, 4, dugMaterials, dugOccupancies)
 
-	-- Rubble: chunks of rock scattered around the rim.
+	-- Rubble: broken rock in and around the hole. Many small bits, a few big ones,
+	-- burnt black near the middle and the color of the ground farther out.
 	local rubble: { BasePart } = {}
-	local count = math.floor(size * 1.2)
+	local count = math.floor(size * 1.6) + 5
+	local soil = rubbleColor
+	if kind ~= "Planet" then
+		local middle = materials[math.ceil(sx / 2)][math.ceil(sy / 2)][math.ceil(sz / 2)]
+		if middle ~= Enum.Material.Air and middle ~= Enum.Material.Water then
+			soil = terrain:GetMaterialColor(middle):Lerp(rubbleColor, 0.5)
+		end
+	end
 	for i = 1, count do
-		local angle = (i / count) * math.pi * 2 + random:NextNumber(-0.2, 0.2)
-		local distance = rimRadius * random:NextNumber(1.0, 1.35)
+		local angle = i * 2.4 + random:NextNumber(-0.5, 0.5)
+		local out = random:NextNumber(0.62, 1.5)
+		local distance = rimRadius * out
 		local spot = ground + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 		local surface = MapService.groundAt(spot.X, spot.Z)
-		local chunkSize = random:NextNumber(0.6, 1.8) * (size / 8)
-		local chunk = Instance.new("Part")
-		chunk.Name = "Rubble"
-		chunk.Size =
-			Vector3.new(chunkSize, chunkSize * random:NextNumber(0.5, 0.9), chunkSize * random:NextNumber(0.7, 1.2))
-		chunk.CFrame = CFrame.new(surface + Vector3.new(0, chunkSize * 0.2, 0))
-			* CFrame.Angles(random:NextNumber(-0.6, 0.6), random:NextNumber(0, 6.28), random:NextNumber(-0.6, 0.6))
-		chunk.Color = rubbleColor:Lerp(Color3.fromRGB(30, 25, 25), random:NextNumber())
-		chunk.Material = if random:NextNumber() < 0.5 then rubbleMaterial else Enum.Material.Slate
-		chunk.Anchored = true
-		chunk.CanCollide = false
-		chunk.CanQuery = false
-		chunk.CanTouch = false
-		chunk.Parent = MapService.getMeteorFolder()
+		local chunkSize = (0.35 + 1.9 * random:NextNumber() ^ 2.5) * math.min(size / 8, 2.5)
+		local burn = math.clamp(1.5 - out, 0, 1)
+		local color = soil:Lerp(Color3.fromRGB(34, 29, 28), burn * random:NextNumber(0.6, 1))
+		local turn =
+			CFrame.Angles(random:NextNumber(-0.6, 0.6), random:NextNumber(0, 6.28), random:NextNumber(-0.6, 0.6))
+		local at = CFrame.new(surface + Vector3.new(0, -chunkSize * 0.1, 0)) * turn
+		local chunk = brokenRock(chunkSize, at, color, rubbleMaterial)
 		table.insert(rubble, chunk)
 	end
 
@@ -926,7 +960,7 @@ function MeteorService.spawn(
 			then `{planet.Ore.DisplayName:upper()} x{planet.Ore.Worth}`
 			else `{if rare then rare.Label else "GOLDEN"} x{oreMultiplier}`
 		text.TextScaled = true
-		text.Font = Enum.Font.FredokaOne
+		text.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 		text.TextColor3 = look.glow
 		text.TextStrokeTransparency = 0.2
 		text.Parent = label
@@ -976,6 +1010,7 @@ function MeteorService.spawn(
 		part.CanCollide = true
 		part:SetAttribute("Landed", true)
 		fire.Size = size * 0.4
+		glow.Brightness = 1 -- so close to the ground, more light turns the crater white
 		local bar = part:FindFirstChild("HealthBar")
 		if bar and bar:IsA("BillboardGui") then
 			bar.Enabled = giant == nil -- a giant's bar is on the screen instead (GiantController)
@@ -1164,7 +1199,7 @@ end
 -- Obsidian -------------------------------------------------------------------------
 
 local obsidian = Config.Weather.Obsidian
-local OBSIDIAN_ROCK = Color3.fromRGB(24, 20, 32)
+local OBSIDIAN_ROCK = Color3.fromRGB(17, 16, 20)
 local OBSIDIAN_GLOW = Color3.fromRGB(150, 90, 235)
 
 -- Can this pickaxe break this meteor? Obsidian and the planet's ores need a strong one.
@@ -1212,6 +1247,47 @@ local function isNeeded(meteor: Meteor): boolean
 	return false
 end
 
+-- Black volcanic glass: broad, flat, shiny faces with sharp edges between them. It
+-- takes the place of the round rock. False when the rocks aren't uploaded yet.
+local function obsidianBody(meteor: Meteor): boolean
+	local part, size = meteor.Part, meteor.Radius * 2
+	-- One big block, and smaller ones that break through its sides.
+	for i = 1, 5 do
+		local piece = "Rock" .. (if i == 1 then random:NextInteger(1, 2) * 3 - 2 else random:NextInteger(1, 4))
+		local info = NaturePieces[piece]
+		local wide = size * (if i == 1 then 1.12 else random:NextNumber(0.4, 0.6))
+		local stretch = if i == 1 then Vector3.new(1, 1, 1) else Vector3.new(1, random:NextNumber(0.8, 1.5), 1)
+		local rock = NatureKit.place(
+			part,
+			piece,
+			CFrame.identity,
+			Vector3.one * wide / info.Size * stretch,
+			OBSIDIAN_ROCK:Lerp(Color3.fromRGB(38, 34, 48), random:NextNumber(0, 0.5)),
+			Enum.Material.SmoothPlastic,
+			true
+		)
+		if rock == nil then
+			return false
+		end
+		local angle, up = i * 1.7 + random:NextNumber(-0.3, 0.3), random:NextNumber(-0.1, 0.6)
+		local out = Vector3.new(math.cos(angle), up, math.sin(angle)).Unit * (if i == 1 then 0 else size * 0.31)
+		local turn =
+			CFrame.Angles(random:NextNumber(-0.5, 0.5), random:NextNumber(0, 6.28), random:NextNumber(-0.5, 0.5))
+		rock.CFrame = CFrame.new(part.Position + out) * turn
+		rock.Name = if i == 1 then "Rock" else "Shard"
+		rock.Reflectance = 0.07
+		rock.CanQuery = true
+		rock:SetAttribute("MeteorId", part:GetAttribute("MeteorId"))
+		rock.Anchored = false
+		rock.Massless = true
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = part
+		weld.Part1 = rock
+		weld.Parent = rock
+	end
+	return true
+end
+
 -- Turns a hot meteor into obsidian: black glass, tougher, and worth more ore.
 -- Returns false when it has to stay a normal one.
 function MeteorService.harden(meteor: Meteor): boolean
@@ -1233,15 +1309,22 @@ function MeteorService.harden(meteor: Meteor): boolean
 	part:SetAttribute("MaxHealth", meteor.MaxHealth)
 	part:SetAttribute("Obsidian", true)
 	part.Color = OBSIDIAN_ROCK
-	part.Material = Enum.Material.Glass
-	part.Reflectance = 0.12
-	for _, child in part:GetDescendants() do
-		if child:IsA("Fire") then
+	part.Material = Enum.Material.SmoothPlastic
+	part.Reflectance = 0.07
+	local before = part:GetDescendants()
+	local shaped = obsidianBody(meteor)
+	if shaped then
+		part.Transparency = 1
+	end
+	for _, child in before do
+		-- The new body has its own shape.
+		if child:IsA("Fire") or (shaped and child:IsA("BasePart")) then
 			child:Destroy()
 		elseif child:IsA("ParticleEmitter") then
 			child.Enabled = false
 		elseif child:IsA("PointLight") then
 			child.Color = OBSIDIAN_GLOW
+			child.Brightness = 0.5
 		elseif child:IsA("BasePart") then
 			if child.Name == "Vein" then
 				child.Color = OBSIDIAN_GLOW
@@ -1250,8 +1333,8 @@ function MeteorService.harden(meteor: Meteor): boolean
 					MeshAssets.clearTexture(child)
 				end
 				child.Color = OBSIDIAN_ROCK
-				child.Material = Enum.Material.Glass
-				child.Reflectance = 0.12
+				child.Material = Enum.Material.SmoothPlastic
+				child.Reflectance = 0.07
 			end
 		end
 	end
@@ -1283,7 +1366,7 @@ function MeteorService.harden(meteor: Meteor): boolean
 	text.BackgroundTransparency = 1
 	text.Text = `OBSIDIAN x{obsidian.Ore}\nneeds {Config.Pickaxes[obsidian.Pickaxe].DisplayName}`
 	text.TextScaled = true
-	text.Font = Enum.Font.FredokaOne
+	text.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 	text.TextColor3 = Color3.fromRGB(200, 160, 255)
 	text.TextStrokeTransparency = 0.2
 	text.Parent = label

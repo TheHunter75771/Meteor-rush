@@ -34,9 +34,9 @@ local LEFT_WIDTH, CARDS_HEIGHT, GAP = 464, 312, 8
 local SIDE_WIDTH, SIDE_HEIGHT = 266, 366
 local CARD_TIME = 2.8 -- seconds a "new find" card stays up
 local RARITY_COLORS = {
-	Common = Color3.fromRGB(126, 138, 214),
-	Rare = Color3.fromRGB(46, 160, 240),
-	Epic = Color3.fromRGB(214, 84, 224),
+	Common = Color3.fromRGB(104, 116, 140),
+	Rare = Color3.fromRGB(36, 128, 214),
+	Epic = Color3.fromRGB(158, 68, 206),
 } :: { [Book.Rarity]: Color3 }
 
 type Tab = { button: TextButton, page: Book.Page }
@@ -123,13 +123,12 @@ local function drawScene(parent: Instance, find: Book.Find, size: Vector2, at: V
 		Color = find.Color,
 		Rays = known and (find.Rarity == "Rare" or find.Rarity == "Epic"),
 		Seed = #find.Name * 31 + size.X,
-		Radius = 13,
 	})
 	if not known then
 		scene.setColor(Ui.Colors.PanelLight, 0.4)
 	end
 	local picture = BookModels.picture(scene.Frame, UDim2.fromScale(1, 1), UDim2.new())
-	Ui.corner(picture.view, 13)
+	Ui.corner(picture.view, 6)
 	return scene.Frame, function()
 		picture.show(find, known)
 	end
@@ -161,7 +160,9 @@ local function drawCard(find: Book.Find, size: Vector2, at: Vector2): Card
 	)
 	pill.AnchorPoint = Vector2.new(1, 0)
 	pill.ZIndex = 3
-	Ui.corner(pill, 10)
+	if known then
+		Ui.well(pill, 5)
+	end
 	local count = Ui.label({
 		Name = "Count",
 		Text = "",
@@ -299,8 +300,7 @@ function BookController.refresh()
 	for _, card in cards do
 		local count = found[card.find.Id] or 0
 		card.count.Text = if count > 0 then `x{Ui.formatNumber(count)}` else ""
-		local isPicked = card.find == picked
-		Ui.stroke(card.button, if isPicked then Look.Gold else Ui.Colors.Outline, if isPicked then 4 else 3)
+		Look.pick(card.button, card.find == picked)
 	end
 	progress.set(Book.countFound(current, found), #current.Finds)
 	local done = finished[current.Id] == true
@@ -343,7 +343,7 @@ local function buildSide()
 		{ Color = picked.Color, Stars = 22, Rays = true }
 	)
 	local picture = BookModels.picture(scene.Frame, UDim2.fromScale(1, 1), UDim2.new())
-	Ui.corner(picture.view, 16)
+	Ui.corner(picture.view, 6)
 	local ribbon, ribbonText = Look.ribbon(scene.Frame, "Common", RARITY_COLORS.Common)
 	local hint = Ui.label({
 		Name = "Hint",
@@ -394,15 +394,7 @@ local function build()
 	total = Look.chip(header, "Total", 162, Vector2.new(342, 8), Ui.meteorIcon)
 	bonus = Look.chip(header, "Bonus", 158, Vector2.new(512, 8), Ui.coin)
 	bonus.TextColor3 = Ui.Colors.Gold
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(50, 50),
-		Position = UDim2.fromOffset(WIDTH - 60, 10),
-		Color = Ui.Colors.Bad,
-		Parent = panel,
-	}).Activated
-		:Connect(BookController.close)
+	Look.close(panel, BookController.close)
 
 	local tabWidth = (WIDTH - 20 - GAP * (#Book.Pages - 1)) / #Book.Pages
 	for i, page in Book.Pages do
@@ -496,7 +488,7 @@ function BookController.init()
 		Name = "BookButton",
 		Label = "Book",
 		Order = 10,
-		Color = Color3.fromRGB(255, 186, 74),
+		Color = Color3.fromRGB(196, 118, 40),
 		Icon = BookIcons.book,
 		Activated = function()
 			if Ui.isOpen(panel) then

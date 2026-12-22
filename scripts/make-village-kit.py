@@ -1596,5 +1596,334 @@ def StarforgedPickGlow(m, r):  # a star on each side, bright edges, a star core 
     crystal(m, (0, 1.85, 0), Y, 0.13, 0.75, 4)
 
 
+# --- Inside the shops ------------------------------------------------------------
+
+
+@piece
+def WallJars(m, r):  # three clay jars and a jug on a shelf, 3 wide (X), 1.6 tall, bottom at the origin
+    shapes = [
+        (-1.05, 0.46, [(0, 0), (0.6, 0), (0.95, 0.3), (1, 0.62), (0.7, 0.9), (0.62, 1), (0.74, 1.08), (0.6, 1.1), (0, 1.02)], 1.15),
+        (-0.1, 0.36, [(0, 0), (0.7, 0), (1, 0.2), (1, 0.8), (0.86, 0.9), (1.04, 0.92), (1.04, 1.04), (0.3, 1.08), (0.24, 1.18), (0, 1.2)], 1.05),
+        (0.8, 0.4, [(0, 0), (0.6, 0), (0.98, 0.26), (0.9, 0.52), (0.5, 0.78), (0.46, 0.95), (0.62, 1.04), (0.46, 1.05), (0, 0.96)], 1.4),
+    ]
+    for x, wide, profile, tall in shapes:
+        z = r.uniform(-0.14, 0.14)
+        m.revolve([(q * wide, h * tall) for q, h in profile], (x, 0, z), 14)
+    m.pipe([(1.0, 1.3, 0), (1.34, 1.22, 0), (1.36, 0.85, 0), (1.12, 0.6, 0)], 0.055, 6, 0.12, 3)
+
+
+@piece
+def Books(m, r):  # old books standing on a shelf, 3 wide (X), spines to -Z, bottom at the origin
+    x = -1.45
+    while x < 0.95:
+        wide, tall, deep = r.uniform(0.2, 0.36), r.uniform(1.05, 1.5), r.uniform(0.85, 1.05)
+        for side in (-1, 1):
+            m.box((x + wide / 2 + side * (wide / 2 - 0.03), tall / 2, 0), (0.05, tall, deep), 0.015)
+        m.box((x + wide / 2, tall / 2, -deep / 2 + 0.03), (wide, tall, 0.06), 0.02)
+        m.box((x + wide / 2, tall / 2, 0.03), (wide - 0.09, tall - 0.12, deep - 0.1), 0)
+        for h in (0.2, 0.5, 0.8):
+            m.box((x + wide / 2, tall * h, -deep / 2), (wide + 0.02, 0.05, 0.05), 0)
+        x += wide + 0.015
+    for i in range(2):  # and two lying down
+        m.box((1.2, 0.12 + i * 0.24, r.uniform(-0.05, 0.05)), (0.75, 0.2, 1.0), 0.03, turn(y=0.12 - i * 0.3))
+
+
+@piece
+def ClothBolts(m, r):  # five rolls of cloth stacked 3-2, 3 long along X, bottom at the origin
+    for i, (y, z) in enumerate(((0.36, -0.75), (0.36, 0), (0.36, 0.75), (0.98, -0.38), (0.98, 0.37))):
+        shift, turned = r.uniform(-0.14, 0.14), r.uniform(0, TAU)
+        outline = []
+        for k in range(18):
+            a = k / 18 * TAU
+            outline.append((math.cos(a + turned) * (0.36 + (0.035 if k == 0 else 0)), math.sin(a + turned) * 0.36))
+        m.extrude(outline, 3, lambda u, v, w, y=y, z=z, shift=shift: Vector((w + shift, y + v, z + u)))
+        for end in (-1, 1):  # the roll's end: a wooden core and rings of cloth
+            x = end * 1.5 + shift
+            m.cyl((x - end * 0.05, y, z), (x + end * 0.16, y, z), 0.09, 8)
+            for q in (0.19, 0.28):
+                ring = [(x + end * 0.01, y + math.cos(k / 14 * TAU) * q, z + math.sin(k / 14 * TAU) * q) for k in range(15)]
+                m.pipe(ring, 0.022, 4)
+
+
+@piece
+def FoldedCloth(m, r):  # four folded cloths, 2.2 x 1.6, 1.1 tall, bottom at the origin
+    y = 0.0
+    for i in range(4):
+        w, d, h = r.uniform(1.95, 2.2), r.uniform(1.4, 1.6), r.uniform(0.24, 0.3)
+        rot = turn(y=r.uniform(-0.09, 0.09))
+        for layer in range(3):
+            m.box((0, y + h * (layer + 0.5) / 3, 0.03 * layer), (w - 0.05 * layer, h / 3 - 0.012, d - 0.04 * layer), 0.035, rot)
+        m.box((0, y + h / 2, -d / 2 + 0.02), (w, h - 0.02, 0.12), 0.055, rot)
+        y += h
+
+
+@piece
+def RopeCoil(m, r):  # hangs from a peg at the origin, 1.5 wide and 2.2 tall, wall at z = 0
+    for i in range(6):
+        w, h = 0.58 + r.uniform(-0.08, 0.08), 0.9 + r.uniform(-0.1, 0.1)
+        z = -0.12 - i * 0.075
+        m.pipe([(math.sin(k / 22 * TAU) * w * (0.75 + 0.25 * math.sin(k / 44 * TAU)), -0.95 + math.cos(k / 22 * TAU) * h, z)
+                for k in range(23)], 0.075, 6)
+    for i in range(5):
+        a = -1.25 - i * 0.11
+        m.pipe([(math.cos(k / 10 * TAU) * 0.13 + 0.55, a, -0.32 + math.sin(k / 10 * TAU) * 0.32) for k in range(11)], 0.06, 5)
+    m.cyl((0, 0, 0), (0, 0.04, -0.75), 0.09, 8)
+
+
+TOOLS = (-2.2, -1.1, 0.0, 1.1, 2.2)
+
+
+@piece
+def ToolRail(m, r):  # a wall rail 6 wide with the wooden handles of five hanging tools, rail at the origin, wall at z = 0
+    timber(m, r, (-3, 0, -0.14), (3, 0, -0.14), 0.42, 0.24, Z, 0.02)
+    for i, x in enumerate(TOOLS):
+        m.cyl((x, 0.02, -0.2), (x, 0.08, -0.55), 0.06, 6)
+        long = (2.2, 1.2, 2.5, 1.0, 2.0)[i]
+        if i in (0, 2, 4):  # hammers and an axe hang head up
+            m.pipe([(x, 0.05, -0.42), (x + r.uniform(-0.04, 0.04), -long * 0.5, -0.4), (x, -long, -0.38)], 0.095, 8)
+        else:  # chisels and files hang by the handle
+            m.revolve([(0, 0), (0.1, 0.02), (0.13, 0.3), (0.1, 0.55), (0.14, 0.72), (0, 0.8)], (x, -0.85, -0.42), 8)
+
+
+@piece
+def ToolHeads(m, r):  # the iron of the tools on a ToolRail, same origin
+    m.box((TOOLS[0], 0.16, -0.42), (1.05, 0.38, 0.38), 0.06)
+    m.box((TOOLS[4], 0.14, -0.42), (0.7, 0.5, 0.5), 0.08)
+    points = [(-0.1, 0.32), (0.1, 0.32), (0.5, 0.5), (0.62, 0.1), (0.5, -0.3), (0.1, -0.06), (-0.1, -0.06)]
+    m.faces([(TOOLS[2] + x, y, -0.42 + d) for d in (-0.09, 0.09) for x, y in points],
+            [tuple(range(7)), tuple(range(13, 6, -1))] + [(k, (k + 1) % 7, 7 + (k + 1) % 7, 7 + k) for k in range(7)], True)
+    m.box((TOOLS[1], -1.35, -0.42), (0.16, 1.05, 0.08), 0.02)
+    m.box((TOOLS[3], -1.25, -0.42), (0.26, 0.85, 0.06), 0.02)
+    # Tongs between the last two.
+    for s in (-1, 1):
+        m.pipe([(1.65 + s * 0.05, 0.02, -0.42), (1.65 + s * 0.24, -1.2, -0.42), (1.65 - s * 0.05, -1.55, -0.42 + s * 0.05),
+                (1.65 - s * 0.2, -1.85, -0.42), (1.65 - s * 0.03, -2.15, -0.42)], 0.05, 6, 0.1, 2)
+
+
+@piece
+def Ingots(m, r):  # cast bars stacked 3-2-1, 1.9 long along Z, bottom at the origin
+    for layer in range(3):
+        for i in range(3 - layer):
+            x, y = (i - (2 - layer) / 2) * 0.66, layer * 0.4
+            rot, z = r.uniform(-0.05, 0.05), r.uniform(-0.08, 0.08)
+            low, high = [], []
+            for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                for ring, w, d, h in ((low, 0.31, 0.95, 0.01), (high, 0.22, 0.84, 0.38)):
+                    px, pz = sx * w, sz * d
+                    ring.append((x + px * math.cos(rot) - pz * math.sin(rot), y + h, z + px * math.sin(rot) + pz * math.cos(rot)))
+            m.faces(low + high, [(0, 1, 2, 3), (4, 7, 6, 5)] + [(k, 4 + k, 4 + (k + 1) % 4, (k + 1) % 4) for k in range(4)], True)
+
+
+@piece
+def GemHeap(m, r):  # cut crystals and rough lumps in a heap, 2.4 across, bottom at the origin
+    for i in range(16):
+        a, q = i * 2.4, math.sqrt((i + 0.5) / 16) * 0.95
+        at = Vector((math.cos(a) * q, 0.18 + (1 - q) * 0.45, math.sin(a) * q))
+        lean = Vector((math.cos(a) * q * 0.9, 0.9, math.sin(a) * q * 0.9)).normalized()
+        crystal(m, at - lean * 0.2, lean, r.uniform(0.13, 0.22), r.uniform(0.55, 0.95), 6)
+
+
+@piece
+def Shard(m, r):  # one fine crystal with two small ones at its foot, 2.4 tall, bottom at the origin
+    crystal(m, (0, -0.05, 0), (0.05, 1, 0.03), 0.42, 2.4, 6)
+    crystal(m, (0.2, -0.05, -0.1), (0.62, 1, -0.3), 0.23, 1.25, 6)
+    crystal(m, (-0.18, -0.05, 0.05), (-0.5, 1, 0.3), 0.19, 0.95, 6)
+
+
+@piece
+def CoinHeap(m, r):  # stacks and loose coins, 1.5 across, bottom at the origin
+    for x, z, count in ((-0.42, 0.1, 7), (0.02, -0.25, 5), (0.1, 0.3, 9), (0.5, 0.02, 4)):
+        for i in range(count):
+            off = r.uniform(-0.025, 0.025), r.uniform(-0.025, 0.025)
+            m.cyl((x + off[0], i * 0.075, z + off[1]), (x + off[0], i * 0.075 + 0.066, z + off[1]), 0.19, 12)
+    for i in range(9):
+        a, q = r.uniform(0, TAU), r.uniform(0.55, 0.78)
+        at = Vector((math.cos(a) * q, 0.04, math.sin(a) * q))
+        lean = Vector((r.uniform(-0.12, 0.12), 1, r.uniform(-0.12, 0.12))).normalized()
+        m.cyl(at - lean * 0.03, at + lean * 0.03, 0.19, 12)
+
+
+@piece
+def Ledger(m, r):  # an open book, 1.9 wide, read from +Z, bottom at the origin
+    for s in (-1, 1):
+        page = [(0, 0.13), (0.12, 0.26), (0.38, 0.27), (0.7, 0.19), (0.9, 0.13), (0.9, 0.06), (0, 0.06)]
+        m.extrude([(s * x, y) for x, y in page], 1.25, lambda u, v, w: Vector((u, v, w)))
+        m.box((s * 0.48, 0.03, 0), (0.96, 0.05, 1.35), 0.015)
+    m.pipe([(0.02, 0.24, 0.6), (0.05, 0.27, 0), (0.03, 0.2, -0.62), (0.08, 0.05, -0.85)], 0.03, 5)
+
+
+@piece
+def Scales(m, r):  # a merchant's balance, 2.2 wide and 2.1 tall, bottom at the origin
+    m.revolve([(0, 0), (0.55, 0), (0.55, 0.08), (0.2, 0.2), (0.09, 0.35), (0.07, 1.0), (0.12, 1.08), (0.06, 1.2), (0.05, 1.8),
+               (0.11, 1.9), (0.09, 2.02), (0, 2.1)], sides=14)
+    tilt = 0.1
+    m.pipe([(-0.95, 1.72 - tilt, 0), (0, 1.8, 0), (0.95, 1.72 + tilt, 0)], 0.05, 6)
+    for s in (-1, 1):
+        top = Vector((s * 0.95, 1.72 + s * tilt, 0))
+        dish = top - Y * 1.0
+        for k in range(3):
+            a = k / 3 * TAU
+            m.cyl(top, dish + Vector((math.cos(a) * 0.4, 0.06, math.sin(a) * 0.4)), 0.014, 4)
+        m.revolve([(0, -0.08), (0.26, -0.04), (0.42, 0.08), (0.38, 0.08), (0.22, 0), (0, -0.03)], dish, 14)
+
+
+@piece
+def Cog(m, r):  # a cast gear 2 across and 0.3 thick, wall at z = 0, centered
+    teeth, outline = 14, []
+    for i in range(teeth):
+        for part, q in ((0.0, 0.84), (0.22, 0.84), (0.32, 1.0), (0.6, 1.0), (0.7, 0.84)):
+            a = (i + part) / teeth * TAU
+            outline.append((math.cos(a) * q, math.sin(a) * q))
+    n, hole = len(outline), 0.62
+    inner = [(math.cos(math.atan2(y, x)) * hole, math.sin(math.atan2(y, x)) * hole) for x, y in outline]
+    points = [(x, y, z) for z in (-0.32, -0.06) for loop in (outline, inner) for x, y in loop]
+    faces = []
+    for k in range(n):
+        j = (k + 1) % n
+        faces += [(k, j, n + j, n + k), (2 * n + j, 2 * n + k, 3 * n + k, 3 * n + j), (j, k, 2 * n + k, 2 * n + j),
+                  (n + k, n + j, 3 * n + j, 3 * n + k)]
+    m.faces(points, faces, True)
+    for i in range(5):
+        a = i / 5 * TAU + 0.3
+        d = Vector((math.cos(a), math.sin(a), 0))
+        m.beam(d * 0.12 - Z * 0.18, d * 0.66 - Z * 0.18, 0.15, 0.13, Z)
+    m.revolve([(0, -0.4), (0.14, -0.4), (0.24, -0.34), (0.24, 0), (0, 0)], sides=14, axis=Z)
+
+
+@piece
+def Trophy(m, r):  # a two-handled cup, 2.6 tall, bottom at the origin
+    m.revolve([(0, 0), (0.62, 0), (0.62, 0.16), (0.5, 0.24), (0.44, 0.42), (0.2, 0.56), (0.13, 0.8), (0.2, 0.92), (0.13, 1.02),
+               (0.32, 1.2), (0.66, 1.5), (0.8, 1.95), (0.84, 2.4), (0.95, 2.52), (0.93, 2.6), (0.8, 2.56), (0.72, 2.0), (0.5, 1.5),
+               (0, 1.35)], sides=22)
+    for s in (-1, 1):
+        m.pipe([(s * 0.84, 2.3, 0), (s * 1.3, 2.36, 0), (s * 1.42, 1.95, 0), (s * 1.1, 1.55, 0), (s * 0.62, 1.45, 0)], 0.075, 7, 0.22, 4)
+    for k in range(5):  # a raised star on the front and back
+        for z in (-1, 1):
+            a = k / 5 * TAU + math.pi / 2
+            m.beam((0, 1.96, z * 0.79), (math.cos(a) * 0.26, 1.96 + math.sin(a) * 0.26, z * 0.79), 0.09, 0.09, Z)
+
+
+@piece
+def Curtain(m, r):  # pleated velvet drawn to one side, 5 wide at the top (origin, +X), 9 long, wall at z = 0
+    across, down = 40, 18
+    points = []
+    for back in (0, 1):
+        for j in range(down + 1):
+            t = j / down
+            # Gathered by a cord two thirds of the way down, then loose again.
+            pinch = 1 - 0.62 * math.exp(-((t - 0.66) / 0.17) ** 2) - 0.12 * t
+            for i in range(across + 1):
+                u = i / across
+                fold = math.sin(u * TAU * 7 + math.sin(t * 3) * 0.6)
+                depth = 0.2 + 0.1 * t
+                points.append((u * 5 * pinch, -t * 9 + 0.12 * math.sin(u * 9) * t, -0.4 - fold * depth + back * 0.05))
+    n = across + 1
+    half = n * (down + 1)
+    front = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(down) for i in range(across)]
+    m.faces(points, front + [tuple(half + k for k in reversed(f)) for f in front])
+    m.pipe([(-0.1, -5.95, -0.3), (0.3, -5.9, -0.86), (1.0, -5.75, -0.9), (1.75, -5.55, -0.8), (2.15, -5.4, -0.2)], 0.09, 6)
+
+
+@piece
+def Papers(m, r):  # notices pinned to a board, 9 wide and 7 tall, centered, wall at z = 0
+    spots = [(-3.3, 1.9, 2.0, 2.6), (-0.9, 2.2, 1.7, 2.1), (1.4, 1.8, 2.2, 2.9), (3.6, 2.2, 1.5, 1.9), (-3.4, -1.5, 1.7, 2.3),
+             (-1.2, -1.2, 2.2, 2.8), (1.3, -1.9, 1.6, 2.0), (3.4, -1.0, 1.8, 2.7)]
+    for i, (x, y, w, h) in enumerate(spots):
+        lean, z, steps = r.uniform(-0.09, 0.09), -0.05 - (i % 3) * 0.03, 6
+        points = []
+        for back in (0, 1):
+            for k in range(steps + 1):
+                t = k / steps
+                curl = 0.22 * max(0, t - 0.55) ** 2 * 5 * r.uniform(0.8, 1)
+                for s in (-0.5, 0.5):
+                    u, v = s * w, h / 2 - t * h
+                    points.append((x + u * math.cos(lean) - v * math.sin(lean), y + u * math.sin(lean) + v * math.cos(lean),
+                                   z - curl + back * 0.02))
+        n = (steps + 1) * 2
+        front = [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2) for k in range(steps)]
+        m.faces(points, front + [tuple(n + q for q in reversed(f)) for f in front])
+
+
+# --- Age --------------------------------------------------------------------------
+
+
+@piece
+def BareBricks(m, r):  # bricks where the plaster fell off, about 5 wide and 3.4 tall, centered, wall at z = 0
+    for row in range(9):
+        y = (row - 4) * 0.38
+        reach = 2.4 * math.sqrt(max(0, 1 - (y / 1.9) ** 2)) * r.uniform(0.75, 1.1)
+        x = -reach + (0.45 if row % 2 else 0)
+        while x < reach:
+            wide = r.uniform(0.78, 0.92)
+            stone(m, r, (x + wide / 2, y, -0.03 + r.uniform(-0.03, 0.02)), (wide - 0.06, 0.32, 0.2), 0.02, 0.03)
+            x += wide
+
+
+@piece
+def PlasterEdge(m, r):  # the broken rim of plaster around BareBricks, same origin
+    count, inner, outer = 34, [], []
+    for k in range(count):
+        a = k / count * TAU
+        q = 1 + noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 7.7))) * 0.3
+        d = Vector((math.cos(a) * 2.75 * q, math.sin(a) * 1.95 * q, 0))
+        inner.append(d * r.uniform(0.88, 0.95))
+        outer.append(d * r.uniform(1.13, 1.24))
+    points = [p + Z * -0.16 for p in inner] + [p + Z * 0.02 for p in inner] + [p + Z * 0.02 for p in outer]
+    faces = []
+    for k in range(count):
+        j = (k + 1) % count
+        faces += [(k, j, count * 2 + j, count * 2 + k), (count + j, j, k, count + k)]
+    m.faces(points, faces)
+
+
+def ragged(m, r, width, low, high, z, columns, power=1.0):
+    """A flat sheet with an uneven top edge, like damp creeping up a wall."""
+    seed = r.uniform(0, 90)
+    tops = []
+    for i in range(columns + 1):
+        x = i / columns * width
+        n = noise.noise(Vector((x * 0.55, seed, 0))) * 0.62 + noise.noise(Vector((x * 1.9, seed, 3))) * 0.38
+        tops.append(low + (high - low) * max(0, min(1, 0.5 + n * power)))
+    points = []
+    for i, top in enumerate(tops):
+        x = -width / 2 + i / columns * width
+        points += [(x, 0, z), (x, top, z)]
+    m.faces(points, [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(columns)])
+
+
+@piece
+def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, two layers, wall at z = 0
+    ragged(m, r, 8, 0.7, 3.0, -0.02, 40, 1.1)
+    ragged(m, r, 8, 0.3, 1.7, -0.04, 40, 1.2)
+
+
+@piece
+def Streaks(m, r):  # rain streaks under a sill or a beam, 4 wide, hang 3.4 down from the origin, wall at z = 0
+    for i in range(13):
+        x = r.uniform(-1.9, 1.9)
+        long, wide = r.uniform(0.9, 3.4), r.uniform(0.07, 0.24)
+        points = []
+        for k in range(7):
+            t = k / 6
+            w = wide * (1 - t ** 2.2) + 0.01
+            shift = 0.05 * math.sin(t * 5 + i)
+            points += [(x - w + shift, -t * long, -0.02 - i * 0.002), (x + w + shift, -t * long, -0.02 - i * 0.002)]
+        m.faces(points, [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2) for k in range(6)])
+
+
+@piece
+def RoofMoss(m, r):  # clumps of moss for a roof slope, 6 down the slope (+X) by 6 across (Z), slope at y = 0
+    for _ in range(26):
+        a, q = r.uniform(0, TAU), math.sqrt(r.random())
+        x, z = 1.2 + math.cos(a) * q * 2.6 + 1.6, math.sin(a) * q * 2.8
+        size = r.uniform(0.28, 0.75) * (1.15 - q * 0.6)
+        fresh(m)
+        kit.bmesh.ops.create_icosphere(m.bm, subdivisions=2, radius=1)
+        seed = Vector((r.uniform(-9, 9), r.uniform(-9, 9), 0))
+        for v in fresh(m):
+            p = v.co * (1 + 0.45 * noise.noise(v.co * 1.7 + seed))
+            v.co = Vector((x + p.x * size * 1.25, max(-0.05, p.y * size * 0.34 + 0.04), z + p.z * size))
+
+
 if __name__ == "__main__":
     kit.main()

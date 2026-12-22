@@ -22,6 +22,7 @@ local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
+local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -35,8 +36,7 @@ local GLOW = Color3.fromRGB(176, 96, 255)
 local ASLEEP = Color3.fromRGB(58, 46, 78)
 local LIT = Color3.fromRGB(255, 214, 90)
 local UNLIT = Color3.fromRGB(44, 40, 58)
-local PURPLE = Color3.fromRGB(150, 84, 235)
-local GRAY = Color3.fromRGB(120, 122, 168)
+local PURPLE = Color3.fromRGB(124, 70, 196)
 local SURE_FOR = 4 -- seconds the "are you sure" tap waits
 local FREE = Config.Rebirth.StudioTest and RunService:IsStudio()
 
@@ -103,10 +103,10 @@ local function refresh()
 	local button = view.button
 	if cost == nil then
 		button.Text = `Maximum reached ({rules.Max})`
-		button.BackgroundColor3 = GRAY
+		button.BackgroundColor3 = Ui.Colors.Off
 	elseif busy then
 		button.Text = "..."
-		button.BackgroundColor3 = GRAY
+		button.BackgroundColor3 = Ui.Colors.Off
 	elseif not canPay(cost) then
 		button.Text = `Need {Ui.formatNumber(cost - coins())} more Coins`
 		button.BackgroundColor3 = Ui.Colors.Bad
@@ -194,36 +194,32 @@ local function press()
 	end
 end
 
--- A box with a heading and one line of text per entry.
-local function box(parent: Instance, x: number, heading: string, color: Color3, lines: { string }): { TextLabel }
+-- A box with a heading, and a picture and some text per entry.
+local function box(parent: Instance, x: number, heading: string, color: Color3, lines: { { string } }): { TextLabel }
 	local frame = Instance.new("Frame")
 	frame.Name = heading
-	frame.Position = UDim2.fromOffset(x, 82)
-	frame.Size = UDim2.fromOffset(312, 206)
-	frame.BackgroundColor3 = Ui.Colors.Well
+	frame.Position = UDim2.fromOffset(x, 74)
+	frame.Size = UDim2.fromOffset(316, 226)
+	frame.BackgroundColor3 = Ui.Colors.Panel
 	frame.Parent = parent
-	Ui.corner(frame, 16)
-	Ui.stroke(frame, Ui.Colors.Outline, 3)
+	Ui.chunky(frame, 16, 3)
+	local band = Look.box("Band", UDim2.new(1, -14, 0, 36), UDim2.fromOffset(7, 7), color, frame)
+	Ui.chunky(band, 12, 2)
 	Ui.label({
 		Name = "Heading",
 		Text = heading,
-		Size = UDim2.new(1, -24, 0, 32),
-		Position = UDim2.fromOffset(12, 10),
-		Color = color,
-		Parent = frame,
+		Size = UDim2.new(1, -24, 0, 26),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = band,
 	})
 	local labels: { TextLabel } = {}
-	for i, text in lines do
-		table.insert(
-			labels,
-			Ui.label({
-				Name = "Line" .. i,
-				Text = text,
-				Size = UDim2.new(1, -28, 0, 28),
-				Position = UDim2.fromOffset(14, 46 + (i - 1) * 31),
-				Parent = frame,
-			})
-		)
+	for i, line in lines do
+		local y = 49 + (i - 1) * 34
+		Look.disc(frame, Look.icon(line[1]), 30, Vector2.new(10, y))
+		local label = Look.leftLabel(frame, "Line" .. i, Vector2.new(262, 25), Vector2.new(48, y + 2))
+		label.Text = line[2]
+		table.insert(labels, label)
 	end
 	return labels
 end
@@ -233,7 +229,7 @@ local function build(): Window
 	frame.Name = "RebirthPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromOffset(676, 462)
+	frame.Size = UDim2.fromOffset(676, 464)
 	frame.BackgroundColor3 = Ui.Colors.Card
 	frame.Active = true
 	frame.Visible = false
@@ -242,43 +238,28 @@ local function build(): Window
 	Ui.chunky(frame, 24, 5)
 	Ui.fit(frame)
 
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, -92, 0, 58)
-	header.Position = UDim2.fromOffset(10, 10)
-	header.BackgroundColor3 = PURPLE
-	header.Parent = frame
-	Ui.chunky(header, 18, 3)
-	local title = Ui.label({
-		Name = "Title",
-		Text = "Rebirth",
-		Size = UDim2.new(1, -28, 0, 38),
-		Position = UDim2.fromOffset(14, 10),
-		Parent = header,
-	})
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(60, 58),
-		Position = UDim2.new(1, -12, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = frame,
-	}).Activated
-		:Connect(RebirthController.close)
+	local _, title = Look.header(frame, "Rebirth", PURPLE, Look.icon("Rebirth"))
+	title.Size = UDim2.new(1, -76, 0, title.Size.Y.Offset) -- "All 10 rebirths done!" is long
+	Look.close(frame, RebirthController.close)
 
-	local gains = box(frame, 16, "You get, for good", Ui.Colors.Good, { "", "", "", "", "" })
-	local losses = box(frame, 348, "You lose", Color3.fromRGB(255, 128, 118), {
-		"All your Coins",
-		"Pickaxes and backpack",
-		"Machines and beacons",
-		"The warehouse",
+	local gains = box(frame, 16, "You get, for good", Ui.Colors.Good, {
+		{ "Coin", "" },
+		{ "PickSteel", "" },
+		{ "Gear", "" },
+		{ "Gift", "" },
+		{ "Drone", "" },
+	})
+	local losses = box(frame, 344, "You lose", Ui.Colors.Bad, {
+		{ "Coin", "All your Coins" },
+		{ "Bag2", "Pickaxes and backpack" },
+		{ "Gear", "Machines and beacons" },
+		{ "Warehouse", "The warehouse" },
 	})
 	Ui.label({
 		Name = "Keeps",
 		Text = "You keep quests, titles, rocket, book and passes. Coins you bought are lost too.",
 		Size = UDim2.new(1, -40, 0, 26),
-		Position = UDim2.fromOffset(20, 300),
+		Position = UDim2.fromOffset(20, 308),
 		Color = Ui.Colors.Soft,
 		Parent = frame,
 	})
@@ -286,15 +267,15 @@ local function build(): Window
 		Name = "Rocket",
 		Text = "",
 		Size = UDim2.new(1, -40, 0, 28),
-		Position = UDim2.fromOffset(20, 330),
+		Position = UDim2.fromOffset(20, 336),
 		Color = Ui.Colors.Gold,
 		Parent = frame,
 	})
 	local button = Ui.button({
 		Name = "Rebirth",
 		Text = "Rebirth",
-		Size = UDim2.fromOffset(460, 76),
-		Position = UDim2.new(0.5, 0, 0, 370),
+		Size = UDim2.fromOffset(460, 72),
+		Position = UDim2.new(0.5, 0, 0, 374),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Color = Ui.Colors.Good,
 		Parent = frame,

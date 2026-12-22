@@ -467,6 +467,7 @@ local function buildLighting()
 	Lighting.ClockTime = look.ClockTime
 	Lighting.Brightness = look.Brightness
 	Lighting.OutdoorAmbient = look.OutdoorAmbient
+	Lighting.Ambient = Color3.new():Lerp(look.OutdoorAmbient, 0.62) -- see SkyController
 	-- Natural light: soft shadows, and shade that picks up the color of the sky.
 	-- LightingStyle and PrioritizeLightingQuality are set in default.project.json,
 	-- because game scripts aren't allowed to change them.

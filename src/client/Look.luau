@@ -221,7 +221,7 @@ function Look.stand(parent: Instance): Frame
 	return stand
 end
 
--- A title bar in the color of the screen: a picture in a dark circle, then the name.
+-- A title bar in the color of the screen: a picture behind dark glass, then the name.
 -- 50 high, and it leaves room for a close button of 50 at the right of the window.
 function Look.header(
 	parent: Instance,
@@ -242,6 +242,76 @@ function Look.header(
 	local label = Look.leftLabel(header, "Title", Vector2.new(230, 34), Vector2.new(58, 9))
 	label.Text = title
 	return header, label
+end
+
+-- The red X in the corner of a window, next to its header.
+function Look.close(parent: Instance, onClose: () -> ()): TextButton
+	local button = Ui.button({
+		Name = "Close",
+		Text = "X",
+		Size = UDim2.fromOffset(50, 50),
+		Position = UDim2.new(1, -10, 0, 10),
+		AnchorPoint = Vector2.new(1, 0),
+		Color = Ui.Colors.Bad,
+		Parent = parent,
+	})
+	button.Activated:Connect(function()
+		onClose()
+	end)
+	return button
+end
+
+-- What stands in for a 3D picture that isn't uploaded yet. The others show a bolt.
+local PLAIN: { [string]: (Ui.IconProps) -> Frame } = {
+	Coin = Ui.coin,
+	PickSteel = Ui.pickIcon,
+	Gear = Ui.gearIcon,
+	Bag2 = Ui.bagIcon,
+	Bag3 = Ui.bagIcon,
+	Clock = Ui.calendarIcon,
+	Gift = Ui.coin,
+}
+
+local function plainBolt(props: Ui.IconProps): Frame
+	local box = Look.box("PlainIcon", UDim2.fromOffset(props.Size, props.Size), props.Position, nil, props.Parent)
+	box.AnchorPoint = props.AnchorPoint or Vector2.zero
+	Ui.bolt(box, UDim2.fromScale(0.5, 0.5), math.floor(props.Size * 0.5))
+	return box
+end
+
+-- One of the 3D pictures, for everything that takes a function drawing an icon.
+function Look.icon(name: string): (Ui.IconProps) -> Frame
+	return function(props)
+		return Ui.picture(name, props, PLAIN[name] or plainBolt)
+	end
+end
+
+-- A picture in a dark glass box.
+function Look.disc(parent: Instance, icon: (Ui.IconProps) -> GuiObject, size: number, at: Vector2): Frame
+	local disc = Look.box("Disc", UDim2.fromOffset(size, size), UDim2.fromOffset(at.X, at.Y), Look.Night, parent)
+	Ui.well(disc)
+	icon({
+		Size = math.floor(size * 0.8),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = disc,
+	})
+	return disc
+end
+
+-- Marks the picked one of a row of cards: a gold edge, and gold light around it.
+function Look.pick(card: GuiObject, on: boolean)
+	Ui.stroke(card, if on then Look.Gold else Ui.Colors.Outline, if on then 3 else 2)
+	local light = card:FindFirstChild("PickLight")
+	if light == nil and on then
+		light = Ui.glow(card, Look.Gold)
+		if light then
+			light.Name = "PickLight"
+		end
+	end
+	if light and light:IsA("GuiObject") then
+		light.Visible = on
+	end
 end
 
 export type IconButtonProps = {

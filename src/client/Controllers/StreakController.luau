@@ -15,7 +15,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Streaks = require(ReplicatedStorage.Shared.Streaks)
+local CosmeticIcons = require(script.Parent.Parent.CosmeticIcons)
 local HudController = require(script.Parent.HudController)
+local Look = require(script.Parent.Parent.Look)
 local MenuBar = require(script.Parent.Parent.MenuBar)
 local OfflineController = require(script.Parent.OfflineController)
 local QuestController = require(script.Parent.QuestController)
@@ -25,12 +27,11 @@ local player = Players.LocalPlayer
 
 local StreakController = {}
 
-local GRAY = Color3.fromRGB(120, 122, 168)
-local RED = Color3.fromRGB(240, 92, 92)
+local RED = Color3.fromRGB(206, 62, 58)
 local FIRST_PICKAXE_QUEST = Quests.Givers[1].Line[4].Id -- Elder Maren's last one over the radio
-local TILE_WIDTH, TILE_HEIGHT, TILE_GAP = 66, 104, 6
+local TILE_WIDTH, TILE_HEIGHT, TILE_GAP = 76, 116, 6
 
-type Tile = { frame: Frame, amount: TextLabel, done: TextLabel, coin: Frame }
+type Tile = { frame: Frame, amount: TextLabel, done: Frame, coin: Frame }
 
 local function attribute(name: string): number
 	local value = player:GetAttribute(name)
@@ -59,10 +60,9 @@ local function buildTile(parent: Instance, day: number): Tile
 	local frame = Instance.new("Frame")
 	frame.Name = "Day" .. day
 	frame.Size = UDim2.fromOffset(TILE_WIDTH, TILE_HEIGHT)
-	frame.Position = UDim2.fromOffset(20 + (day - 1) * (TILE_WIDTH + TILE_GAP), 98)
+	frame.Position = UDim2.fromOffset(20 + (day - 1) * (TILE_WIDTH + TILE_GAP), 102)
 	frame.Parent = parent
-	Ui.corner(frame, 14)
-	Ui.stroke(frame, Ui.Colors.Outline, 3)
+	Ui.chunky(frame, 14, 3)
 	Ui.label({
 		Name = "Day",
 		Text = `Day {day}`,
@@ -70,24 +70,33 @@ local function buildTile(parent: Instance, day: number): Tile
 		Position = UDim2.fromOffset(5, 7),
 		Parent = frame,
 	})
-	local coin = Ui.coin({
-		Size = 34,
-		Position = UDim2.new(0.5, 0, 0, 34),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Parent = frame,
-	})
-	local done = Ui.label({
-		Name = "Done",
-		Text = "Got it",
-		Size = UDim2.new(1, -12, 0, 22),
-		Position = UDim2.fromOffset(6, 48),
+	-- The coin grows through the week, and the last day is a present.
+	local place = { Position = UDim2.new(0.5, 0, 0, 57), AnchorPoint = Vector2.new(0.5, 0.5), Parent = frame }
+	local days = #Config.Streak.Minutes
+	local coin = if day == days
+		then CosmeticIcons.gift({
+			Size = 52,
+			Position = place.Position,
+			AnchorPoint = place.AnchorPoint,
+			Parent = frame,
+		})
+		else Ui.coin({
+			Size = 32 + math.floor(16 * day / days),
+			Position = place.Position,
+			AnchorPoint = place.AnchorPoint,
+			Parent = frame,
+		})
+	local done = CosmeticIcons.tick({
+		Size = 46,
+		Position = place.Position,
+		AnchorPoint = place.AnchorPoint,
 		Parent = frame,
 	})
 	local amount = Ui.label({
 		Name = "Amount",
 		Text = "",
 		Size = UDim2.new(1, -8, 0, 20),
-		Position = UDim2.fromOffset(4, 76),
+		Position = UDim2.fromOffset(4, 86),
 		Color = Ui.Colors.Gold,
 		Parent = frame,
 	})
@@ -96,12 +105,14 @@ end
 
 -- The row for typing in a code, at the bottom of the window.
 local function buildCodes(panel: Frame)
-	local top = 296
+	local top = 312
+	local well = Look.box("CodeWell", UDim2.new(1, -170, 0, 44), UDim2.fromOffset(20, top), Look.Night, panel)
+	Ui.well(well)
 	local box = Instance.new("TextBox")
 	box.Name = "Code"
-	box.Size = UDim2.new(1, -170, 0, 44)
-	box.Position = UDim2.fromOffset(20, top)
-	box.BackgroundColor3 = Ui.Colors.Well
+	box.Size = UDim2.new(1, -20, 1, 0)
+	box.Position = UDim2.fromOffset(10, 0)
+	box.BackgroundTransparency = 1
 	box.TextColor3 = Ui.Colors.Text
 	box.PlaceholderText = "Got a code? Type it here"
 	box.PlaceholderColor3 = Ui.Colors.Soft
@@ -109,9 +120,8 @@ local function buildCodes(panel: Frame)
 	box.FontFace = Ui.Face
 	box.TextSize = 20
 	box.ClearTextOnFocus = false
-	box.Parent = panel
-	Ui.corner(box, 14)
-	Ui.stroke(box, Ui.Colors.Outline, 3)
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.Parent = well
 	local redeem = Ui.button({
 		Name = "Redeem",
 		Text = "Redeem",
@@ -169,7 +179,7 @@ function StreakController.init()
 	panel.Name = "StreakPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(width, 360)
+	panel.Size = UDim2.fromOffset(width, 380)
 	panel.BackgroundColor3 = Ui.Colors.Card
 	panel.Active = true
 	panel.Visible = false
@@ -177,28 +187,12 @@ function StreakController.init()
 	panel.Parent = Ui.getScreen()
 	Ui.chunky(panel, 22, 4)
 	Ui.fit(panel)
-	Ui.label({
-		Name = "Title",
-		Text = "Daily rewards",
-		Size = UDim2.new(1, -140, 0, 36),
-		Position = UDim2.new(0.5, 0, 0, 12),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Parent = panel,
-	})
-	local close = Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(46, 44),
-		Position = UDim2.new(1, -10, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = panel,
-	})
+	Look.header(panel, "Daily rewards", RED, Ui.calendarIcon)
 	local story = Ui.label({
 		Name = "Story",
 		Text = "",
 		Size = UDim2.new(1, -40, 0, 22),
-		Position = UDim2.fromOffset(20, 60),
+		Position = UDim2.fromOffset(20, 70),
 		Color = Ui.Colors.Soft,
 		Parent = panel,
 	})
@@ -210,7 +204,7 @@ function StreakController.init()
 		Name = "Claim",
 		Text = "",
 		Size = UDim2.fromOffset(280, 54),
-		Position = UDim2.new(0.5, 0, 0, 222),
+		Position = UDim2.new(0.5, 0, 0, 236),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Parent = panel,
 	})
@@ -238,11 +232,11 @@ function StreakController.init()
 			tile.frame.BackgroundColor3 = if got
 				then Ui.Colors.Good
 				elseif isNext and ready then Ui.Colors.Accent
-				else Ui.Colors.Well
+				else Ui.Colors.CardDeep
 			tile.amount.TextColor3 = if isNext and ready then Ui.Colors.Text else Ui.Colors.Gold
+			Look.pick(tile.frame, isNext and ready)
 			tile.done.Visible = got
 			tile.coin.Visible = not got
-			tile.amount.Visible = not got
 			tile.amount.Text = short(Streaks.coins(day, income))
 		end
 		story.Text = if count > 0
@@ -250,13 +244,13 @@ function StreakController.init()
 			else "Come back each day. Rewards grow as you mine and upgrade."
 		if busy then
 			claim.Text = "..."
-			claim.BackgroundColor3 = GRAY
+			claim.BackgroundColor3 = Ui.Colors.Off
 		elseif ready then
 			claim.Text = `Collect day {taken + 1}`
 			claim.BackgroundColor3 = Ui.Colors.Good
 		else
 			claim.Text = `Next in {describeWait(Streaks.untilTomorrow())}`
-			claim.BackgroundColor3 = GRAY
+			claim.BackgroundColor3 = Ui.Colors.Off
 		end
 	end
 
@@ -275,7 +269,7 @@ function StreakController.init()
 			setOpen(not Ui.isOpen(panel))
 		end,
 	})
-	close.Activated:Connect(function()
+	Look.close(panel, function()
 		setOpen(false)
 	end)
 	claim.Activated:Connect(function()

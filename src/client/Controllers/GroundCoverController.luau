@@ -216,6 +216,37 @@ local function meshStones(parent: Instance, at: CFrame, random: Random, color: C
 	end
 end
 
+-- Dead sticks, fallen leaves, clover and toadstools: what lies between the grass.
+local LITTER = {
+	Color3.fromRGB(122, 86, 48),
+	Color3.fromRGB(98, 74, 46),
+	Color3.fromRGB(146, 104, 50),
+	Color3.fromRGB(112, 104, 52),
+}
+
+local function meshTwigs(parent: Instance, at: CFrame, random: Random)
+	local bark = Color3.fromRGB(98, 80, 62):Lerp(BLACK, random:NextNumber(0, 0.35))
+	local size = random:NextNumber(0.8, 1.25)
+	if NatureMeshes.place(parent, "Twigs" .. random:NextInteger(1, 2), at, size, bark, M.Wood) == nil then
+		twig(parent, at, random)
+	end
+end
+
+local function meshLitter(parent: Instance, at: CFrame, random: Random, size: number)
+	local color = LITTER[random:NextInteger(1, #LITTER)]:Lerp(BLACK, random:NextNumber(0, 0.2))
+	NatureMeshes.place(parent, "Litter" .. random:NextInteger(1, 2), at, size, color, M.SmoothPlastic)
+end
+
+local function meshToadstools(parent: Instance, at: CFrame, random: Random)
+	local kind = "Mushrooms" .. random:NextInteger(1, 2)
+	local size = random:NextNumber(0.28, 0.45)
+	-- Mostly brown ones; the red ones are the rare find.
+	local cap = if random:NextNumber() < 0.25 then Color3.fromRGB(158, 46, 34) else Color3.fromRGB(142, 104, 70)
+	if NatureMeshes.place(parent, kind .. "Caps", at, size, cap, M.SmoothPlastic) then
+		NatureMeshes.place(parent, kind .. "Stems", at, size, Color3.fromRGB(214, 202, 180), M.SmoothPlastic)
+	end
+end
+
 local function growMeshes(model: Model, at: CFrame, ground: Enum.Material, random: Random): boolean
 	local roll = random:NextNumber()
 	local function near(): CFrame
@@ -242,18 +273,25 @@ local function growMeshes(model: Model, at: CFrame, ground: Enum.Material, rando
 		elseif lush and roll > 0.7 then
 			NatureMeshes.place(model, "Fern1", near(), 0.8, GREENS[3], M.Grass)
 		elseif lush and roll > 0.62 then
-			twig(model, near(), random)
+			meshTwigs(model, near(), random)
+		end
+		if lush and random:NextNumber() < 0.5 then
+			meshLitter(model, near(), random, random:NextNumber(0.8, 1.2))
+		elseif not lush and field == nil and random:NextNumber() < 0.22 then
+			local green = GREENS[1]:Lerp(Color3.fromRGB(70, 116, 52), 0.6)
+			NatureMeshes.place(model, "Clover" .. random:NextInteger(1, 2), near(), 1.2, green, M.Grass)
 		end
 	elseif ground == M.Mud then
 		if roll < 0.3 then
-			twig(model, near(), random)
+			meshTwigs(model, near(), random)
 		elseif roll < 0.6 then
 			meshGrass(model, near(), random, "Grass2", 0.8, true)
 		elseif roll < 0.72 then
-			toadstools(model, near(), random)
+			meshToadstools(model, near(), random)
 		else
 			meshStones(model, at, random, Color3.fromRGB(116, 110, 102), 3)
 		end
+		meshLitter(model, near(), random, random:NextNumber(0.7, 1.1))
 	elseif ground == M.Sand or ground == M.Limestone or ground == M.Sandstone then
 		if roll < 0.24 then
 			meshGrass(model, near(), random, if roll < 0.08 then "Grass3" else "Grass1", 0.8, true)

@@ -141,6 +141,10 @@ function NatureKit.share()
 			"FoamStream",
 			"Puddle",
 			"Drift",
+			"Twigs",
+			"Litter",
+			"Clover",
+			"Mushrooms",
 			"Sandbag",
 			"Board",
 		}
@@ -402,7 +406,7 @@ local function meshTree(
 	local shady: Color3
 	if kind == "Pine" then
 		sunny = Color3.fromRGB(random:NextInteger(62, 82), random:NextInteger(100, 120), random:NextInteger(58, 72))
-		shady = Color3.fromRGB(38, 62, 44)
+		shady = Color3.fromRGB(50, 78, 52)
 	else
 		local base = leafColor(kind, random)
 		sunny = base:Lerp(Color3.fromRGB(255, 240, 160), 0.1)
@@ -441,6 +445,21 @@ function NatureKit.tree(parent: Instance, kind: TreeKind, ground: Vector3, heigh
 	else
 		buildLeafy(parent, random, ground, kind, tall)
 	end
+end
+
+-- A pine on a mountainside, out of reach: one light piece, without a shadow.
+function NatureKit.farPine(parent: Instance, ground: Vector3, height: number, random: Random)
+	local green = Color3.fromRGB(46, 76, 50):Lerp(Color3.fromRGB(74, 98, 58), random:NextNumber())
+	local at = CFrame.new(ground) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
+	mesh(
+		parent,
+		"FarPine" .. random:NextInteger(1, 2),
+		at,
+		Vector3.one * height / 26,
+		green,
+		Enum.Material.Grass,
+		false
+	)
 end
 
 -- Small plants and rocks -----------------------------------------------------------

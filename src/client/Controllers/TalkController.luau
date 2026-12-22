@@ -24,6 +24,7 @@ local Quests = require(ReplicatedStorage.Shared.Quests)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local HudController = require(script.Parent.HudController)
 local QuestController = require(script.Parent.QuestController)
+local Look = require(script.Parent.Parent.Look)
 local PromptLock = require(script.Parent.Parent.PromptLock)
 local Ui = require(script.Parent.Parent.Ui)
 local VillagerPeople = require(script.Parent.Parent.VillagerPeople)
@@ -34,7 +35,8 @@ local TalkController = {}
 
 local PROMPT_NAME = "VillagerPrompt"
 local LETTERS_PER_SECOND = 55
-local CARD_SIZE = Vector2.new(250, 132)
+local CARD_SIZE = Vector2.new(250, 138)
+local PORTRAIT_REACH = 3 -- studs around the head that show in the talk window
 
 type Choice = { text: string, color: Color3?, action: () -> () }
 
@@ -53,6 +55,7 @@ local panel: Frame
 local nameLabel: TextLabel
 local jobLabel: TextLabel
 local speech: TextLabel
+local portrait: ViewportFrame
 local rewardLabel: TextLabel
 local buttons: { TextButton } = {}
 
@@ -178,12 +181,49 @@ local function talkAboutQuests(giver: Quests.Giver)
 	end
 end
 
+-- A picture of who is talking. Only their parts are copied: the villager itself has
+-- tags that other controllers listen to.
+local function drawPortrait(model: Model)
+	portrait:ClearAllChildren()
+	local head = model.PrimaryPart
+	if head == nil then
+		return
+	end
+	for _, part in model:GetDescendants() do
+		if not part:IsA("BasePart") or part.Transparency >= 1 then
+			continue
+		elseif (part.Position - head.Position).Magnitude > PORTRAIT_REACH then
+			continue -- out of the picture
+		end
+		local copy = part:Clone()
+		for _, child in copy:GetChildren() do
+			if not (child:IsA("DataModelMesh") or child:IsA("Decal") or child:IsA("SurfaceAppearance")) then
+				child:Destroy()
+			end
+		end
+		for _, tag in copy:GetTags() do
+			copy:RemoveTag(tag)
+		end
+		copy.Parent = portrait
+	end
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 28
+	local middle = head.Position - Vector3.new(0, 0.25, 0)
+	-- Uploaded pieces come turned around, so the part's own front is the back of the head.
+	local turned = if head:IsA("MeshPart") then Config.Refinery.MeshTurn else 0
+	local front = head.CFrame * CFrame.Angles(0, math.rad(turned - 16), 0)
+	camera.CFrame = CFrame.lookAt(middle + front.LookVector * 6.2, middle)
+	camera.Parent = portrait
+	portrait.CurrentCamera = camera
+end
+
 local function open(model: Model)
 	close()
 	talkingTo = model
 	model:SetAttribute("Talking", true)
 	nameLabel.Text = text(model, "DisplayName")
 	jobLabel.Text = text(model, "JobTitle")
+	drawPortrait(model)
 	Ui.setOpen(panel, true)
 	PromptLock.set("Talk", true) -- no other buttons while talking
 	local giver = giverOf(model)
@@ -199,7 +239,7 @@ local function buildPanel()
 	panel.Name = "TalkPanel"
 	panel.AnchorPoint = Vector2.new(0.5, 1)
 	panel.Position = UDim2.new(0.5, 0, 1, -20)
-	panel.Size = UDim2.fromOffset(620, 216)
+	panel.Size = UDim2.fromOffset(700, 226)
 	panel.BackgroundColor3 = Ui.Colors.Panel
 	panel.Visible = false
 	panel.Active = true -- taps on it don't mine or move the camera
@@ -208,35 +248,48 @@ local function buildPanel()
 	Ui.chunky(panel, 24, 5)
 	Ui.fit(panel)
 
+	-- Who is talking: their picture, with their name on a plate under it.
+	local scene = Look.scene(panel, Vector2.new(150, 150), Vector2.new(14, 14), {
+		Color = Color3.fromRGB(86, 130, 176),
+		Stars = 0,
+	})
+	portrait = Instance.new("ViewportFrame")
+	portrait.Name = "Portrait"
+	portrait.Size = UDim2.fromScale(1, 1)
+	portrait.BackgroundTransparency = 1
+	portrait.Ambient = Color3.fromRGB(170, 172, 186)
+	portrait.LightColor = Color3.fromRGB(255, 244, 226)
+	portrait.LightDirection = Vector3.new(-1, -1.2, -0.6)
+	portrait.Parent = scene.Frame
+	Ui.corner(portrait, 6)
+	local plate = Look.box("Plate", UDim2.fromOffset(150, 48), UDim2.fromOffset(14, 164), Ui.Colors.Accent, panel)
+	Ui.chunky(plate, 12, 3)
 	nameLabel = Ui.label({
 		Name = "Name",
 		Text = "",
-		Size = UDim2.new(0.6, -20, 0, 28),
-		Position = UDim2.fromOffset(20, 12),
-		Color = Ui.Colors.Accent,
-		Parent = panel,
+		Size = UDim2.new(1, -14, 0, 23),
+		Position = UDim2.fromOffset(7, 3),
+		Parent = plate,
 	})
-	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	jobLabel = Ui.label({
 		Name = "Job",
 		Text = "",
-		Size = UDim2.new(0.4, -20, 0, 20),
-		Position = UDim2.new(1, -20, 0, 16),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Muted,
-		Parent = panel,
+		Size = UDim2.new(1, -14, 0, 16),
+		Position = UDim2.fromOffset(7, 27),
+		Parent = plate,
 	})
-	jobLabel.TextXAlignment = Enum.TextXAlignment.Right
 
+	local glass = Look.box("Glass", UDim2.new(1, -188, 0, 108), UDim2.fromOffset(174, 14), Look.Night, panel)
+	Ui.well(glass)
 	speech = Ui.label({
 		Name = "Speech",
 		Text = "",
-		Size = UDim2.new(1, -40, 0, 78),
-		Position = UDim2.fromOffset(20, 44),
-		Parent = panel,
+		Size = UDim2.new(1, -28, 0, 84),
+		Position = UDim2.fromOffset(14, 10),
+		Parent = glass,
 	})
 	speech.TextScaled = false
-	speech.TextSize = 22
+	speech.TextSize = 24
 	speech.TextWrapped = true
 	speech.TextXAlignment = Enum.TextXAlignment.Left
 	speech.TextYAlignment = Enum.TextYAlignment.Top
@@ -244,8 +297,8 @@ local function buildPanel()
 	rewardLabel = Ui.label({
 		Name = "Reward",
 		Text = "",
-		Size = UDim2.new(1, -40, 0, 20),
-		Position = UDim2.fromOffset(20, 126),
+		Size = UDim2.new(1, -196, 0, 20),
+		Position = UDim2.fromOffset(180, 127),
 		Color = Ui.Colors.Gold,
 		Parent = panel,
 	})
@@ -255,8 +308,8 @@ local function buildPanel()
 		local button = Ui.button({
 			Name = "Choice" .. i,
 			Text = "",
-			Size = UDim2.fromOffset(190, 52),
-			Position = UDim2.new(1, -16 - (i - 1) * 204, 1, -12),
+			Size = UDim2.fromOffset(200, 52),
+			Position = UDim2.new(1, -14 - (i - 1) * 210, 1, -12),
 			AnchorPoint = Vector2.new(1, 1),
 			Parent = panel,
 		})
@@ -329,24 +382,27 @@ local function showCard(prompt: ProximityPrompt, model: Model, inputType: Enum.P
 	Ui.label({
 		Name = "Name",
 		Text = text(model, "DisplayName"),
-		Size = UDim2.new(1, -20, 0, 26),
+		Size = UDim2.new(1, -20, 0, 25),
 		Position = UDim2.fromOffset(10, 6),
 		Parent = card,
 	})
 	Ui.label({
 		Name = "Job",
 		Text = text(model, "JobTitle"),
-		Size = UDim2.new(1, -20, 0, 17),
-		Position = UDim2.fromOffset(10, 32),
+		Size = UDim2.new(1, -20, 0, 16),
+		Position = UDim2.fromOffset(10, 31),
 		Color = Ui.Colors.Muted,
 		Parent = card,
 	})
+	local glass = Look.box("Glass", UDim2.new(1, -16, 0, 27), UDim2.fromOffset(8, 51), Look.Night, card)
+	Ui.well(glass)
 	local questLabel = Ui.label({
 		Name = "Quest",
 		Text = "",
-		Size = UDim2.new(1, -20, 0, 19),
-		Position = UDim2.fromOffset(10, 52),
-		Parent = card,
+		Size = UDim2.new(1, -14, 0, 18),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = glass,
 	})
 	local button = Ui.button({
 		Name = "Talk",

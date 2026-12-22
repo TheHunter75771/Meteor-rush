@@ -44,10 +44,9 @@ local PREVIEW_WIDTH = 280
 local COLUMNS, GAP = 3, 8
 local CARD_WIDTH = 136
 local SHARD = CosmeticIcons.Shard
-local STALL = Color3.fromRGB(190, 78, 200)
+local STALL = Color3.fromRGB(146, 66, 168)
 local CRATE_SKY = Color3.fromRGB(64, 170, 232) -- the crate is purple and gold
-local PLAIN = Color3.fromRGB(150, 160, 235) -- trails and paint have no rarity
-local GRAY = Color3.fromRGB(120, 122, 168)
+local PLAIN = Color3.fromRGB(104, 116, 140) -- trails and paint have no rarity
 local WHITE = Color3.new(1, 1, 1)
 local PLAIN_BELOW = 0.5 -- slower devices than this get small pictures without ornaments
 
@@ -190,7 +189,7 @@ end
 -- A dark pill along the bottom of a card with what it costs.
 local function pricePill(card: Instance, item: Cosmetics.Item, y: number): Frame
 	local pill = Look.box("Price", UDim2.fromOffset(70, 24), UDim2.fromOffset(8, y), Look.Night, card)
-	Ui.corner(pill, 12)
+	Ui.well(pill, 5)
 	CosmeticIcons.shard({
 		Size = 22,
 		Position = UDim2.new(0, 3, 0.5, 0),
@@ -216,7 +215,6 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 		Rays = shines(item),
 		Stars = 9,
 		Seed = order,
-		Radius = 11,
 	})
 	local rarity = Cosmetics.rarityOf(item)
 	if rarity then
@@ -243,7 +241,7 @@ local function buildCard(list: Instance, item: Cosmetics.Item, order: number, he
 		label.TextXAlignment = Enum.TextXAlignment.Right
 	end
 	local owned = Look.box("Owned", UDim2.fromOffset(78, 24), UDim2.fromOffset(8, height - 32), Look.Night, button)
-	Ui.corner(owned, 12)
+	Ui.well(owned, 5)
 	CosmeticIcons.tick({
 		Size = 18,
 		Position = UDim2.new(0, 4, 0.5, 0),
@@ -293,7 +291,6 @@ local function buildOdds(parent: Instance): (Frame, { () -> () }, () -> ())
 				Rays = shines(skin),
 				Stars = 6,
 				Seed = i * 10 + n,
-				Radius = 10,
 			})
 			scene.Frame.Name = skin.Id
 			local picture = CosmeticPicture.new(scene.Frame, true)
@@ -470,14 +467,10 @@ function CosmeticsController.init()
 	panel = frame
 
 	local header = Look.header(frame, "Skin Stall", STALL, Ui.pickIcon)
-	local shine = header:FindFirstChild("Shine")
-	if shine and shine:IsA("Frame") then
-		shine.Size = UDim2.fromOffset(290, 5) -- not behind the small words
-	end
 	local collected = Look.bar(header, "Collected", 170, Vector2.new(322, 4), Ui.Colors.Accent)
 	local purse = Look.box("Shards", UDim2.fromOffset(150, 36), UDim2.new(1, -8, 0.5, 0), Look.Night, header)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
-	Ui.corner(purse, 18)
+	Ui.well(purse)
 	CosmeticIcons.shard({
 		Size = 34,
 		Position = UDim2.new(0, 5, 0.5, 0),
@@ -485,16 +478,7 @@ function CosmeticsController.init()
 		Parent = purse,
 	})
 	local purseLabel = Look.leftLabel(purse, "Count", Vector2.new(100, 26), Vector2.new(43, 5), SHARD)
-	Ui.button({
-		Name = "Close",
-		Text = "X",
-		Size = UDim2.fromOffset(50, 50),
-		Position = UDim2.new(1, -10, 0, 10),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = Ui.Colors.Bad,
-		Parent = frame,
-	}).Activated
-		:Connect(CosmeticsController.close)
+	Look.close(frame, CosmeticsController.close)
 
 	local odds, oddsPictures, tickOdds = buildOdds(frame)
 	local preview = buildPreview(frame)
@@ -552,7 +536,7 @@ function CosmeticsController.init()
 				end
 				card.button.Visible = mine
 			end
-			Ui.stroke(card.button, if on then Ui.Colors.Gold else Ui.Colors.Outline, if on then 4 else 3)
+			Look.pick(card.button, on)
 			card.price.Visible = not mine
 			card.owned.Visible = mine
 			card.state.Text = if isWorn(card.item) then "ON" else "OWNED"
@@ -564,7 +548,7 @@ function CosmeticsController.init()
 		if isWorn(picked) then
 			preview.State.Text = "You have this on"
 			action.Text = "TAKE OFF"
-			action.BackgroundColor3 = GRAY
+			action.BackgroundColor3 = Ui.Colors.Off
 		elseif owns(picked.Id) then
 			preview.State.Text = "You own this"
 			action.Text = "WEAR"
@@ -629,7 +613,7 @@ function CosmeticsController.init()
 		local flash =
 			Look.box("Flash", UDim2.fromScale(1, 1), UDim2.new(), colorOf(skin):Lerp(WHITE, 0.6), preview.Scene.Frame)
 		flash.ZIndex = 5
-		Ui.corner(flash, 16)
+		Ui.corner(flash, 6)
 		TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		Debris:AddItem(flash, 0.7)
 	end
@@ -752,7 +736,7 @@ function CosmeticsController.init()
 		rolling = true
 		preview.setSecond(nil)
 		action.Text = "OPENING..."
-		action.BackgroundColor3 = GRAY
+		action.BackgroundColor3 = Ui.Colors.Off
 		local ok, message, skinId, back = ask("OpenCrate")
 		local skin = if ok and typeof(skinId) == "string" then Cosmetics.skin(skinId) else nil
 		if skin then

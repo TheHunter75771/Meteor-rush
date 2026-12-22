@@ -26,7 +26,7 @@ local CREEP = 0.9 -- how eagerly the bar moves toward its goal
 local PANEL_WIDTH = 940
 
 local TIPS = {
-	"Backpack full? Follow the beam to your base.",
+	"Backpack full? Follow the glowing dots to your base.",
 	"Beacons in the wilds send your ore home for you.",
 	"Look for ! and ? over villagers. They have quests and rewards.",
 	"The core of a giant meteor takes two or more players to break.",
