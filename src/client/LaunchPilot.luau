@@ -33,7 +33,34 @@ export type Double = {
 	Height: number, -- of the body's middle above its feet
 	Tracks: { [string]: AnimationTrack },
 	Pose: string,
+	Bulky: { BasePart }, -- what doesn't fit into the seat: wings, big hats, the pickaxe
 }
+
+-- Whatever sticks out from the body would fill the whole cabin, so it stays outside.
+local ROOMY = 2.4 -- studs; hair and normal hats are smaller
+local WORN_OUTSIDE = {
+	[Enum.AccessoryType.Back] = true,
+	[Enum.AccessoryType.Shoulder] = true,
+	[Enum.AccessoryType.Waist] = true,
+	[Enum.AccessoryType.Front] = true,
+}
+local function findBulky(model: Model): { BasePart }
+	local bulky: { BasePart } = {}
+	for _, item in model:GetDescendants() do
+		if not item:IsA("BasePart") or item.Parent == model then
+			continue -- the body itself
+		end
+		if item:FindFirstChildOfClass("WrapLayer") then
+			continue -- clothes
+		end
+		local worn = item:FindFirstAncestorOfClass("Accessory")
+		local size = math.max(item.Size.X, item.Size.Y, item.Size.Z)
+		if worn == nil or size > ROOMY or WORN_OUTSIDE[worn.AccessoryType] then
+			table.insert(bulky, item)
+		end
+	end
+	return bulky
+end
 
 function LaunchPilot.build(character: Model?): Double?
 	if character == nil then
@@ -91,7 +118,7 @@ function LaunchPilot.build(character: Model?): Double?
 			tracks[name] = track
 		end
 	end
-	return { Model = model, Root = root, Height = height, Tracks = tracks, Pose = "" }
+	return { Model = model, Root = root, Height = height, Tracks = tracks, Pose = "", Bulky = findBulky(model) }
 end
 
 -- `at` is the pilot's place in the world, or nil when nobody sees them.
@@ -105,6 +132,9 @@ function LaunchPilot.update(double: Double, pose: string, at: CFrame?)
 	local up = if pose == "Sit" then SITTING * double.Root.Size.Y / 2 else double.Height
 	double.Root.CFrame = at * CFrame.new(0, up, 0)
 	if pose ~= double.Pose then
+		for _, part in double.Bulky do
+			part.LocalTransparencyModifier = if pose == "Sit" then 1 else 0
+		end
 		local fade = if double.Pose == "" then 0 else 0.25
 		for name, track in double.Tracks do
 			if name == pose then

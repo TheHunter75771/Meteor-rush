@@ -219,7 +219,7 @@ local function updateCamera(t: number)
 		LaunchSpace.update(space, t - Launch.Space)
 	end
 	if cabin then
-		LaunchCabin.update(cabin, t, if space then origins.Cabin else nil)
+		LaunchCabin.update(cabin, t, if space then origins.Cabin else nil, shot.Place == "Cabin")
 	end
 	if landing then
 		LaunchLanding.update(landing, t - Launch.Land)
