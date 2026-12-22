@@ -543,6 +543,12 @@ function CosmeticsController.init()
 		local page = pages[kind]
 		for _, card in if page then page.cards else {} do
 			local on, mine = card.item.Id == picked.Id, owns(card.item.Id)
+			if Cosmetics.isExclusive(card.item.Id) then
+				if mine and not card.button.Visible then
+					card.draw() -- it may have been bought while this page was open
+				end
+				card.button.Visible = mine
+			end
 			Ui.stroke(card.button, if on then Ui.Colors.Gold else Ui.Colors.Outline, if on then 4 else 3)
 			card.price.Visible = not mine
 			card.owned.Visible = mine
@@ -626,7 +632,12 @@ function CosmeticsController.init()
 	end
 
 	local function buildPage(newKind: Cosmetics.Kind): Page
-		local items = Cosmetics.list(newKind)
+		local items = table.clone(Cosmetics.list(newKind))
+		if newKind == "Skin" then
+			for _, skin in Cosmetics.Exclusives do
+				table.insert(items, skin)
+			end
+		end
 		local list = Instance.new("ScrollingFrame")
 		list.Name = newKind .. "Cards"
 		list.Position = UDim2.fromOffset(10, TOP - 4)
@@ -706,7 +717,9 @@ function CosmeticsController.init()
 		pick(start)
 		local draws = {}
 		for _, card in page.cards do
-			table.insert(draws, card.draw)
+			if card.button.Visible then
+				table.insert(draws, card.draw)
+			end
 		end
 		drawAll(newKind, draws)
 	end

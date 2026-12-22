@@ -246,6 +246,9 @@ local function onCosmetic(player: Player, action: unknown, rawId: unknown): (boo
 		if mine.Owned[item.Id] then
 			return false, "You already own this."
 		end
+		if Cosmetics.isExclusive(item.Id) then
+			return false, "This skin isn't sold for Star Shards."
+		end
 		if CosmeticService.isBuying(player) then
 			return false, "Finish your purchase first."
 		end

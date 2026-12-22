@@ -90,6 +90,18 @@ function CosmeticIcons.drone(props: Ui.IconProps): Frame
 	return icon
 end
 
+-- A present, for the Starter Bundle.
+function CosmeticIcons.gift(props: Ui.IconProps): Frame
+	local icon, piece = canvas("GiftIcon", props)
+	local ribbon = rgb(255, 92, 120)
+	piece(0.34, 0.16, 0.34, 0.2, ribbon, 28, 8)
+	piece(0.66, 0.16, 0.34, 0.2, ribbon, -28, 8)
+	piece(0.5, 0.68, 0.78, 0.54, rgb(64, 214, 200))
+	piece(0.5, 0.38, 0.92, 0.24, rgb(110, 240, 226))
+	piece(0.5, 0.6, 0.2, 0.68, ribbon)
+	return icon
+end
+
 -- A white tick in a green circle: you own this.
 function CosmeticIcons.tick(props: Ui.IconProps): Frame
 	local icon = canvas("Tick", props)
