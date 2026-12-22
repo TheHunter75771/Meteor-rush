@@ -7,7 +7,9 @@
 	- The time and the number of prizes taken are in the save, shared by all slots, so
 	  joining again or switching slots never gives a prize twice.
 	- The client asks with the Claim remote and gets every prize that is ready.
-	- Prizes nobody collected before the day ended are paid when the new day starts.
+	- Prizes that are ready but not collected are paid when the player leaves, or when
+	  the day ends while they play. So they always go to the save that was played for
+	  them, and a new game never starts with Coins from another one.
 ]]
 
 local Players = game:GetService("Players")
@@ -77,12 +79,13 @@ local function pay(player: Player, data: DataService.PlayerData): string?
 	return listWords(words)
 end
 
--- Adds the time since the last count to the save. On a new day, what was left of the
--- old one is paid and everything starts over. Returns whether that happened.
+-- Adds the time since the last count to the save. On a new day everything starts over,
+-- after paying what was left if they were playing. Returns whether that happened.
 local function count(player: Player, data: DataService.PlayerData): boolean
 	local mine = data.Playtime
 	local now = os.clock()
-	local passed = now - (countedAt[player] or now)
+	local last = countedAt[player]
+	local passed = now - (last or now)
 	countedAt[player] = now
 
 	local today = Playtime.today()
@@ -90,7 +93,8 @@ local function count(player: Player, data: DataService.PlayerData): boolean
 		mine.Seconds = math.min(Playtime.Longest, mine.Seconds + passed * Playtime.Speed)
 		return false
 	end
-	local got = pay(player, data)
+	-- Someone who only just joined may have opened another save than last time.
+	local got = if last then pay(player, data) else nil
 	if got then
 		Remotes.get().Notify:FireClient(player, `Prizes you had left: {got}`, "good", "Info")
 	end
@@ -137,6 +141,7 @@ function PlaytimeService.init()
 	DataService.onLeaving(function(player, data)
 		if countedAt[player] then
 			count(player, data)
+			pay(player, data)
 		end
 		countedAt[player] = nil
 	end)
