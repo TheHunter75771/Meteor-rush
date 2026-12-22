@@ -56,6 +56,8 @@ local WINDOW_WIDTH = 860
 local PICTURE_ROOM = 180 -- how much narrower a save is without its picture
 local COLUMN_WIDTH, COLUMN_HEIGHT = 460, 344
 local LOGO_HEIGHT = 250
+local LOGO_WIDTH = LOGO_HEIGHT * 460 / 220
+local LOGO_EDGE = 16 -- how far its outline sticks out
 local PLAY_GREEN = Ui.Colors.Good
 local SHADE = Color3.fromRGB(8, 10, 16)
 
@@ -586,16 +588,18 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 		local size = screen.AbsoluteSize
 		local units = size / Ui.getScale()
 		local wide = size.X > size.Y
-		local room = if wide then units.Y - 40 else units.Y * 0.62
+		local under = GuiService:GetGuiInset().Y / Ui.getScale() + 6 -- below Roblox's own buttons
+		local room = if wide then units.Y - under - 20 else units.Y * 0.62
 		local fit =
 			math.min(if wide then 1.3 else 1, room / (LOGO_HEIGHT + 20 + COLUMN_HEIGHT), (units.X - 30) / COLUMN_WIDTH)
 		columnScale.Scale = fit
 		logoScale.Scale = LOGO_HEIGHT / 220 * fit
 		if wide then
 			local tall = (LOGO_HEIGHT + 20 + COLUMN_HEIGHT) * fit
-			local x = math.max(0.2 * units.X, COLUMN_WIDTH * fit / 2 + 24)
-			top.Position = UDim2.new(0, x, 0.5, -tall / 2)
-			column.Position = UDim2.new(0, x, 0.5, tall / 2)
+			local x = math.max(0.2 * units.X, LOGO_WIDTH * fit / 2 + LOGO_EDGE)
+			local y = math.max(under, (units.Y - tall) / 2)
+			top.Position = UDim2.fromOffset(x, y)
+			column.Position = UDim2.fromOffset(x, y + tall)
 			plate.Position = UDim2.new(0.765, 0, 1, -28)
 			fade.Rotation = 0
 			fade.Transparency = NumberSequence.new({
@@ -605,7 +609,7 @@ local function buildTitle(screen: ScreenGui, openSaves: () -> ()): (boolean) -> 
 				NumberSequenceKeypoint.new(1, 1),
 			})
 		else
-			top.Position = UDim2.fromScale(0.5, 0.05)
+			top.Position = UDim2.new(0.5, 0, 0, math.max(under, 0.05 * units.Y))
 			column.Position = UDim2.new(0.5, 0, 1, -40)
 			fade.Rotation = 90
 			fade.Transparency = NumberSequence.new({

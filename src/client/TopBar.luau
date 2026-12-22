@@ -58,14 +58,17 @@ local function place()
 	if bar == nil or barScale == nil or side == nil or group == nil or groupScale == nil then
 		return
 	end
-	local screen = Ui.getTopScreen()
+	local screen, hud = Ui.getTopScreen(), Ui.getScreen()
 	local scale = Ui.getScale()
-	local wide = screen.AbsoluteSize.X / scale
+	-- As wide as the rest of the HUD. The top screen itself can be wider: it also goes
+	-- under the panel that Roblox opens at the right side of a phone.
+	local from = math.max(0, hud.AbsolutePosition.X - screen.AbsolutePosition.X) / scale
+	local wide = math.min(hud.AbsoluteSize.X, screen.AbsoluteSize.X) / scale
 	if wide <= 0 then
 		return
 	end
 	local inset = GuiService:GetGuiInset().Y / scale -- how tall Roblox's bar is
-	local start = math.max(0, GuiService.TopbarInset.Min.X - screen.AbsolutePosition.X) / scale + EDGE
+	local start = math.max(0, GuiService.TopbarInset.Min.X - hud.AbsolutePosition.X) / scale + EDGE
 	local half = TopBar.WIDTH / 2
 	local middle, shrink = wide / 2, 1
 	local groupWidth = TopBar.TIMER + buttons * (TopBar.GAP + TopBar.BUTTON)
@@ -87,12 +90,13 @@ local function place()
 		end
 	end
 	groupScale.Scale = groupShrink
-	group.Position = UDim2.fromOffset(groupAt.X, groupAt.Y)
+	group.Position = UDim2.fromOffset(from + groupAt.X, groupAt.Y)
 	barScale.Scale = shrink
-	bar.Position = UDim2.fromOffset(middle, TOP)
+	bar.Position = UDim2.fromOffset(from + middle, TOP)
 	local columnWidth = if folded then TopBar.FOLDED else TopBar.COLUMN
 	local clear = middle + half * shrink + EDGE <= wide - EDGE - columnWidth
-	side.Position = UDim2.new(1, -EDGE, 0, if clear then TOP else math.max(inset, TOP + TopBar.HEIGHT) + TOP)
+	side.Position =
+		UDim2.fromOffset(from + wide - EDGE, if clear then TOP else math.max(inset, TOP + TopBar.HEIGHT) + TOP)
 
 	if step then
 		step.Visible = clear and folded and middle + LINE_HALF * shrink + EDGE > wide - EDGE - TopBar.CHIP
@@ -162,7 +166,10 @@ local function build()
 	gap.Parent = side
 	step = gap
 
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	for _, gui in { screen, Ui.getScreen() } do
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+	end
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
 	Ui.onScaled(place)
 	place()
