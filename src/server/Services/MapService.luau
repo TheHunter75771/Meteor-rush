@@ -25,6 +25,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 
 local World = script.Parent.Parent.World
+local BareGround = require(World.BareGround)
 local EarthDecor = require(World.EarthDecor)
 local EarthLandmarks = require(World.EarthLandmarks)
 local EarthMountains = require(World.EarthMountains)
@@ -613,6 +614,15 @@ function MapService.init()
 		end)
 		stage("scenes", function()
 			EarthScenes.build(decor)
+		end)
+		stage("bare ground", function()
+			local places: { Instance } = { decor }
+			table.insert(places, map:FindFirstChild("LaunchSite") :: Instance)
+			table.insert(places, ReplicatedStorage:FindFirstChild("RocketSite") :: Instance)
+			BareGround.under(places)
+			local cart = Config.WorldEvents.Merchant.Spot
+			local spot = EarthShape.atStuds(cart.Angle, cart.Distance)
+			BareGround.spot(spot.x, spot.z, 9)
 		end)
 		stage("plants and rocks", function()
 			EarthDecor.build(decor)

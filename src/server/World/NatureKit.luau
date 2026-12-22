@@ -70,6 +70,11 @@ function NatureKit.has(piece: string): boolean
 	return MeshAssets.naturePiece(piece) ~= nil
 end
 
+-- Players' feet step on these although they are not solid (see StepStones on the client).
+-- Copies made on a player's device keep the tag.
+local STONES: { [string]: boolean } = { Stone = true, Block = true, Rock = true }
+local STEP_STONE = 4 -- studs: anything larger is too tall to step on
+
 -- Places a mesh so that its foot is at `cframe`, `scale` times its made size.
 function NatureKit.place(
 	parent: Instance,
@@ -99,11 +104,24 @@ function NatureKit.place(
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = shadow == true
+	if STONES[piece:match("^%a+") or ""] and math.max(p.Size.X, p.Size.Y, p.Size.Z) < STEP_STONE then
+		CollectionService:AddTag(p, "StepStone")
+	end
 	p.Parent = parent
 	return p
 end
 
 local mesh = NatureKit.place
+
+-- Makes a rock or crystal solid in its own shape, unless it is lower than a player's shin:
+-- feet simply step onto those.
+local SHIN = 1 -- studs above the ground
+function NatureKit.harden(rock: BasePart?, ground: number)
+	if rock and rock.CFrame.Y + rock.Size.Y / 2 - ground >= SHIN then
+		rock.CanCollide = true
+		rock.CanQuery = true
+	end
+end
 
 -- A hidden solid shape to bump into, because the meshes themselves are not solid.
 -- It also keeps meteors from landing there. `cframe` is its middle.

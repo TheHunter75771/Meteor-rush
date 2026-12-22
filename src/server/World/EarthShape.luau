@@ -520,8 +520,10 @@ local function plan()
 				-- Village cobbles break up into the dirt of the trail.
 				local cobbled = noise(x, z, 9, 12) > smooth(200, 236, r) * 1.6 - 0.8
 				material = if cobbled and r < 236 then G.Cobble else G.Trail
-			elseif fromLaunchPad < 47 + patch * 7 + fray * 3 then
-				material = if fray > 0.35 then G.Trail else G.Dirt -- grass worn away by the building work
+			elseif fromLaunchPad < 60 + patch * 3 + fray * 3 then
+				-- The building work wore the grass away, out to the posts around the site. No
+				-- blades may grow over the buttons and signs, which stand 54 studs out.
+				material = if fray > 0.2 then G.Trail else G.Dirt
 			elseif canyon > 0.5 + patch * 0.15 then
 				material = if mesa > 2 then G.Sandstone elseif patch > 0.45 then G.Limestone else G.Sand
 			elseif forest > 0.5 + patch * 0.15 then

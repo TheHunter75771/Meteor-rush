@@ -471,6 +471,7 @@ function EarthDecor.crystals(folder: Instance, random: Random, ground: Vector3, 
 		local cluster =
 			place(folder, piece, turned(ground, random), Vector3.one * size, deep, Enum.Material.Glass, true)
 		if cluster then
+			NatureKit.harden(cluster, ground.Y)
 			cluster.Transparency = 0.12
 			cluster.Reflectance = 0.08
 			if lit then
@@ -482,7 +483,7 @@ function EarthDecor.crystals(folder: Instance, random: Random, ground: Vector3, 
 			local a = k * 2.1 + size
 			local spot = ground + Vector3.new(math.cos(a), -0.15, math.sin(a)) * 1.5 * size
 			local stone = CFrame.new(spot) * CFrame.Angles(0, a * 3, 0)
-			place(
+			local block = place(
 				folder,
 				if has("Block" .. k) then "Block" .. k else "Rock" .. k,
 				stone,
@@ -490,6 +491,7 @@ function EarthDecor.crystals(folder: Instance, random: Random, ground: Vector3, 
 				Color3.fromRGB(104, 100, 98),
 				Enum.Material.Slate
 			)
+			NatureKit.harden(block, ground.Y)
 		end
 		return
 	end
@@ -520,7 +522,20 @@ local function floats(p: BasePart?)
 	end
 end
 
-local function buildLakeLife(folder: Instance, random: Random)
+-- True on and right beside the dock, which runs from the shore toward the middle of the lake.
+local function byDock(x: number, z: number): boolean
+	local dock, lake = EarthShape.Sites.Dock.Spot, EarthShape.Lakes[1].Spot
+	local start = Vector3.new(dock.x, 0, dock.z)
+	local along = (Vector3.new(lake.x, 0, lake.z) - start).Unit
+	local from = Vector3.new(x, 0, z) - start
+	local out = from:Dot(along)
+	return out > -14 and out < 60 and (from - along * out).Magnitude < (if out > 14 then 15 else 9)
+end
+
+local function buildLakeLife(wilds: Instance, random: Random)
+	-- What would grow through the dock goes in here and is thrown away, so that every
+	-- other plant still stands where it always did.
+	local waste = Instance.new("Folder")
 	for _, lake in EarthShape.Lakes do
 		local waterY = WorldParts.waterAt(lake.Spot.x, lake.Spot.z, EarthShape.WATER_LEVEL) + 0.1
 		for _ = 1, math.floor(lake.Radius / 4 * Config.Earth.Density) do
@@ -530,6 +545,7 @@ local function buildLakeLife(folder: Instance, random: Random)
 			if EarthShape.waterDistanceAt(x, z) > -5 then
 				continue
 			end
+			local folder = if byDock(x, z) then waste else wilds
 			local lily = "Lily" .. random:NextInteger(1, 2)
 			if has(lily .. "Pads") then
 				local at = turned(Vector3.new(x, waterY, z), random)
@@ -573,6 +589,7 @@ local function buildLakeLife(folder: Instance, random: Random)
 			if EarthShape.trailDistanceAt(x, z) < 8 then
 				continue
 			end
+			local folder = if byDock(x, z) then waste else wilds
 			local clump = "Reeds" .. random:NextInteger(1, 2)
 			if has(clump .. "Blades") then
 				local at = turned(Vector3.new(x, EarthShape.heightAt(x, z), z), random)
@@ -602,6 +619,7 @@ local function buildLakeLife(folder: Instance, random: Random)
 			end
 		end
 	end
+	waste:Destroy()
 end
 
 local function leafy(folder: Instance, random: Random, ground: Vector3, kind: NatureKit.TreeKind)

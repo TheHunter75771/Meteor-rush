@@ -37,6 +37,30 @@ local function castDown(x: number, z: number, nearY: number): RaycastResult?
 	return Workspace:Raycast(Vector3.new(x, nearY + 50, z), Vector3.yAxis * -120, ray)
 end
 
+-- True where something is built over this spot: a floor, a button, a roof, a rock.
+-- Nothing grows there. Only looks as high as a room, so bridges and beams high up don't count.
+local ROOM = Vector3.new(3, 13, 3)
+local built = OverlapParams.new()
+built.FilterType = Enum.RaycastFilterType.Include
+built.MaxParts = 1
+
+local function isCovered(x: number, y: number, z: number): boolean
+	return #Workspace:GetPartBoundsInBox(CFrame.new(x, y + ROOM.Y / 2 - 0.5, z), ROOM, built) > 0
+end
+
+-- The map and the player's own rocket site. Looked up again now and then, because
+-- they load late.
+local function findBuilt()
+	local places: { Instance } = {}
+	for _, name in { "Map", "MyRocket" } do
+		local place = Workspace:FindFirstChild(name)
+		if place then
+			table.insert(places, place)
+		end
+	end
+	built.FilterDescendantsInstances = places
+end
+
 local function bit(
 	parent: Instance,
 	size: Vector3,
@@ -507,7 +531,7 @@ local function makePatch(cx: number, cz: number, nearY: number): Patch?
 		return nil -- not loaded yet: try again later
 	end
 	patch.Y = hit.Position.Y
-	if hit.Normal.Y > 0.75 then
+	if hit.Normal.Y > 0.75 and not isCovered(x, patch.Y, z) then
 		local at = CFrame.lookAt(hit.Position, hit.Position + hit.Normal)
 			* CFrame.Angles(math.rad(-90), 0, 0)
 			* CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
@@ -552,14 +576,19 @@ function GroundCoverController.init()
 		return a.Distance < b.Distance
 	end)
 
-	local elapsed = 0
+	local elapsed, sinceLook = 0, math.huge
 	local lastKey: string? = nil -- where the crater check left off
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt
 		if elapsed < 0.1 then
 			return
 		end
+		sinceLook += elapsed
 		elapsed = 0
+		if sinceLook > 5 then
+			sinceLook = 0
+			findBuilt()
+		end
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
 			return
@@ -592,7 +621,8 @@ function GroundCoverController.init()
 		end
 
 		-- Meteors dig craters: check a few squares each time and regrow any
-		-- whose ground has moved, so nothing floats over a hole.
+		-- whose ground has moved, so nothing floats over a hole. The same goes for squares
+		-- that were built on since (the rocket site grows piece by piece).
 		if lastKey and patches[lastKey] == nil then
 			lastKey = nil
 		end
@@ -604,7 +634,7 @@ function GroundCoverController.init()
 			end
 			if patch.Model then
 				local hit = castDown(patch.X, patch.Z, patch.Y)
-				if hit == nil or math.abs(hit.Position.Y - patch.Y) > 0.5 then
+				if hit == nil or math.abs(hit.Position.Y - patch.Y) > 0.5 or isCovered(patch.X, patch.Y, patch.Z) then
 					lastKey = nil
 					drop(key)
 					break
