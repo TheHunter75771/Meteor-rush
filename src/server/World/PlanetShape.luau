@@ -22,7 +22,7 @@ export type Crater = { X: number, Z: number, Radius: number, Depth: number }
 local EDGE = 132 -- studs of mountains outside the playing field
 PlanetShape.REACH = settings.Radius + EDGE
 PlanetShape.RIVER_LEVEL = -7 -- height of the river's surface
-local RIVER_BED = -11
+local RIVER_BED = -18 -- deep enough to swim
 local STEP = 11 -- height of one step of a mesa, low enough to jump up in low gravity
 
 PlanetShape.flatDistance = Planet.flatDistance
@@ -165,7 +165,7 @@ export type Ground = "Dust" | "Dark" | "Pale" | "Ice" | "Moss" | "Coral" | "Pavi
 -- Layers of different rock, as you see them in a cliff.
 local function layer(x: number, z: number, height: number): Ground
 	local band = (height + math.noise(x / 34, z / 34, settings.Seed + 13) * 9) / 8.5 % 3
-	return if band < 1.15 then "Dark" elseif band < 2.1 then "Dust" else "Pale"
+	return if band < 0.8 then "Dark" elseif band < 2.6 then "Dust" else "Pale"
 end
 
 -- Steps up to a flat top, each one `ledge` studs farther in. Returns the height, and how much of a cliff this is (0 to 1).
@@ -203,7 +203,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 	local height = dunes
 	local fine = math.noise(x / 13, z / 13, seed + 2) -- frays the borders between colors
 	local patch = math.noise(x / 70, z / 70, seed + 9) + fine * 0.14
-	local ground: Ground = if patch > 0.24 then "Pale" elseif patch < -0.26 then "Dark" else "Dust"
+	local ground: Ground = if patch > 0.24 then "Pale" else "Dust"
 	-- Moss and coral sand also turn up in the open.
 	local life = math.noise(x / 88, z / 88, seed + 31) + fine * 0.16
 	if life > 0.34 then
@@ -222,7 +222,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 			if d < 0.36 and crater.Radius > 30 then
 				ground = "Ice"
 			elseif d < 0.86 then
-				ground = "Dark"
+				ground = "Dust"
 			elseif d < 1.16 then
 				ground = "Pale"
 			end
@@ -257,7 +257,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		if name == "Forest" then
 			height *= 1 - 0.45 * calm
 			if inside + wobble > 0 then
-				ground = if fine > 0.24 then "Dark" else "Moss"
+				ground = if fine > 0.24 then "Dust" else "Moss"
 			end
 		elseif name == "Pools" then
 			height *= 1 - 0.75 * calm
@@ -287,7 +287,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 	if flat < 26 then
 		height *= smooth(flat / 26)
 		if flat < 2 + fine * 5 then -- trodden bare, with sand blown over it
-			ground = if patch > 0.1 then "Pale" elseif patch > -0.12 then "Dust" else "Dark"
+			ground = if patch > 0.1 then "Pale" else "Dust"
 		end
 	end
 
@@ -311,7 +311,7 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		if rise > 12 then
 			ground = layer(x, z, height)
 		elseif rise > 3 then
-			ground = if fine > 0.08 then "Dark" else "Dust"
+			ground = "Dust"
 		end
 	end
 
@@ -327,9 +327,9 @@ function PlanetShape.at(x: number, z: number): (number, Ground)
 		if away > settings.Radius then
 			land += 34 * smooth((bank - 8) / 8) * smooth((40 - bank) / 20) -- the cliff of the fall
 		end
-		height = RIVER_BED + (land - RIVER_BED) * smooth(bank / (if away > settings.Radius - 16 then 8 else 13))
+		height = RIVER_BED + (land - RIVER_BED) * smooth((bank + 7) / (if away > settings.Radius - 16 then 15 else 20))
 		if bank < 9 then
-			ground = "Dark"
+			ground = "Dust"
 		elseif bank < 19 + fine * 16 and trail > 0 and away < settings.Radius - 12 and ground ~= "Paving" then
 			ground = "Moss"
 		end

@@ -25,15 +25,15 @@ local WATER = THICK + PlanetShape.RIVER_LEVEL -- the river's surface, from the b
 local M = Enum.Material
 local MATERIALS: { [PlanetShape.Ground]: Enum.Material } = {
 	Dust = M.Slate,
-	Dark = M.Asphalt,
+	Dark = M.Concrete, -- breaks into large flat faces, so it is only used for cliffs
 	Pale = M.Salt,
 	Ice = M.Glacier,
-	Moss = M.Concrete,
+	Moss = M.Asphalt,
 	Coral = M.Ice,
 	Paving = M.Brick,
 }
 -- What a fresh crater is lined with, for MeteorService.
-PlanetTerrain.Scorched = M.Asphalt
+PlanetTerrain.Scorched = M.Concrete
 PlanetTerrain.Molten = M.Glacier
 
 local function setColors()

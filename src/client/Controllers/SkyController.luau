@@ -90,7 +90,7 @@ local SPACE_HOUR = 16
 local SPACE_LIGHT = Color3.fromRGB(52, 58, 80)
 local inSpace = false
 local redraw: (() -> ())? = nil
-local planetLook: Look? = nil
+local planetLook: Config.WorldLook? = nil
 local planetHour = 0
 
 function SkyController.setSpace(on: boolean)
@@ -267,9 +267,9 @@ function SkyController.init()
 			Lighting.ClockTime = planetHour
 			Lighting.Brightness = there.Brightness
 			lightShade(there.OutdoorAmbient)
-			Lighting.ExposureCompensation = 0
+			Lighting.ExposureCompensation = there.Exposure or 0
 			Lighting.ShadowSoftness = softness
-			tint.Saturation = 0.08
+			tint.Saturation = there.Saturation or 0
 			tint.Contrast = 0
 			if atmosphere and atmosphere:IsA("Atmosphere") then
 				atmosphere.Density = there.AtmosphereDensity
