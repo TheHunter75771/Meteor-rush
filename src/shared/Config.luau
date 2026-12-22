@@ -2189,7 +2189,7 @@ Config.Swing = {
 	-- The uploaded swing animation, like "rbxassetid://123456". Blank = Studio
 	-- builds a temporary one from src/shared/Animations/PickaxeSwing, which
 	-- only works in Studio. See "Publishing the swing animation" in README.md.
-	AnimationId = "",
+	AnimationId = "rbxassetid://98375591990370",
 	AnimationLength = 0.6, -- seconds the animation file lasts at normal speed
 	-- A swing lasts this share of the pickaxe's cooldown, so holding MINE
 	-- chains swings back to back. Faster picks swing faster.
