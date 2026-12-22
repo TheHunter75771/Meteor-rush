@@ -292,13 +292,13 @@ OAK = {
     "low": 1,
     "trunk": 7.5, "radius": 0.95, "depth": 3, "thin": 0.66, "bend": 0.2, "up": 0.17, "split": [6, 4, 3],
     "tilt": (0.7, 1.15), "shorter": (0.56, 0.74), "roots": 6,
-    "leaves": 2300, "leaf": 0.86, "spread": 2.2, "long": 1.75, "sunny": 0.3,
+    "leaves": 2650, "leaf": 0.76, "spread": 2.2, "long": 1.75, "sunny": 0.3,
 }  # fmt: skip
 BIRCH = {
     "low": 2,
     "trunk": 11, "radius": 0.5, "depth": 3, "thin": 0.6, "bend": 0.12, "up": 0.16, "split": [8, 3, 3],
     "tilt": (0.55, 0.95), "shorter": (0.34, 0.46), "roots": 4,
-    "leaves": 1500, "leaf": 0.66, "spread": 1.6, "long": 1.6, "sunny": 0.22,
+    "leaves": 1750, "leaf": 0.6, "spread": 1.6, "long": 1.6, "sunny": 0.22,
 }  # fmt: skip
 
 
@@ -320,7 +320,7 @@ def pine(name, height, width, whorls):
     for w in range(whorls):
         t = 0.13 + 0.85 * (w / (whorls - 1)) ** 0.92
         reach = width / 2 * (1 - t) ** 0.8 * rng.uniform(0.86, 1.1) + 0.35
-        count = max(4, round(8 - 4 * t))
+        count = max(4, round(8.4 - 4 * t))
         for k in range(count):
             a = w * 1.9 + k / count * math.tau + rng.uniform(-0.25, 0.25)
             out = (math.cos(a), 0, math.sin(a))
@@ -334,30 +334,43 @@ def pine(name, height, width, whorls):
                 y = droop * size * u + 0.3 * size * u * u
                 joints.append(add(add(start, out, size * u), (0, y, 0)))
             if t < 0.75:
-                wood.tube(joints[:4], [height * 0.0045, height * 0.0035, height * 0.0025, 0.03], 3)
+                wood.tube([joints[0], joints[1], joints[3]], [height * 0.0045, height * 0.0035, 0.03], 3)
             side = (-out[2], 0, out[0])
-            # Sprays of needles down both sides of the branch, like a feather.
-            for i in range(1, 5):
-                here, before = joints[i], joints[i - 1]
-                along = unit(sub(here, before))
-                u = i / 4
+
+            def along_branch(u):
+                spot = min(3.999, u * 4)
+                j = int(spot)
+                return add(joints[j], sub(joints[j + 1], joints[j]), spot - j)
+
+            # Twigs of needles side by side down the branch, like a feather: long near
+            # the trunk, short at the tip, so the branch has a fine, toothed edge.
+            twigs = max(6, round(6 + size * 0.95))
+            for i in range(twigs):
+                u = 0.1 + 0.88 * (i + rng.uniform(-0.3, 0.3) * (0 < i < twigs - 1)) / (twigs - 1)
+                here = along_branch(u)
+                back, ahead = along_branch(u - 0.55 / twigs), along_branch(min(1, u + 0.55 / twigs))
                 for s in (-1, 1):
-                    span = size * (0.5 - 0.3 * u) + 0.25
-                    tip = add(add(add(before, along, span * 0.95), side, s * span), (0, -span * 0.3, 0))
-                    edge = add(add(before, side, s * span * 0.5), (0, -span * 0.28, 0))
-                    normal = unit(add(add((0, 0.85, 0), out, 0.55), anywhere(rng), 0.22))
-                    mesh = sun if i >= 3 and rng.random() < 0.35 + t * 0.6 else shade
-                    mesh.leaf([before, edge, tip, here], normal)
-                    # A second, steeper spray fills the gap underneath.
-                    low = add(add(before, side, s * span * 0.55), (0, -span * 0.75, 0))
-                    shade.leaf([before, low, here], unit(add(out, (0, 0.15, 0))))
-            end = add(joints[4], unit(sub(joints[4], joints[3])), 0.3 * size + 0.2)
-            sun.leaf([joints[4], add(joints[3], side, 0.28 * size), end, add(joints[3], side, -0.28 * size)], (out[0], 0.9, out[2]))
+                    span = (size * 0.56 * (1 - u) ** 0.75 + 0.42) * rng.uniform(0.75, 1.2)
+                    reach_out = add(add(here, side, s * span), sub(joints[4], joints[2]), span * 0.28 / size)
+                    tip = add(reach_out, (0, -span * rng.uniform(0.04, 0.36), 0))
+                    normal = unit(add(add((0, 0.9, 0), out, 0.5), anywhere(rng), 0.3))
+                    mesh = sun if u > 0.42 and rng.random() < 0.35 + t * 0.6 else shade
+                    mesh.leaf([back, tip, ahead], normal)
+                    # A smaller one droops underneath, so you can't see through.
+                    sag = span * rng.uniform(0.22, 0.5)
+                    low = add(add(here, side, s * span * rng.uniform(0.35, 0.7)), sub(joints[4], joints[2]), sag * 0.5 / size)
+                    shade.leaf([back, add(low, (0, -sag, 0)), ahead], unit(add(mul(normal, 0.5), out, 0.6)))
+            end = add(joints[4], unit(sub(joints[4], joints[3])), 0.16 * size + 0.35)
+            sun.leaf([add(joints[4], side, 0.16), end, add(joints[4], side, -0.16)], (out[0], 0.9, out[2]))
     top = trunk_at(1)
-    for k in range(5):
+    for k in range(7):
         a = k * GOLDEN
         out = (math.cos(a), 0, math.sin(a))
-        sun.leaf([add(top, out, 0.45), add(top, (0, 1.6, 0)), add(top, (0, -0.8, 0))], (out[0], 0.6, out[2]))
+        foot = add(top, (0, -1.6 + 0.26 * k, 0))
+        sun.leaf([foot, add(add(foot, out, 0.75), (0, 0.7, 0)), add(foot, (0, 0.5, 0))], (out[0], 0.6, out[2]))
+    for a in (0, 1.05, 2.1):
+        out = (math.cos(a) * 0.1, 0, math.sin(a) * 0.1)
+        sun.leaf([add(add(top, out), (0, -0.8, 0)), add(top, (0, 1.5, 0)), add(add(top, out, -1), (0, -0.8, 0))], (out[2], 0.4, out[0]))
     reach = max(max(abs(p[0]), abs(p[2])) for p in wood.points + shade.points + sun.points) + 0.1
     for part, mesh in (("Wood", wood), ("Shade", shade), ("Sun", sun)):
         mesh.anchor(reach)
@@ -468,6 +481,72 @@ def flowers(name, count, spread, petals, petal, tall):
     for part, mesh in (("Stems", stems), ("Petals", heads), ("Hearts", hearts)):
         mesh.anchor(reach)
         save(name + part, mesh)
+
+
+def twigs(name, count):
+    """Dead sticks lying about, each bent, with a fork or two."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for k in range(count):
+        a = rng.uniform(0, math.tau)
+        way, side = (math.cos(a), 0, math.sin(a)), (-math.sin(a), 0, math.cos(a))
+        long, thick = rng.uniform(1.4, 2.8) * (1 - 0.2 * k), rng.uniform(0.05, 0.085)
+        at = (rng.uniform(-0.9, 0.9), thick * 0.7 + 0.05 * k, rng.uniform(-0.9, 0.9))
+        path = []
+        for i in range(5):
+            t = i / 4
+            bend = rng.uniform(-0.09, 0.09) * long
+            path.append(add(add(at, way, (t - 0.5) * long), add(mul(side, bend), (0, rng.uniform(0, 0.09), 0))))
+        mesh.tube(path, [thick * (1 - 0.55 * i / 4) for i in range(5)], 5, 0.12, rng)
+        for i in range(1, 1 + rng.randint(1, 2)):
+            s = rng.choice((-1, 1))
+            out = add(add(mul(way, 0.7), side, s * rng.uniform(0.4, 0.8)), (0, rng.uniform(0.02, 0.35), 0))
+            start = path[i + 1]
+            reach = long * rng.uniform(0.18, 0.34)
+            mesh.tube([start, add(start, out, reach * 0.55), add(start, unit(add(out, way, 0.4)), reach)], [thick * 0.6, thick * 0.45, thick * 0.2], 4)
+    save(name, mesh)
+
+
+def litter(name, leaves, spread):
+    """Fallen leaves lying flat on the forest floor, thick in the middle."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for _ in range(leaves):
+        a, r = rng.uniform(0, math.tau), spread * rng.random() ** 0.7
+        at = (math.cos(a) * r, rng.uniform(0.02, 0.09), math.sin(a) * r)
+        up = unit(add((0, 1, 0), anywhere(rng), 0.38))
+        e, f = frame(up)
+        b, size = rng.uniform(0, math.tau), rng.uniform(0.1, 0.2)
+        along = add(mul(e, math.cos(b)), f, math.sin(b))
+        side = cross(along, up)
+        lift = mul(up, size * 0.2)
+        points = [
+            add(at, along, -size),
+            add(add(add(at, along, -size * 0.35), side, size * 0.5), lift),
+            add(add(add(at, along, size * 0.3), side, size * 0.42), lift),
+            add(at, along, size),
+            add(add(add(at, along, size * 0.3), side, -size * 0.42), lift),
+            add(add(add(at, along, -size * 0.35), side, -size * 0.5), lift),
+        ]
+        mesh.leaf(points, up)
+    save(name, mesh)
+
+
+def clover(name, plants, spread):
+    """A mat of clover: three round leaflets on each short stalk."""
+    rng = seeded(name)
+    mesh = Mesh()
+    for _ in range(plants):
+        a, r = rng.uniform(0, math.tau), spread * rng.random() ** 0.6
+        top = (math.cos(a) * r, rng.uniform(0.14, 0.42) * (1.15 - r / spread * 0.6), math.sin(a) * r)
+        size, turn = rng.uniform(0.11, 0.19), rng.uniform(0, math.tau)
+        for k in range(3):
+            b = turn + k * math.tau / 3
+            out, side = (math.cos(b), 0, math.sin(b)), (-math.sin(b), 0, math.cos(b))
+            far = add(add(top, out, size * 1.5), (0, -size * 0.25, 0))
+            wide = add(add(top, out, size), (0, size * 0.18, 0))
+            mesh.leaf([top, add(wide, side, size * 0.62), far, add(wide, side, -size * 0.62)], unit(add((0, 1, 0), out, 0.3)))
+    save(name, mesh)
 
 
 # --- Rocks and stones ------------------------------------------------------------------
@@ -1315,16 +1394,16 @@ def main():
         leafy(f"Oak{k}", OAK)
     for k in range(1, 3):
         leafy(f"Birch{k}", BIRCH)
-    pine("Pine1", 26, 13, 15)
-    pine("Pine2", 26, 11, 16)
-    pine("Pine3", 26, 15, 14)
+    pine("Pine1", 26, 13, 19)
+    pine("Pine2", 26, 11, 21)
+    pine("Pine3", 26, 15, 18)
     bush("Bush1", 420)
     bush("Bush2", 420)
     fern("Fern1", 9)
     fern("Fern2", 11)
-    grass("Grass1", 40, 1.5, 0.85, 0.05)
-    grass("Grass2", 56, 1.0, 1.2, 0.05)
-    grass("Grass3", 36, 2.4, 0.7, 0.045)
+    grass("Grass1", 58, 1.5, 0.85, 0.034)
+    grass("Grass2", 76, 1.0, 1.2, 0.034)
+    grass("Grass3", 50, 2.4, 0.7, 0.032)
     flowers("Daisy", 7, 1.1, 9, 0.34, 1.3)
     flowers("Poppy", 6, 1.2, 5, 0.4, 1.7)
     rock("Rock1", (6, 4.6, 5), 9, 0.05)
@@ -1357,6 +1436,10 @@ def main():
     churn("FoamChurn", 10)
     for k in range(1, 4):
         puddle(f"Puddle{k}", 1.05 + 0.12 * k)
+    for k in range(1, 3):
+        twigs(f"Twigs{k}", 1 + k)
+        litter(f"Litter{k}", 72, 2.6)
+        clover(f"Clover{k}", 46, 1.7)
     drift_leaf("DriftLeaf1", 0.56, [0.03, 0.12, 0.1, 0.2, 0.15, 0.21, 0.13, 0.12, 0.05, 0])
     drift_leaf("DriftLeaf2", 0.5, [0.02, 0.09, 0.13, 0.15, 0.15, 0.13, 0.1, 0.06, 0.03, 0])
     drift_leaf("DriftPetal", 0.3, [0.02, 0.05, 0.08, 0.11, 0.12, 0.12, 0.11, 0.08, 0.05, 0.01])

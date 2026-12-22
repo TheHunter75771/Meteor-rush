@@ -41,14 +41,14 @@ local SKY_LOOKS: { [string]: SkyLook } = {
 		Contrast = 0,
 	},
 	Warning = {
-		Tint = Color3.fromRGB(255, 190, 180),
-		Saturation = 0.15,
-		Contrast = 0.1,
+		Tint = Color3.fromRGB(255, 226, 212),
+		Saturation = 0.04,
+		Contrast = 0.03,
 	},
 	Active = {
-		Tint = Color3.fromRGB(255, 170, 190),
-		Saturation = 0.3,
-		Contrast = 0.15,
+		Tint = Color3.fromRGB(255, 218, 200),
+		Saturation = 0.08,
+		Contrast = 0.04,
 	},
 }
 

@@ -54,9 +54,18 @@ end
 
 -- Air color during a meteor shower and the warning before it.
 local SHOWER_AIR: { [string]: { Color: Color3, Decay: Color3, Density: number } } = {
-	Warning = { Color = Color3.fromRGB(220, 80, 60), Decay = Color3.fromRGB(140, 30, 30), Density = 0.4 },
-	Active = { Color = Color3.fromRGB(230, 60, 110), Decay = Color3.fromRGB(110, 20, 90), Density = 0.42 },
+	Warning = { Color = Color3.fromRGB(214, 128, 92), Decay = Color3.fromRGB(140, 66, 48), Density = 0.34 },
+	Active = { Color = Color3.fromRGB(222, 108, 72), Decay = Color3.fromRGB(126, 48, 44), Density = 0.36 },
 }
+
+-- Light that reaches places which can't see the sky (deep woods, rooms), as a share
+-- of the light outside. Without it they are pitch black.
+local SHADE_LIGHT = 0.62
+
+local function lightShade(outside: Color3)
+	Lighting.OutdoorAmbient = outside
+	Lighting.Ambient = Color3.new():Lerp(outside, SHADE_LIGHT)
+end
 
 local AURORA_LIGHT = Color3.fromRGB(70, 150, 132)
 
@@ -241,9 +250,10 @@ function SkyController.init()
 		if inSpace then
 			Lighting.ClockTime = SPACE_HOUR
 			Lighting.Brightness = 3
-			Lighting.OutdoorAmbient = SPACE_LIGHT
+			lightShade(SPACE_LIGHT)
 			Lighting.ExposureCompensation = 0
 			tint.Saturation = 0
+			tint.Contrast = 0
 			if atmosphere and atmosphere:IsA("Atmosphere") then
 				atmosphere.Density = 0
 				atmosphere.Haze = 0
@@ -256,10 +266,11 @@ function SkyController.init()
 		if there then
 			Lighting.ClockTime = planetHour
 			Lighting.Brightness = there.Brightness
-			Lighting.OutdoorAmbient = there.OutdoorAmbient
+			lightShade(there.OutdoorAmbient)
 			Lighting.ExposureCompensation = 0
 			Lighting.ShadowSoftness = softness
 			tint.Saturation = 0.08
+			tint.Contrast = 0
 			if atmosphere and atmosphere:IsA("Atmosphere") then
 				atmosphere.Density = there.AtmosphereDensity
 				atmosphere.Haze = there.AtmosphereHaze
@@ -313,8 +324,11 @@ function SkyController.init()
 		local phase = getText("ShowerPhase", "Idle")
 		showerAir = SHOWER_AIR[phase] or showerAir
 		shower = approach(shower, if SHOWER_AIR[phase] then 1 else 0, dt, 3)
-		look.AtmosphereColor = look.AtmosphereColor:Lerp(showerAir.Color, shower)
-		look.AtmosphereDecay = look.AtmosphereDecay:Lerp(showerAir.Decay, shower)
+		-- The burning sky glows more quietly at night, so it doesn't look like neon.
+		local ember = showerAir.Color:Lerp(Color3.new(), darkness * 0.5)
+		local emberFar = showerAir.Decay:Lerp(Color3.new(), darkness * 0.45)
+		look.AtmosphereColor = look.AtmosphereColor:Lerp(ember, shower * 0.85)
+		look.AtmosphereDecay = look.AtmosphereDecay:Lerp(emberFar, shower * 0.85)
 		look.AtmosphereDensity += (showerAir.Density - look.AtmosphereDensity) * shower
 
 		-- Northern lights clear the sky and color the land a little.
@@ -325,11 +339,12 @@ function SkyController.init()
 
 		Lighting.ClockTime = hour
 		Lighting.Brightness = look.Brightness
-		Lighting.OutdoorAmbient = look.OutdoorAmbient
+		lightShade(look.OutdoorAmbient)
 		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog, shade * 0.6)
 		-- Your eyes get used to the dark: gloomy days and nights are shown a little brighter.
-		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.1 * darkness
+		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.45 * darkness
 		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
+		tint.Contrast = -0.08 * darkness -- keeps shapes visible in the dark
 		if atmosphere and atmosphere:IsA("Atmosphere") then
 			atmosphere.Density = math.min(look.AtmosphereDensity, 0.6)
 			atmosphere.Haze = look.AtmosphereHaze

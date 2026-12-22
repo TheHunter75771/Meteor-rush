@@ -121,6 +121,10 @@ local HOLDS: { [string]: number } = {
 	FlowerHeads = 0.5,
 	BoxBlooms = 0.4,
 	TroughBlooms = 0.4,
+	Litter1 = 0.85,
+	Litter2 = 0.85,
+	Twigs1 = 0.6,
+	Twigs2 = 0.6,
 	Mushrooms1Caps = 0.5,
 	Mushrooms2Caps = 0.5,
 	-- The sunlit top of a tree holds the snow, the leaves in its shade stay darker.
