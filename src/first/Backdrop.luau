@@ -175,7 +175,7 @@ function Backdrop.create(parent: Instance, scale: number): Backdrop
 	shade.AnchorPoint = Vector2.new(0, 1)
 	shade.Position = UDim2.fromScale(0, 1)
 	shade.Size = UDim2.fromScale(1, 0.42)
-	shade.BackgroundColor3 = Color3.fromRGB(16, 8, 40)
+	shade.BackgroundColor3 = Color3.fromRGB(8, 9, 16)
 	shade.BorderSizePixel = 0
 	shade.Parent = parent
 	local fade = Instance.new("UIGradient")

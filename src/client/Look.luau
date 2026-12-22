@@ -139,15 +139,13 @@ export type SceneOptions = {
 	Rays: boolean?, -- soft light beams, for rare things
 	Stars: number?,
 	Seed: number?, -- other stars for every seed
-	Radius: number?, -- of the corners
 }
 
 -- A night sky over a dark floor, in the color of what is on show. Put the 3D picture
 -- in its Frame.
 function Look.scene(parent: Instance, size: Vector2, at: Vector2, options: SceneOptions): Scene
 	local panel = Look.box("Scene", UDim2.fromOffset(size.X, size.Y), UDim2.fromOffset(at.X, at.Y), WHITE, parent)
-	Ui.corner(panel, options.Radius or 16)
-	Ui.stroke(panel, Ui.Colors.Outline, 3)
+	Ui.well(panel)
 	local sky = Instance.new("UIGradient")
 	sky.Rotation = 90
 	sky.Parent = panel
