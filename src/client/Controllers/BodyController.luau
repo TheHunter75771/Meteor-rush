@@ -314,7 +314,8 @@ end
 
 -- How far the sole turns to the slope, and how high that puts the ankle.
 local function planFoot(foot: Foot, rig: BodyRig.Rig, ground: number): BodyRig.FootPlan
-	local axis = Vector3.yAxis:Cross(foot.Normal)
+	local up = Vector3.yAxis
+	local axis = up:Cross(foot.Normal)
 	local angle = math.min(math.asin(math.clamp(axis.Magnitude, 0, 1)), math.rad(settings.MaxTilt)) * ground
 	local tilt = if angle > 1e-3 then CFrame.fromAxisAngle(axis.Unit, angle) else CFrame.identity
 	return { Rise = foot.Rise * ground + rig.Ankle * (1 / math.cos(angle) - 1), Tilt = tilt }
