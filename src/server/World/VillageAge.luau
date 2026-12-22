@@ -21,6 +21,7 @@ local STREAK = Color3.fromRGB(104, 94, 78)
 local CRACK = Color3.fromRGB(74, 66, 56)
 local MOSS = Color3.fromRGB(94, 112, 54)
 
+local OVER = CFrame.new(0, 0, -0.04) -- in front of the weathered plaster
 local PATCHES = { "", "B", "C" } -- shapes of the bare spots
 
 local VillageAge = {}
@@ -32,9 +33,25 @@ local function stain(part: MeshPart?, clearness: number)
 	end
 end
 
+-- Stained and faded plaster over a whole wall. `face` is the middle of the wall's
+-- bottom edge, with -Z pointing away from the wall. `low` is for a ground floor.
+function VillageAge.plaster(parent: Instance, face: CFrame, width: number, height: number, color: Color3, low: boolean)
+	local count = math.max(1, math.round(width / AGE.PlasterWidth))
+	for i = 1, count do
+		local at = face * CFrame.new((i - (count + 1) / 2) * width / count, 0, 0)
+		local size = Vector3.new(width / count / 20, height / 10, 1)
+		local piece = if low then "PlasterLow" else "PlasterHigh"
+		stain(Meshes.place(parent, piece, at, color, Enum.Material.Plaster, size), 0)
+	end
+end
+
 -- Damp along the foot of a wall. `face` is the middle of the wall's bottom edge,
 -- with -Z pointing away from the wall.
+-- Weathered plaster comes with its own.
 function VillageAge.damp(parent: Instance, face: CFrame, width: number, random: Random)
+	if Meshes.has("PlasterLow") then
+		return
+	end
 	local count = math.max(1, math.round(width / 9))
 	for i = 1, count do
 		local at = face * CFrame.new((i - (count + 1) / 2) * width / count, 0, 0)
@@ -46,11 +63,11 @@ end
 -- Rain streaks hanging down from `at`, as wide as the sill above them.
 function VillageAge.streaks(parent: Instance, at: CFrame, width: number)
 	local size = Vector3.new(width / 4, 0.85, 1)
-	stain(Meshes.place(parent, "Streaks", at, STREAK, Enum.Material.Plaster, size), AGE.StreakClearness)
+	stain(Meshes.place(parent, "Streaks", at * OVER, STREAK, Enum.Material.Plaster, size), AGE.StreakClearness)
 end
 
 local function crack(parent: Instance, at: CFrame, size: Vector3)
-	stain(Meshes.place(parent, "Cracks", at, CRACK, Enum.Material.Plaster, size), 0)
+	stain(Meshes.place(parent, "Cracks", at * OVER, CRACK, Enum.Material.Plaster, size), 0)
 end
 
 -- A crack running up from a top corner of some windows, where real walls give way

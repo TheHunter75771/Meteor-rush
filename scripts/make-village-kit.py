@@ -20,6 +20,7 @@ import random
 from pathlib import Path
 
 import bpy  # noqa: F401  first: it makes bmesh and mathutils importable
+import numpy as np
 from mathutils import Matrix, Vector, noise
 
 HERE = Path(__file__).resolve().parent
@@ -2026,6 +2027,24 @@ def Damp(m, r):  # a stain along the foot of a wall, 8 wide, up to 3 tall, in la
         damp_sheet(m, r, 8, low, low + 1.0 - i * 0.08, -0.02 - i * 0.008, 24)
 
 
+def plaster(m, r):  # weathered plaster, 20 wide, 10 tall, up from the origin, wall at z = 0 (all its detail is painted)
+    across, up = 52, 18
+    points = [((i / across - 0.5) * 20, j / up * 10, -0.04) for j in range(up + 1) for i in range(across + 1)]
+    row = across + 1
+    m.faces(points, [(j * row + i, (j + 1) * row + i, (j + 1) * row + i + 1, j * row + i + 1)
+                     for j in range(up) for i in range(across)])
+
+
+@piece
+def PlasterLow(m, r):  # a ground floor: splashed and damp at the foot
+    plaster(m, r)
+
+
+@piece
+def PlasterHigh(m, r):  # an upper floor
+    plaster(m, r)
+
+
 @piece
 def Streaks(m, r):  # rain streaks under a sill or a beam, 4 wide, hang 3.4 down from the origin, wall at z = 0
     for i in range(13):
@@ -2065,6 +2084,30 @@ PETALS = dict(tone=0.26, tint=0.1, blotch=0.1, size=0.5, reach=0.6, shadow=0.85)
 CLOTH = dict(tone=0.12, tint=0.04, blotch=0.16, size=0.9, reach=0.8)
 METAL = dict(tone=0.12, blotch=0.26, size=0.5, worn=0.2, reach=0.7)
 FOOD = dict(tone=0.24, tint=0.14, blotch=0.16, size=0.3, reach=0.6)
+def weathered(low):
+    """Stains for a sheet of plaster. Both ends of a sheet look the same, so sheets join up."""
+    def stains(points, normals):
+        x, y = points[:, 0], points[:, 1]
+        # Bending the sheet into a ring makes its two ends meet.
+        turn = x / 20 * math.tau
+        ring = np.stack([np.sin(turn) * 3.2, y, np.cos(turn) * 3.2], axis=1)
+        seed = 3 if low else 8
+        light = 1 - 0.3 * np.clip(paint.mix(ring, 2.6, seed) * 2.2 - 0.75, 0, 1)
+        light *= 0.94 + 0.12 * paint.blotches(ring, 0.8, seed + 4)
+        # Rain runs down from the beam above, in narrow lines of different lengths.
+        run = paint.blotches(ring * (2.6, 0.12, 2.6), 1.0, seed + 7)
+        light *= 1 - 0.34 * np.clip(run * 2.4 - 1.1, 0, 1) * np.clip((y - 2.5) / 7, 0, 1)
+        light *= 1 - 0.26 * np.clip((y - 9) / 1, 0, 1)  # soot and shade under the beam
+        warm = 0.1 * paint.blotches(ring, 3.4, seed + 11)
+        if low:
+            edge = 1.0 + 2.6 * paint.mix(ring, 1.9, seed + 13)
+            wet = np.clip((edge - y) / 1.5, 0, 1)
+            light *= 1 - 0.42 * wet
+            warm += 0.12 * wet
+        return light[:, None] * np.stack([1 + 0 * warm, 1 - warm * 0.4, 1 - warm], axis=1)
+    return stains
+
+
 PAINTS = [
     (("LanternGlass", "LightBulbs", "MeteorCracks", "MeteorCrystals", "SteelPickGlow", "ObsidianPickGlow",
       "MagmaPickGlow", "FrostPickGlow", "VoidPickGlow", "StarforgedPickGlow", "Damp", "Streaks", "PaperInk", "Cracks"), None),
@@ -2082,6 +2125,8 @@ PAINTS = [
       "Wheel", "Stall", "Tray", "Sign", "Tool", "Firewood", "LogSeat", "Basket", "LampPost", "MillSail"), WOOD),
     (("FruitHeap", "BreadHeap", "Pumpkin", "Cabbage", "Books", "WallJars", "ClothBolts", "FoldedCloth", "GemHeap"),
      FOOD),
+    (("PlasterLow",), dict(shadow=0, tone=0, blotch=0, extra=weathered(True))),
+    (("PlasterHigh",), dict(shadow=0, tone=0, blotch=0, extra=weathered(False))),
     (("Papers",), dict(tone=0.34, tint=0.07, blotch=0.3, size=0.7, reach=0.4)),
 ]
 
