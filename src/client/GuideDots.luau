@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -41,6 +42,8 @@ local lastTarget = Vector3.zero -- still used while the trail fades out
 local lastFrom = Vector3.zero
 local nextLookup = 1
 local rayParams = RaycastParams.new()
+local trees: { Vector3 } = {} -- the feet of the trees nearby
+local treesAt = -math.huge
 
 -- A glow without a hard edge. Neon parts looked like flat discs up close, and a
 -- soft picture would need an upload, so it is a few circles that add up.
@@ -120,6 +123,43 @@ local function groundBelow(at: Vector3, near: number, feet: number): number
 	return if hit then hit.Position.Y else feet
 end
 
+local function findTrees(from: Vector3)
+	treesAt = os.clock()
+	table.clear(trees)
+	for _, tree in CollectionService:GetTagged("SwayTree") do
+		if tree:IsA("Model") then
+			local foot = tree:GetPivot().Position
+			if ((foot - from) * FLAT).Magnitude < Config.Guide.Length + Config.Guide.TreeReach then
+				table.insert(trees, foot)
+			end
+		end
+	end
+end
+
+-- How close the straight line from `eye` to `spot` comes to a standing pole at `pole`, seen from above.
+function GuideDots.passes(eye: Vector3, spot: Vector3, pole: Vector3): number
+	local line = (spot - eye) * FLAT
+	local toPole = (pole - eye) * FLAT
+	local along = math.clamp(toPole:Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
+	return (toPole - line * along).Magnitude
+end
+
+-- Fir branches hang down to the ground and hid most of the trail in the woods.
+-- Dots behind branches are drawn over them, but never over a trunk, a wall, a
+-- hill or your own character.
+local function behindBranches(eye: Vector3, spot: Vector3, body: Vector3): boolean
+	local guide = Config.Guide
+	if GuideDots.passes(eye, spot, body) < guide.BodyWidth then
+		return false
+	end
+	for _, foot in trees do
+		if GuideDots.passes(eye, spot, foot) < guide.TreeReach then
+			return Workspace:Raycast(eye, spot - eye, rayParams) == nil
+		end
+	end
+	return false
+end
+
 local function forgetGround()
 	for _, dot in dots do
 		dot.Ground = nil
@@ -162,11 +202,17 @@ local function step(dt: number)
 		forgetGround() -- just teleported: the old heights mean nothing here
 	end
 	lastFrom = from
+	if os.clock() - treesAt > guide.TreeEvery then
+		findTrees(from)
+	end
 
 	-- A few dots look for the ground each frame; the others keep what they know.
 	for _ = 1, math.min(guide.LookupsPerFrame, #dots) do
 		local dot = dots[nextLookup]
 		dot.Ground = if dot.Ground then groundBelow(from + direction * dot.Along, dot.Ground, feet) else nil
+		if dot.Glow.Enabled then
+			dot.Glow.AlwaysOnTop = behindBranches(eye, dot.Spot.Position, from)
+		end
 		nextLookup = nextLookup % #dots + 1
 	end
 
