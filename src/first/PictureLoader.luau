@@ -5,7 +5,7 @@
 	Roblox only fetches a picture once something shows it. By then the whole world is
 	downloading too, and on a phone the icons came in last: buttons stood blank for a
 	long time. So they are asked for here, before the world has arrived, in the order
-	the player gets to see them. MainMenu waits a moment for the first ones.
+	the player gets to see them. The loading page waits for the first ones (see MainMenu).
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -86,12 +86,9 @@ function PictureLoader.start()
 	end)
 end
 
--- Waits for the first pictures, but never longer than `limit` seconds.
-function PictureLoader.waitForFirst(limit: number)
-	local giveUpAt = os.clock() + limit
-	while not firstReady and os.clock() < giveUpAt do
-		task.wait()
-	end
+-- Whether the first pictures have arrived.
+function PictureLoader.isReady(): boolean
+	return firstReady
 end
 
 return PictureLoader

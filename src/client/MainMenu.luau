@@ -25,6 +25,7 @@ local Look = require(script.Parent.Look)
 local MenuHero = require(script.Parent.MenuHero)
 local Ui = require(script.Parent.Ui)
 local UiSound = require(script.Parent.UiSound)
+local WorldLoader = require(script.Parent.WorldLoader)
 local LoadingScreen = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("LoadingScreen"))
 local Logo = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("Logo"))
 local PictureLoader = require(ReplicatedFirst:WaitForChild("Loading"):WaitForChild("PictureLoader"))
@@ -105,7 +106,7 @@ local function play(slot: number)
 	busy = true
 	SettingsController.close()
 	LoadingScreen.show()
-	LoadingScreen.setStage(`Opening save {slot}`, 0.7)
+	LoadingScreen.setStage(`Opening save {slot}`, 0.2)
 	local ok, message = ask("Play", slot)
 	busy = false
 	if ok then
@@ -707,10 +708,24 @@ end
 
 -- ------------------------------------------------------------------------------------
 
+-- Hands the camera to the character.
+local function stopCamera()
+	if cameraStep == nil then
+		return
+	end
+	cameraStep:Disconnect()
+	cameraStep = nil
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+	end
+end
+
 -- Waits until the server has built the world and loaded the player's saves.
 function MainMenu.waitForWorld()
 	LoadingScreen.show()
-	LoadingScreen.setStage("Getting the world ready", 0.9)
+	LoadingScreen.setStage("Getting the world ready", 0.3)
 	setRobloxUi(false)
 	Ui.setFocused(true)
 	local started = os.clock()
@@ -725,13 +740,14 @@ function MainMenu.waitForWorld()
 			coroutine.yield() -- for good: nothing in the game works without the server
 		end
 		if os.clock() - started > SLOW_LOAD then
-			LoadingScreen.setStage("Still opening your saves, hang on", 0.95)
+			LoadingScreen.setStage("Still opening your saves, hang on", 0.35)
 		end
 		task.wait(0.1)
 	end
 end
 
--- Shows the menu, and waits until the player has picked a save and stands in the world.
+-- Shows the menu, and waits until the player has picked a save and stands in a world that is
+-- really there.
 function MainMenu.run()
 	local screen = Ui.getTitleScreen()
 	screen.IgnoreGuiInset = true -- level with Roblox's own buttons
@@ -748,15 +764,31 @@ function MainMenu.run()
 		task.wait(1)
 	end
 	startCamera()
-	task.spawn(MenuHero.show)
+	local heroReady = false
+	task.spawn(function()
+		MenuHero.show()
+		heroReady = true
+	end)
 	refresh()
-	LoadingScreen.setStage("Unpacking the pictures", 0.98)
-	PictureLoader.waitForFirst(Config.Menu.PictureWait)
+	WorldLoader.wait({
+		Name = "Village",
+		Stage = "Loading the village",
+		From = 0.35,
+		Center = function()
+			return Vector3.new(0, MenuHero.ground(), 0)
+		end,
+		Radius = Config.Loading.VillageRadius,
+		Streamed = "VillageStreamed",
+		Limit = Config.Loading.VillageWait,
+		Ready = function()
+			return heroReady and PictureLoader.isReady()
+		end,
+	})
 	LoadingScreen.hide()
 	while not picked do
 		task.wait()
 	end
-	LoadingScreen.setStage("Landing at your base", 0.95)
+	LoadingScreen.setStage("Landing at your base", 0.25)
 
 	while player:GetAttribute("DataLoaded") ~= true do
 		player:GetAttributeChangedSignal("DataLoaded"):Wait()
@@ -765,6 +797,20 @@ function MainMenu.run()
 	while player.Character == nil and os.clock() - started < SPAWN_TIMEOUT do
 		task.wait(0.1)
 	end
+	stopCamera() -- so what the player will see is what gets drawn first
+	MenuHero.hide()
+	WorldLoader.wait({
+		Name = "Base",
+		Stage = "Landing at your base",
+		From = 0.25,
+		Center = function()
+			local character = player.Character
+			return if character then character:GetPivot().Position else Vector3.zero
+		end,
+		Radius = Config.Loading.BaseRadius,
+		Streamed = "BaseStreamed",
+		Limit = Config.Loading.BaseWait,
+	})
 	task.delay(GIVE_UP, MainMenu.finish)
 end
 
@@ -774,24 +820,17 @@ function MainMenu.finish()
 		return
 	end
 	finished = true
-	if cameraStep then
-		cameraStep:Disconnect()
-		cameraStep = nil
-	end
+	stopCamera()
 	MenuHero.hide()
 	for _, picture in pictures do
 		picture.clear()
-	end
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CameraType = Enum.CameraType.Custom
-		camera.FieldOfView = 70
 	end
 	Ui.getTitleScreen().Enabled = false
 	setRobloxUi(true)
 	task.wait(SETTLE_TIME)
 	Ui.setFocused(false)
 	LoadingScreen.hide()
+	task.spawn(ask, "Landed", nil)
 end
 
 return MainMenu

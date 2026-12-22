@@ -261,7 +261,16 @@ Config.Menu = {
 	Fov = 55,
 	SwayDegrees = 1.6, -- the camera drifts this far to each side
 	SwayTime = 22, -- seconds for one full drift
-	PictureWait = 8, -- seconds the loading page may stay up for button pictures that are still on their way
+}
+
+-- The loading page: it stays up until the world around you is there (see WorldLoader).
+Config.Loading = {
+	VillageRadius = 160, -- studs around the village square that must be there before the menu opens
+	VillageWait = 25, -- seconds at most
+	BaseRadius = 130, -- studs around you that must be there before you can play
+	BaseWait = 15, -- seconds at most
+	Stall = 8, -- seconds without anything new after which it stops waiting
+	Together = 24, -- how many models and pictures are fetched at the same time
 }
 
 -- Shop zoom-in: how the camera shows off pickaxes and backpacks (looks only).
@@ -967,7 +976,8 @@ Config.Quests = {
 
 Config.FirstSteps = {
 	RadioDelay = 1.5, -- seconds before a radio quest pays out and the next one starts
-	MeteorDelay = 1.5, -- seconds after spawning before the first meteor falls
+	MeteorDelay = 1.5, -- seconds after the loading page is gone before the first meteor falls
+	LandingWait = 30, -- seconds it waits at most for that page to go
 	MeteorHealth = 60, -- enough ore for the first two backpacks (25 ore each)
 	MeteorSpread = 25, -- degrees to either side of straight out from the plot's back gate
 	MeteorRange = 45, -- it lands at most this many studs farther out than it has to
