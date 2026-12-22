@@ -89,6 +89,10 @@ Config.Mining = {
 	Range = 12,
 	-- Extra grace (seconds) on the swing cooldown to forgive network lag.
 	CooldownTolerance = 0.08,
+	-- Lucky hits: now and then a swing goes much deeper. A meteor still holds the
+	-- same amount of ore, so this makes mining livelier, not richer.
+	LuckyChance = 0.05, -- chance per swing (0 = off)
+	LuckyPower = 3, -- times the damage
 }
 
 -- Refinery -------------------------------------------------------------------
@@ -158,11 +162,13 @@ export type BuildingPiece = {
 Config.Building = {
 	BonusPerPiece = 3, -- % more Coins for each piece (until a rebirth)
 	ButtonsShown = 3, -- how many building buttons stand on the floor at a time
-	-- A new piece falls from this high up (studs). Each part takes DropTime seconds,
-	-- and the highest parts start DropSpread seconds after the lowest.
-	DropHeight = 14,
-	DropTime = 0.7,
-	DropSpread = 0.6,
+	-- The parts of a new piece fly in from this high up and this far out (studs).
+	-- Each part takes DropTime seconds, and the highest parts start DropSpread
+	-- seconds after the lowest.
+	DropHeight = 12,
+	DropSide = 12,
+	DropTime = 1.1,
+	DropSpread = 0.7,
 	Pieces = {
 		{ Id = "Fence", DisplayName = "Fence and gate", Price = 100 },
 		{ Id = "Frame", DisplayName = "Steel frame", Price = 250 },
@@ -674,7 +680,7 @@ Config.Village = {
 
 -- Mining drones --------------------------------------------------------------------
 -- Drones mine meteors on their own. Rebirths unlock them, and players then buy them
--- with Coins on a step-on button in front of the warehouse. They pay Coins, don't use
+-- with Coins on a step-on button beside their plot. They pay Coins, don't use
 -- up the meteor, stay through rebirths and are never sold for Robux.
 
 export type DroneUpgradeConfig = {
@@ -690,7 +696,7 @@ Config.Drones = {
 	-- Coins for the first drone, the second and so on (one entry per drone). The rebirth
 	-- discount applies, so right after rebirths 3 to 6 they cost 85k, 240k, 750k and 1.75M.
 	Prices = { 100000, 300000, 1000000, 2500000 },
-	-- Bought with Coins at the Drone Bay on the plot. They work on all of a player's
+	-- Bought with Coins at the Drone Bay beside the plot. They work on all of a player's
 	-- drones and stay through rebirths. Each level adds PerLevel; Prices has one entry per level.
 	Upgrades = {
 		-- share of the refinery's income, on top of Share below
@@ -724,6 +730,9 @@ Config.Drones = {
 	MinFlightTime = 5, -- seconds, even for a meteor right by the base
 	CruiseHeight = 55, -- studs they climb above the lower end of a flight (the refinery roof is about 45 high)
 	DrillTime = 9, -- seconds spent on a meteor
+	HopperSpeed = 15, -- studs per second between the back door and the hopper
+	DropTime = 2, -- seconds above the hopper while the ore falls in
+	HomeTime = 4.5, -- seconds from the back door to the landing pad
 	DockTime = 8, -- seconds of rest on the landing pad between two trips
 	WaitTime = 5, -- seconds before looking again when there is no meteor
 	MaxTripTime = 90, -- seconds away after which a drone whose meteor broke goes home
@@ -738,9 +747,19 @@ Config.Drones = {
 	HumVolume = 0.12, -- loudness right next to one (0 = silent)
 }
 
+-- Free Coins ----------------------------------------------------------------------
+-- Offline earnings, the daily streak and codes pay in minutes of the player's own
+-- refinery income. A new player can't keep even the first refinery busy, so this
+-- keeps those rewards small until they have earned a lot of Coins themselves.
+
+Config.FreeCoins = {
+	EarnedPercent = 1, -- one minute of a free reward is worth at most this % of all the Coins the player earned by playing
+	MinPerMinute = 10, -- and at least this many Coins, so someone brand new still gets something
+}
+
 -- Offline earnings ---------------------------------------------------------------
 -- The refinery keeps making some Coins while a player is away. Paid in minutes of
--- their own refinery's income, so it stays worth coming back for.
+-- their own refinery's income (see FreeCoins), so it stays worth coming back for.
 
 Config.Offline = {
 	MinutesPerHour = 2, -- minutes of refinery income for each hour away
@@ -803,6 +822,10 @@ Config.Quests = {
 		Elder3 = { Amount = 100, Coins = 75 },
 		Elder4 = { Coins = 100 },
 		Elder5 = { Amount = 4, Coins = 150, Title = "Stargazer" },
+		Ring1 = { Amount = 60, Coins = 300 },
+		Ring2 = { Coins = 300 },
+		Ring3 = { Amount = 10, Coins = 400 },
+		Ring4 = { Coins = 500, Title = "Ringfinder" }, -- finding the ring wakes the rebirth gate
 		Smith1 = { Amount = 8, Coins = 250 },
 		Smith2 = { Coins = 200 },
 		Smith3 = { Amount = 250, Coins = 400 },
@@ -866,12 +889,12 @@ Config.FirstSteps = {
 Config.Rebirth = {
 	FirstCost = 50000, -- Coins for the first rebirth
 	CostGrowth = 3, -- each one costs this many times the one before
-	Max = 10, -- most rebirths a player can have (the gate on the plot has a light for each)
+	Max = 10, -- most rebirths a player can have (the gate has a light for each)
 	-- Buffs per rebirth, all in percent. They add up: 3 rebirths = 3 times these.
 	CoinBonus = 50, -- more Coins from refined ore
 	SpeedBonus = 10, -- faster mining and a faster refinery
 	Discount = 5, -- cheaper pickaxes, backpacks, beacons, machines and building pieces (not the rocket)
-	-- In Studio a rebirth is free, and the save goes back to how it was the next
+	-- In Studio the gate is awake and a rebirth is free, and the save goes back to how it was the next
 	-- time the player joins. false = same rules as the live game.
 	StudioTest = true,
 }
@@ -1023,6 +1046,7 @@ Config.Planet = {
 	Spires = 26,
 	Arches = 5,
 	Boulders = 80,
+	RockFalls = 26, -- heaps of rock at the foot of the mountains
 	Plants = 110,
 	Vents = 10,
 	FloatingRocks = 16,
@@ -1087,14 +1111,31 @@ Config.Planet = {
 	Look = {
 		ClockTime = 20.5, -- night, so the stars show and the moon lights the ground
 		Brightness = 2.6,
-		OutdoorAmbient = Color3.fromRGB(128, 108, 168),
-		AtmosphereDensity = 0.27,
-		AtmosphereHaze = 1.5,
+		OutdoorAmbient = Color3.fromRGB(100, 98, 126),
+		AtmosphereDensity = 0.32,
+		AtmosphereHaze = 1.8,
 		AtmosphereGlare = 0.2,
-		AtmosphereColor = Color3.fromRGB(150, 104, 200),
-		AtmosphereDecay = Color3.fromRGB(74, 44, 128),
+		AtmosphereColor = Color3.fromRGB(142, 122, 160),
+		AtmosphereDecay = Color3.fromRGB(62, 56, 100),
 		Clouds = 0,
 	},
+	-- The river and the lake, on the device of whoever is there.
+	Water = {
+		Color = Color3.fromRGB(16, 84, 96),
+		Clearness = 0.72, -- 1 = you see straight to the bottom
+		Shine = 0.75, -- how much the sky mirrors in it (0 to 1)
+		Waves = 0.14, -- wave size (0 to 1)
+	},
+	-- The color of each kind of ground (PlanetShape says where it is).
+	GroundColors = {
+		Dust = Color3.fromRGB(122, 107, 116),
+		Dark = Color3.fromRGB(72, 65, 78),
+		Pale = Color3.fromRGB(172, 157, 154),
+		Ice = Color3.fromRGB(92, 158, 168),
+		Moss = Color3.fromRGB(62, 92, 82),
+		Coral = Color3.fromRGB(158, 108, 102),
+		Paving = Color3.fromRGB(136, 128, 130),
+	} :: { [string]: Color3 },
 	WindVolume = 0.35, -- the low wind you hear there
 }
 
@@ -1978,7 +2019,17 @@ Config.Effects = {
 	ShardsPerHit = 7, -- rock shards that burst out of the spot you hit
 	MaxCracksPerMeteor = 8, -- glowing impact marks left on a meteor (cracks: Config.Cracks)
 	HitShake = 0.12, -- studs of camera kick on your own hits (0 = off)
+	HitPitchRise = 0.45, -- how much higher a hit sounds on a meteor that is about to break (0 = always the same)
+	LuckyVolume = 0.5, -- loudness of the bell on a lucky hit
 	CoinPopMinInterval = 0.9, -- seconds between "+Coins" pop-ups at your refinery
+}
+
+-- The cards that celebrate a finished quest or a new find (client/Moments) -------
+
+Config.Moments = {
+	RewardTime = 2.4, -- seconds the card for a finished quest stays
+	Confetti = 26, -- paper pieces around it (0 = none)
+	Volume = 0.5, -- loudness of the fanfare and of the sound for a new find
 }
 
 -- Meteor damage (cracks, hit marks, crumbling; only looks, see MeteorDamage) ---
@@ -2069,6 +2120,14 @@ Config.AmbientVolume = {
 	Birds = 0.2,
 	Crickets = 0.8,
 	Stream = 0.1, -- right next to the water
+}
+
+-- How see-through bought pieces are while they fly into place (see client/FlyIn).
+-- AppearBy and SolidFrom are parts of the way: 0 = start, 1 = in place.
+Config.FlyIn = {
+	Ghost = 0.72, -- 0 = solid, 1 = invisible
+	AppearBy = 0.15,
+	SolidFrom = 0.55,
 }
 
 -- The coin notes when you buy something, and the knock when a new piece lands.

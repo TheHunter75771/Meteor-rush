@@ -107,25 +107,39 @@ RefineryLayout.PieceButtons = {
 	Rooftop = Vector2.new(24, -65),
 } :: { [string]: Vector2 }
 
--- The rebirth gate: in the corner of the front yard, beside the right-hand door.
-RefineryLayout.RebirthGate = Vector2.new(49, RefineryLayout.YardFrontZ + 6.6)
+-- The Drone Bay: a deck of its own on the ground beside the plot, just around the corner
+-- from the back gate. Its -Z looks away from the warehouse. PlotSpots keeps the ground
+-- under it level and free of meteors and trees.
+RefineryLayout.DroneDeck = { Length = 32, Depth = 12, Z = 36 } -- along the plot, out from it, its middle
+RefineryLayout.DroneBay = CFrame.new(-64.6, -0.35, RefineryLayout.DroneDeck.Z) * CFrame.Angles(0, math.rad(90), 0)
 
--- The Drone Bay: on the hatched spot between the two front doors.
-RefineryLayout.DroneBay = Vector2.new(0, RefineryLayout.YardFrontZ + 7.6)
-
--- One landing pad per drone, in a row in front of the Drone Bay's board. Four fit
--- between the front doors.
+-- One landing pad per drone, in a row in front of the Drone Bay's board.
 RefineryLayout.DronePadSpacing = 7.2
-RefineryLayout.DronePadZ = RefineryLayout.DroneBay.Y - 2.2
 RefineryLayout.DronePadTop = 0.6
 
--- Keepsakes from the traveling merchant stand on the other side of the front yard.
+-- Where a drone brings its ore, all from the zero point. It comes down behind the back
+-- gate (each drone in its own lane), flies in through the back door and lets go of the
+-- ore above the edge of the hopper, below the chute.
+RefineryLayout.DroneDoor = Vector3.new(0, 13, 68)
+RefineryLayout.DroneLane = 7
+RefineryLayout.DroneDrop = Vector3.new(0, 15.9, RefineryLayout.HopperZ + 4.2)
+RefineryLayout.DroneOreEnd = Vector3.new(0, RefineryLayout.HopperMouthY - 3, RefineryLayout.HopperZ + 1)
+-- On the way back to its pad it goes around the corner of the warehouse, not through it.
+RefineryLayout.DroneCorner = Vector3.new(-66.8, 13, 74)
+
+-- Keepsakes from the traveling merchant stand in the corner of the front yard.
 RefineryLayout.KeepsakeStand = Vector2.new(-49, RefineryLayout.YardFrontZ + 6.4)
 
--- The middle of a drone's landing pad, on the ground, from the zero point.
+-- The middle of a drone's landing pad, on the deck, from the zero point. The first is
+-- the closest to the back gate.
 function RefineryLayout.dronePad(index: number, count: number): CFrame
 	local across = (index - (count + 1) / 2) * RefineryLayout.DronePadSpacing
-	return CFrame.new(across, 0, RefineryLayout.DronePadZ)
+	return RefineryLayout.DroneBay * CFrame.new(across, 0, -2.2)
+end
+
+-- Where that drone waits behind the back gate before it brings its ore in.
+function RefineryLayout.droneDoor(index: number, count: number): Vector3
+	return RefineryLayout.DroneDoor + Vector3.new(((count + 1) / 2 - index) * RefineryLayout.DroneLane, 0, 0)
 end
 
 -- The point everything above is measured from.

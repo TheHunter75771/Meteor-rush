@@ -31,36 +31,29 @@ end
 function HudController.notify(text: string, kind: string?)
 	local color = if kind == "good" then Ui.Colors.Good elseif kind == "bad" then Ui.Colors.Bad else Ui.Colors.Info
 
-	local toast = Instance.new("TextLabel")
+	local toast = Instance.new("Frame")
+	toast.Name = "Toast"
 	toast.Size = UDim2.new(1, 0, 0, 40)
 	toast.BackgroundColor3 = color
-	toast.TextColor3 = Ui.Colors.Text
-	toast.Font = Ui.Font
-	toast.TextScaled = true
-	toast.Text = text
 	toast.Parent = toastFrame
 	Ui.chunky(toast, 20, 3)
-	Ui.outline(toast)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 7)
-	padding.PaddingBottom = UDim.new(0, 7)
-	padding.PaddingLeft = UDim.new(0, 16)
-	padding.PaddingRight = UDim.new(0, 16)
-	padding.Parent = toast
-	-- The padding pushes the rim in too, so push it back out to the edge.
-	local rim = toast:FindFirstChild("Rim")
-	if rim and rim:IsA("Frame") then
-		rim.Size = UDim2.new(1, 32 - 4, 1, 14 - 4)
-	end
+	Ui.label({
+		Name = "Words",
+		Text = text,
+		Size = UDim2.new(1, -32, 0, 28),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = toast,
+	})
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.6
 	pop.Parent = toast
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 	-- Keep at most 3 messages on screen.
-	local toasts: { TextLabel } = {}
+	local toasts: { Frame } = {}
 	for _, child in toastFrame:GetChildren() do
-		if child:IsA("TextLabel") then
+		if child:IsA("Frame") then
 			table.insert(toasts, child)
 		end
 	end
@@ -95,9 +88,17 @@ function HudController.init()
 	local coinsBox = Instance.new("Frame")
 	coinsBox.Name = "Coins"
 	coinsBox.Size = UDim2.new(0, 160, 1, 0)
-	coinsBox.BackgroundColor3 = Ui.Colors.Well
+	coinsBox.BackgroundColor3 = Ui.Colors.Panel
 	coinsBox.Parent = top
 	Ui.chunky(coinsBox, 16, 3)
+	local coinsGlass = Instance.new("Frame")
+	coinsGlass.Name = "Glass"
+	coinsGlass.AnchorPoint = Vector2.new(0, 0.5)
+	coinsGlass.Position = UDim2.new(0, 24, 0.5, 0)
+	coinsGlass.Size = UDim2.new(1, -31, 0, 32)
+	coinsGlass.BackgroundColor3 = Ui.Colors.Well
+	coinsGlass.Parent = coinsBox
+	Ui.well(coinsGlass)
 	Ui.coin({
 		Size = 39,
 		Position = UDim2.new(0, 4, 0.5, 0),
@@ -119,7 +120,7 @@ function HudController.init()
 	bagBox.Name = "Backpack"
 	bagBox.Position = UDim2.fromOffset(173, 0)
 	bagBox.Size = UDim2.new(0, 190, 1, 0)
-	bagBox.BackgroundColor3 = Ui.Colors.Well
+	bagBox.BackgroundColor3 = Ui.Colors.Panel
 	bagBox.Parent = top
 	Ui.chunky(bagBox, 16, 3)
 	-- The bar inside, which fills up as you mine.
@@ -128,17 +129,16 @@ function HudController.init()
 	bagBar.AnchorPoint = Vector2.new(0, 0.5)
 	bagBar.Position = UDim2.new(0, 50, 0.5, 0)
 	bagBar.Size = UDim2.new(1, -62, 0, 29)
-	bagBar.BackgroundColor3 = Ui.Colors.Outline
+	bagBar.BackgroundColor3 = Ui.Colors.Well
 	bagBar.BorderSizePixel = 0
 	bagBar.Parent = bagBox
-	Ui.corner(bagBar, 12)
+	Ui.well(bagBar)
 	local bagFill = Instance.new("Frame")
 	bagFill.Name = "Fill"
 	bagFill.Size = UDim2.fromScale(0, 1)
 	bagFill.BorderSizePixel = 0
 	bagFill.Parent = bagBar
-	Ui.corner(bagFill, 12)
-	Ui.shade(bagFill)
+	Ui.tube(bagFill)
 	-- Marks along the bar, like on a gauge.
 	for i = 1, 4 do
 		local mark = Instance.new("Frame")
@@ -236,7 +236,7 @@ function HudController.init()
 		end
 		wasFull = full
 		bagLabel.Text = if full then "FULL!" else `{Ui.formatNumber(ore)} / {Ui.formatNumber(capacity)} ore`
-		bagFill.BackgroundColor3 = if full then Ui.Colors.Bad else Color3.fromRGB(178, 98, 255)
+		bagFill.BackgroundColor3 = if full then Ui.Colors.Bad else Color3.fromRGB(150, 76, 232)
 		TweenService
 			:Create(bagFill, TweenInfo.new(0.15), { Size = UDim2.fromScale(math.clamp(ore / capacity, 0, 1), 1) })
 			:Play()

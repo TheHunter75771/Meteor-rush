@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Look = require(script.Parent.Parent.Look)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -22,8 +23,9 @@ local player = Players.LocalPlayer
 local WarpController = {}
 
 local WARP_COLOR = Color3.fromRGB(140, 90, 230)
-local WAIT_COLOR = Color3.fromRGB(90, 84, 120)
+local WAIT_COLOR = Color3.fromRGB(92, 100, 116)
 local WIDTH, TOP, ROW, GAP = 320, 72, 60, 10
+local PICTURES: { [string]: string } = { Refinery = "Gear", Village = "Friends", LaunchSite = "Rocket" }
 
 local function canWarp(): boolean
 	local world = player:GetAttribute("World")
@@ -54,21 +56,16 @@ function WarpController.init()
 	panel.Visible = false
 	panel.ZIndex = 10
 	panel.Parent = Ui.getScreen()
-	Ui.chunky(panel, 22, 4)
+	Ui.chunky(panel, 24, 5)
 	Ui.fit(panel)
-	Ui.label({
-		Name = "Title",
-		Text = "Warp to...",
-		Size = UDim2.fromOffset(WIDTH - 100, 34),
-		Position = UDim2.fromOffset(20, 18),
-		Parent = panel,
-	}).TextXAlignment =
-		Enum.TextXAlignment.Left
+	Look.header(panel, "Warp to...", WARP_COLOR, function(props)
+		return Ui.picture("Warp", props, Ui.meteorIcon)
+	end)
 	Ui.button({
 		Name = "Close",
 		Text = "X",
-		Size = UDim2.fromOffset(46, 44),
-		Position = UDim2.new(1, -12, 0, 12),
+		Size = UDim2.fromOffset(50, 50),
+		Position = UDim2.new(1, -12, 0, 10),
 		AnchorPoint = Vector2.new(1, 0),
 		Color = Ui.Colors.Bad,
 		Parent = panel,
@@ -79,9 +76,15 @@ function WarpController.init()
 
 	local rows: { { Button: TextButton, Color: Color3 } } = {}
 	for i, place in places do
-		local row = Ui.button({
+		local row = Look.iconButton({
 			Name = place.Key,
 			Text = place.DisplayName,
+			Icon = function(props)
+				return Ui.picture(PICTURES[place.Key] or "Warp", props, Ui.meteorIcon)
+			end,
+			IconSize = 38,
+			IconAt = 34,
+			TextHeight = 32,
 			Size = UDim2.fromOffset(WIDTH - 40, ROW),
 			Position = UDim2.fromOffset(20, TOP + (i - 1) * (ROW + GAP)),
 			Color = place.Color,
@@ -104,9 +107,9 @@ function WarpController.init()
 		Color = WARP_COLOR,
 		Parent = Ui.getScreen(),
 	})
-	Ui.corner(button, 36)
 	Ui.onTouch(function(touching)
-		button.Position = if touching then UDim2.new(1, -228, 1, -176) else UDim2.new(1, -196, 1, -24)
+		-- On computers it is left of BEAM, above the Coin boosts in the corner.
+		button.Position = if touching then UDim2.new(1, -228, 1, -176) else UDim2.new(1, -200, 1, -138)
 		-- On a phone, messages under the giant meteor bar would cover the menu's title.
 		panel.Position = UDim2.new(0.5, 0, 0.5, if touching then 36 else 0)
 	end)

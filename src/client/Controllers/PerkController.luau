@@ -28,8 +28,8 @@ local player = Players.LocalPlayer
 
 local PerkController = {}
 
-local OFF_COLOR = Color3.fromRGB(90, 84, 120)
-local AUTO_COLOR = Color3.fromRGB(80, 210, 120)
+local OFF_COLOR = Color3.fromRGB(92, 100, 116)
+local AUTO_COLOR = Color3.fromRGB(70, 196, 110)
 local BEAM_COLOR = Color3.fromRGB(40, 170, 150)
 local FRIEND_COLOR = Color3.fromRGB(120, 210, 255)
 local COMMUNITY_COLOR = Color3.fromRGB(255, 205, 60)
@@ -99,7 +99,6 @@ local function buildBeam()
 		Color = BEAM_COLOR,
 		Parent = Ui.getScreen(),
 	})
-	Ui.corner(button, 36)
 	button.Activated:Connect(beam)
 	Ui.onTouch(function(touching)
 		button.Position = if touching then UDim2.new(1, -146, 1, -258) else UDim2.new(1, -112, 1, -138)
@@ -147,8 +146,8 @@ local function boostLabel(
 	local pill = Look.box(name, UDim2.fromOffset(BOOST_WIDTH, 34), UDim2.new(), Ui.Colors.Panel, stack)
 	pill.LayoutOrder = order
 	Ui.chunky(pill, 11, 2)
-	local lamp = Look.box("Lamp", UDim2.fromOffset(28, 26), UDim2.fromOffset(4, 4), Ui.Colors.Outline, pill)
-	Ui.corner(lamp, 8)
+	local lamp = Look.box("Lamp", UDim2.fromOffset(30, 26), UDim2.fromOffset(4, 4), Ui.Colors.Well, pill)
+	Ui.well(lamp, 4)
 	icon({
 		Size = 20,
 		Position = UDim2.fromScale(0.5, 0.5),

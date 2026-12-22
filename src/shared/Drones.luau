@@ -16,9 +16,11 @@ local Drones = {}
 
 Drones.FOLDER = "Drones" -- in Workspace
 
--- Dock: waiting at the base. Out: flying to a meteor. Drill: mining it.
--- Back: carrying the haul home.
-export type Phase = "Dock" | "Out" | "Drill" | "Back"
+-- Dock: resting on its landing pad. Out: flying to a meteor. Drill: mining it.
+-- Back: carrying the ore to the back door, where it waits until the hopper is free.
+-- In: flying in to the hopper. Drop: letting the ore fall in. Leave: flying out again.
+-- Home: around the corner to its pad. Return: straight to its pad, without any ore.
+export type Phase = "Dock" | "Out" | "Drill" | "Back" | "In" | "Drop" | "Leave" | "Home" | "Return"
 
 export type Trip = {
 	Phase: Phase,
@@ -26,6 +28,7 @@ export type Trip = {
 	To: Vector3,
 	StartedAt: number, -- server time
 	Duration: number, -- seconds
+	Via: Vector3?, -- the corner it flies around (Home)
 }
 
 -- Drones a player with this many rebirths may own. How many they did buy is in the
@@ -113,13 +116,25 @@ local function smooth(t: number): number
 	return x * x * (3 - 2 * x)
 end
 
--- Where a drone is at this server time. It climbs first, crosses high above the
--- trees and roofs, then comes down.
+-- Where a drone is at this server time. To and from a meteor it climbs first, crosses
+-- high above the trees and roofs, then comes down.
 function Drones.position(trip: Trip, now: number): Vector3
-	if trip.Phase == "Dock" or trip.Phase == "Drill" then
+	local phase = trip.Phase
+	if phase == "Dock" or phase == "Drill" or phase == "Drop" then
 		return trip.To
 	end
 	local t = math.clamp((now - trip.StartedAt) / math.max(trip.Duration, 0.01), 0, 1)
+	if phase == "In" or phase == "Leave" then
+		return trip.From:Lerp(trip.To, smooth(t))
+	end
+	if phase == "Home" then
+		-- A curve around the corner, then straight down between the other drones.
+		local k = smooth(t / 0.75)
+		local corner = trip.Via or trip.From:Lerp(trip.To, 0.5)
+		local flat = trip.From:Lerp(corner, k):Lerp(corner:Lerp(trip.To, k), k)
+		local down = smooth((t - 0.62) / 0.38)
+		return Vector3.new(flat.X, trip.From.Y + (trip.To.Y - trip.From.Y) * down, flat.Z)
+	end
 	-- Nearly up before it crosses, so it clears the warehouse behind its landing pad.
 	local across = smooth((t - 0.2) / 0.6)
 	local climb = smooth(t / 0.3) * smooth((1 - t) / 0.3)
@@ -130,15 +145,22 @@ function Drones.position(trip: Trip, now: number): Vector3
 	return Vector3.new(flat.X, flat.Y + (top - flat.Y) * climb, flat.Z)
 end
 
+-- True while it has ore hanging under it.
+function Drones.isCarrying(phase: Phase): boolean
+	return phase == "Back" or phase == "In"
+end
+
 -- 0 while it stands on its landing pad, up to 1 in the air.
 function Drones.lift(trip: Trip, now: number): number
+	local t = math.clamp((now - trip.StartedAt) / math.max(trip.Duration, 0.01), 0, 1)
 	if trip.Phase == "Dock" then
 		return 0
-	elseif trip.Phase == "Drill" then
-		return 1
+	elseif trip.Phase == "Out" then
+		return smooth(t / 0.2)
+	elseif trip.Phase == "Home" or trip.Phase == "Return" then
+		return smooth((1 - t) / 0.2)
 	end
-	local t = math.clamp((now - trip.StartedAt) / math.max(trip.Duration, 0.01), 0, 1)
-	return smooth((if trip.Phase == "Out" then t else 1 - t) / 0.2)
+	return 1
 end
 
 return Drones

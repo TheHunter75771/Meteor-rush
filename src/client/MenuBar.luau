@@ -71,23 +71,22 @@ function MenuBar.add(
 		Parent = getRow(),
 	})
 	button.LayoutOrder = props.Order
-	Ui.corner(button, 14)
 	-- The padding is there for text. Without it the icon can sit in the middle.
 	local padding = button:FindFirstChildOfClass("UIPadding")
 	if padding then
 		padding:Destroy()
 	end
 	props.Icon({
-		Size = 35,
-		Position = UDim2.new(0.5, 0, 0, 21),
+		Size = 34,
+		Position = UDim2.new(0.5, 0, 0, 20),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Parent = button,
 	})
 	local label = Ui.label({
 		Name = "Label",
 		Text = props.Label,
-		Size = UDim2.new(1, -2, 0, 20),
-		Position = UDim2.new(0.5, 0, 1, -4),
+		Size = UDim2.new(1, -4, 0, 21),
+		Position = UDim2.new(0.5, 0, 1, -5),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Parent = button,
 	})

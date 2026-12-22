@@ -136,6 +136,7 @@ local PLOT_HOLDS: { [string]: number } = {
 	Floor = 0.6,
 	GateRamp = 0.6,
 	FrontRamp = 0.6,
+	DroneDeck = 0.6,
 }
 local PLANTS: { [Enum.Material]: boolean } = { [M.Grass] = true, [M.LeafyGrass] = true }
 

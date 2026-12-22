@@ -3,6 +3,8 @@
 
 local Controllers = script.Controllers
 
+require(script.Skin).preload()
+
 require(Controllers.SettingsController).init() -- before the save, so the menu can open it
 
 -- The main menu shows the living world, so the scenery starts first. None of it

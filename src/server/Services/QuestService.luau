@@ -26,6 +26,7 @@ local CosmeticService = require(script.Parent.CosmeticService)
 local DataService = require(script.Parent.DataService)
 local StationService = require(script.Parent.StationService)
 local EarthShape = require(script.Parent.Parent.World.EarthShape)
+local RebirthCave = require(script.Parent.Parent.World.RebirthCave)
 
 local QuestService = {}
 
@@ -212,8 +213,7 @@ function settleRadio(player: Player)
 	local changed = false
 	local giver, quest = Quests.radio(data.Quests)
 	if giver and quest and quest.Radio == "Both" and isReady(quest, data) then
-		local _, message = handIn(player, data, giver, quest)
-		Remotes.get().Notify:FireClient(player, `{quest.Title}: {message}`, "good")
+		handIn(player, data, giver, quest) -- the player's screen shows the reward (QuestController)
 		changed = true
 		giver, quest = Quests.radio(data.Quests)
 	end
@@ -256,6 +256,9 @@ end
 
 -- ----------------------------------------------------------------------------------
 
+-- Where Visit goals lead, by name, and how near counts as being there.
+local places: { [string]: { Middle: Vector3, Reach: number } } = {}
+
 -- Visit goals.
 local function checkVisits(player: Player)
 	local data = DataService.getData(player)
@@ -266,14 +269,10 @@ local function checkVisits(player: Player)
 	local found = false
 	for id, counted in data.Quests.Active do
 		local quest = Quests.get(id)
-		local site = if quest
-				and quest.Goal == "Visit"
-				and counted < 1
-			then EarthShape.Sites[quest.Place or ""]
-			else nil
-		if site then
-			local x, z = root.Position.X - site.Spot.x, root.Position.Z - site.Spot.z
-			if math.sqrt(x * x + z * z) <= Config.Quests.VisitDistance then
+		local place = if quest and quest.Goal == "Visit" and counted < 1 then places[quest.Place or ""] else nil
+		if place then
+			local away = (root.Position - place.Middle) * Vector3.new(1, 0, 1)
+			if away.Magnitude <= place.Reach then
 				data.Quests.Active[id] = 1
 				found = true
 			end
@@ -292,8 +291,13 @@ end
 
 function QuestService.init()
 	for name, site in EarthShape.Sites do
-		publishPlace(name, Vector3.new(site.Spot.x, 0, site.Spot.z))
+		local middle = Vector3.new(site.Spot.x, 0, site.Spot.z)
+		places[name] = { Middle = middle, Reach = Config.Quests.VisitDistance }
+		publishPlace(name, middle)
 	end
+	-- The arrow only leads to the waterfall. The cave behind it is for players to find.
+	places.RebirthCave = { Middle = RebirthCave.middle(), Reach = EarthShape.Cave.Reach }
+	publishPlace("RebirthCave", RebirthCave.mouth())
 	for _, counter in CollectionService:GetTagged("ShopStation") do
 		local id = counter:GetAttribute("Station")
 		if typeof(id) == "string" and counter:IsA("BasePart") then

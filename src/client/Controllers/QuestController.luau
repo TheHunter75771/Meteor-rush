@@ -6,6 +6,9 @@
 	  to give you a reward.
 	- The tracker on the left lists your quests, with an arrow that points where
 	  to go. With no quest, it points to the next villager who has one.
+	- When there is room, the last row of the tracker is the next thing to save up
+	  for (Shared/Goals), once a new player has their first pickaxe.
+	- A finished quest that has been paid gets a card with the reward.
 
 	The server keeps the real progress (QuestService) and copies it to the player's
 	"Quests" attribute. TalkController is where quests are taken and handed in.
@@ -20,10 +23,14 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Goals = require(ReplicatedStorage.Shared.Goals)
 local Planet = require(ReplicatedStorage.Shared.Planet)
+local PlotSpots = require(ReplicatedStorage.Shared.PlotSpots)
 local Quests = require(ReplicatedStorage.Shared.Quests)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Shops = require(ReplicatedStorage.Shared.Shops)
 local MiningController = require(script.Parent.MiningController)
+local Moments = require(script.Parent.Parent.Moments)
 local TopBar = require(script.Parent.Parent.TopBar)
 local Ui = require(script.Parent.Parent.Ui)
 
@@ -112,6 +119,11 @@ end
 
 function QuestController.isDone(questId: string): boolean
 	return state.Done[questId] == true
+end
+
+-- Whether this player has woken the rebirth gate.
+function QuestController.isGateOpen(): boolean
+	return Quests.isGateOpen(state, Rebirths.of(player))
 end
 
 -- Runs `callback` whenever quest progress changes.
@@ -252,6 +264,7 @@ type Row = {
 }
 
 local rows: { Row } = {}
+local goalRow: Row? = nil -- the one that shows what to save up for
 
 local function makeRow(parent: Instance, order: number): Row
 	local frame = Instance.new("Frame")
@@ -286,19 +299,19 @@ local function makeRow(parent: Instance, order: number): Row
 
 	local back = Instance.new("Frame")
 	back.Name = "BarBack"
-	back.Size = UDim2.new(1, -181, 0, 10)
-	back.Position = UDim2.fromOffset(27, 57)
-	back.BackgroundColor3 = Ui.Colors.Outline
+	back.Size = UDim2.new(1, -181, 0, 13)
+	back.Position = UDim2.fromOffset(27, 56)
+	back.BackgroundColor3 = Ui.Colors.Well
 	back.BorderSizePixel = 0
 	back.Parent = frame
-	Ui.corner(back, 5)
+	Ui.well(back, 4)
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.Size = UDim2.fromScale(0, 1)
 	bar.BackgroundColor3 = READY_COLOR
 	bar.BorderSizePixel = 0
 	bar.Parent = back
-	Ui.corner(bar, 5)
+	Ui.tube(bar, 3)
 	local count = Ui.label({
 		Name = "Count",
 		Text = "",
@@ -336,6 +349,71 @@ local function makeRow(parent: Instance, order: number): Row
 		bar = bar,
 		count = count,
 	}
+end
+
+-- "a,b,c" from the server, as a set.
+local function ownedSet(name: string): { [string]: boolean }
+	local set: { [string]: boolean } = {}
+	local list = player:GetAttribute(name)
+	if typeof(list) == "string" then
+		for _, id in list:split(",") do
+			set[id] = true
+		end
+	end
+	return set
+end
+
+local function nextGoal(): Goals.Goal?
+	local levels: { [string]: number } = {}
+	for id in Config.Upgrades do
+		local level = player:GetAttribute("Upgrade" .. id)
+		levels[id] = if typeof(level) == "number" then level else 1
+	end
+	return Goals.next({
+		Rebirths = Rebirths.of(player),
+		Upgrades = levels,
+		Pickaxes = ownedSet("OwnedPickaxes"),
+		Building = ownedSet("OwnedPieces"),
+		GateOpen = QuestController.isGateOpen(),
+	})
+end
+
+-- Where a goal is sold, in words and on the map.
+local function goalPlace(goal: Goals.Goal): (string, Vector3?)
+	for _, shop in Shops do
+		if shop.Id == goal.Place then
+			return `at the {shop.DisplayName}`, placeNamed(shop.Id)
+		end
+	end
+	if goal.Place == "Base" then
+		local index = player:GetAttribute("PlotIndex")
+		return "at your base", if typeof(index) == "number" then PlotSpots.center(index) else nil
+	end
+	return "behind the waterfall", placeNamed(goal.Place)
+end
+
+-- Coins change all the time, so this row is filled in again and again.
+local function refreshGoal()
+	local row = goalRow
+	if row == nil then
+		return
+	end
+	local goal = nextGoal()
+	row.frame.Visible = goal ~= nil
+	if goal == nil then
+		row.place = nil
+		return
+	end
+	local coins = player:GetAttribute("Coins")
+	local have = if typeof(coins) == "number" then coins else 0
+	local ready = have >= goal.Price
+	local where, place = goalPlace(goal)
+	row.title.Text = if ready then "You can buy this!" else "Save up for"
+	row.title.TextColor3 = if ready then READY_COLOR else Ui.Colors.Muted
+	row.task.Text = if ready then `{goal.Name}, {where}` else goal.Name
+	row.count.Text = `{Ui.shortNumber(math.min(have, goal.Price))} / {Ui.shortNumber(goal.Price)}`
+	row.bar.Size = UDim2.fromScale(math.clamp(have / goal.Price, 0, 1), 1)
+	row.place = if ready then place else nil -- mining is the way there until then
 end
 
 local function refreshTracker()
@@ -378,6 +456,9 @@ local function refreshTracker()
 		rows[i].frame.Visible = false
 		rows[i].giver, rows[i].quest, rows[i].place = nil, nil, nil
 	end
+	-- Not while the radio is still showing a new player around.
+	goalRow = if Quests.radio(state) == nil then rows[index + 1] else nil
+	refreshGoal()
 end
 
 -- Turns each arrow toward its place, as seen from the camera.
@@ -422,6 +503,7 @@ local function findPlaces()
 			end
 		end
 	end
+	refreshGoal()
 	-- For a new player the beam goes the same way as the arrow.
 	MiningController.setGuide(guide)
 end
@@ -451,12 +533,31 @@ local function buildTracker()
 	end
 end
 
+-- Celebrates the quests that were paid since `before`. `coins` is what a daily quest paid then.
+local function celebrate(before: Quests.State, coins: number)
+	for id in before.Active do
+		local quest = if state.Active[id] == nil then Quests.get(id) else nil
+		if quest == nil or not (state.Done[id] or Quests.isDaily(quest)) then
+			continue
+		end
+		local kicker = "Quest complete!"
+		for _, giver in Quests.Givers do
+			if giver.Line[#giver.Line] == quest then
+				kicker = `{giver.Name}'s story complete!`
+			end
+		end
+		Moments.reward(kicker, quest.Title, Quests.describeReward(quest, coins))
+	end
+end
+
 function QuestController.init()
 	read()
 	buildTracker()
 
 	local function refresh()
+		local before, coins = state, dailyCoins
 		read()
+		celebrate(before, coins)
 		refreshTracker()
 		refreshMarkers()
 		findPlaces()

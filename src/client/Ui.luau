@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Skin = require(script.Parent.Skin)
 
 local Ui = {}
 
@@ -21,27 +22,28 @@ local function setThickness(stroke: UIStroke, thickness: number)
 	stroke.Thickness = math.max(1, thickness * currentScale)
 end
 
+-- Painted steel around dark glass, like the machines in the refinery.
 Ui.Colors = {
-	Panel = Color3.fromRGB(58, 63, 94),
-	PanelLight = Color3.fromRGB(86, 98, 140),
-	Accent = Color3.fromRGB(255, 176, 46),
-	Good = Color3.fromRGB(80, 210, 120),
-	Bad = Color3.fromRGB(235, 80, 80),
-	Info = Color3.fromRGB(74, 164, 255),
+	Panel = Color3.fromRGB(52, 58, 70),
+	PanelLight = Color3.fromRGB(92, 102, 120),
+	Accent = Color3.fromRGB(244, 150, 24),
+	Good = Color3.fromRGB(48, 176, 92),
+	Bad = Color3.fromRGB(214, 58, 54),
+	Info = Color3.fromRGB(44, 134, 226),
 	Text = Color3.new(1, 1, 1),
-	Muted = Color3.fromRGB(205, 212, 255),
-	-- The refinery look: painted steel plates with a bare metal rim.
-	Card = Color3.fromRGB(78, 88, 128),
-	CardDeep = Color3.fromRGB(56, 61, 92),
-	Well = Color3.fromRGB(33, 34, 54), -- sunken boxes inside a card
-	Outline = Color3.fromRGB(17, 16, 30),
-	Steel = Color3.fromRGB(196, 206, 228), -- rims, bolts and frames
-	Hazard = Color3.fromRGB(255, 190, 40), -- with Outline between: warning stripes
-	Gold = Color3.fromRGB(255, 205, 60),
-	Soft = Color3.fromRGB(205, 212, 255), -- quiet text on a card
+	Muted = Color3.fromRGB(190, 200, 216),
+	Card = Color3.fromRGB(74, 82, 98),
+	CardDeep = Color3.fromRGB(56, 62, 76),
+	Well = Color3.fromRGB(15, 19, 27), -- dark glass: sunken boxes for numbers and pictures
+	Outline = Color3.fromRGB(11, 13, 18),
+	Steel = Color3.fromRGB(186, 196, 212), -- rims, bolts and frames
+	Hazard = Color3.fromRGB(250, 178, 26), -- with Outline between: warning stripes
+	Gold = Color3.fromRGB(255, 200, 64),
+	Soft = Color3.fromRGB(196, 206, 222), -- quiet text on a card
 }
 
-Ui.Font = Enum.Font.FredokaOne
+-- The letters on the signs in the world. Narrow, so words stay big in small boxes.
+Ui.Face = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 
 function Ui.corner(parent: Instance, radius: number?)
 	local c = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
@@ -114,13 +116,29 @@ local function hazardStripes(): ColorSequence
 	return ColorSequence.new(points)
 end
 
--- Gives a box the refinery look: round corners, a thick dark outline, brushed
--- steel shading and a metal rim just inside the edge. The rim is a child with
--- ZIndex 0, so it stays under whatever the box holds.
+-- Gives a box the refinery look: scratched paint inside a bare metal rim. Windows
+-- (a thickness of 5) get a heavy bolted frame. All of it sits at ZIndex 0, so it stays
+-- under whatever the box holds. The radius is how round it looks next to other boxes:
+-- steel is squarer than the number says.
 function Ui.chunky(parent: Instance, radius: number?, thickness: number?)
-	local round, edge = radius or 18, thickness or 4
+	local edge = thickness or 4
+	local round = math.clamp((radius or 18) * 0.45, 4, 9)
 	Ui.corner(parent, round)
-	Ui.stroke(parent, Ui.Colors.Outline, edge)
+	Ui.stroke(parent, Ui.Colors.Outline, if edge >= 4 then 2.5 else 2)
+	if Skin.has("UiPlate") then
+		local shade = Instance.new("UIGradient")
+		shade.Color = ColorSequence.new({ gray(0, 1), gray(1, 0.8) })
+		shade.Rotation = 90
+		shade.Parent = parent
+		Skin.paint(parent, math.ceil(round * 0.3))
+		if edge >= 5 then
+			Skin.cover(parent, "UiShadow")
+			Skin.cover(parent, "UiFrame")
+		else
+			Skin.cover(parent, "UiRim", if edge >= 4 then 1.15 elseif edge >= 3 then 1 else 0.8)
+		end
+		return
+	end
 	local shade = Instance.new("UIGradient")
 	shade.Color = BRUSHED
 	shade.Rotation = 105
@@ -142,6 +160,45 @@ function Ui.chunky(parent: Instance, radius: number?, thickness: number?)
 	light.Parent = rim:FindFirstChild("Border")
 end
 
+-- A sunken box behind dark glass, for numbers, pictures and bars.
+function Ui.well(parent: GuiObject, radius: number?)
+	Ui.corner(parent, radius or 6)
+	if Skin.cover(parent, "UiWell") == nil then
+		Ui.stroke(parent, Ui.Colors.Outline, 2)
+	end
+end
+
+-- The filled part of a bar: a lit glass tube in the color of the box.
+function Ui.tube(parent: GuiObject, radius: number?)
+	Ui.corner(parent, radius or 4)
+	if Skin.fill(parent, "UiTube") == nil then
+		Ui.shade(parent)
+	end
+end
+
+-- A soft light around a box that is chosen or wants to be pressed.
+function Ui.glow(parent: GuiObject, color: Color3): GuiObject?
+	local light = Skin.cover(parent, "UiGlow")
+	if light then
+		light.ImageColor3 = color
+	end
+	return light
+end
+
+-- A round soft light behind something on show, `size` as a share of its box.
+function Ui.spot(parent: GuiObject, color: Color3, size: number): GuiObject?
+	local light = Skin.fill(parent, "UiSpot")
+	if light then
+		light.ImageColor3 = color
+		light.ImageTransparency = 0.35
+		light.AnchorPoint = Vector2.new(0.5, 0.5)
+		light.Position = UDim2.fromScale(0.5, 0.5)
+		light.Size = UDim2.fromScale(size, size)
+		light.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	end
+	return light
+end
+
 -- A bolt head, `at` its middle.
 function Ui.bolt(parent: Instance, at: UDim2, size: number?)
 	local bolt = Instance.new("Frame")
@@ -152,6 +209,10 @@ function Ui.bolt(parent: Instance, at: UDim2, size: number?)
 	bolt.BackgroundColor3 = Ui.Colors.Steel
 	bolt.ZIndex = 0
 	bolt.Parent = parent
+	if Skin.fill(bolt, "UiBolt") then
+		bolt.BackgroundTransparency = 1
+		return
+	end
 	Ui.corner(bolt, 9)
 	Ui.stroke(bolt, Ui.Colors.Outline, 1.5)
 	Ui.shade(bolt, 0.45)
@@ -186,8 +247,11 @@ function Ui.hazard(parent: Instance, size: UDim2, position: UDim2, anchor: Vecto
 	strip.BorderSizePixel = 0
 	strip.ZIndex = 0
 	strip.Parent = parent
-	Ui.corner(strip, 4)
+	Ui.corner(strip, 3)
 	Ui.stroke(strip, Ui.Colors.Outline, 2)
+	if size.Y.Offset > 0 and Skin.stripes(strip, size.Y.Offset) then
+		return strip
+	end
 	local stripes = Instance.new("UIGradient")
 	stripes.Color = hazardStripes()
 	stripes.Rotation = 45
@@ -223,6 +287,10 @@ function Ui.coin(props: { Size: number, Position: UDim2, AnchorPoint: Vector2?, 
 	coin.AnchorPoint = props.AnchorPoint or Vector2.zero
 	coin.BackgroundColor3 = Ui.Colors.Gold
 	coin.Parent = props.Parent
+	if Skin.icon(coin, "Coin") then
+		coin.BackgroundTransparency = 1
+		return coin
+	end
 	Ui.corner(coin, props.Size)
 	Ui.stroke(coin, Color3.fromRGB(150, 88, 10), 2)
 	Ui.shade(coin, 0.8)
@@ -279,7 +347,8 @@ end
 
 export type IconProps = { Size: number, Position: UDim2, AnchorPoint: Vector2?, Parent: Instance }
 
-local function iconBox(name: string, props: IconProps): Frame
+-- An empty square for a picture, `true` if the 3D one is in it already.
+function Ui.iconBox(name: string, picture: string, props: IconProps): (Frame, boolean)
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.Size = UDim2.fromOffset(props.Size, props.Size)
@@ -287,11 +356,14 @@ local function iconBox(name: string, props: IconProps): Frame
 	f.AnchorPoint = props.AnchorPoint or Vector2.zero
 	f.BackgroundTransparency = 1
 	f.Parent = props.Parent
-	return f
+	return f, Skin.icon(f, picture) ~= nil
 end
 
 function Ui.bagIcon(props: IconProps): Frame
-	local f = iconBox("BagIcon", props)
+	local f, done = Ui.iconBox("BagIcon", "Bag2", props)
+	if done then
+		return f
+	end
 	shape(f, 0.5, 0.16, 0.34, 0.24, Color3.fromRGB(120, 74, 40))
 	shape(f, 0.5, 0.56, 0.78, 0.76, Color3.fromRGB(206, 128, 66))
 	shape(f, 0.5, 0.36, 0.86, 0.32, Color3.fromRGB(232, 158, 90))
@@ -304,7 +376,10 @@ function Ui.bagIcon(props: IconProps): Frame
 end
 
 function Ui.calendarIcon(props: IconProps): Frame
-	local f = iconBox("CalendarIcon", props)
+	local f, done = Ui.iconBox("CalendarIcon", "Calendar", props)
+	if done then
+		return f
+	end
 	shape(f, 0.5, 0.56, 0.84, 0.76, Color3.fromRGB(255, 250, 240))
 	shape(f, 0.5, 0.28, 0.84, 0.26, Color3.fromRGB(235, 80, 80))
 	shape(f, 0.3, 0.14, 0.1, 0.22, Color3.fromRGB(205, 212, 235))
@@ -314,7 +389,10 @@ function Ui.calendarIcon(props: IconProps): Frame
 end
 
 function Ui.pickIcon(props: IconProps): Frame
-	local f = iconBox("PickIcon", props)
+	local f, done = Ui.iconBox("PickIcon", "PickSteel", props)
+	if done then
+		return f
+	end
 	f.Rotation = 40
 	shape(f, 0.5, 0.56, 0.15, 0.88, Color3.fromRGB(186, 118, 62))
 	local steel = Color3.fromRGB(226, 236, 250)
@@ -325,7 +403,10 @@ function Ui.pickIcon(props: IconProps): Frame
 end
 
 function Ui.gearIcon(props: IconProps): Frame
-	local f = iconBox("GearIcon", props)
+	local f, done = Ui.iconBox("GearIcon", "Gear", props)
+	if done then
+		return f
+	end
 	local steel = Color3.fromRGB(226, 236, 250)
 	for turn = 0, 135, 45 do
 		shape(f, 0.5, 0.5, 0.24, 1, steel, turn)
@@ -336,7 +417,10 @@ function Ui.gearIcon(props: IconProps): Frame
 end
 
 function Ui.meteorIcon(props: IconProps): Frame
-	local f = iconBox("MeteorIcon", props)
+	local f, done = Ui.iconBox("MeteorIcon", "Meteor", props)
+	if done then
+		return f
+	end
 	shape(f, 0.68, 0.24, 0.62, 0.16, Color3.fromRGB(255, 205, 60), -42)
 	shape(f, 0.74, 0.42, 0.46, 0.14, Color3.fromRGB(255, 130, 50), -42)
 	Ui.corner(shape(f, 0.38, 0.62, 0.62, 0.62, Color3.fromRGB(150, 112, 104)), 40)
@@ -346,7 +430,10 @@ function Ui.meteorIcon(props: IconProps): Frame
 end
 
 function Ui.friendsIcon(props: IconProps): Frame
-	local f = iconBox("FriendsIcon", props)
+	local f, done = Ui.iconBox("FriendsIcon", "Friends", props)
+	if done then
+		return f
+	end
 	for side, color in { Color3.fromRGB(90, 160, 255), Color3.fromRGB(120, 220, 255) } do
 		local x = if side == 1 then 0.68 else 0.36
 		Ui.corner(shape(f, x, 0.8, 0.52, 0.4, color), 8)
@@ -356,7 +443,10 @@ function Ui.friendsIcon(props: IconProps): Frame
 end
 
 function Ui.crownIcon(props: IconProps): Frame
-	local f = iconBox("CrownIcon", props)
+	local f, done = Ui.iconBox("CrownIcon", "Crown", props)
+	if done then
+		return f
+	end
 	local gold = Color3.fromRGB(255, 226, 110)
 	shape(f, 0.2, 0.46, 0.26, 0.5, gold, -18)
 	shape(f, 0.8, 0.46, 0.26, 0.5, gold, 18)
@@ -366,7 +456,10 @@ function Ui.crownIcon(props: IconProps): Frame
 end
 
 function Ui.heartIcon(props: IconProps): Frame
-	local f = iconBox("HeartIcon", props)
+	local f, done = Ui.iconBox("HeartIcon", "Heart", props)
+	if done then
+		return f
+	end
 	local red = Color3.fromRGB(255, 96, 120)
 	Ui.corner(shape(f, 0.3, 0.36, 0.48, 0.48, red), 40)
 	Ui.corner(shape(f, 0.7, 0.36, 0.48, 0.48, red), 40)
@@ -375,13 +468,37 @@ function Ui.heartIcon(props: IconProps): Frame
 end
 
 function Ui.radioIcon(props: IconProps): Frame
-	local f = iconBox("RadioIcon", props)
+	local f, done = Ui.iconBox("RadioIcon", "Radio", props)
+	if done then
+		return f
+	end
 	shape(f, 0.8, 0.2, 0.07, 0.44, Color3.fromRGB(205, 212, 255), 14)
 	shape(f, 0.5, 0.63, 0.96, 0.62, Color3.fromRGB(206, 128, 66))
 	Ui.corner(shape(f, 0.32, 0.64, 0.42, 0.42, Color3.fromRGB(70, 52, 60)), 40)
 	shape(f, 0.74, 0.53, 0.28, 0.15, Color3.fromRGB(255, 225, 130))
 	Ui.corner(shape(f, 0.74, 0.78, 0.15, 0.15, Color3.fromRGB(110, 230, 120)), 40)
 	return f
+end
+
+local LINE = 1.2
+
+-- A 3D picture by its name (meshes/pictures/Icon...). `plain` draws something close to
+-- it until that picture is there.
+function Ui.picture(name: string, props: IconProps, plain: ((IconProps) -> Frame)?): Frame
+	if plain and not Skin.has("Icon" .. name) then
+		return plain(props)
+	end
+	return (Ui.iconBox(name .. "Icon", name, props))
+end
+
+-- The pickaxe a player really holds.
+function Ui.pickaxeIcon(id: string, props: IconProps): Frame
+	return Ui.picture("Pick" .. id, props, Ui.pickIcon)
+end
+
+-- The backpack of a level, from 1.
+function Ui.backpackIcon(level: number, props: IconProps): Frame
+	return Ui.picture("Bag" .. level, props, Ui.bagIcon)
 end
 
 function Ui.label(props: {
@@ -399,14 +516,21 @@ function Ui.label(props: {
 	l.Size = props.Size
 	l.Position = props.Position or UDim2.new()
 	l.AnchorPoint = props.AnchorPoint or Vector2.zero
+	-- These letters have more air above and below than others, so a line gets a taller
+	-- box around the same middle.
+	if props.Size.Y.Scale == 0 then
+		local more = props.Size.Y.Offset * (LINE - 1)
+		l.Size += UDim2.fromOffset(0, more)
+		l.Position += UDim2.fromOffset(0, more * (l.AnchorPoint.Y - 0.5))
+	end
 	l.BackgroundTransparency = 1
 	l.TextColor3 = props.Color or Ui.Colors.Text
-	l.Font = Ui.Font
+	l.FontFace = Ui.Face
 	l.TextScaled = true
 	l.Parent = props.Parent
 	-- Small text gets a thinner outline, or it turns to mush on a phone.
 	local small = props.Size.Y.Scale == 0 and props.Size.Y.Offset <= 20
-	Ui.outline(l, if small then 1.2 else 2)
+	Ui.outline(l, if small then 1 else 1.5)
 	return l
 end
 
@@ -466,6 +590,51 @@ local function animateButton(b: TextButton, quiet: boolean?)
 	end
 end
 
+-- The steel of a button lies over its own text, so the words go on a label on top.
+-- Scripts keep changing the button's Text and TextColor3 as always.
+local function buttonWords(b: TextButton)
+	b.TextTransparency = 1
+	local words = Ui.label({
+		Name = "ButtonText",
+		Text = b.Text,
+		Size = UDim2.fromScale(0.86, 0.66),
+		Position = UDim2.fromScale(0.5, 0.45),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = b,
+	})
+	for _, property in { "Text", "TextColor3", "TextScaled", "TextSize" } do
+		b:GetPropertyChangedSignal(property :: any):Connect(function()
+			(words :: any)[property] = (b :: any)[property]
+		end)
+	end
+end
+
+-- A button without the steel picture. The darker lip along the bottom makes it look
+-- thick. It only shades, so changing BackgroundColor3 still recolors the whole button.
+local function drawButton(b: TextButton)
+	Ui.stroke(b, Ui.Colors.Outline, 3)
+	Ui.outline(b)
+	local lip = Instance.new("UIGradient")
+	lip.Rotation = 90
+	lip.Color = ColorSequence.new({
+		gray(0, 1),
+		gray(0.09, 1),
+		gray(0.1, 0.9),
+		gray(0.45, 0.95),
+		gray(0.46, 0.88),
+		gray(0.84, 0.84),
+		gray(0.85, 0.66),
+		gray(1, 0.66),
+	})
+	lip.Parent = b
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.12, 0)
+	padding.PaddingBottom = UDim.new(0.24, 0)
+	padding.PaddingLeft = UDim.new(0.08, 0)
+	padding.PaddingRight = UDim.new(0.08, 0)
+	padding.Parent = b
+end
+
 function Ui.button(
 	props: {
 		Name: string,
@@ -486,34 +655,16 @@ function Ui.button(
 	b.AnchorPoint = props.AnchorPoint or Vector2.zero
 	b.BackgroundColor3 = props.Color or Ui.Colors.Accent
 	b.TextColor3 = Ui.Colors.Text
-	b.Font = Ui.Font
+	b.FontFace = Ui.Face
 	b.TextScaled = true
 	b.AutoButtonColor = true
 	b.Parent = props.Parent
-	Ui.corner(b, 16)
-	Ui.stroke(b, Ui.Colors.Outline, 3)
-	Ui.outline(b)
-	-- A darker lip along the bottom makes the button look thick. It only shades,
-	-- so changing BackgroundColor3 still recolors the whole button.
-	local lip = Instance.new("UIGradient")
-	lip.Rotation = 90
-	lip.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.09, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.1, Color3.new(0.9, 0.9, 0.9)),
-		ColorSequenceKeypoint.new(0.45, Color3.new(0.95, 0.95, 0.95)),
-		ColorSequenceKeypoint.new(0.46, Color3.new(0.88, 0.88, 0.88)),
-		ColorSequenceKeypoint.new(0.84, Color3.new(0.84, 0.84, 0.84)),
-		ColorSequenceKeypoint.new(0.85, Color3.new(0.66, 0.66, 0.66)),
-		ColorSequenceKeypoint.new(1, Color3.new(0.66, 0.66, 0.66)),
-	})
-	lip.Parent = b
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.12, 0)
-	padding.PaddingBottom = UDim.new(0.24, 0)
-	padding.PaddingLeft = UDim.new(0.08, 0)
-	padding.PaddingRight = UDim.new(0.08, 0)
-	padding.Parent = b
+	Ui.corner(b, 8)
+	if Skin.cover(b, "UiButton") then
+		buttonWords(b)
+	else
+		drawButton(b)
+	end
 
 	animateButton(b, props.Quiet)
 	return b
@@ -544,7 +695,7 @@ local CLOSE_INFO = TweenInfo.new(CLOSE_TIME, Enum.EasingStyle.Quad, Enum.EasingD
 local function fitWindow(frame: GuiObject, pop: Pop)
 	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
 	if pop.Fits and gui and gui.AbsoluteSize.Y > 0 then
-		local room = gui.AbsoluteSize / currentScale - Vector2.new(16, 16)
+		local room = gui.AbsoluteSize / currentScale - Vector2.new(24, 24) -- the frame sticks out a little
 		local full = math.min(1, room.X / frame.Size.X.Offset, room.Y / frame.Size.Y.Offset)
 		if full ~= pop.Full then
 			pop.Full = full
@@ -580,6 +731,7 @@ local function rescale()
 		for stroke, thickness in strokes do
 			setThickness(stroke, thickness)
 		end
+		Skin.setScale(currentScale)
 		for frame, pop in pops do
 			fitWindow(frame, pop)
 		end
@@ -659,13 +811,16 @@ function Ui.onScaled(listener: () -> ())
 	table.insert(scaledListeners, listener)
 end
 
--- For every window: bolts on its frame, and keeps it at a fixed size inside the screen, however small that is.
+-- For every window: stripes and bolts on its frame, and a fixed size that still fits
+-- inside the screen, however small that is.
 function Ui.fit(frame: Frame)
 	local gui = frame:FindFirstAncestorOfClass("ScreenGui")
 	assert(gui, "a window must be on a screen before Ui.fit")
 	local pop = getPop(frame)
 	pop.Fits = true
-	Ui.bolts(frame, 13)
+	if not Skin.has("UiFrame") then
+		Ui.bolts(frame, 13)
+	end
 	Ui.topper(frame, 170)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fitWindow(frame, pop)

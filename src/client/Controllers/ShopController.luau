@@ -144,10 +144,10 @@ end
 local ACTIONS: { [string]: { Text: string, Color: Color3 } } = {
 	Buy = { Text = "BUY", Color = Ui.Colors.Good },
 	Short = { Text = "NOT ENOUGH COINS", Color = Ui.Colors.Bad },
-	Equip = { Text = "EQUIP", Color = Color3.fromRGB(64, 156, 255) },
-	InUse = { Text = "EQUIPPED", Color = Color3.fromRGB(120, 122, 168) },
-	Outgrown = { Text = "YOURS IS BIGGER", Color = Color3.fromRGB(120, 122, 168) },
-	Locked = { Text = "LOCKED", Color = Color3.fromRGB(120, 122, 168) },
+	Equip = { Text = "EQUIP", Color = Ui.Colors.Info },
+	InUse = { Text = "EQUIPPED", Color = Color3.fromRGB(104, 112, 130) },
+	Outgrown = { Text = "YOURS IS BIGGER", Color = Color3.fromRGB(104, 112, 130) },
+	Locked = { Text = "LOCKED", Color = Color3.fromRGB(104, 112, 130) },
 }
 
 local TAGS = {
@@ -158,6 +158,28 @@ local TAGS = {
 	Outgrown = "Owned",
 	Locked = "Locked",
 }
+
+-- The pickaxe or backpack itself on its small button, with its number in the corner.
+local function showItem(chip: TextButton, item: ShopItems.Item)
+	if chip:GetAttribute("Shows") == item.Key then
+		return
+	end
+	chip:SetAttribute("Shows", item.Key)
+	local old = chip:FindFirstChild("Picture")
+	if old then
+		old:Destroy()
+	end
+	local props: Ui.IconProps = {
+		Size = CHIP - 8,
+		Position = UDim2.fromScale(0.5, 0.45),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Parent = chip,
+	}
+	local picture = if item.Pickaxe
+		then Ui.pickaxeIcon(item.Pickaxe.Id, props)
+		else Ui.backpackIcon(item.Level or 1, props)
+	picture.Name = "Picture"
+end
 
 local function refresh(animate: boolean)
 	local item = items[index]
@@ -220,6 +242,7 @@ local function refresh(animate: boolean)
 			then Ui.Colors.Gold
 			elseif ShopItems.isOwned(other) then Ui.Colors.Good
 			else Ui.Colors.Card
+		showItem(chip, other)
 		local size = if selected then CHIP + 8 else CHIP
 		chip.Size = UDim2.fromOffset(size, size)
 	end
@@ -458,21 +481,21 @@ local function buildStat(card: Frame, i: number): StatRow
 		Color = Ui.Colors.Well,
 		Parent = card,
 	})
+	Ui.well(row)
 	local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 	local label = text(row, "Label", UDim2.new(0.54, 0, 0, 20), UDim2.fromOffset(12, 6), LEFT, Ui.Colors.Soft)
 	local value = text(row, "Value", UDim2.fromOffset(60, 25), UDim2.new(1, -72, 0, 4), RIGHT)
 	local change = text(row, "Change", UDim2.fromOffset(56, 20), UDim2.new(1, -134, 0, 6), RIGHT)
 	local bar = box({
 		Name = "Bar",
-		Size = UDim2.new(1, -24, 0, 11),
+		Size = UDim2.new(1, -24, 0, 13),
 		Position = UDim2.fromOffset(12, 32),
-		Color = Ui.Colors.Outline,
-		Corner = 7,
+		Color = Color3.fromRGB(38, 44, 56),
 		Parent = row,
 	})
-	local fill =
-		box({ Name = "Fill", Size = UDim2.fromScale(0.5, 1), Color = Ui.Colors.Gold, Corner = 7, Parent = bar })
-	Ui.shade(fill, 0.8)
+	Ui.well(bar, 4)
+	local fill = box({ Name = "Fill", Size = UDim2.fromScale(0.5, 1), Color = Ui.Colors.Gold, Parent = bar })
+	Ui.tube(fill, 3)
 	-- A white mark shows where the one you use now is.
 	local mine = box({
 		Name = "Mine",
@@ -528,8 +551,9 @@ local function buildCard(root: Frame)
 		Color = Ui.Colors.Well,
 		Parent = card,
 	})
+	Ui.well(priceRow)
 	Ui.coin({
-		Size = 30,
+		Size = 34,
 		Position = UDim2.new(0, 14, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Parent = priceRow,
@@ -538,7 +562,7 @@ local function buildCard(root: Frame)
 		priceRow,
 		"Value",
 		UDim2.new(1, -66, 0, 30),
-		UDim2.fromOffset(54, 7),
+		UDim2.fromOffset(58, 7),
 		Enum.TextXAlignment.Left,
 		Ui.Colors.Gold
 	)
@@ -633,12 +657,21 @@ function ShopController.init()
 	for i = 1, most do
 		local chip = Ui.button({
 			Name = "Item" .. i,
-			Text = tostring(i),
+			Text = "",
 			Size = UDim2.fromOffset(CHIP, CHIP),
 			Position = UDim2.fromOffset((i - 0.5) * (CHIP + CHIP_GAP) - CHIP_GAP / 2, CHIP / 2),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Parent = chips,
 		})
+		Ui.label({
+			Name = "Number",
+			Text = tostring(i),
+			Size = UDim2.fromOffset(18, 15),
+			Position = UDim2.new(1, -3, 1, -5),
+			AnchorPoint = Vector2.new(1, 1),
+			Parent = chip,
+		}).ZIndex =
+			2
 		chip.Activated:Connect(function()
 			if isOpen and i ~= index and items[i] then
 				look(i)

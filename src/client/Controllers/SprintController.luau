@@ -129,7 +129,6 @@ local function buildButton()
 		Color = OFF_COLOR,
 		Parent = screen,
 	})
-	Ui.corner(b, 36)
 	b.Activated:Connect(function()
 		toggled = not toggled
 		apply()

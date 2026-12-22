@@ -20,6 +20,7 @@ local BookIcons = require(script.Parent.Parent.BookIcons)
 local BookModels = require(script.Parent.Parent.BookModels)
 local Look = require(script.Parent.Parent.Look)
 local MenuBar = require(script.Parent.Parent.MenuBar)
+local Moments = require(script.Parent.Parent.Moments)
 local Ui = require(script.Parent.Parent.Ui)
 local HudController = require(script.Parent.HudController)
 
@@ -423,9 +424,6 @@ end
 
 -- New finds -----------------------------------------------------------------------
 
-local waiting: { Book.Find } = {}
-local showing = false
-
 local function showCard(find: Book.Find)
 	local rarity = find.Rarity
 	local card = Instance.new("Frame")
@@ -462,6 +460,7 @@ local function showCard(find: Book.Find)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.5
 	pop.Parent = card
+	Moments.sound("Find")
 	TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.wait(CARD_TIME)
 	local shrink =
@@ -486,15 +485,9 @@ local function onFind(id: unknown, count: unknown)
 	if not panel.Visible then
 		entry.setBadge(true)
 	end
-	table.insert(waiting, find)
-	if showing then
-		return
-	end
-	showing = true
-	while #waiting > 0 do
-		showCard(table.remove(waiting, 1) :: Book.Find)
-	end
-	showing = false
+	Moments.queue(function()
+		showCard(find)
+	end)
 end
 
 function BookController.init()

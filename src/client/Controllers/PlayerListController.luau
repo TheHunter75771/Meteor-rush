@@ -37,6 +37,7 @@ type Row = {
 	Rebirths: TextLabel,
 	Coins: TextLabel,
 	Pickaxe: TextLabel,
+	PickSpot: Frame, -- holds a picture of it
 }
 
 local me = Players.LocalPlayer
@@ -56,17 +57,18 @@ local function makeRow(parent: Instance, player: Player): Row
 		player.Name,
 		UDim2.new(1, -4, 0, ROW),
 		UDim2.new(),
-		if mine then Color3.fromRGB(122, 92, 44) else Ui.Colors.Panel,
+		if mine then Color3.fromRGB(128, 92, 30) else Ui.Colors.CardDeep,
 		parent
 	)
 	Ui.chunky(frame, 13, 2)
 	if mine then
 		Ui.stroke(frame, Ui.Colors.Gold, 2)
+		Ui.glow(frame, Ui.Colors.Gold)
 	end
 	-- A strip in the color of the place, down the left side.
 	local medal = Look.box("Strip", UDim2.new(0, 28, 1, -8), UDim2.fromOffset(4, 4), Ui.Colors.CardDeep, frame)
-	Ui.corner(medal, 9)
-	Ui.stroke(medal, Ui.Colors.Outline, 2)
+	Ui.corner(medal, 4)
+	Ui.stroke(medal, Ui.Colors.Outline, 1.5)
 	Ui.shade(medal, 0.6)
 	local crown = Ui.crownIcon({
 		Size = 20,
@@ -87,17 +89,16 @@ local function makeRow(parent: Instance, player: Player): Row
 	face.Name = "Face"
 	face.Size = UDim2.fromOffset(42, 42)
 	face.Position = UDim2.fromOffset(40, 8)
-	face.BackgroundColor3 = Look.Night
+	face.BackgroundColor3 = Ui.Colors.Well
 	face.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=48&h=48`
 	face.Parent = frame
-	Ui.corner(face, 10)
-	Ui.stroke(face, Ui.Colors.Steel, 2)
+	Ui.well(face)
 
 	local name = Look.leftLabel(frame, "PlayerName", Vector2.new(wide - 91 - 84, 24), Vector2.new(91, 6))
 	name.Text = player.DisplayName
 	-- A long name is cut off with dots, not shrunk until nobody can read it.
 	name.TextScaled = false
-	name.TextSize = 19
+	name.TextSize = 23
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	Ui.coin({
 		Size = 22,
@@ -107,11 +108,7 @@ local function makeRow(parent: Instance, player: Player): Row
 	local coins = Look.leftLabel(frame, "Coins", Vector2.new(50, 22), Vector2.new(wide - 55, 7), Ui.Colors.Gold)
 	local rebirths = Look.leftLabel(frame, "Rebirths", Vector2.new(80, 18), Vector2.new(91, 33), Ui.Colors.Soft)
 	local pick = Look.leftLabel(frame, "Pickaxe", Vector2.new(104, 18), Vector2.new(wide - 109, 33))
-	Ui.pickIcon({
-		Size = 18,
-		Position = UDim2.fromOffset(wide - 132, 33),
-		Parent = frame,
-	})
+	local pickSpot = Look.box("PickSpot", UDim2.fromOffset(24, 24), UDim2.fromOffset(wide - 136, 29), nil, frame)
 	return {
 		Frame = frame,
 		Place = place,
@@ -121,6 +118,7 @@ local function makeRow(parent: Instance, player: Player): Row
 		Rebirths = rebirths,
 		Coins = coins,
 		Pickaxe = pick,
+		PickSpot = pickSpot,
 	}
 end
 
@@ -146,7 +144,6 @@ function PlayerListController.init()
 	if padding then
 		padding:Destroy()
 	end
-	Ui.corner(header, 18)
 	Ui.friendsIcon({
 		Size = 28,
 		Position = UDim2.fromOffset(12, 7),
@@ -236,6 +233,11 @@ function PlayerListController.init()
 			local equipped = player:GetAttribute("EquippedPickaxe")
 			local pickaxe = if typeof(equipped) == "string" then Pickaxes.get(equipped) else nil
 			row.Pickaxe.Text = if pickaxe then pickaxe.DisplayName else ""
+			if pickaxe and row.PickSpot:GetAttribute("Shows") ~= pickaxe.Id then
+				row.PickSpot:SetAttribute("Shows", pickaxe.Id)
+				row.PickSpot:ClearAllChildren()
+				Ui.pickaxeIcon(pickaxe.Id, { Size = 24, Position = UDim2.new(), Parent = row.PickSpot })
+			end
 			row.Pickaxe.TextColor3 = if pickaxe then pickaxe.Color:Lerp(Ui.Colors.Text, 0.45) else Ui.Colors.Soft
 			row.Coins.Text = Ui.shortNumber(number(player, "Coins"))
 		end

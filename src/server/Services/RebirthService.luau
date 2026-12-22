@@ -4,39 +4,32 @@
 
 	- Rebirth (RemoteFunction): the client asks, and says how many rebirths it
 	  thinks the player has, so a double tap can't buy two. The server checks the
-	  player is standing at the gate on their own plot and can pay.
+	  player has woken the gate (Quests.isGateOpen), is standing at it and can pay.
 	- What resets is in DataService.startOver. What a rebirth costs and gives is
 	  in Config.Rebirth and Shared/Rebirths.
-	- Shows each owner's rebirths on the gate at their plot.
+	- The gate is in the cave behind the waterfall (World/RebirthCave). Afterwards
+	  the player comes out at their own plot, where there is work to do.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Quests = require(ReplicatedStorage.Shared.Quests)
 local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local DataService = require(script.Parent.DataService)
-local MapService = require(script.Parent.MapService)
 local PlotService = require(script.Parent.PlotService)
 local RefineryService = require(script.Parent.RefineryService)
 local StationService = require(script.Parent.StationService)
 local TycoonService = require(script.Parent.TycoonService)
 local UpgradeService = require(script.Parent.UpgradeService)
-local RebirthBuilder = require(script.Parent.Parent.World.RebirthBuilder)
 
 local RebirthService = {}
 
 local STATION = "RebirthGate"
 local TESTING = Config.Rebirth.StudioTest and RunService:IsStudio()
-
-local function showGate(player: Player)
-	local plot = PlotService.getPlot(player)
-	local data = DataService.getData(player)
-	if plot and data then
-		RebirthBuilder.show(plot, data.Rebirths)
-	end
-end
 
 local function onRebirth(player: Player, count: unknown): (boolean, string)
 	local data = DataService.getData(player)
@@ -47,7 +40,10 @@ local function onRebirth(player: Player, count: unknown): (boolean, string)
 		return false, "That didn't go through. Please try again."
 	end
 	if not StationService.isNear(player, STATION) then
-		return false, "Walk up to the rebirth gate on your plot first."
+		return false, "Walk up to the rebirth gate first."
+	end
+	if not TESTING and not Quests.isGateOpen(data.Quests, data.Rebirths) then
+		return false, "The ring is asleep. Elder Maren knows its story."
 	end
 	local cost = Rebirths.cost(data.Rebirths)
 	if cost == nil then
@@ -64,28 +60,18 @@ local function onRebirth(player: Player, count: unknown): (boolean, string)
 
 	TycoonService.refresh(player)
 	UpgradeService.refresh(player)
-	showGate(player)
+	PlotService.sendHome(player)
 	Remotes.get().Notify:FireAllClients(`{player.DisplayName} reached rebirth {data.Rebirths}!`, "good")
 	return true, `Rebirth {data.Rebirths}!`
 end
 
 function RebirthService.init()
-	for _, plot in MapService.getPlots() do
-		local gate = plot:FindFirstChild("RebirthGate")
-		local pad = gate and gate:FindFirstChild("Pad")
+	for _, gate in CollectionService:GetTagged(STATION) do
+		local pad = gate:FindFirstChild("Pad")
 		if pad and pad:IsA("BasePart") then
-			StationService.register(STATION, pad, function(player)
-				return PlotService.getOwner(plot) == player
-			end)
+			StationService.register(STATION, pad)
 		end
-		RebirthBuilder.show(plot, nil)
-		plot:GetAttributeChangedSignal("OwnerUserId"):Connect(function()
-			if plot:GetAttribute("OwnerUserId") == 0 then
-				RebirthBuilder.show(plot, nil)
-			end
-		end)
 	end
-	DataService.onLoaded(showGate)
 	Remotes.get().Rebirth.OnServerInvoke = onRebirth
 end
 

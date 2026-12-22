@@ -77,6 +77,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Change backpack, storage, speed, smelter or polisher upgrades (levels and prices) | `Config.Upgrades` |
 | Change how fast the refinery belt moves, or how much ore it shows | `Config.Refinery.BeltSpeed` / `MaxBeltOrePerSecond` |
 | Change what the warehouse pieces cost, their order, or their bonus | `Config.Building` |
+| Change how small free Coins (away, daily, codes) stay for new players | `Config.FreeCoins` |
 | Change what players earn while away | `Config.Offline` |
 | Change the daily rewards | `Config.Streak` |
 | Add a code for players to type in | Not in this file: see [Codes](#codes) |
@@ -94,6 +95,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Move a player plot | `Config.Map.PlotSpots` (angle and distance; the land and trails follow) |
 | Change map size or plot size | `Config.Map.ArenaRadius` / `PlotSize` and `PlotLength` |
 | Add or remove trees, flowers, rocks and other nature on Earth | `Config.Earth` (`Density` scales everything; lower it if phones lag) |
+| Change how often lucky hits happen and how strong they are | `Config.Mining.LuckyChance` / `LuckyPower` |
 | Make meteors land closer to or farther from the hub | `Config.Meteor.FarBias` |
 | Move lakes, trails, the river or landmarks | the lists at the top of `src/server/World/EarthShape.luau` |
 | Make days or nights longer, or turn the cycle off | `Config.DayCycle.DayLength` / `NightLength` / `Enabled` (`StudioSpeed` is for testing) |
@@ -112,6 +114,7 @@ Every price, rate and timer is in **`src/shared/Config.luau`**, with a comment o
 | Make holes fill in faster or slower | `Config.Meteor.CraterHealDelay` / `CraterFillTime` |
 | Change meteor health and size range | `Config.Meteor.MinHealth` / `MaxHealth` / `MinSize` / `MaxSize` |
 | Change pickaxe size on the character | `Config.PickaxeScale` |
+| Change the card and confetti for a finished quest | `Config.Moments` |
 | Change the leaderboards (names shown, how often they refresh) | `Config.Leaderboards` |
 | Change how many villagers walk around the village | `Config.Village.VillagerCount` |
 | Make every screen and button bigger or smaller | `Config.Ui` |
@@ -235,9 +238,10 @@ Never rename a quest: players' saves remember them by name.
 
 ## The mining drones
 
-The third rebirth puts the first drone up for sale, on a step-on button in front of the
-warehouse; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
-before that. A drone's painted model, one more for every drone
+The third rebirth puts the first drone up for sale, on a step-on button beside the
+plot, by the back gate; the next three follow at rebirths 4 to 6. Nothing of the drone area shows
+before that. Drones bring their ore to the hopper and rest on that deck; the places are the
+`Drone` lines in `src/shared/RefineryLayout.luau`. A drone's painted model, one more for every drone
 skin, and its moving pieces are in `meshes/drones`: double-click `upload-meshes.cmd`, then
 **Push origin**. Until then a simpler drone stands in.
 
@@ -463,7 +467,7 @@ Players type codes in the Daily rewards window (the calendar button). You add co
 2. The first time, click **Create config**. Name it `Codes`, exactly like that, and choose the type **string**. After that, click **Edit** on it.
 3. Write the codes with commas between them, for example: `LAUNCH 10, STORM 5 2027-01-31`
    - First the code (letters and numbers only).
-   - Then how many minutes of the player's own refinery income it pays (at most 14).
+   - Then how many minutes of the player's own refinery income it pays (at most 14). New players get less: `LAUNCH 10` pays a brand new player 100 Coins.
    - Then, if you like, the last day it works, as year-month-day.
 4. Click **Publish now**. It reaches players within a few minutes.
 

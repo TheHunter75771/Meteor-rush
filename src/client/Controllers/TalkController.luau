@@ -123,7 +123,8 @@ local function request(action: "Accept" | "HandIn", giver: Quests.Giver, after: 
 		HudController.notify("Something went wrong. Please try again.", "bad")
 		return
 	end
-	if typeof(message) == "string" then
+	-- A reward gets its own card (QuestController).
+	if typeof(message) == "string" and not (ok == true and action == "HandIn") then
 		HudController.notify(message, if ok == true then "good" else "bad")
 	end
 	if ok == true and talkingTo == model and model then
@@ -164,8 +165,7 @@ local function talkAboutQuests(giver: Quests.Giver)
 				action = function()
 					request("HandIn", giver, function()
 						-- Worked out here, because the new progress may not have arrived yet.
-						local index = table.find(giver.Line, quest)
-						local nextQuest = if index then giver.Line[index + 1] else nil
+						local nextQuest = Quests.following(giver, quest)
 						if nextQuest then
 							offer(giver, nextQuest)
 						else

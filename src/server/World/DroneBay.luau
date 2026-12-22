@@ -2,7 +2,8 @@
 --[[
 	DroneBay: the landing pads where drones rest, and the control board that upgrades them.
 
-	It stands between the front doors of a warehouse, facing the village. Nothing of it is
+	It is a deck of its own on the ground beside the plot, around the corner from the back
+	gate, facing away from the warehouse. Nothing of it is
 	there until the owner has bought a drone: before that there is only a step-on button,
 	and before the rebirth that unlocks the first drone not even that. Every drone bought
 	adds its landing pad. The board has a row of lights for each upgrade, one per level.
@@ -27,6 +28,7 @@ local add = WorldParts.detail
 local METAL = Enum.Material.Metal
 local PAINT = Enum.Material.SmoothPlastic
 local NEON = Enum.Material.Neon
+local DIAMOND = Enum.Material.DiamondPlate
 local CYLINDER = Enum.PartType.Cylinder
 
 local STEEL = Color3.fromRGB(62, 66, 74)
@@ -45,6 +47,7 @@ DroneBay.Colors = {
 	Battery = Color3.fromRGB(110, 235, 120),
 } :: { [string]: Color3 }
 
+local GROUND = -0.95 -- the ground beside a plot, from the plot's zero point
 local FLAT = CFrame.Angles(0, 0, math.rad(90)) -- lays a cylinder on its end
 
 -- A landing pad: a drum with a ring of light.
@@ -92,6 +95,36 @@ local function buildCharger(bay: Folder, base: CFrame, index: number)
 	for _, side in { -1, 1 } do
 		local cable = foot * CFrame.new(side * 0.8, 0.12, -0.4) * CFrame.Angles(0, math.rad(side * 24), 0)
 		add(bay, "ChargerCable", Vector3.new(1.3, 0.16, 0.16), cable, DARK, PAINT)
+	end
+end
+
+-- The deck everything stands on. `at` is the middle of the bay, on top of the deck.
+local function buildDeck(bay: Folder, at: CFrame)
+	local length, depth = Layout.DroneDeck.Length, Layout.DroneDeck.Depth
+	local middle = at * CFrame.new(0, 0, 4.6 - depth / 2)
+	add(bay, "DroneDeck", Vector3.new(length, 1, depth), middle * CFrame.new(0, -0.5, 0), STEEL, DIAMOND, {
+		Solid = true,
+	})
+	-- A striped edge on the three open sides.
+	local front, side = -depth / 2 + 0.25, length / 2 - 0.25
+	for i = 0, 15 do
+		local x = (i - 7.5) * length / 16
+		local color = if i % 2 == 0 then HAZARD else DARK
+		add(bay, "DeckEdge", Vector3.new(length / 16, 0.05, 0.5), middle * CFrame.new(x, 0.02, front), color, PAINT)
+	end
+	for _, turn in { -1, 1 } do
+		for i = 0, 5 do
+			local z = (i - 2.5) * depth / 6
+			local color = if i % 2 == 0 then HAZARD else DARK
+			local edge = middle * CFrame.new(turn * side, 0.02, z)
+			add(bay, "DeckEdge", Vector3.new(0.5, 0.05, depth / 6), edge, color, PAINT)
+		end
+		-- A lamp on each outer corner, and one at the back.
+		for _, z in { -depth / 2 + 0.7, depth / 2 - 0.7 } do
+			local post = middle * CFrame.new(turn * (side - 0.5), 0, z)
+			add(bay, "DeckPost", Vector3.new(0.3, 1.5, 0.3), post * CFrame.new(0, 0.75, 0), PALE, METAL)
+			add(bay, "DeckLamp", Vector3.new(0.45, 0.4, 0.45), post * CFrame.new(0, 1.7, 0), GLOW, NEON)
+		end
 	end
 end
 
@@ -200,7 +233,7 @@ local function buildBoard(bay: Folder, at: CFrame)
 end
 
 local function center(base: CFrame): CFrame
-	return base * CFrame.new(Layout.DroneBay.X, 0, Layout.DroneBay.Y)
+	return base * Layout.DroneBay
 end
 
 -- An empty bay, with only the unseen spot where its owner stands to use it (DroneService
@@ -298,6 +331,7 @@ function DroneBay.show(plot: Model, count: number, levels: Drones.Levels, price:
 		end)
 	end
 	setGroup(bay, "Station", count > 0, isNew, function(group)
+		buildDeck(group, center(base))
 		buildBoard(group, center(base))
 	end)
 	local spot = bay:FindFirstChild("PromptSpot")
@@ -316,6 +350,8 @@ function DroneBay.show(plot: Model, count: number, levels: Drones.Levels, price:
 		group.Name = "Button"
 		local at = base * Layout.dronePad(count + 1, most)
 		if count == 0 then
+			-- There is no deck yet, so it stands on the ground.
+			at *= CFrame.new(0, GROUND - Layout.DroneBay.Y, 0)
 			ButtonBuilder.piece(group, at, "Mining drone", price, "Mines meteors for you")
 		else
 			ButtonBuilder.low(group, at, `Drone {count + 1}`, price, "Mines meteors for you")

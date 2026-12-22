@@ -54,7 +54,7 @@ function WorldEventController.init()
 	frame.Name = "WorldEventPanel"
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	TopBar.onPlaced(function(below)
-		frame.Position = UDim2.new(0.5, 0, 0, below + 8)
+		frame.Position = UDim2.new(0.5, 0, 0, below + 12)
 	end)
 	frame.Size = UDim2.fromOffset(360, HEIGHT)
 	frame.BackgroundColor3 = Ui.Colors.Panel
