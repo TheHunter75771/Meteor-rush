@@ -662,7 +662,7 @@ return {
 		ArmRoom = "109340024966017", -- rocket/ArmRoom.glb
 		Bollard = "105549370087791", -- rocket/Bollard.glb
 		CabinDash = "89587514443293", -- rocket/CabinDash.glb
-		CabinFrame = "114191879668849", -- rocket/CabinFrame.glb
+		CabinFrame = "73285773623254", -- rocket/CabinFrame.glb
 		CabinSeat = "116457366261436", -- rocket/CabinSeat.glb
 		CabinStraps = "124857292622333", -- rocket/CabinStraps.glb
 		CabinWall = "80826902403396", -- rocket/CabinWall.glb
@@ -776,10 +776,14 @@ return {
 		HeartBase = "121515663835543", -- planet/HeartBase.glb
 		HeartCore = "106611378287605", -- planet/HeartCore.glb
 		HeartRing = "135985770706226", -- planet/HeartRing.glb
+		LanderBands = "98241160949424", -- planet/LanderBands.glb
 		LanderGlass = "78197072710946", -- planet/LanderGlass.glb
 		LanderGlow = "111762713651436", -- planet/LanderGlow.glb
 		LanderHull = "86242671058995", -- planet/LanderHull.glb
 		LanderLegs = "82716340387742", -- planet/LanderLegs.glb
+		LanderRamp = "132178291863800", -- planet/LanderRamp.glb
+		LanderStruts = "74988871071219", -- planet/LanderStruts.glb
+		LanderTreads = "134306782162254", -- planet/LanderTreads.glb
 		LanderTrim = "114267402728535", -- planet/LanderTrim.glb
 		Lantern1Cap = "130315134009912", -- planet/Lantern1Cap.glb
 		Lantern1Glow = "85941469184477", -- planet/Lantern1Glow.glb

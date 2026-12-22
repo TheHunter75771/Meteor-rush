@@ -2208,6 +2208,13 @@
                     },
                     {
                         "kind":  "planet",
+                        "name":  "LanderBands",
+                        "file":  "planet/LanderBands.glb",
+                        "hash":  "613ff6e4cf86dc43319d9fad5209ac773f8b52f5f6eb6e4a78fcca0a3fca4e3a",
+                        "modelId":  "98241160949424"
+                    },
+                    {
+                        "kind":  "planet",
                         "name":  "LanderGlass",
                         "file":  "planet/LanderGlass.glb",
                         "hash":  "09225ed23f82f224ef301ab6d320f5b60724819d7bb8c6c067592db30d0c106c",
@@ -2233,6 +2240,27 @@
                         "file":  "planet/LanderLegs.glb",
                         "hash":  "59510cf0e135d8bd1373115bb0c1dcb0ae2ee41c767e1bfc242ff0fd6d4c5efc",
                         "modelId":  "82716340387742"
+                    },
+                    {
+                        "kind":  "planet",
+                        "name":  "LanderRamp",
+                        "file":  "planet/LanderRamp.glb",
+                        "hash":  "bef5ec970f2fc74ebe784ad94b8962ffe83a9d233cc3efa040a2c2ec202a4a64",
+                        "modelId":  "132178291863800"
+                    },
+                    {
+                        "kind":  "planet",
+                        "name":  "LanderStruts",
+                        "file":  "planet/LanderStruts.glb",
+                        "hash":  "9470e2f318b0835cc823a3f550009cf2d8dd39016cb038488283b3ce95c9a6cb",
+                        "modelId":  "74988871071219"
+                    },
+                    {
+                        "kind":  "planet",
+                        "name":  "LanderTreads",
+                        "file":  "planet/LanderTreads.glb",
+                        "hash":  "71a9d478bd02c05418140189def8c9bde76ef63282ef7821fd9791e50f6aae85",
+                        "modelId":  "134306782162254"
                     },
                     {
                         "kind":  "planet",
@@ -4002,8 +4030,8 @@
                         "kind":  "rocket",
                         "name":  "CabinFrame",
                         "file":  "rocket/CabinFrame.glb",
-                        "hash":  "3f67274dec98fd3bd93345737a152d8bd052e86899166de82737d778b55ceb1b",
-                        "modelId":  "114191879668849"
+                        "hash":  "4517bfd851974635049a89e55c4d9fa644fc24ebe6de39d7cfb98269a1927afe",
+                        "modelId":  "73285773623254"
                     },
                     {
                         "kind":  "rocket",
