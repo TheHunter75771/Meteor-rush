@@ -32,6 +32,8 @@ globalTypes.d.luau
 !/meshes/planet/*.glb
 # The mining drones (made by scripts/make-drone-kit.py).
 !/meshes/drones/*.glb
+# The painted wild animals (made by scripts/make-wildlife-kit.py).
+!/meshes/wildlife/*.glb
 
 # The swing animation is part of the game (made by scripts/make-swing-animation.py).
 !/src/shared/Animations/*.rbxmx

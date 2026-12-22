@@ -250,6 +250,7 @@ local KITS: { [string]: { [string]: string } } = {
 	Rocket = kit("Rocket"),
 	Planet = kit("Planet"),
 	Drones = kit("Drones"),
+	Wildlife = kit("Wildlife"), -- painted
 }
 
 -- The original of a kit piece (clone it), or nil if it isn't uploaded or didn't
