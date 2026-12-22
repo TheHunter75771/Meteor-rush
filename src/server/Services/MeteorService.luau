@@ -489,6 +489,9 @@ local function digCrater(ground: Vector3, size: number, kind: MeteorKind): Crate
 				-- The burnt ground has a ragged edge, never a neat circle.
 				local ragged = 0.62 + math.noise(voxel.X / 11, voxel.Z / 11, 3.3) * 1.1
 				local burnt = lining * math.clamp(ragged, 0.15, 1)
+				if voxel.Y < ground.Y - 2 then
+					burnt = math.max(burnt, 6) -- no grass or sand is left down in the hole
+				end
 				if occupancy > 0 and distance < bowlRadius + burnt then
 					-- Scorched walls, with patches of molten rock at the very bottom.
 					local hot = math.noise(voxel.X / 7, voxel.Z / 7, 8.1) > -0.12
