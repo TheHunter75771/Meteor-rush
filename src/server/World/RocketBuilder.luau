@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Rocket = require(ReplicatedStorage.Shared.Rocket)
 local EarthShape = require(script.Parent.EarthShape)
 local MeshKit = require(script.Parent.MeshKit)
+local MeshAssets = require(script.Parent.Parent.Services.MeshAssets)
 local PlanetKit = require(script.Parent.PlanetKit)
 local RocketKit = require(script.Parent.RocketKit)
 local WorldParts = require(script.Parent.WorldParts)
@@ -554,11 +555,11 @@ local function buildCabin(): Model
 	local cabin = Instance.new("Model")
 	cabin.Name = "Cabin"
 	local at = CFrame.identity
-	place(cabin, "CabinWall", at, Color3.fromRGB(206, 208, 204), M.Fabric)
+	place(cabin, "CabinWall", at, Color3.fromRGB(206, 208, 204), M.SmoothPlastic)
 	place(cabin, "CabinFrame", at, Color3.fromRGB(74, 80, 90), M.Metal)
 	place(cabin, "CabinDash", at, Color3.fromRGB(46, 52, 62), M.SmoothPlastic)
-	place(cabin, "CabinSeat", at, Color3.fromRGB(58, 62, 72), M.Fabric)
-	place(cabin, "CabinStraps", at, Color3.fromRGB(214, 110, 40), M.Fabric)
+	place(cabin, "CabinSeat", at, Color3.fromRGB(58, 62, 72), M.SmoothPlastic)
+	place(cabin, "CabinStraps", at, Color3.fromRGB(214, 110, 40), M.SmoothPlastic)
 	return cabin
 end
 
@@ -569,8 +570,20 @@ local function buildLander(): Model
 	lander.Name = "Lander"
 	local at, scale = CFrame.identity, Vector3.one
 	PlanetKit.place(lander, "LanderHull", at, scale, Color3.fromRGB(232, 232, 240), M.SmoothPlastic)
-	PlanetKit.place(lander, "LanderTrim", at, scale, Color3.fromRGB(92, 88, 118), M.Metal)
-	PlanetKit.place(lander, "LanderLegs", at, scale, Color3.fromRGB(206, 122, 58), M.Metal)
+	local steel, orange = Color3.fromRGB(92, 88, 118), Color3.fromRGB(206, 122, 58)
+	-- The film's own pieces, so the ramp can move. Until all are uploaded it stays down.
+	local parts: { [string]: Color3 } =
+		{ LanderStruts = orange, LanderBands = steel, LanderRamp = orange, LanderTreads = steel }
+	local ready = true
+	for piece in parts do
+		ready = ready and MeshAssets.kitPiece(piece, "Planet") ~= nil
+	end
+	if not ready then
+		parts = { LanderLegs = orange, LanderTrim = steel }
+	end
+	for piece, color in parts do
+		PlanetKit.place(lander, piece, at, scale, color, M.Metal)
+	end
 	PlanetKit.place(lander, "LanderGlass", at, scale, Color3.fromRGB(56, 90, 130), M.Glass)
 	PlanetKit.place(lander, "LanderGlow", at, scale, Color3.fromRGB(255, 206, 130), M.Neon)
 	return lander

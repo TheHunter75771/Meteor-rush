@@ -36,6 +36,7 @@ export type Fire = {
 	Strength: number, -- 1 = you can hardly look through the middle
 	Soft: boolean?, -- it starts slowly, for air that glows instead of an engine
 	Glow: number, -- 1 only adds light, for a dark sky; less keeps its color by day
+	Bright: number?, -- more than 1 shines enough to glow around the edges
 }
 
 function LaunchParts.mover(models: { Instance }): Mover
@@ -166,6 +167,7 @@ function LaunchParts.flame(parent: Instance, look: Fire): Flame
 		})
 		beam.LightEmission = look.Glow
 		beam.LightInfluence = 0
+		beam.Brightness = look.Bright or 1
 		beam.Enabled = false
 		beam.Parent = part
 		beams[i] = beam

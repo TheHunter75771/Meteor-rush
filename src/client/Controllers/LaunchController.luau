@@ -11,6 +11,7 @@
 	Only for show: skipping early just asks the server to put you back.
 ]]
 
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,7 @@ local Rocket = require(ReplicatedStorage.Shared.Rocket)
 local LaunchCabin = require(script.Parent.Parent.LaunchCabin)
 local LaunchLanding = require(script.Parent.Parent.LaunchLanding)
 local LaunchLook = require(script.Parent.Parent.LaunchLook)
+local LaunchParts = require(script.Parent.Parent.LaunchParts)
 local LaunchPilot = require(script.Parent.Parent.LaunchPilot)
 local LaunchScreen = require(script.Parent.Parent.LaunchScreen)
 local LaunchSpace = require(script.Parent.Parent.LaunchSpace)
@@ -247,6 +249,7 @@ local function board()
 	local camera = Workspace.CurrentCamera
 	homeFov = if camera then camera.FieldOfView else 70
 	Ui.setFocused(true)
+	Ui.getMessageScreen().Enabled = false -- no "A meteor is falling!" over the film
 	PromptLock.set("Launch", true)
 	GuiService.TouchControlsEnabled = false
 	film = LaunchScreen.build(function()
@@ -255,6 +258,16 @@ local function board()
 	cabin = LaunchCabin.build(site)
 	double = LaunchPilot.build(player.Character)
 	look = LaunchLook.build()
+	task.spawn(function()
+		-- The painted worlds have to be here before the film gets to them.
+		local wanted: { any } = { LaunchParts.SMOKE, LaunchParts.FIRE, LaunchParts.SPARKS }
+		for _, name in { "Space", "Cabin", "Lander" } do
+			table.insert(wanted, site:FindFirstChild(name))
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(wanted)
+		end)
+	end)
 end
 
 -- Back to the player, after the end or a skip.
@@ -297,6 +310,7 @@ local function leave()
 		camera.CameraType = Enum.CameraType.Custom
 	end
 	Ui.setFocused(false)
+	Ui.getMessageScreen().Enabled = true
 	PromptLock.set("Launch", false)
 	GuiService.TouchControlsEnabled = true
 	SprintController.refresh()

@@ -22,6 +22,8 @@ local STARS = 600
 local LINES = 90 -- stars that turn into lines during the crossing
 local TURN = CFrame.Angles(0, math.rad(180), 0)
 
+local UNSEEN = 0.985 -- drawn, so its pictures load, but nobody notices
+
 type Unfolding = { Part: BasePart, Size: Vector3, Offset: CFrame }
 type Line = { Angle: number, Away: number, Start: number, Length: number }
 
@@ -44,6 +46,8 @@ export type Space = {
 	LineSpots: { Line },
 	LineFrames: { CFrame },
 	Hidden: { Instance }, -- everything that is at times out of the folder
+	PlanetClear: { [BasePart]: number }, -- how see-through its parts are
+	Ready: boolean, -- the planet shows as it should
 	Split: boolean,
 }
 
@@ -134,14 +138,24 @@ local function milkyWay(folder: Instance, at: CFrame, random: Random)
 	end
 end
 
+local STRETCHY = { LanderLegs = true, LanderTrim = true, LanderStruts = true, LanderBands = true }
 local function makeLander(folder: Instance, site: Instance): (Model?, { Unfolding })
 	local unfolding: { Unfolding } = {}
 	if site:FindFirstChild("Lander") == nil then
 		return nil, unfolding
 	end
 	local lander = shrink(folder, site, { "Lander" }, CFrame.identity, Launch.LanderScale)
+	-- The ramp is folded up against the door for the whole flight.
+	local small = Launch.LanderScale
+	local fold = Launch.unfoldRamp(0)
+	fold = fold.Rotation + fold.Position * small
 	for _, part in lander:GetChildren() do
-		if part:IsA("BasePart") and (part.Name == "LanderLegs" or part.Name == "LanderTrim") then
+		if part:IsA("BasePart") and Launch.RampParts[part.Name] then
+			part.CFrame = fold * part.CFrame
+		end
+	end
+	for _, part in lander:GetChildren() do
+		if part:IsA("BasePart") and STRETCHY[part.Name] then
 			table.insert(unfolding, { Part = part, Size = part.Size, Offset = part.CFrame })
 		end
 	end
@@ -291,6 +305,13 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 	for _, item in unfolding do
 		table.insert(hides, item.Part)
 	end
+	local planetClear: { [BasePart]: number } = {}
+	for _, part in if planet then planet:GetDescendants() else {} do
+		if part:IsA("BasePart") then
+			planetClear[part] = part.Transparency
+			part.Transparency = if part.Name == "Air" then 1 else UNSEEN
+		end
+	end
 	folder.Parent = Workspace
 	milkyWay(folder, at, random)
 	return {
@@ -312,6 +333,8 @@ function LaunchSpace.build(site: Instance, places: Instance): Space?
 		LineSpots = lineSpots,
 		LineFrames = lineFrames,
 		Hidden = hides,
+		PlanetClear = planetClear,
+		Ready = false,
 		Split = false,
 	}
 end
@@ -337,7 +360,15 @@ function LaunchSpace.update(space: Space, s: number)
 	show(space.Booster, folder, s < Launch.Burn + 1 and not inside)
 	show(space.Capsule, folder, not inside)
 	show(space.Earth, folder, early)
-	show(space.Planet, folder, arrived)
+	-- Roblox only loads a picture once something is drawn with it, so Vesper is there
+	-- before anyone can see it. Otherwise it is a plain gray ball at first.
+	show(space.Planet, folder, s >= Launch.Jump)
+	if arrived and not space.Ready then
+		space.Ready = true
+		for part, clear in space.PlanetClear do
+			part.Transparency = clear
+		end
+	end
 	show(space.Giant, folder, arrived)
 	space.Booster:PivotTo(at * Launch.booster(s))
 	space.Capsule:PivotTo(at * Launch.capsule(s))

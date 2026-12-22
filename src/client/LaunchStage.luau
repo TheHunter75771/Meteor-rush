@@ -128,13 +128,13 @@ function LaunchStage.build(
 			From = Color3.fromRGB(255, 214, 170),
 			To = Color3.fromRGB(196, 194, 192),
 			Small = 6,
-			Big = 24,
-			Clear = 0.12,
-			Fade = 0.15,
-			Life = NumberRange.new(3, 6),
+			Big = 20,
+			Clear = 0.25,
+			Fade = 0.25,
+			Life = NumberRange.new(2.5, 5),
 			Speed = NumberRange.new(22, 34),
 			Spread = 9,
-			Rate = 60,
+			Rate = 45,
 			Side = down,
 			Glow = 0.15,
 			Drag = 1.2,
@@ -156,25 +156,26 @@ function LaunchStage.build(
 				Texture = SMOKE,
 				From = Color3.fromRGB(252, 238, 222),
 				To = white,
-				Small = 12,
-				Big = 46,
-				Clear = 0.06,
-				Fade = 0.12,
-				Life = NumberRange.new(4.5, 8),
+				Small = 9,
+				Big = 34,
+				Clear = 0.25,
+				Fade = 0.3,
+				Life = NumberRange.new(3, 5.5),
 				Speed = NumberRange.new(speed * 0.7, speed),
 				Spread = 11,
 				Rate = rate,
 				Side = Enum.NormalId.Front,
 				Drag = 1,
-				Lift = 3,
+				Lift = 1.5,
 			})
 		)
 	end
-	roll(CFrame.new(0, 3, 22) * CFrame.Angles(0, math.rad(180), 0), Vector3.new(10, 6, 1), 74, 60)
-	for i = 0, 5 do
-		-- Not through the trench, which has its own.
-		local angle = math.rad(-125 + i * 50)
-		roll(CFrame.Angles(0, angle, 0) * CFrame.new(0, 5, -10), Vector3.new(9, 2, 1), 44, 16)
+	roll(CFrame.new(0, 3, 22) * CFrame.Angles(0, math.rad(180), 0), Vector3.new(10, 6, 1), 74, 40)
+	for _, side in { -125, -75, -25, 125 } do
+		-- Not through the trench, which has its own, and not toward the film's cameras
+		-- (at 50 degrees), or the smoke hides the whole rocket.
+		local angle = math.rad(side)
+		roll(CFrame.Angles(0, angle, 0) * CFrame.new(0, 5, -10), Vector3.new(9, 2, 1), 40, 11)
 	end
 
 	-- Fire that splashes off the pad until the rocket is clear of it.
@@ -195,7 +196,7 @@ function LaunchStage.build(
 
 	-- The first blast sweeps the dust off the land all around.
 	local wave: { ParticleEmitter } = {}
-	for i = 0, 7 do
+	for i = 2, 7 do -- the first two would blow into the film's cameras
 		local at = padAt * CFrame.Angles(0, math.rad(i * 45 + 20), 0) * CFrame.new(0, 2, -22)
 		table.insert(
 			wave,

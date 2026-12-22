@@ -1013,113 +1013,113 @@
                         "kind":  "nature",
                         "name":  "Range01",
                         "file":  "nature/Range01.glb",
-                        "hash":  "13ff521ca3153a606f1f4a8d205845518752db0adf09c80833df75c83aab8414",
-                        "modelId":  "87629740339222"
+                        "hash":  "ae811fefcf9e15e69c4d25e280da290d8603d256f6468ecc66a40fee3169ec8f",
+                        "modelId":  "116650866564194"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range02",
                         "file":  "nature/Range02.glb",
-                        "hash":  "ccf4552876aeae7775d36a86a50dc496d48595858a6445f21f0dc24dd211e13c",
-                        "modelId":  "104373999826771"
+                        "hash":  "db3c03e7a5706097cd010abf03c4c45578e5d20b49da303243a4f0f00abf752a",
+                        "modelId":  "138846996753734"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range03",
                         "file":  "nature/Range03.glb",
-                        "hash":  "6a7210737790b8b098b2262fbd9b25fe0ee77ea4ca0ea24aa70b980a477fff24",
-                        "modelId":  "108839077807477"
+                        "hash":  "9726ec2336943aab855f3ba52ed26f9fef5b45dbee364a425ce2a063926df36f",
+                        "modelId":  "114421206744181"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range04",
                         "file":  "nature/Range04.glb",
-                        "hash":  "1aa80c643eb4a558e4114f0f637eaa5a2a705db3f6e6ff6277d31b75f5b9d39b",
-                        "modelId":  "100340374895875"
+                        "hash":  "3ae32df0e8c75996ddaa574a7ae1cdb7128e938b4423fc00ece61aa3bf22af50",
+                        "modelId":  "97313229799921"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range05",
                         "file":  "nature/Range05.glb",
-                        "hash":  "55d75c6c6fff8b8e69ffd53fc504c330900dc31fd7af1e6bd97e11d4481e2cb1",
-                        "modelId":  "137221908876406"
+                        "hash":  "3c239a92d4da47076ff33163886219f79e007994a749eca5bb8df5a73db97099",
+                        "modelId":  "104598805464791"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range06",
                         "file":  "nature/Range06.glb",
-                        "hash":  "19f2e3ec9db2fef028650cdef22263e4c5cced627c8ec6e42dada35328228415",
-                        "modelId":  "88055750732555"
+                        "hash":  "3a9c21e62b407124f55b4fe8151081738fc42dab852f26164d2f8548b585006e",
+                        "modelId":  "85477184496969"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range07",
                         "file":  "nature/Range07.glb",
-                        "hash":  "a06f0ce231d6a1bbaf2bff877d0df60f7f94f2caa1d66766fb90cac54ee4540e",
-                        "modelId":  "91558205970890"
+                        "hash":  "502bbd147d00476447438f9d3f28ee17123dc8b9fafed9f30ca319ace7a1564c",
+                        "modelId":  "103877776404971"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range08",
                         "file":  "nature/Range08.glb",
-                        "hash":  "a35d7dcb5a057daf3a30472fef113a2046723c7e49f8966d8c8cff2543221325",
-                        "modelId":  "84419275668442"
+                        "hash":  "7e509ebe18408e8db292b2aae600c8fcb5575bf1466e40f52d0d40e888f73bf3",
+                        "modelId":  "87123292016025"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range09",
                         "file":  "nature/Range09.glb",
-                        "hash":  "8540d86d3863cc37d3523b6f85bfef3574266bd5b26b3430a490c50423030ccb",
-                        "modelId":  "78228044617567"
+                        "hash":  "ab2b57325aed158be737b86e9270496c52e62dbbab999777b9a9f4f6f6a6da95",
+                        "modelId":  "74415500643135"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range10",
                         "file":  "nature/Range10.glb",
-                        "hash":  "5bad5969c85cf63af5e0fcd5112872d8004ebffe7ed9c987c77dbc1df4ead683",
-                        "modelId":  "72446398101323"
+                        "hash":  "e6c45d0334ae2a555c8318db3c42a69deec33e78bc1252fa219dab0ce37901dc",
+                        "modelId":  "140001528689884"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range11",
                         "file":  "nature/Range11.glb",
-                        "hash":  "b43cbf586f6c60530d3916e8d2d0a5ddccea1d970fc02e95a54d7dc2e59c6544",
-                        "modelId":  "134766601750606"
+                        "hash":  "cad81ae58d80be8a87ee07965fcb790bf679fa0a95948b5679d7b4cf61254863",
+                        "modelId":  "100203780968701"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range12",
                         "file":  "nature/Range12.glb",
-                        "hash":  "73890a550751543dc2360dc817b80bb51cf18ff45221808875f8bf257a6b497b",
-                        "modelId":  "106925236553755"
+                        "hash":  "856b40b12285512a2a5c10e2b55710ea71b4e3cbb96f68cfe71e8c2cc4c030eb",
+                        "modelId":  "114128442135322"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range13",
                         "file":  "nature/Range13.glb",
-                        "hash":  "230b2ee4123d636280556f12a0d0868b5d0db6d89f7f999ce4c345f2b1a7c3b6",
-                        "modelId":  "95396637860077"
+                        "hash":  "64e3cccf0f84396242a714d78cb7bc94073f99ea9c45e81e667304191ac10e7e",
+                        "modelId":  "95691177771082"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range14",
                         "file":  "nature/Range14.glb",
-                        "hash":  "bcecb569e1bb900ef43cfd461583181e857211c68acd9f3df7c5b3b0ede56cfa",
-                        "modelId":  "88495201140074"
+                        "hash":  "897e95fc580aca57e153d5686ec81696136ca9d1bf56961fbbc17b165a70ad2d",
+                        "modelId":  "74057319181426"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range15",
                         "file":  "nature/Range15.glb",
-                        "hash":  "59f093d3b14a05b41de45b0ae586f052c26ee90e541e484835b2646ab07883a7",
-                        "modelId":  "128943216715621"
+                        "hash":  "1c0b0695aa02c718dbb821aa1583c39f3d03c0ab9567c595f1f9e8c437fe9fca",
+                        "modelId":  "112835910335506"
                     },
                     {
                         "kind":  "nature",
                         "name":  "Range16",
                         "file":  "nature/Range16.glb",
-                        "hash":  "4a25a10058a598766224faac6efbf0aa6153a0e7f2ec991ac8707805c09ac59a",
-                        "modelId":  "94544951249480"
+                        "hash":  "b8ffa1bae58f423235659c22811ce47a95b71c454efa08b7c3111d708c42bee5",
+                        "modelId":  "113273355314607"
                     },
                     {
                         "kind":  "nature",
@@ -1792,6 +1792,13 @@
                         "file":  "pictures/Meteor.png",
                         "hash":  "a498e5744316894d90a7d6a9e21fb218b6fa99a24199631dce128576bff27874",
                         "modelId":  "86835698287900"
+                    },
+                    {
+                        "kind":  "picture",
+                        "name":  "Smoke",
+                        "file":  "pictures/Smoke.png",
+                        "hash":  "0be886a22afc43e71ff94d45ad0d4f5c7c7f0c21e93075b8df3c39d3708e357c",
+                        "modelId":  "140645945899384"
                     },
                     {
                         "kind":  "picture",

@@ -139,8 +139,8 @@ local function siteShot(t: number): Shot
 	elseif t < lift + 1 then -- the engines light
 		local k = (t - (lift - 2)) / 3
 		return shot("Site", Vector3.new(-23 - 2 * k, 6, -19 - 2 * k), Vector3.new(0, 10.5 + up, 0), 64, shake * 1.3)
-	elseif t < lift + 4.4 then -- it rises, seen from behind the pad, where the smoke comes out
-		return shot("Site", Vector3.new(-40, 10, 62), Vector3.new(0, 36 + up * 0.92, 0), 70, shake)
+	elseif t < lift + 4.4 then -- it rises, seen from above the smoke, which stays below the view
+		return shot("Site", Vector3.new(-73, 36, -38), Vector3.new(0, 36 + up * 0.92, 0), 66, shake)
 	elseif t < lift + 6 then -- pressed into the seat
 		return faceShot(t - lift - 4.4, shake * 1.4)
 	elseif t < lift + 8.2 then -- next to it, looking down at the land
@@ -305,14 +305,31 @@ function Launch.descent(l: number): CFrame
 	return REST * CFrame.new(at) * CFrame.fromAxisAngle(LEANS, (now.Lean + now.Rock) * (1 - settled))
 end
 
--- The glow of the hot air around it, 0 to 1.
+-- The glow of the hot air around it, 0 to 1. The heat peaks first, and the air still
+-- glows while it presses hardest.
 function Launch.heat(l: number): number
-	return if l < ENTRY then falling(l).Heat else 0
+	if l >= ENTRY then
+		return 0
+	end
+	local now = falling(l)
+	return math.max(now.Heat, 0.9 * now.Drag)
 end
 
 -- How hard its engine brakes, 0 to 1.
 function Launch.brake(l: number): number
 	return falling(l).Burn * (1 - ease(l, Launch.Touch, Launch.Touch + 0.25))
+end
+
+-- The ramp is folded up against the door until the lander stands. `RampHinge` is where
+-- it hangs, measured from the lander's feet.
+Launch.RampParts = { LanderRamp = true, LanderTreads = true } :: { [string]: boolean }
+Launch.RampHinge = CFrame.new(0, 4.5, -4.85)
+local RAMP_FOLDED = rad(128)
+
+-- How the ramp has turned from where it lies in the end.
+function Launch.unfoldRamp(l: number): CFrame
+	local down = ease(l, Launch.Touch + 0.35, Launch.Touch + 1.3)
+	return Launch.RampHinge * CFrame.Angles(RAMP_FOLDED * (1 - down), 0, 0) * Launch.RampHinge:Inverse()
 end
 
 local DOOR = Vector3.new(0, 4.4, -2.8) -- the threshold, and the way down from there
@@ -349,9 +366,9 @@ local function landShot(l: number): Shot
 		local bump = 1.4 * pulse(l, Launch.Touch + 0.05, 0.05, 0.5)
 		return shot(
 			"Land",
-			Vector3.new(-13.5 - k, 2.3, -13),
-			Vector3.new(0.5, 4 + at.Y * 0.55, 1),
-			60,
+			Vector3.new(-11 - 0.6 * k, 3.4, -10.4),
+			Vector3.new(0.5, 5.2 + at.Y * 0.5, 1),
+			68,
 			Launch.brake(l) * 0.8 + bump
 		)
 	end
