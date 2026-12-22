@@ -94,6 +94,8 @@ local function setWeather(name: string)
 	local rain = kind.Rain
 	Workspace:SetAttribute("CloudAmount", kind.Clouds)
 	Workspace:SetAttribute("RainAmount", rain)
+	Workspace:SetAttribute("SnowAmount", 0) -- it may have been snowing when the filming began
+	Workspace:SetAttribute("SnowCover", 0)
 	Workspace:SetAttribute("FogAmount", kind.Fog)
 	Workspace:SetAttribute("GroundWet", rain)
 	Workspace:SetAttribute("WindSpeed", kind.Wind)
@@ -332,7 +334,7 @@ end
 function SETS.Lights(player)
 	WorldEventService.filmLights(true)
 	lights = true
-	stand(player.Character, Vector3.new(2.6, 1.6, 32.5), Vector3.new(-1, 0, 0))
+	stand(player.Character, Vector3.new(0, 1.6, 29.3), Vector3.new(-1, 0, 0))
 	return CFrame.new()
 end
 

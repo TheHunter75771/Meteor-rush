@@ -182,9 +182,10 @@ local SHOTS: { [string]: Shot } = {
 		Move = function(stage)
 			return function(t: number)
 				local k = t / 9
-				return stage.From * Vector3.new(-24.5, 8.9, -52):Lerp(Vector3.new(-22.5, 7.4, -75), k),
-					stage.From * Vector3.new(0, 5.4, lerp(-53, -49, k)),
-					62
+				-- High enough to look over the machines' boards.
+				return stage.From * Vector3.new(-20, 17, -20):Lerp(Vector3.new(-13, 14.5, -28), k),
+					stage.From * Vector3.new(lerp(2, 3, k), 5, lerp(-62, -66, k)),
+					lerp(60, 62, k)
 			end
 		end,
 	},

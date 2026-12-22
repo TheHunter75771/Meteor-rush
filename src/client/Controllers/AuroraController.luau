@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local DayCycle = require(ReplicatedStorage.Shared.DayCycle)
+local Film = require(ReplicatedStorage.Shared.Film)
 local Planet = require(ReplicatedStorage.Shared.Planet)
 local WorldEvents = require(ReplicatedStorage.Shared.WorldEvents)
 local NatureController = require(script.Parent.NatureController)
@@ -259,7 +260,8 @@ function AuroraController.init()
 		-- A shop or the launch may use the camera somewhere the sky doesn't belong.
 		local camera = Workspace.CurrentCamera
 		local elsewhere = camera ~= nil and Planet.isAt(camera.CFrame.Position)
-		local parent = if shown > 0 and not elsewhere and not Ui.isFocused() then Workspace else nil
+		local hidden = elsewhere or (Ui.isFocused() and not Film.isOn()) -- the trailer films the lights
+		local parent = if shown > 0 and not hidden then Workspace else nil
 		part.Parent = parent
 		if sparkBox then
 			sparkBox.Parent = parent
