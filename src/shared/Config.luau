@@ -1597,7 +1597,7 @@ Config.Weather = {
 		CoverTime = 75, -- seconds of thick snow until everything is white
 		MeltTime = 170, -- seconds for it all to melt in dry weather
 		RainMelts = 4, -- times as fast in heavy rain
-		NightChance = 2, -- snow comes this many times as often at night
+		NightChance = 2, -- clouds turn to snow this many times as easily at night
 		Flakes = 150, -- snowflakes per second around you in thick snow
 		Whiteness = 0.92, -- how white the land gets (0 = not at all)
 		RoofDepth = 0.9, -- studs of snow on a roof

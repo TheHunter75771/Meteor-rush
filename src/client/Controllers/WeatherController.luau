@@ -257,8 +257,9 @@ local function updateRain(eye: Vector3, look: Vector3)
 	local moved = middleX ~= lastX or middleZ ~= lastZ
 	lastX, lastZ = middleX, middleZ
 	local top = eye.Y + HEIGHT
-	-- Snowflakes are light: the wind carries them further than it carries rain.
-	local carried = windDirection * gustNow * 14
+	-- Snowflakes are light: the wind carries them further than it carries rain. While you
+	-- are indoors they fall straight down, or they would drift in through the walls.
+	local carried = windDirection * gustNow * 14 * (1 - inside)
 	local fall = Vector3.new(carried.X, -SNOW_SPEED, carried.Z)
 	local snowDown = -fall.Unit
 	local snowSlant = CFrame.fromMatrix(Vector3.zero, snowDown:Cross(Vector3.zAxis).Unit, snowDown)
