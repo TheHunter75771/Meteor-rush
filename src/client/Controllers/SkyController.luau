@@ -242,6 +242,7 @@ function SkyController.init()
 			Lighting.ClockTime = SPACE_HOUR
 			Lighting.Brightness = 3
 			Lighting.OutdoorAmbient = SPACE_LIGHT
+			Lighting.ExposureCompensation = 0
 			tint.Saturation = 0
 			if atmosphere and atmosphere:IsA("Atmosphere") then
 				atmosphere.Density = 0
@@ -256,6 +257,7 @@ function SkyController.init()
 			Lighting.ClockTime = planetHour
 			Lighting.Brightness = there.Brightness
 			Lighting.OutdoorAmbient = there.OutdoorAmbient
+			Lighting.ExposureCompensation = 0
 			Lighting.ShadowSoftness = softness
 			tint.Saturation = 0.08
 			if atmosphere and atmosphere:IsA("Atmosphere") then
@@ -285,21 +287,24 @@ function SkyController.init()
 		-- A soft haze hangs over the land around sunrise.
 		local dawn = if DayCycle.enabled() then math.clamp(1 - math.abs(hour - 6.6) / 1.4, 0, 1) else 0
 		-- Fog, heavy rain and thick snow hide the distance.
-		look.AtmosphereDensity += fog * 0.24 + rain * 0.13 + snow * 0.15 + dawn * 0.07
-		look.AtmosphereHaze += fog * 2.2 + rain * 1.6 + snow * 1.8 + cloudy * 0.4 + dawn * 0.8
+		look.AtmosphereDensity += fog * 0.26 + rain * 0.1 + snow * 0.15 + dawn * 0.07
+		look.AtmosphereHaze += fog * 2.4 + rain * 1.2 + snow * 1.8 + cloudy * 0.4 + dawn * 0.8
 		look.AtmosphereGlare *= 1 - math.max(cloudy, fog)
 		look.Clouds += (0.97 - look.Clouds) * cloudy + 0.1 * fog
 		-- Clouds take the sun away but spread its light, so shadows go soft and faint.
-		look.Brightness *= (1 - cloudy * 0.5) * (1 - rain * 0.3) * (1 - fog * 0.2)
+		look.Brightness *= (1 - cloudy * 0.42) * (1 - rain * 0.2) * (1 - fog * 0.2)
 		-- Now and then a passing cloud covers the sun, and the land dims for a while.
 		local drifting = math.noise((Workspace:GetServerTimeNow() % 36000) / 26, 6.4) + look.Clouds * 0.35
 		local passing = math.clamp((drifting - 0.25) / 0.2, 0, 1) * (1 - cloudy) * (1 - darkness) * (1 - fog)
 		shade = approach(shade, passing, dt, 5)
 		look.Brightness *= 1 - 0.4 * shade
-		local grey = Color3.fromRGB(165, 172, 182):Lerp(Color3.fromRGB(62, 70, 96), darkness)
-		local soft = grey:Lerp(Color3.new(), 0.12 + rain * 0.2)
-		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(soft, cloudy * 0.55 * (1 - darkness * 0.6))
+		local grey = Color3.fromRGB(176, 178, 180):Lerp(Color3.fromRGB(62, 70, 96), darkness)
+		local soft = grey:Lerp(Color3.new(), 0.12 + rain * 0.1)
+		look.OutdoorAmbient = look.OutdoorAmbient:Lerp(soft, cloudy * 0.65 * (1 - darkness * 0.6))
 		look.AtmosphereColor = look.AtmosphereColor:Lerp(grey, math.max(fog, cloudy * 0.6, rain * 0.8) * 0.8)
+		-- The far side of the air has to turn grey as well, or rain looks like deep blue water.
+		local greyFar = Color3.fromRGB(138, 141, 144):Lerp(Color3.fromRGB(40, 45, 62), darkness)
+		look.AtmosphereDecay = look.AtmosphereDecay:Lerp(greyFar, math.max(fog, cloudy * 0.8, rain, snow) * 0.9)
 		-- Snowy air is pale, and white land throws the light back up, also at night.
 		local pale = Color3.fromRGB(214, 222, 234):Lerp(Color3.fromRGB(84, 96, 128), darkness)
 		look.AtmosphereColor = look.AtmosphereColor:Lerp(pale, snow * 0.8)
@@ -322,6 +327,8 @@ function SkyController.init()
 		Lighting.Brightness = look.Brightness
 		Lighting.OutdoorAmbient = look.OutdoorAmbient
 		Lighting.ShadowSoftness = softness + (1 - softness) * math.max(cloudy, fog, shade * 0.6)
+		-- Your eyes get used to the dark: gloomy days and nights are shown a little brighter.
+		Lighting.ExposureCompensation = 0.18 * math.max(cloudy * 0.6, rain) + 0.1 * darkness
 		tint.Saturation = -0.16 * math.max(cloudy, fog) * (1 - shower)
 		if atmosphere and atmosphere:IsA("Atmosphere") then
 			atmosphere.Density = math.min(look.AtmosphereDensity, 0.6)

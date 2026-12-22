@@ -175,9 +175,9 @@ local function makeRain()
 			local part = hidden("RainCloud", Vector3.new(CELL, 1, CELL))
 			local drops = Instance.new("ParticleEmitter")
 			drops.Texture = "rbxasset://textures/particles/SquareParticle.png"
-			drops.Color = ColorSequence.new(Color3.fromRGB(196, 212, 228))
+			drops.Color = ColorSequence.new(Color3.fromRGB(206, 212, 218))
 			drops.LightInfluence = 0.8
-			drops.Squash = NumberSequence.new(3) -- tall and thin
+			drops.Squash = NumberSequence.new(3) -- as tall and thin as Roblox allows
 			drops.Orientation = Enum.ParticleOrientation.VelocityParallel
 			drops.EmissionDirection = Enum.NormalId.Bottom
 			drops.SpreadAngle = Vector2.new(1.5, 1.5)
@@ -300,8 +300,9 @@ local function updateRain(eye: Vector3, look: Vector3)
 		local life = math.min(cell.Fall / speed, 1.3)
 		drops.Speed = NumberRange.new(speed * 0.93, speed * 1.07)
 		drops.Lifetime = NumberRange.new(life * 0.94, life)
-		drops.Size = NumberSequence.new(0.28 + 0.3 * rainNow)
-		drops.Transparency = NumberSequence.new(0.72 - 0.2 * rainNow)
+		-- Fine streaks, not sticks: many thin, faint ones.
+		drops.Size = NumberSequence.new(0.15 + 0.12 * rainNow)
+		drops.Transparency = NumberSequence.new(0.74 - 0.14 * rainNow)
 		drops.Rate = Config.Weather.RainRate / 9 * power * (if far then 0.6 else 1) * rainShare()
 	end
 	turnOf = turnOf % #cells + 8
@@ -331,7 +332,7 @@ local function makeSplashes()
 		spray.Texture = "rbxasset://textures/particles/SquareParticle.png"
 		spray.Color = ColorSequence.new(Color3.fromRGB(214, 226, 238))
 		spray.LightInfluence = 0.8
-		spray.Size = NumberSequence.new(0.13, 0.05)
+		spray.Size = NumberSequence.new(0.09, 0.03)
 		spray.Transparency = NumberSequence.new(0.35, 0.9)
 		spray.Lifetime = NumberRange.new(0.14, 0.26)
 		spray.Speed = NumberRange.new(4, 8)
@@ -361,7 +362,7 @@ local function updateSplashes(eye: Vector3, look: Vector3, dt: number)
 			splashAt = splashAt % #splashes + 1
 			local splash = splashes[splashAt]
 			splash.Spot.WorldPosition = hit.Position + Vector3.yAxis * 0.05
-			splash.Spray:Emit(if rainNow > 0.6 then 4 else 3)
+			splash.Spray:Emit(if rainNow > 0.6 then 5 else 3)
 		end
 	end
 end

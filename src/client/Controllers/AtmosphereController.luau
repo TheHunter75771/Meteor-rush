@@ -43,9 +43,15 @@ end
 -- Puddles -------------------------------------------------------------------------------
 
 local GRID = 11 -- studs between places where a puddle may form
-local PUDDLE_COLOR = Color3.fromRGB(66, 74, 80)
+local PUDDLE_COLOR = Color3.fromRGB(48, 50, 48) -- dark: you look through the water at wet ground
 
-type Puddle = { Part: BasePart?, Full: Vector3, Ground: CFrame, Deep: number }
+type Puddle = {
+	Part: BasePart?,
+	Rim: BasePart?, -- the soaked ground around it
+	Full: Vector3,
+	RimFull: Vector3,
+	Deep: number,
+}
 
 local puddles: { [string]: Puddle } = {}
 local groundRay = RaycastParams.new()
@@ -55,7 +61,7 @@ local FLAT = math.cos(math.rad(2.5))
 -- Looks for a flat bit of road or trail here. The same spot always gives the same puddle.
 local function findPuddle(gridX: number, gridZ: number, eye: Vector3): Puddle
 	local random = Random.new(gridX * 7919 + gridZ * 104729)
-	local none: Puddle = { Part = nil, Full = Vector3.zero, Ground = CFrame.identity, Deep = 1 }
+	local none: Puddle = { Part = nil, Rim = nil, Full = Vector3.zero, RimFull = Vector3.zero, Deep = 1 }
 	if random:NextNumber() > settings.PuddleChance then
 		return none
 	end
@@ -75,34 +81,54 @@ local function findPuddle(gridX: number, gridZ: number, eye: Vector3): Puddle
 	-- Between paving stones the water stands just high enough to join up.
 	local lift = if bed then 0.17 else 0.03
 	local ground = CFrame.new(hit.Position + Vector3.yAxis * lift) * CFrame.Angles(0, random:NextNumber(0, 6.28), 0)
-	local part =
-		NatureMeshes.place(folder, "Puddle" .. random:NextInteger(1, 3), ground, scale, PUDDLE_COLOR, M.SmoothPlastic)
-	if part == nil then
-		-- Until the puddle meshes are uploaded: a plain round one.
-		local disc = hidden("Puddle", Vector3.new(0.05, 4.6 * scale, 4.6 * scale))
-		disc.Shape = Enum.PartType.Cylinder
-		disc.CFrame = ground * CFrame.Angles(0, 0, math.pi / 2)
-		disc.Color = PUDDLE_COLOR
-		disc.Material = M.SmoothPlastic
-		part = disc
+	local piece = "Puddle" .. random:NextInteger(1, 3)
+	local narrow = random:NextNumber(0.62, 1) -- no two have the same shape
+	local function layer(at: CFrame, size: number, color: Color3): BasePart?
+		local water = NatureMeshes.place(folder, piece, at, size, color, M.SmoothPlastic)
+		if water == nil then
+			return nil -- not uploaded yet; plain round discs look worse than no puddles
+		end
+		water.Size *= Vector3.new(1, 1, narrow)
+		water.Anchored = true
+		water.CanCollide = false
+		water.CanQuery = false
+		water.CanTouch = false
+		water.CastShadow = false
+		water.Transparency = 1
+		return water
 	end
-	local puddle = part :: BasePart
-	puddle.Anchored = true
-	puddle.CanCollide = false
-	puddle.CanQuery = false
-	puddle.CanTouch = false
-	puddle.CastShadow = false
-	puddle.Reflectance = 0.45
-	puddle.Transparency = 1
+	local puddle = layer(ground, scale, PUDDLE_COLOR)
+	if puddle == nil then
+		return none
+	end
+	puddle.Reflectance = 0.2
+	local rim: BasePart? = nil
+	if trail then
+		local soil = Workspace.Terrain:GetMaterialColor(hit.Material)
+		rim = layer(ground - Vector3.yAxis * 0.02, scale * 1.3, soil:Lerp(Color3.new(), 0.55))
+	end
 	-- Shallow ones fill first and dry last.
-	return { Part = puddle, Full = puddle.Size, Ground = ground, Deep = random:NextNumber(0.2, 0.6) }
+	return {
+		Part = puddle,
+		Rim = rim,
+		Full = puddle.Size,
+		RimFull = if rim then rim.Size else Vector3.zero,
+		Deep = random:NextNumber(0.2, 0.6),
+	}
+end
+
+local function removePuddle(puddle: Puddle)
+	if puddle.Part then
+		puddle.Part:Destroy()
+	end
+	if puddle.Rim then
+		puddle.Rim:Destroy()
+	end
 end
 
 local function clearPuddles()
 	for _, puddle in puddles do
-		if puddle.Part then
-			puddle.Part:Destroy()
-		end
+		removePuddle(puddle)
 	end
 	table.clear(puddles)
 end
@@ -135,20 +161,17 @@ local function updatePuddles(eye: Vector3)
 		local gone =
 			math.max(math.abs(tonumber(where[1]) :: number - middleX), math.abs(tonumber(where[2]) :: number - middleZ))
 		if gone > steps + 2 then
-			if part then
-				part:Destroy()
-			end
+			removePuddle(puddle)
 			puddles[key] = nil
 		elseif part then
 			local fill = math.clamp((wet - puddle.Deep) / 0.35, 0, 1)
-			part.Transparency = 1 - 0.62 * math.min(1, fill * 2.5)
-			if fill > 0 then
-				local spread = 0.45 + 0.55 * fill
-				if part:IsA("MeshPart") then
-					part.Size = puddle.Full * Vector3.new(spread, 1, spread)
-				else
-					part.Size = puddle.Full * Vector3.new(1, spread, spread)
-				end
+			local spread = Vector3.new(0.45 + 0.55 * fill, 1, 0.45 + 0.55 * fill)
+			part.Transparency = 1 - 0.66 * math.min(1, fill * 2.5)
+			part.Size = puddle.Full * spread
+			local rim = puddle.Rim
+			if rim then
+				rim.Transparency = 1 - 0.5 * math.min(1, fill * 2.5)
+				rim.Size = puddle.RimFull * spread
 			end
 		end
 	end
@@ -168,7 +191,7 @@ local function makeEaves()
 		drops.Texture = "rbxasset://textures/particles/SquareParticle.png"
 		drops.Color = ColorSequence.new(Color3.fromRGB(208, 222, 234))
 		drops.LightInfluence = 0.8
-		drops.Size = NumberSequence.new(0.2)
+		drops.Size = NumberSequence.new(0.12)
 		drops.Squash = NumberSequence.new(0.6, 2)
 		drops.Transparency = NumberSequence.new(0.35)
 		drops.Orientation = Enum.ParticleOrientation.VelocityParallel
