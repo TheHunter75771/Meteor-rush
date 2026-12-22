@@ -255,7 +255,7 @@ Config.Settings = {
 
 -- Small pieces of the map aren't drawn when they are too far away to notice, and lose
 -- their shadow sooner. A piece disappears at Near + its size x Look studs, so on a phone
--- a barrel (3 studs) goes at about 310 and its shadow at about 145. Raise Look if
+-- a crate (3 studs) goes at about 310 and its shadow at about 145. Raise Look if
 -- you see things pop in, lower it if a device is slow.
 Config.FarDetail = {
 	Near = 40, -- studs: everything this close is always drawn
@@ -264,7 +264,9 @@ Config.FarDetail = {
 	Slowest = 0.55, -- share of those distances left on the slowest devices and on low graphics
 	AlwaysDrawn = 12, -- studs: bigger pieces are never hidden
 	AlwaysShadow = 20, -- studs: bigger pieces always keep their shadow
+	Thin = 0.5, -- a thin post or beam counts as at least this share of its length
 	Glowing = 3, -- lights and other glowing pieces count as this many times bigger
+	Skyline = 3, -- so do the pieces of the lookout tower, windmill and observatory
 	Sign = 3, -- studs: pieces with writing on them count as at least this big
 	Inside = 1.7, -- studs: what stands inside a warehouse counts as no bigger than this
 }

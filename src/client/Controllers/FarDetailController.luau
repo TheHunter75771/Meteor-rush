@@ -60,11 +60,12 @@ local function setShadow(part: BasePart, shown: boolean)
 	part.CastShadow = shown
 end
 
--- Pieces indoors, on a plot: racks, the office and so on.
-local function isInside(part: BasePart): boolean
+-- Is the piece in something with this mark? "Inside" = indoors on a plot (racks, the
+-- office and so on), "Skyline" = a tower you see against the sky.
+local function isIn(part: BasePart, mark: string): boolean
 	local above = part.Parent
 	while above and above ~= Workspace do
-		if above:GetAttribute("Inside") == true then
+		if above:GetAttribute(mark) == true then
 			return true
 		end
 		above = above.Parent
@@ -72,21 +73,25 @@ local function isInside(part: BasePart): boolean
 	return false
 end
 
--- How big a piece looks: a long thin beam counts as less than a crate.
+-- How big a piece looks: a long thin beam counts as less than a crate, but you can
+-- still see from far away that a tower has lost its posts.
 local function lookSize(part: BasePart): number
 	local s = part.Size
 	local long = math.max(s.X, s.Y, s.Z)
 	local short = math.min(s.X, s.Y, s.Z)
-	local size = math.sqrt(long * (s.X + s.Y + s.Z - long - short))
+	local size = math.max(math.sqrt(long * (s.X + s.Y + s.Z - long - short)), long * rules.Thin)
 	if part.Material == Enum.Material.Neon then
 		size *= rules.Glowing
+	end
+	if isIn(part, "Skyline") then
+		size *= rules.Skyline
 	end
 	for _, child in part:GetChildren() do
 		if child:IsA("SurfaceGui") then
 			size = math.max(size, rules.Sign) -- the text must not outlive its board
 		end
 	end
-	if size > rules.Inside and isInside(part) then
+	if size > rules.Inside and isIn(part, "Inside") then
 		size = rules.Inside
 	end
 	return size
@@ -203,7 +208,8 @@ local function refresh(cube: Cube, eye: Vector3, look: number, shadow: number): 
 		changed += moveLine(cube.Looks, cube.Shown, shown, setLook)
 		cube.Shown = shown
 	end
-	local shaded = lineFor(cube.Shaded, distance, shadow, LAST_SHADOW)
+	-- Nobody can tell to a few studs when a shadow goes, so measure from the middle.
+	local shaded = lineFor(cube.Shaded, distance + CORNER, shadow, LAST_SHADOW)
 	if shaded ~= cube.Shaded then
 		changed += moveLine(cube.Shadows, cube.Shaded, shaded, setShadow)
 		cube.Shaded = shaded
