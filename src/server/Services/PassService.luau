@@ -1,7 +1,7 @@
 --!strict
 --[[
-	PassService: game passes, Coin packs, the Coin boost, paid meteor showers and
-	pickaxe skins sold for Robux.
+	PassService: game passes, Coin packs, the Coin boost, paid meteor showers,
+	pickaxe skins sold for Robux and the Starter Bundle.
 
 	- Asks Roblox which passes each player owns, and marks them on the player
 	  (see Shared/Passes). Nothing about passes is saved: Roblox remembers them.
@@ -11,6 +11,8 @@
 	  closes before that, Roblox asks again the next time the buyer joins.
 	- Coins and boosts are given and saved together with the purchase's id, and only
 	  then is Roblox told it was delivered. So nobody loses one or gets it twice.
+	- The Starter Bundle can be bought once: owning its skin means having bought it. The
+	  "StarterOffer" attribute tells the client when it can be bought.
 	- BeamHome (RemoteEvent): the Pocket Beacon. The server checks the pass and
 	  the wait between uses.
 	- VIP: a gold tag, a gold trail and a gold plot sign.
@@ -146,7 +148,22 @@ end
 
 -- Products ------------------------------------------------------------------------------
 
--- Gives a Coin pack, a skin or a boost. Bought Coins don't count for quests or leaderboards.
+-- Whether a player can buy the Starter Bundle now: once they have a pickaxe that isn't
+-- the first one, or have been through a rebirth, and until they own its skin.
+local function bundleOpen(data: DataService.PlayerData): boolean
+	local bundle = Config.StarterBundle
+	if data.Cosmetics.Owned[bundle.Skin :: string] or (bundle.Id == 0 and not RunService:IsStudio()) then
+		return false
+	end
+	for id, owned in data.OwnedPickaxes do
+		if owned and id ~= Config.StarterPickaxe then
+			return true
+		end
+	end
+	return data.Rebirths > 0
+end
+
+-- Gives a Coin pack, a skin, a boost or the Starter Bundle. Bought Coins don't count for quests or leaderboards.
 local function give(player: Player, data: DataService.PlayerData, product: Config.ProductConfig)
 	local message
 	if product.Kind == "Coins" then
@@ -159,6 +176,14 @@ local function give(player: Player, data: DataService.PlayerData, product: Confi
 			then "You already own every skin like this. Thank you!"
 			elseif skin.Id ~= product.Key then `You already own {product.DisplayName}, so you got {skin.DisplayName}!`
 			else `{skin.DisplayName} is yours. Thank you!`
+	elseif product.Kind == "Bundle" then
+		-- Paid for twice after all: giveSkin then picks another skin, and the rest is given again.
+		local skin = CosmeticService.giveSkin(player, data, product.Skin :: string)
+		local coins = Passes.packCoins(product, RefineryService.coinsPerSecond(player, data))
+		data.Coins += coins
+		data.BoostLeft += (product.BoostMinutes or 0) * 60
+		message = `{if skin then `The {skin.DisplayName} skin, ` else ""}{coins} Coins and `
+			.. `{product.BoostMinutes} minutes of 2x Coins are yours. Thank you!`
 	else
 		data.BoostLeft += (product.Minutes or 0) * 60
 		message = `{product.DisplayName} is on for {math.ceil(data.BoostLeft / 60)} minutes. Thank you!`
@@ -205,6 +230,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		if candidate.Id ~= 0 and candidate.Id == receipt.ProductId then
 			product = candidate
 		end
+	end
+	if Config.StarterBundle.Id ~= 0 and Config.StarterBundle.Id == receipt.ProductId then
+		product = Config.StarterBundle
 	end
 	product = product or skinProduct(receipt.ProductId)
 	if product == nil then
@@ -260,6 +288,12 @@ local function buyProduct(player: Player, product: Config.ProductConfig)
 		local data = DataService.getData(player)
 		-- isBuying: a skin that was just paid for may not have arrived yet.
 		if data == nil or data.Cosmetics.Owned[product.Key] or CosmeticService.isBuying(player) then
+			return
+		end
+		CosmeticService.setBuying(player, product.Id ~= 0)
+	elseif product.Kind == "Bundle" then
+		local data = DataService.getData(player)
+		if data == nil or not bundleOpen(data) or CosmeticService.isBuying(player) then
 			return
 		end
 		CosmeticService.setBuying(player, product.Id ~= 0)
@@ -360,7 +394,8 @@ function PassService.init()
 	end)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, bought)
 		local player = Players:GetPlayerByUserId(userId)
-		if player and not bought and skinProduct(productId) then
+		local hasSkin = productId == Config.StarterBundle.Id or skinProduct(productId) ~= nil
+		if player and not bought and hasSkin then
 			CosmeticService.setBuying(player, false)
 		end
 	end)
@@ -373,6 +408,7 @@ function PassService.init()
 	DataService.onSync(function(player, data)
 		player:SetAttribute("RefineryIncome", RefineryService.coinsPerSecond(player, data))
 		player:SetAttribute("BoostLeft", math.ceil(data.BoostLeft))
+		player:SetAttribute("StarterOffer", bundleOpen(data))
 	end)
 	DataService.onLoaded(function(player)
 		DataService.sync(player) -- in case they loaded before this service started

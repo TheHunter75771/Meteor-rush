@@ -9,7 +9,6 @@
 	"Try free" in Studio.
 ]]
 
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +16,8 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Passes = require(ReplicatedStorage.Shared.Passes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local StarterController = require(script.Parent.StarterController)
+local RobuxPrice = require(script.Parent.Parent.RobuxPrice)
 local Ui = require(script.Parent.Parent.Ui)
 
 local player = Players.LocalPlayer
@@ -53,18 +54,9 @@ end
 
 -- Asks Roblox for a price until it answers, then redraws.
 local function loadPrice(id: number, infoType: Enum.InfoType)
-	task.spawn(function()
-		for try = 1, 5 do
-			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfoAsync(id, infoType)
-			end)
-			if ok and info and typeof(info.PriceInRobux) == "number" then
-				prices[id] = `{info.PriceInRobux} Robux`
-				refreshAll()
-				return
-			end
-			task.wait(try * 4)
-		end
+	RobuxPrice.load(id, infoType, function(price)
+		prices[id] = `{price} Robux`
+		refreshAll()
 	end)
 end
 
@@ -91,7 +83,15 @@ end
 
 type Offer = { Key: string, Id: number, DisplayName: string, Description: string, Color: Color3 }
 
-local function addRow(parent: Instance, y: number, offer: Offer, describe: () -> string, owned: () -> boolean)
+-- `look` is for an offer with a window of its own: the button opens that instead of buying.
+local function addRow(
+	parent: Instance,
+	y: number,
+	offer: Offer,
+	describe: () -> string,
+	owned: () -> boolean,
+	look: (() -> ())?
+)
 	local card = Instance.new("Frame")
 	card.Name = offer.Key
 	card.Size = UDim2.fromOffset(ROW_WIDTH, ROW_HEIGHT)
@@ -115,7 +115,9 @@ local function addRow(parent: Instance, y: number, offer: Offer, describe: () ->
 		Parent = card,
 	})
 	button.Activated:Connect(function()
-		if offer.Id ~= 0 or RunService:IsStudio() then
+		if look then
+			look()
+		elseif offer.Id ~= 0 or RunService:IsStudio() then
 			Remotes.get().BuyPass:FireServer(offer.Key)
 		end
 	end)
@@ -124,7 +126,10 @@ local function addRow(parent: Instance, y: number, offer: Offer, describe: () ->
 		description.Text = describe()
 		local live = offer.Id ~= 0
 		local studio = RunService:IsStudio()
-		if owned() then
+		if look then
+			button.Text = "Look inside"
+			button.BackgroundColor3 = Ui.Colors.Info
+		elseif owned() then
 			button.Text = if live then "Owned" else "On (tap to stop)"
 			button.BackgroundColor3 = Ui.Colors.Card
 		elseif live then
@@ -153,9 +158,30 @@ local function build(frame: Frame)
 	list.ScrollBarImageColor3 = Ui.Colors.Gold
 	list.Parent = frame
 
+	-- The Starter Bundle comes first while it can be bought. Everything else moves up
+	-- when it can't.
+	local bundle = Instance.new("Frame")
+	bundle.Name = "Bundle"
+	bundle.Size = UDim2.new(1, 0, 0, 38 + ROW_HEIGHT + GAP + 10)
+	bundle.BackgroundTransparency = 1
+	bundle.Parent = list
+	addText(bundle, "Heading", "Only once", 28, 4, Ui.Colors.Gold)
+	addRow(bundle, 42, Config.StarterBundle, function()
+		return Config.StarterBundle.Description
+	end, function()
+		return false
+	end, function()
+		PassController.close()
+		StarterController.open()
+	end)
+	local rest = Instance.new("Frame")
+	rest.Name = "Rest"
+	rest.BackgroundTransparency = 1
+	rest.Parent = list
+
 	local y = 4
 	local function heading(value: string)
-		addText(list, "Heading", value, 28, y, Ui.Colors.Gold)
+		addText(rest, "Heading", value, 28, y, Ui.Colors.Gold)
 		y += 38
 	end
 	local function nextRow(): number
@@ -166,7 +192,7 @@ local function build(frame: Frame)
 
 	heading("Keep forever")
 	for _, pass in Config.GamePasses do
-		addRow(list, nextRow(), pass, function()
+		addRow(rest, nextRow(), pass, function()
 			return pass.Description
 		end, function()
 			return Passes.has(player, pass.Key)
@@ -180,7 +206,7 @@ local function build(frame: Frame)
 
 	heading("Boosts and Coins")
 	for _, product in Config.Products do
-		addRow(list, nextRow(), product, function()
+		addRow(rest, nextRow(), product, function()
 			-- Always the exact number of Coins, before anyone pays.
 			return if product.Kind == "Coins"
 				then `{Ui.formatNumber(Passes.packCoins(product, income()))} Coins for you`
@@ -192,7 +218,16 @@ local function build(frame: Frame)
 			loadPrice(product.Id, Enum.InfoType.Product)
 		end
 	end
-	list.CanvasSize = UDim2.fromOffset(0, y)
+	rest.Size = UDim2.new(1, 0, 0, y)
+
+	local function placeRest()
+		bundle.Visible = StarterController.isOffered()
+		local top = if bundle.Visible then bundle.Size.Y.Offset else 0
+		rest.Position = UDim2.fromOffset(0, top)
+		list.CanvasSize = UDim2.fromOffset(0, top + y)
+	end
+	player:GetAttributeChangedSignal("StarterOffer"):Connect(placeRest)
+	placeRest()
 
 	player:GetAttributeChangedSignal("RefineryIncome"):Connect(function()
 		if frame.Visible then

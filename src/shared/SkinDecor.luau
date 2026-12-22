@@ -534,6 +534,55 @@ local BUILD: { [string]: (kit: Kit) -> () } = {
 		ball(kit, orbit * CFrame.Angles(0, 3.6, 0) * CFrame.new(0, 0, 0.5), 0.16, cyan, M.SmoothPlastic)
 		wind(kit, -1.3, 0.1, 2.2, 18, 0.055, { violet, cyan, violet, pink }, M.Neon)
 	end,
+
+	SkinMeteorHeart = function(kit)
+		-- A glowing heart in a gold claw on each side, cracks of light along the arms and
+		-- bits of the meteor still circling the neck.
+		local glow, pale, gold = kit.Skin.Glow, rgb(206, 255, 246), rgb(255, 196, 76)
+		local rock, dark = rgb(104, 96, 122), rgb(50, 46, 64)
+		for _, side in SIDES do
+			local at = face(kit, side)
+			disc(kit, at, 0.7, 0.1, dark, M.Basalt)
+			hoop(kit, at * CFrame.Angles(0, 0, QUARTER), 0.34, 12, 0.08, gold, M.Metal)
+			ball(kit, at * CFrame.new(0.02, 0, 0), 0.48, glow, M.Neon)
+			ball(kit, at * CFrame.new(0.16, 0.05, 0.05), 0.24, pale, M.Neon)
+			for i = 0, 6 do
+				local claw = at * CFrame.Angles(i * 2 * math.pi / 7, 0, 0) * CFrame.new(0.08, 0.36, 0)
+				blade(kit, claw * CFrame.Angles(math.pi, 0, -0.35), 0.17, 0.11, gold, M.Metal, 0.09)
+			end
+			for i = 0, 4 do
+				-- Rough lumps along the arm, with light between them.
+				local share = 0.24 + i * 0.11
+				local size = 0.25 - i * 0.025
+				local lump = arm(kit, side, share, -0.05) * CFrame.Angles(i * 1.3, i * 0.7, 0.4)
+				kit.Add(Vector3.new(size * 1.2, size, size * 0.8), lump, if i % 2 == 0 then rock else dark, M.Basalt)
+				local crack = arm(kit, side, share + 0.05, -0.17)
+					* CFrame.Angles(if i % 2 == 0 then 0.6 else -0.6, 0, 0)
+				kit.Add(Vector3.new(0.34 - i * 0.03, 0.2, 0.035), crack, glow, M.Neon)
+			end
+			for i = 0, 1 do
+				local foot = arm(kit, side, 0.3 + i * 0.2, 0.02) * CFrame.Angles(side * 0.35, 0, 0)
+				blade(kit, foot, 0.42 - i * 0.12, 0.15, if i == 0 then glow else pale, M.Neon, 0.1)
+			end
+		end
+		-- The ring of rocks, tilted.
+		local orbit = CFrame.new(0, kit.Top - 1.3, 0) * CFrame.Angles(0.24, 0, 0.16)
+		hoop(kit, orbit, 0.54, 18, 0.025, pale, M.Neon)
+		for i = 0, 6 do
+			local size = 0.12 + (i * 3 % 4) * 0.035
+			local spot = orbit * CFrame.Angles(0, i * 0.9, 0) * CFrame.new(0, 0, 0.54) * CFrame.Angles(i, i * 2, 0)
+			kit.Add(
+				Vector3.new(size, size * 0.8, size * 1.1),
+				spot,
+				if i % 3 == 0 then glow else rock,
+				if i % 3 == 0 then M.Neon else M.Basalt
+			)
+		end
+		wind(kit, -1.25, 0.65, 2.4, 24, 0.07, { gold, gold, glow }, M.Metal)
+		for _, y in { -1.32, 0.76 } do
+			hoop(kit, CFrame.new(0, y, 0), kit.Grip + 0.06, 10, 0.11, gold, M.Metal)
+		end
+	end,
 }
 
 -- Adds the ornaments. Returns false for a skin that has none of its own.
