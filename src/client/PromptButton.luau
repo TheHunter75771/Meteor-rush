@@ -20,6 +20,8 @@ local Ui = require(script.Parent.Ui)
 
 local PromptButton = {}
 
+PromptButton.OWN = "OwnButton" -- an attribute on prompts that call show() themselves
+
 export type Words = {
 	Action: string, -- on the button
 	Name: string, -- under it
@@ -207,11 +209,9 @@ function PromptButton.init()
 	if not Ui.isPhone() then
 		return
 	end
-	local ours: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 	-- Custom means that Roblox draws nothing. This only changes it on this device.
 	local function take(thing: Instance)
 		if thing:IsA("ProximityPrompt") and thing.Style ~= Enum.ProximityPromptStyle.Custom then
-			ours[thing] = true
 			thing.Style = Enum.ProximityPromptStyle.Custom
 		end
 	end
@@ -219,9 +219,19 @@ function PromptButton.init()
 	for _, thing in Workspace:GetDescendants() do
 		take(thing)
 	end
+	-- No list of the prompts it took: a weak table forgets them while they are still in the
+	-- world, and then nothing shows at all.
 	ProximityPromptService.PromptShown:Connect(function(prompt)
-		if ours[prompt] then
+		if prompt:GetAttribute(PromptButton.OWN) == true or prompt.Style ~= Enum.ProximityPromptStyle.Custom then
+			return
+		end
+		local fine, problem = pcall(function()
 			PromptButton.show(prompt, { Action = prompt.ActionText, Name = prompt.ObjectText }, iconFor(prompt))
+		end)
+		if not fine then
+			-- Never leave a player without a way to press it.
+			warn(`[PromptButton] {problem}`)
+			prompt.Style = Enum.ProximityPromptStyle.Default
 		end
 	end)
 end
