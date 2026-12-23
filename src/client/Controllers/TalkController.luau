@@ -485,6 +485,7 @@ local function addPrompt(model: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = PROMPT_NAME
 	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt:SetAttribute(PromptButton.OWN, true)
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.MaxActivationDistance = Config.Quests.TalkDistance
 	prompt.RequiresLineOfSight = false
