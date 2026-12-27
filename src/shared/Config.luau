@@ -924,7 +924,7 @@ Config.Quests = {
 	List = {
 		Elder1 = { Amount = 15, Coins = 30 },
 		Elder2 = { Amount = 25, Coins = 50 },
-		Elder3 = { Amount = 100, Coins = 75 },
+		Elder3 = { Amount = 20, Coins = 75 }, -- keep it under one backpack, and Elder1 to Elder3 enough for the Iron Pick
 		Elder4 = { Coins = 100 },
 		Elder5 = { Amount = 4, Coins = 150, Title = "Stargazer" },
 		Ring1 = { Amount = 60, Coins = 300 },
